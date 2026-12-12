@@ -4,3 +4,6 @@
 
 # Local helper scripts (not published)
 tools/
+
+# Generated: the Worker merged into one file (node worker/bundle.js)
+dist/
