@@ -105,6 +105,15 @@ vehicles).
     3,458 carry `uncertainty`. Statuses: 1,190 `SKIPPED` stops and 165
     `CANCELED`. Only upcoming stops of each trip are listed. Arrivals at a
     stop therefore need no static schedule.
+  - **Cancelled trips list no stops** (the 21:30 fixture: 176 `CANCELED`
+    trips, none with a stop-time update), so a stop's arrivals can't show
+    which cancelled trips would have served it without `stop_times.txt`.
+    Some predicted times are up to 53 minutes older than the feed's own
+    timestamp; the Worker passes them through.
+  - **The two feeds join cleanly** (21:30 fixtures): `trip_id` is unique in
+    trip updates, and 505 of the 506 vehicles with a trip find it there,
+    with the same `vehicle_id` and `route_id`. Two trips loop back through
+    a stop, so they arrive there twice.
   - **Stops are not in phldetours.fyi's data** (its contract has none).
     Static GTFS from [septadev/GTFS](https://github.com/septadev/GTFS)
     releases has `stops.txt` (14,054 stops: id, code, name, lat, lon,
@@ -143,8 +152,9 @@ around: the contract changes on purpose.
    all vehicles, arrivals for one stop, and the upcoming stops for one
    trip. The endpoints follow from the features above. septa-detours
    deploys its Worker by pasting one `worker.js` into the Cloudflare
-   dashboard, with no `wrangler` (see its `docs/operating.md`). Here the
-   decoder is a separate module, so that needs deciding.
+   dashboard, with no `wrangler` (see its `docs/operating.md`).
+   septa-live's Worker is deployed the same way: `worker/` stays as ES
+   modules, and a small script merges them into one file to paste.
    - **Protobuf decoder:** hand-written, for just the fields needed
      (`worker/gtfsrt.js`). It needs no npm packages, no vendored code
      and no build step.
@@ -170,27 +180,22 @@ decoder, the trip updates snapshot, the trip updates decoder): see
 20's `fetch` ignores the sandbox's proxy variables, so DNS fails
 (`EAI_AGAIN`). `curl` works inside the sandbox.
 
-`tools/mutate-gtfsrt.mjs` (local, gitignored) applies a list of
-mutations to `worker/gtfsrt.js` and runs its tests:
-`node tools/mutate-gtfsrt.mjs .`. Add to it when the decoder changes.
+`tools/mutate-gtfsrt.mjs` and `tools/mutate-api.mjs` (local, gitignored)
+apply a list of mutations to `worker/gtfsrt.js` and `worker/api.js` and
+run their tests: `node tools/mutate-gtfsrt.mjs .`. Add to them when the
+code changes.
 
 6. `worker:` the Worker itself: fetching, caching, the endpoints, CORS,
    and errors (for example, an upstream failure says so rather than
    serving old data as current). Runs on the paid plan (see Cost above).
-   - **First:** ask the user how it's deployed (see Open questions); the
-     answer decides whether `worker/` stays as ES modules or gets merged
-     into one file.
-   - **Inputs:** `decodeVehiclePositions` and `decodeTripUpdates` in
-     `worker/gtfsrt.js`; their doc comments give the output shapes, and
-     both throw `DecodeError` on a bad feed. The feed URLs are in
-     `ingest/snapshot.js` (`SOURCES`).
-   - **Shape:** keep the request handling pure (decoded feeds and a
-     request in, a response body and status out), tested with the
-     fixtures (`vehicle-positions/20261212T213011Z` and
-     `trip-updates/20261212T213011Z` were fetched together, so they
-     join); keep `fetch`, the cache and `Date.now()` at the edge.
-   - Likely several commits: the pure joins and endpoint bodies first,
-     then the fetch/cache edge, then the deploy setup.
+   - **Done:** the pure request handling, `worker/api.js`
+     (`parseRequest` names the feed a path needs, `buildBody` builds the
+     response from the decoded feed).
+   - **Next:** the edge (`fetch` of only the feed a request needs, the
+     ~15 s cache, CORS, `Date.now()`, upstream and `DecodeError` failures
+     as errors), then the script that merges `worker/` into one file to
+     paste into the dashboard. The feed URLs are in `ingest/snapshot.js`
+     (`SOURCES`).
 7. `stops:` the static stops script and its output format (ask where it
    runs: by hand, or a scheduled GitHub Action).
 8. `design:` the design guidelines, the name and the logo, worked out
@@ -200,9 +205,10 @@ mutations to `worker/gtfsrt.js` and runs its tests:
 
 ## Open questions for the user
 
-- How the Worker is deployed: pasted into the dashboard (the decoder
-  merged in by a small script), or with `wrangler` (handles modules, has
-  a local dev server, adds an npm tool). Settle before step 6.
+- Cancelled trips at a stop: the Features table promises them, but the
+  feed lists no stops for a cancelled trip (see Facts checked). Drop that
+  part, or list a route's cancelled trips on the route instead. Settle
+  before the stop arrivals feature in step 9.
 - Where the stops script runs. Settle before step 7.
 - Design guidelines, name and logo (step 8).
 - The DNS record for `live.phldetours.fyi` is the user's to add at the
