@@ -18,9 +18,9 @@ export const SOURCES = [
     ext: "pb",
   },
   {
-    name: "transitview",
-    url: "https://www3.septa.org/api/TransitViewAll/index.php",
-    ext: "json",
+    name: "trip-updates",
+    url: "https://www3.septa.org/gtfsrt/septa-pa-us/Trip/rtTripUpdates.pb",
+    ext: "pb",
   },
 ];
 
