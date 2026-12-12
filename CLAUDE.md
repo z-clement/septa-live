@@ -45,6 +45,9 @@ data over HTTP, like any other client.
 - **Code**: small, pure functions where possible (decoding, joining
   vehicles to routes), so they're easy to test against fixtures; clear
   names over comments. Network access and the DOM stay at the edges.
+- **Design**: septa-live has its own look. Never copy another app's
+  (Transit's especially) icons, colours, layouts, real-time indicators or
+  wording; follow the project's design guidelines once they exist.
 - **Docs**: a neutral voice, present tense. One home for each fact:
   open work in `PLAN.md`, history in `git log`.
 
