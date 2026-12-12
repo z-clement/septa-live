@@ -161,24 +161,42 @@ around: the contract changes on purpose.
 
 ## Steps (one commit each; stop for review after each)
 
-1. `repo:` git init, README, `.gitignore`, and a `CLAUDE.md` adapted
-   from septa-detours': the same working rules (small steps, `area:
-   summary` commits, never push, never guess, real fixtures drive tests,
-   no history in code). Leave out its pipeline-specific parts.
-2. `ingest:` a script that saves one real snapshot of the
-   vehicle-positions feed (raw `.pb`, untouched) and of TransitView (for
-   comparison) into `tests/fixtures/`. Answer the open questions above
-   from those snapshots.
-3. Decide on the protobuf decoder (ask first), then decode the saved
-   fixture in a pure, tested function. Done: a hand-written decoder,
-   `worker/gtfsrt.js`, with no dependencies. It matches `protoc --decode`
-   on all 920 vehicles and takes about 1 ms on the fixture.
+Steps 1-3 are done (repo setup, the snapshot script, the vehicle
+decoder): see `git log`. **Start with step 4.**
+
 4. `ingest:` add the trip updates feed to the snapshot script, and save
    a vehicle and trip updates snapshot taken at the same moment as
-   fixtures, with their `protoc --decode` text.
+   fixtures.
+   - In `ingest/snapshot.js`, add to `SOURCES`: `{name: "trip-updates",
+     url: "https://www3.septa.org/gtfsrt/septa-pa-us/Trip/rtTripUpdates.pb",
+     ext: "pb"}`. `snapshot()` already fetches every source together
+     and writes nothing unless all succeed; its tests use their own
+     sources, so they need no change.
+   - Ask the user whether TransitView stays in `SOURCES`. It was saved
+     for comparison only, and adds 174 KB to each snapshot.
+   - Run `node ingest/snapshot.js`. **It must run outside Claude Code's
+     sandbox:** Node 20's `fetch` ignores the sandbox's proxy variables,
+     so DNS fails (`EAI_AGAIN`). `curl` works inside the sandbox.
+   - Write the `protoc --decode` text beside each new `.pb`, with the
+     command in `tests/fixtures/README.md` (swap in the file name), and
+     add rows for the new files to that README's table.
+   - **Ask the user before committing the trip updates' protoc text:**
+     the `.pb` is about 710 KB, and its text is likely a few MB. The
+     alternative is a smaller fixture (for example a trimmed text of a
+     few trips), decided with the user.
+   - Keep the existing `20261212T210815Z` fixtures: the decoder's tests
+     pin them.
+   - Run `node --test`, then commit as `ingest: ...`.
 5. `worker:` decode trip updates (stop-time updates, with skipped and
    cancelled status) in a pure, tested function. Measure its CPU time on
    the fixture, and confirm the paid plan is needed before relying on it.
+   Extend `worker/gtfsrt.js`, which already has the wire-format reader
+   (`eachField`, `readVarint`). Test it the way the vehicle decoder is
+   tested (`tests/worker/gtfsrt.test.js`): compare the whole decoded
+   fixture with its protoc text, using `tests/support/textproto.js`.
+   Then mutation-check it. `tools/mutate-gtfsrt.mjs` (local, gitignored)
+   applies a list of mutations to `worker/gtfsrt.js` and runs its tests:
+   `node tools/mutate-gtfsrt.mjs .`.
 6. `worker:` the Worker itself: fetching, caching, the endpoints, CORS,
    and errors (for example, an upstream failure says so rather than
    serving old data as current). Decide how it's deployed first.
