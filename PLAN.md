@@ -14,6 +14,11 @@ only: this project doesn't edit it or import it.
   nothing in septa-detours changes. Putting live buses on phldetours.fyi
   itself would be a later change in that repo; its `docs/backlog.md` has
   a "New layers" item and a "TypeScript + Vite" item that cover it.
+- **Scope:** the bus feed only (`septa-pa-us`). That includes its
+  trolleys, trackless trolleys and M1. Regional Rail (`septarail-pa-us`)
+  comes later.
+- **Vehicles with no trip** are drawn greyed out, with a note on the page
+  that they may be hidden later.
 - **Feed:** GTFS-realtime, not TransitView. Its `trip_id`/`route_id` join
   to static GTFS, the same IDs septa-detours' data uses. Decoding
   protobuf needs a dependency, so ask the user before adding one.
@@ -117,8 +122,3 @@ around: the contract changes on purpose.
 - The protobuf decoder (see Proposed shape, item 1).
 - Hosting the page: GitHub Pages like phldetours.fyi, or the Worker
   serving it too?
-- Rail and trolleys too, or buses first? Trolleys come in the bus feed
-  for free. Regional Rail needs the second feed (`septarail-pa-us`),
-  with `feed` = `rail`. Neither feed has L1, B1, D1 or D2.
-- Should the vehicles with no trip (405 of 920) be shown, for example
-  greyed out, or dropped?
