@@ -19,6 +19,10 @@ only: this project doesn't edit it or import it.
   comes later.
 - **Vehicles with no trip** are drawn greyed out, with a note on the page
   that they may be hidden later.
+- **Cost:** start on Cloudflare's free plan (100,000 Worker requests a
+  day, 10 ms CPU per request). The user is open to cheap paid options
+  that allow more frequent updates or more visitors: weigh those at each
+  step rather than assuming free only.
 - **Feed:** GTFS-realtime, not TransitView. Its `trip_id`/`route_id` join
   to static GTFS, the same IDs septa-detours' data uses. Decoding
   protobuf needs a dependency, so ask the user before adding one.
@@ -92,10 +96,9 @@ around: the contract changes on purpose.
    `timestamp` and `vehicle_id`. septa-detours deploys its Worker by
    pasting `worker.js` into the Cloudflare dashboard, with no `wrangler`
    (see its `docs/operating.md`). Decide whether to do the same here.
-   - **Protobuf dependency:** a Worker with no build step can't import
-     npm packages. The options are a vendored decoder, a small hand-written
-     decoder for just the `VehiclePosition` fields needed, or adding
-     `wrangler` with a bundler. This is the user's call.
+   - **Protobuf decoder:** hand-written, for just the `VehiclePosition`
+     fields needed (`worker/gtfsrt.js`). It needs no npm packages, no
+     vendored code and no build step.
 2. **Page:** static MapLibre GL JS 5 with plain ES modules and no build,
    matching septa-detours. It draws the detours from phldetours.fyi and
    the live vehicles on top, refreshing every 15-30 s, with a route
@@ -114,11 +117,12 @@ around: the contract changes on purpose.
    comparison) into `tests/fixtures/`. Answer the open questions above
    from those snapshots.
 3. Decide on the protobuf decoder (ask first), then decode the saved
-   fixture in a pure, tested function.
+   fixture in a pure, tested function. Done: a hand-written decoder,
+   `worker/gtfsrt.js`, with no dependencies. It matches `protoc --decode`
+   on all 920 vehicles and takes about 1 ms on the fixture.
 4. Write the Worker around that function, then the page.
 
 ## Open questions for the user
 
-- The protobuf decoder (see Proposed shape, item 1).
 - Hosting the page: GitHub Pages like phldetours.fyi, or the Worker
   serving it too?
