@@ -176,7 +176,21 @@ mutations to `worker/gtfsrt.js` and runs its tests:
 
 6. `worker:` the Worker itself: fetching, caching, the endpoints, CORS,
    and errors (for example, an upstream failure says so rather than
-   serving old data as current). Decide how it's deployed first.
+   serving old data as current). Runs on the paid plan (see Cost above).
+   - **First:** ask the user how it's deployed (see Open questions); the
+     answer decides whether `worker/` stays as ES modules or gets merged
+     into one file.
+   - **Inputs:** `decodeVehiclePositions` and `decodeTripUpdates` in
+     `worker/gtfsrt.js`; their doc comments give the output shapes, and
+     both throw `DecodeError` on a bad feed. The feed URLs are in
+     `ingest/snapshot.js` (`SOURCES`).
+   - **Shape:** keep the request handling pure (decoded feeds and a
+     request in, a response body and status out), tested with the
+     fixtures (`vehicle-positions/20261212T213011Z` and
+     `trip-updates/20261212T213011Z` were fetched together, so they
+     join); keep `fetch`, the cache and `Date.now()` at the edge.
+   - Likely several commits: the pure joins and endpoint bodies first,
+     then the fetch/cache edge, then the deploy setup.
 7. `stops:` the static stops script and its output format (ask where it
    runs: by hand, or a scheduled GitHub Action).
 8. `design:` the design guidelines, the name and the logo, worked out
