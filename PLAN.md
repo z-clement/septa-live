@@ -198,6 +198,12 @@ code changes.
      (`SOURCES`).
 7. `stops:` the static stops script and its output format (ask where it
    runs: by hand, or a scheduled GitHub Action).
+   - **Future improvement:** phldetours.fyi publishes the stops instead
+     (each route's stops in order in `routes/<key>.json`, and all stops
+     for "nearby"), so the detours page shows them too and septa-live
+     reads them like the rest of its data, with no stops script of its
+     own. That's a contract change made in septa-detours, by the user;
+     until it exists, this step stands.
 8. `design:` the design guidelines, the name and the logo, worked out
    with the user.
 9. `web:` the page, one feature at a time, in the order of the Features
