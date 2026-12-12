@@ -34,11 +34,12 @@ a reference only: this project doesn't edit it or import it.
 - **Vehicles with no trip** are drawn greyed out, with a note on the page
   that they may be hidden later.
 - **Cost:** Cloudflare Workers Paid ($5 a month: 10 million requests and
-  30 million CPU ms a month, 30 s CPU per request) is acceptable, since
-  arrival times need the 710 KB trip updates feed. Measure the decode
-  before relying on it. The free plan is 100,000 requests a day and 10 ms
-  CPU per request. The user is open to cheap paid options that allow
-  more frequent updates or more visitors: weigh those at each step
+  30 million CPU ms a month, 30 s CPU per request). The free plan's 10 ms
+  CPU per request is too little: decoding the 710 KB trip updates feed
+  takes about 13-45 ms on a desktop (vehicles: about 1 ms). Decoding once
+  per 15 s cache period costs about 5 million CPU ms a month for each
+  place the cache lives. The user is open to cheap paid options that
+  allow more frequent updates or more visitors: weigh those at each step
   rather than assuming free only.
 - **Feed:** GTFS-realtime, not TransitView. Its `trip_id`/`route_id` join
   to static GTFS, the same IDs septa-detours' data uses. The decoder is
@@ -161,25 +162,18 @@ around: the contract changes on purpose.
 
 ## Steps (one commit each; stop for review after each)
 
-Steps 1-4 are done (repo setup, the snapshot script, the vehicle
-decoder, the trip updates snapshot): see `git log`. **Start with
-step 5.**
+Steps 1-5 are done (repo setup, the snapshot script, the vehicle
+decoder, the trip updates snapshot, the trip updates decoder): see
+`git log`. **Start with step 6.**
 
 `node ingest/snapshot.js` must run outside Claude Code's sandbox: Node
 20's `fetch` ignores the sandbox's proxy variables, so DNS fails
 (`EAI_AGAIN`). `curl` works inside the sandbox.
 
-5. `worker:` decode trip updates (stop-time updates, with skipped and
-   cancelled status) in a pure, tested function. Measure its CPU time on
-   the fixture, and confirm the paid plan is needed before relying on it.
-   Extend `worker/gtfsrt.js`, which already has the wire-format reader
-   (`eachField`, `readVarint`). Test it the way the vehicle decoder is
-   tested (`tests/worker/gtfsrt.test.js`): compare the whole decoded
-   fixture (`trip-updates/20261212T213011Z`, 5.3 MB of protoc text) with
-   its protoc text, using `tests/support/textproto.js`.
-   Then mutation-check it. `tools/mutate-gtfsrt.mjs` (local, gitignored)
-   applies a list of mutations to `worker/gtfsrt.js` and runs its tests:
-   `node tools/mutate-gtfsrt.mjs .`.
+`tools/mutate-gtfsrt.mjs` (local, gitignored) applies a list of
+mutations to `worker/gtfsrt.js` and runs its tests:
+`node tools/mutate-gtfsrt.mjs .`. Add to it when the decoder changes.
+
 6. `worker:` the Worker itself: fetching, caching, the endpoints, CORS,
    and errors (for example, an upstream failure says so rather than
    serving old data as current). Decide how it's deployed first.
