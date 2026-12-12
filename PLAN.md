@@ -1,0 +1,98 @@
+# septa-live: kickoff plan
+
+Live SEPTA bus positions drawn over the detours that
+[phldetours.fyi](https://phldetours.fyi/) publishes, so you can see
+whether buses are actually running a detour. It's a separate project from
+`~/Projects/septa-detours` (the detours site). That repo is a reference
+only: this project doesn't edit it or import it.
+
+## Decisions already made
+
+- **Goal:** live buses on a map, together with the published detours.
+- **Coupling:** septa-live reads phldetours.fyi's published data like any
+  other client does. It doesn't import the `septa_detours` package, and
+  nothing in septa-detours changes. Putting live buses on phldetours.fyi
+  itself would be a later change in that repo; its `docs/backlog.md` has
+  a "New layers" item and a "TypeScript + Vite" item that cover it.
+- **Feed:** GTFS-realtime, not TransitView. Its `trip_id`/`route_id` join
+  to static GTFS, the same IDs septa-detours' data uses. Decoding
+  protobuf needs a dependency, so ask the user before adding one.
+
+## Facts checked
+
+- **SEPTA's live feeds send no CORS headers.** This applies to both
+  `https://www3.septa.org/gtfsrt/septa-pa-us/Vehicle/rtVehiclePosition.pb`
+  (about 70 KB, `Last-Modified` a few seconds old) and
+  `https://www3.septa.org/api/TransitViewAll/index.php` (JSON). A browser
+  can't read either one directly, so a proxy is needed.
+- **phldetours.fyi's data is readable from any origin.** GitHub Pages
+  sends `access-control-allow-origin: *` with `cache-control: max-age=600`.
+  The septa-live page can fetch it directly.
+- **Not checked yet:**
+  - whether the feed above covers buses only, or whether rail and
+    trolleys have their own GTFS-RT URLs;
+  - whether there is a TripUpdates or Alerts feed next to it;
+  - whether its `route_id`s match static GTFS exactly (for example `L1`
+    and `124`, rather than old names like `MFL`).
+
+  Settle these from a saved snapshot, not from memory.
+
+## The data septa-live reads (phldetours.fyi, contract v11)
+
+The source of truth is `septa-detours/src/septa_detours/export/contract.py`.
+Under `https://phldetours.fyi/data/`:
+
+| File | Contents |
+|---|---|
+| `status.json` | Build info and totals. Read it first, and check `schema_version` (11). |
+| `routes.json` | `RouteEntry[]`: `key` (`<feed>-<route_id>`, e.g. `bus-21`), `feed`, `route_id`, `short_name`, `mode`, `color`, `bounds`, detour counts. |
+| `network.geojson` | Every route's lines (`key`, `direction_id`, `mode`, `color`). |
+| `starts.geojson` | One Point per placed detour (`key`, `source_key`, `kind`, `color`, `start`, `end`, `hours_*`). |
+| `skipped.geojson` | The skipped stretch of each detour (same properties). |
+| `paths.geojson` | Each detour's path (same properties). |
+| `routes/<key>.json` | `RouteDetail`: directions, shapes, and the route's detours. |
+
+A GTFS-RT vehicle joins to these by `feed` + `route_id` → `key`. Treat a
+`schema_version` other than 11 as an error, not something to guess
+around: the contract changes on purpose.
+
+## Proposed shape
+
+1. **Proxy:** a Cloudflare Worker. It fetches the vehicle-positions
+   feed, caches it for about 10-15 s (so many visitors cause one upstream
+   fetch), decodes it, and serves trimmed JSON with CORS. Each vehicle
+   gets `route_id`, `trip_id`, `direction_id`, `lon`, `lat`, `bearing`,
+   `timestamp` and `vehicle_id`. septa-detours deploys its Worker by
+   pasting `worker.js` into the Cloudflare dashboard, with no `wrangler`
+   (see its `docs/operating.md`). Decide whether to do the same here.
+   - **Protobuf dependency:** a Worker with no build step can't import
+     npm packages. The options are a vendored decoder, a small hand-written
+     decoder for just the `VehiclePosition` fields needed, or adding
+     `wrangler` with a bundler. This is the user's call.
+2. **Page:** static MapLibre GL JS 5 with plain ES modules and no build,
+   matching septa-detours. It draws the detours from phldetours.fyi and
+   the live vehicles on top, refreshing every 15-30 s, with a route
+   filter. Pure modules are tested with `node --test`.
+3. **Later:** flag vehicles that are off their route's shape near a
+   detour, as evidence that a detour is running (or has ended).
+
+## First steps (one commit each; stop for review after each)
+
+1. `repo:` git init, README, `.gitignore`, and a `CLAUDE.md` adapted
+   from septa-detours': the same working rules (small steps, `area:
+   summary` commits, never push, never guess, real fixtures drive tests,
+   no history in code). Leave out its pipeline-specific parts.
+2. `ingest:` a script that saves one real snapshot of the
+   vehicle-positions feed (raw `.pb`, untouched) and of TransitView (for
+   comparison) into `tests/fixtures/`. Answer the open questions above
+   from those snapshots.
+3. Decide on the protobuf decoder (ask first), then decode the saved
+   fixture in a pure, tested function.
+4. Write the Worker around that function, then the page.
+
+## Open questions for the user
+
+- The protobuf decoder (see Proposed shape, item 1).
+- Hosting the page: GitHub Pages like phldetours.fyi, or the Worker
+  serving it too?
+- Rail and trolleys too, or buses first?

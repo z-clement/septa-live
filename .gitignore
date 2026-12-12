@@ -1,0 +1,6 @@
+# Secrets and per-machine settings
+.env
+.claude/settings.local.json
+
+# Local helper scripts (not published)
+tools/
