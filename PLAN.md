@@ -28,14 +28,36 @@ only: this project doesn't edit it or import it.
 - **phldetours.fyi's data is readable from any origin.** GitHub Pages
   sends `access-control-allow-origin: *` with `cache-control: max-age=600`.
   The septa-live page can fetch it directly.
-- **Not checked yet:**
-  - whether the feed above covers buses only, or whether rail and
-    trolleys have their own GTFS-RT URLs;
-  - whether there is a TripUpdates or Alerts feed next to it;
-  - whether its `route_id`s match static GTFS exactly (for example `L1`
-    and `124`, rather than old names like `MFL`).
-
-  Settle these from a saved snapshot, not from memory.
+- **What the feeds hold.** This comes from the snapshots in
+  `tests/fixtures/` (Saturday 2026-12-12, 16:08 Philadelphia time), read
+  with `protoc --decode_raw`, and from HEAD requests for the other URLs.
+  - `septa-pa-us/Vehicle/rtVehiclePosition.pb`: 920 entities, all
+    vehicle positions (no trip updates or alerts mixed in). 515 have a
+    trip, and 405 have none (no route, so they can't be joined). It
+    covers buses (route_type 3, including `M1_BUS` and `BLVDDIR`), the
+    T1-T5 and G1 trolleys (0), trackless trolleys 59, 66 and 75 (11),
+    and M1 (1).
+  - **Its `route_id`s match bus GTFS exactly**: all 119 are in
+    `routes.txt` under the new names (`T1`, `M1`, `124`, `K`); none are
+    old names.
+  - **L1, B1, D1 and D2 appear in neither feed**, though they run on a
+    Saturday afternoon. No live data for them has been found.
+  - Fields present per vehicle: position lat/lon (all), speed (895 of
+    920), **bearing (only 323 of 920)**, timestamp (all), vehicle
+    id/label (all), occupancy (428). A trip carries trip_id, start
+    time/date, schedule_relationship (always 0), route_id and
+    direction_id.
+  - TransitView: 425 vehicles on 116 routes, all of them also in
+    GTFS-RT (which has 3 more: 98, 131, 139). Every vehicle has a trip
+    and a heading. It adds no routes.
+  - The same host serves `septa-pa-us/Trip/rtTripUpdates.pb` (~700 KB)
+    and `septa-pa-us/Service/rtServiceAlerts.pb` (~70 KB).
+    `Alert/rtServiceAlerts.pb` returns 404.
+  - **Regional Rail has its own feeds** under `septarail-pa-us/` (the
+    same Vehicle, Trip and Service paths). Its vehicle feed held 36
+    trains on 12 route_ids, all in rail GTFS (`AIR`, `TRE`...). Its trips
+    carry only trip_id, route_id and direction_id. Not saved as a
+    fixture.
 
 ## The data septa-live reads (phldetours.fyi, contract v11)
 
@@ -95,4 +117,8 @@ around: the contract changes on purpose.
 - The protobuf decoder (see Proposed shape, item 1).
 - Hosting the page: GitHub Pages like phldetours.fyi, or the Worker
   serving it too?
-- Rail and trolleys too, or buses first?
+- Rail and trolleys too, or buses first? Trolleys come in the bus feed
+  for free. Regional Rail needs the second feed (`septarail-pa-us`),
+  with `feed` = `rail`. Neither feed has L1, B1, D1 or D2.
+- Should the vehicles with no trip (405 of 920) be shown, for example
+  greyed out, or dropped?
