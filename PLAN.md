@@ -174,7 +174,8 @@ around: the contract changes on purpose.
 
 Steps 1-6 are done in code (repo setup, the snapshot script, the
 vehicle decoder, the trip updates snapshot, the trip updates decoder,
-the Worker): see `git log`. The Worker is not deployed yet (see step 6).
+the Worker): see `git log`. The Worker is deployed; one check is left
+(see step 6).
 
 `node ingest/snapshot.js` must run outside Claude Code's sandbox: Node
 20's `fetch` ignores the sandbox's proxy variables, so DNS fails
@@ -185,14 +186,13 @@ the Worker): see `git log`. The Worker is not deployed yet (see step 6).
 `worker/<module>.js` and run its tests: `node tools/mutate-api.mjs .`.
 Add to them when the code changes.
 
-6. `worker:` the Worker. Done in code; README covers its API and how to
-   deploy it. Left, with the user:
-   - Deploy it (the user's Cloudflare account) and choose its hostname
-     (see Open questions).
-   - Then check it live: each endpoint answers, and the Worker's logs
-     show no warnings about promises shared between requests (a feed
-     fetch started by one request is awaited by others; the starting
-     request keeps it alive with `ctx.waitUntil`).
+6. `worker:` the Worker. Deployed at
+   `https://septa-live.zclement.workers.dev`; README covers its API and
+   how to deploy it. Every endpoint and error answered as tested against
+   the live feeds. Left, with the user: check the Worker's logs show no
+   warnings about promises shared between requests (a feed fetch started
+   by one request is awaited by others; the starting request keeps it
+   alive with `ctx.waitUntil`).
 7. `stops:` the static stops script and its output format (ask where it
    runs: by hand, or a scheduled GitHub Action).
    - **Future improvement:** phldetours.fyi publishes the stops instead
@@ -212,9 +212,6 @@ Add to them when the code changes.
   feed lists no stops for a cancelled trip (see Facts checked). Drop that
   part, or list a route's cancelled trips on the route instead. Settle
   before the stop arrivals feature in step 9.
-- The Worker's hostname: its `workers.dev` address, or a name under
-  `phldetours.fyi` (which needs the domain's DNS on Cloudflare, so
-  likely `workers.dev`). Settle when deploying it.
 - Where the stops script runs. Settle before step 7.
 - Design guidelines, name and logo (step 8).
 - The DNS record for `live.phldetours.fyi` is the user's to add at the

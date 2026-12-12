@@ -21,7 +21,8 @@ phldetours.fyi's published data like any other client does.
 
 ## The Worker's API
 
-All GET (or HEAD), all JSON, readable from any origin. Every body has
+At `https://septa-live.zclement.workers.dev`. All GET (or HEAD), all
+JSON, readable from any origin. Every body has
 `feed_timestamp`: the feed header's time, in POSIX seconds.
 
 | Path | Body |
