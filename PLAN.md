@@ -51,10 +51,10 @@ a reference only: this project doesn't edit it or import it.
 |---|---|---|
 | Live buses on a map: route colour and number, direction arrow when a bearing exists, the age of each position, greyed vehicles with no trip | vehicle positions | GTFS-RT Vehicle (decoded now) |
 | Detours underneath | detour geometry | phldetours.fyi `/data/` |
-| Pick a route: its line, its stops, its buses | route shapes, the route's stops in order, stop locations and names | phldetours.fyi (shapes); static GTFS `stops.txt` and `route_stops.txt` |
+| Pick a route: its line, its stops, its buses | route shapes, the route's stops in order, stop locations and names | phldetours.fyi (`routes/<key>.json`: shapes, each direction's stops) |
 | Tap a stop: upcoming arrivals by route, as live countdowns, with skipped stops and cancelled trips marked | arrival times per stop, trip and stop status | GTFS-RT Trip updates |
 | Tap a bus: route, direction, last update, its next stops with times | the trip's arrival times | GTFS-RT Trip updates (same data) |
-| Nearby: from the phone's location, the closest stops and their next arrivals | stop locations, arrivals | static GTFS stops and Trip updates; geolocation in the browser |
+| Nearby: from the phone's location, the closest stops and their next arrivals | stop locations, arrivals | phldetours.fyi `stops.geojson` and Trip updates; geolocation in the browser |
 | Installable, with its own icon | logo, web app manifest | made in this repo |
 
 **Not in this version:** trip planning, alerts and notifications, and
@@ -114,34 +114,38 @@ vehicles).
     trip updates, and 505 of the 506 vehicles with a trip find it there,
     with the same `vehicle_id` and `route_id`. Two trips loop back through
     a stop, so they arrive there twice.
-  - **Stops are not in phldetours.fyi's data** (its contract has none).
-    Static GTFS from [septadev/GTFS](https://github.com/septadev/GTFS)
-    releases has `stops.txt` (14,054 stops: id, code, name, lat, lon,
-    wheelchair_boarding) and SEPTA's own `route_stops.txt` (21,026 rows:
-    route_id, direction_id, stop_id, sort order).
+  - **phldetours.fyi's stops join the live feed** (its 2026-12-13
+    `stops.geojson` against the 21:30 trip updates fixture): all 11,065
+    stop IDs in trip updates are bus stops there. Two stops leave out a
+    route whose trips serve them (SEPTA's `route_stops.txt` omits it:
+    route 81 at `31242`, route 95 at `21218`), so a stop's routes come
+    from its arrivals as well as its `routes` list. `stops.geojson` is
+    2.7 MB, 305 KB gzipped.
   - **Regional Rail has its own feeds** under `septarail-pa-us/` (the
     same Vehicle, Trip and Service paths). Its vehicle feed held 36
     trains on 12 route_ids, all in rail GTFS (`AIR`, `TRE`...). Its trips
     carry only trip_id, route_id and direction_id. Not saved as a
     fixture.
 
-## The data septa-live reads (phldetours.fyi, contract v11)
+## The data septa-live reads (phldetours.fyi, contract v12)
 
 The source of truth is `septa-detours/src/septa_detours/export/contract.py`.
 Under `https://phldetours.fyi/data/`:
 
 | File | Contents |
 |---|---|
-| `status.json` | Build info and totals. Read it first, and check `schema_version` (11). |
+| `status.json` | Build info and totals. Read it first, and check `schema_version` (12). |
 | `routes.json` | `RouteEntry[]`: `key` (`<feed>-<route_id>`, e.g. `bus-21`), `feed`, `route_id`, `short_name`, `mode`, `color`, `bounds`, detour counts. |
 | `network.geojson` | Every route's lines (`key`, `direction_id`, `mode`, `color`). |
 | `starts.geojson` | One Point per placed detour (`key`, `source_key`, `kind`, `color`, `start`, `end`, `hours_*`). |
 | `skipped.geojson` | The skipped stretch of each detour (same properties). |
 | `paths.geojson` | Each detour's path (same properties). |
-| `routes/<key>.json` | `RouteDetail`: directions, shapes, and the route's detours. |
+| `stops.geojson` | One Point per served stop (`feed`, `stop_id`, `name`, `wheelchair`, `routes`: route keys joined with commas). |
+| `routes/<key>.json` | `RouteDetail`: directions (each with its stops in SEPTA's order: an order, not a path), shapes, and the route's detours (with `bypassed_stops`). |
 
-A GTFS-RT vehicle joins to these by `feed` + `route_id` → `key`. Treat a
-`schema_version` other than 11 as an error, not something to guess
+A GTFS-RT vehicle joins to these by `feed` + `route_id` → `key`, and a
+trip update's `stop_id` to a stop by `feed` + `stop_id`. Treat a
+`schema_version` other than 12 as an error, not something to guess
 around: the contract changes on purpose.
 
 ## Proposed shape
@@ -158,10 +162,9 @@ around: the contract changes on purpose.
    - **Protobuf decoder:** hand-written, for just the fields needed
      (`worker/gtfsrt.js`). It needs no npm packages, no vendored code
      and no build step.
-2. **Static data: stops.** A script turns a septadev/GTFS release into
-   small JSON files (each route's stops in order; all stops for
-   "nearby"), published with the page. It runs when SEPTA publishes a
-   new release, not live.
+2. **Static data: stops.** Read from phldetours.fyi like the rest of its
+   data: each route's stops in order from `routes/<key>.json`, all stops
+   for "nearby" from `stops.geojson`.
 3. **Page:** static MapLibre GL JS 5 with plain ES modules and no build,
    matching septa-detours. It is hosted at `live.phldetours.fyi` and
    installable with its own icon. Pure modules are tested with
@@ -193,14 +196,8 @@ Add to them when the code changes.
    warnings about promises shared between requests (a feed fetch started
    by one request is awaited by others; the starting request keeps it
    alive with `ctx.waitUntil`).
-7. `stops:` the static stops script and its output format (ask where it
-   runs: by hand, or a scheduled GitHub Action).
-   - **Future improvement:** phldetours.fyi publishes the stops instead
-     (each route's stops in order in `routes/<key>.json`, and all stops
-     for "nearby"), so the detours page shows them too and septa-live
-     reads them like the rest of its data, with no stops script of its
-     own. That's a contract change made in septa-detours, by the user;
-     until it exists, this step stands.
+7. `stops:` not needed: phldetours.fyi publishes the stops (contract
+   v12), and they join the live feed (see Facts checked).
 8. `design:` the design guidelines, the name and the logo, worked out
    with the user.
 9. `web:` the page, one feature at a time, in the order of the Features
@@ -212,7 +209,6 @@ Add to them when the code changes.
   feed lists no stops for a cancelled trip (see Facts checked). Drop that
   part, or list a route's cancelled trips on the route instead. Settle
   before the stop arrivals feature in step 9.
-- Where the stops script runs. Settle before step 7.
 - Design guidelines, name and logo (step 8).
 - The DNS record for `live.phldetours.fyi` is the user's to add at the
   registrar, when the page is ready.
