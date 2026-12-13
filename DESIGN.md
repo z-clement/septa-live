@@ -135,26 +135,42 @@ What the page shows without the rider's location.
   numbers and names, and stop names. SEPTA names most stops after an
   intersection, so a street finds its stops. There is no address
   lookup: it would need a third-party service that sees every search.
-- **The map draws the whole route:** both directions' lines and every
-  vehicle on it, since the two directions mostly share streets.
-- **The sheet lists one direction,** with a switch that names each
-  direction by its destination (`direction_id` 0 is a different compass
-  direction on each route). Opened from a stop's row, it lists that
-  row's direction; opened from search or the routes list, it starts with
-  the two destinations to pick from, since nothing says which way the
-  rider is going.
-- **The sheet is a line diagram:** the direction's stops in order along
-  a line, each with its next time in this direction as a countdown.
-  Tapping a stop opens its own panel. Skipped stops, and stops a detour
-  bypasses, are marked. The diagram opens at the stop the rider came
-  from, else at the stop nearest them, else at the first stop.
+  The field then holds the route on view, with a button that clears it.
+- **The map draws the whole route:** both directions' lines, since they
+  mostly share streets, and the route's vehicles at every zoom: a route
+  has a handful, where the whole network's would bury the map. Other
+  metro and trolley lines stay faint behind it, for the city's
+  structure; other bus routes are left off.
+- **The sheet lists one direction,** with a switch: two plates side by
+  side, each naming a direction by its destination with the direction
+  under it; the one on view has a keyline (`direction_id` 0 is a
+  different compass direction on each route). Opened from a stop's row,
+  it lists that row's direction; opened from search or the routes list,
+  it starts with the two destinations to pick from, since nothing says
+  which way the rider is going.
+- **The sheet is a line diagram:** the direction's stops in order down a
+  line in the route's colour, each a small square (places are square)
+  with its name and its next time in this direction. Tapping a stop
+  opens its own panel. The stop the rider came from is on a tinted plate
+  with its key. The diagram opens at that stop, else at the stop nearest
+  the rider, else at the first stop.
+- **A stop's time** is "Now" when a vehicle is at the stop, rather than
+  the next vehicle's time; "Not served" when no upcoming trip stops
+  there, whether a detour bypasses it or the feed skips it on every
+  trip; and "No live time" when the feed gives none.
+- **A detour on the diagram** is a magenta branch beside the stretch it
+  skips, which is faded and dashed with its stops hollow, as on the map.
+  A row where the branch leaves names the streets it takes.
 - **A vehicle on the diagram is where the map shows it:** on the stretch
-  between two stops nearest its reported position. The trip feed lags
-  the position by up to two minutes, so the trip's next stop alone would
+  between two stops nearest its reported position, or on a detour's
+  branch when it is on the detour's path. The trip feed lags the
+  position by up to two minutes, so the trip's next stop alone would
   draw some vehicles a stop behind. Stretches before the one leading to
   the trip's next stop are ruled out. Where no stretch clearly matches
-  (on a detour, or where the route doubles back), the vehicle sits just
-  before its trip's next stop; with neither, it is on the map only.
+  (where the route doubles back), the vehicle sits just before its
+  trip's next stop; with neither, it is on the map only. So is a vehicle
+  that hasn't started its trip: its next stop is the trip's first, and
+  it isn't there.
 - **A route with no live data** (L1, B1, D1 and D2 are in neither feed)
   says so in words under its name, and its diagram lists the stops with
   no times. The words differ from those for a route with no vehicles

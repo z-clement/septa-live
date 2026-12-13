@@ -122,6 +122,18 @@ vehicles).
     route 81 at `31242`, route 95 at `21218`), so a stop's routes come
     from its arrivals as well as its `routes` list. `stops.geojson` is
     2.7 MB, 305 KB gzipped.
+  - **Trip updates lag vehicle positions** (21:30 fixtures): 49 of the
+    505 vehicles with a trip had already passed the first stop their trip
+    lists, by their position; each of those stops was predicted 3 to 110
+    seconds before the feed's time.
+  - **The feed marks a detour's stops SKIPPED** (route 47 southbound,
+    21:30): every upcoming trip skips the three stops phldetours.fyi
+    lists as bypassed, and also 6th St & Glenwood Av, where the detour
+    rejoins, which it doesn't list.
+  - **A direction's stops in `routes/<key>.json` merge its shapes:**
+    route 47 southbound lists Luzerne St & 2nd St, which only a shape
+    with 1 of its 377 trips serves, and nothing says which stops a shape
+    serves.
   - **Regional Rail has its own feeds** under `septarail-pa-us/` (the
     same Vehicle, Trip and Service paths). Its vehicle feed held 36
     trains on 12 route_ids, all in rail GTFS (`AIR`, `TRE`...). Its trips
@@ -203,16 +215,15 @@ Add to them when the code changes.
    with the user. What is settled is in `DESIGN.md`; what is open is
    below. The look is settled: `tools/design-sketches/sketch3-settled.png`
    draws the home screen in it, as the base for the next sketches (its
-   lines are all neutral; metro and trolley lines are now coloured).
-   - **Start here:** a route's view, settled in `DESIGN.md` ("A route's
-     view"). Draw it as a rough board from `look.mjs` with real data,
-     checked by eye before showing: route 47 southbound, whose detour at
-     6th St & Erie Av (via 2nd St, bypassing 3 stops) is in effect at
-     the fixtures' time and which has 10 buses in them. `routes/<key>.json`
-     gives each direction's stops in SEPTA's order, the shapes, and the
-     route's detours with `bypassed_stops`. Still open in the view: how
-     the diagram marks skipped and bypassed stops, and how the
-     search field lists its results.
+   lines are all neutral; metro and trolley lines are now coloured), and
+   `sketch5-route.png` draws a route's view.
+   - **Start here:** pick the next item in "Still to design" with the
+     user, and design it in the design-consultancy way (discovery
+     questions with a recommendation, then a rough board from `look.mjs`
+     with real data, checked by eye before showing). Recommended: the
+     search field's results, which finish the way into a route's view;
+     then the stop panel, which the diagram's stops and the home
+     screen's stop plates open.
    - **Vehicle markers** are round for now: a disc in the route colour
      with its number, and a nose toward the heading only when the feed
      gives a bearing (Sketch 2). The user finds that the discs don't
@@ -220,13 +231,14 @@ Add to them when the code changes.
      wheels and poles by mode) look off. A replacement must not show a
      heading the feed doesn't give, nor a mode for a vehicle with no
      trip.
-   - **Still to design:** the laptop and desktop layout; a route's view
-     (see "Start here") and the search field's results; the stop and
-     vehicle panels; route colours across
+   - **Still to design:** the search field's results; the laptop and
+     desktop layout; the stop and vehicle panels; route colours across
      the modes (bus, trolley, trackless, metro); greyed vehicles with no
      trip; the age of a position and of the feed (`feed_timestamp`); live
-     countdowns, skipped stops (no time) and cancelled trips; wheelchair
-     access; the name, the logo and the home-screen icon.
+     countdowns (Sketch 5 has "Now" for a vehicle at a stop and "0 min"
+     for one due within the minute), skipped stops (no time) and
+     cancelled trips; wheelchair access; the name, the logo and the
+     home-screen icon.
    - **Left to the page (step 9), set by eye on the real map:** the
      zoom at which vehicles appear, and the exact frame of the first view
      without a location (Sketch 4 uses zoom 12, centred on lon -75.16,
@@ -248,9 +260,15 @@ Add to them when the code changes.
      into `detours-data/`; `prepare-overview.mjs` gathers them into
      `overview-data.json`, with the detours in effect at the fixtures'
      time; `render-board4.sh` draws `board4.mjs` to
-     `sketch4-overview.png`. `get-route.sh` downloads `stops.geojson`,
+     `sketch4-overview.png`.
+     Sketch 5 (a route's view): `get-route.sh` downloads `stops.geojson`,
      `paths.geojson`, `skipped.geojson` and the `routes/<key>.json` it is
-     given into `detours-data/`. New boards build on `look.mjs` (the settled
+     given into `detours-data/` (the board uses `bus-47` and `bus-L1`),
+     and `get-route-tiles.sh` the zoom 14 tiles around route 47's detour
+     into `tiles-route/`; `prepare-route.mjs` gathers them, with the
+     fixtures, into `route-data.json`, placing each vehicle on the
+     diagram, and prints what the sketch should know; `render-board5.sh`
+     draws `board5.mjs` to `sketch5-route.png`. New boards build on `look.mjs` (the settled
      look's themes, marks and list parts) and `mvt.mjs` (the tile
      decoder).
 9. `web:` the page, one feature at a time, in the order of the Features
