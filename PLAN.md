@@ -230,7 +230,8 @@ outside Claude Code's sandbox: Node
 (`EAI_AGAIN`). `curl` works inside the sandbox.
 
 `tools/mutate-<module>.mjs` (local, gitignored: `gtfsrt`, `api`,
-`feeds`, `index`, `bundle` for `worker/`, `vehicles` for `web/`) each
+`feeds`, `index`, `bundle` for `worker/`, `vehicles`, `status` for
+`web/`) each
 apply a list of mutations to the module and run its tests:
 `node tools/mutate-api.mjs .`.
 Add to them when the code changes.
@@ -376,16 +377,18 @@ Add to them when the code changes.
      shape" (static MapLibre GL JS 5, plain ES modules, no build) and
      `DESIGN.md` ("Foundations", "The map", "The network overview"). The
      page lives in `web/`, its tests in `tests/web/`. `web/vehicles.js`
-     joins `/bus/vehicles` to `routes.json`. Ask the user before the
-     page itself:
-     - how MapLibre is loaded: a pinned CDN copy with an integrity hash,
-       or a vendored copy (a dependency, so the user's call);
-     - how to serve the page locally to check it by eye (no new
-       dependency: `python -m http.server` or similar, run outside the
-       sandbox so the browser can reach it).
-   - **Next, small commits:**
-     2. A pure module that reads phldetours.fyi's `status.json` and
-        refuses a `schema_version` other than the one expected (12).
+     joins `/bus/vehicles` to `routes.json`; `web/status.js` refuses a
+     `status.json` of another schema. Settled with the user:
+     - MapLibre is vendored: a pinned build and its licence committed
+       under `web/vendor/`.
+     - The page is checked by eye with `python -m http.server 8765 -d
+       web`, run outside the sandbox so the browser can reach it.
+     - When phldetours.fyi can't be reached or its schema is refused,
+       the page shows the base map, every vehicle as a grey capsule, no
+       network lines, and one notice that route data is unavailable.
+       phldetours.fyi serves its data with `access-control-allow-origin:
+       *` and `max-age=600`, so the page fetches it directly.
+   - **Next:**
      3. The page: the base map in septa-live's own style over
         OpenFreeMap's vector tiles (cream land, white streets; the
         colours are in `tools/design-sketches/look.mjs`, `THEMES`, light
