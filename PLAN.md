@@ -215,33 +215,41 @@ Add to them when the code changes.
    with the user. What is settled is in `DESIGN.md`; what is open is
    below. The look is settled: `tools/design-sketches/sketch3-settled.png`
    draws the home screen in it, as the base for the next sketches (its
-   lines are all neutral; metro and trolley lines are now coloured), and
-   `sketch5-route.png` draws a route's view.
-   - **Start here: the search field's results,** which finish the way
-     into a route's view. Design them in the design-consultancy way
-     (discovery questions with a recommendation, then a rough board from
-     `look.mjs` with real data, checked by eye before showing). What is
-     settled is in `DESIGN.md` ("A route's view", "The way in"): the
-     field matches route numbers and names (`routes.json` `short_name`,
-     `long_name`) and stop names (`stops.geojson`), with no address
-     lookup, and then holds the route on view with a button that clears
-     it.
-     - First, check the real data (`detours-data/stops.geojson`, from
-       `get-route.sh`): how many stop names, without SEPTA's suffix
-       codes, are shared by two or more stops (often the two sides of a
-       street), and how many stops a common street such as "Broad St"
-       matches, to size the list.
-     - Then ask: where the results sit on a phone with the keyboard up
-       (the sheet, or a list over the map); the order (routes before
-       stops?, by mode?); how two stops with the same name are told
-       apart (their routes and directions, or their distance when the
-       location is known); what the field shows before anything is typed
-       (saved stops? recent searches would need storing what the rider
-       typed); how loosely it matches ("5th & Pike" for "5th St & Pike
-       St", "Ave" for "Av"); and what picking a stop does (opens the stop
-       panel, which is not yet designed).
-     - After the search results, the stop panel, which the diagram's
-       stops, the search results and the home screen's stop plates open.
+   lines are all neutral; metro and trolley lines are now coloured),
+   `sketch5-route.png` draws a route's view and `sketch6-search.png` the
+   search results.
+   - **Start here: the stop panel.** It opens from a sign (the home
+     screen's stop list, and a place picked in search) and from a stop
+     on a route's diagram. Design it in the design-consultancy way:
+     discovery questions with a recommendation, then a rough board from
+     `look.mjs` with real data, checked by eye before showing. Sketch 6's
+     last phone (a picked place: the map keyed A to E, the sheet of
+     signs) is where it opens from. Questions to ask: what it adds to
+     the sign (more times, every route at the stop, closures and
+     detours, wheelchair access, saving the stop); how it sits on a
+     phone (the sheet risen, or a half sheet over the map) and how it
+     closes; whether it differs by where it was opened; what a tap on
+     one of its routes does (a route's view opened at this stop, as
+     `DESIGN.md` describes for a stop's row). Its times come from
+     `/bus/arrivals`, which takes at most 20 stops.
+   - **Search results, still open** (the rest is in `DESIGN.md`,
+     "Search"), from Sketch 6:
+     - A metro station is named after its cross street alone ("Erie" on
+       the B1), so "broad & erie" doesn't find it. The recommendation:
+       a station within 150 m of a corner joins that place.
+     - A picked corner's signs repeat names (two "Erie Av & Broad St",
+       two "Broad St & Erie Av"): are the keys enough, or does a sign at
+       a corner name the direction it serves?
+     - A number also matches street names: "23" finds route 23, then 33
+       and 56, whose names hold "23rd". The recommendation: keep them,
+       below the exact match.
+     - Leaving search: the sketch has a back chevron beside the field,
+       with the × clearing the text.
+     - Real-data counts behind the place rule: 13,424 bus-feed stops,
+       about 9,000 names without codes, 4,163 names shared by 2 or more
+       stops, 3,775 of those groups within 100 m and 116 spread over
+       300 m; 8,217 places once merged. "Erie Av & Broad St -  FS" has
+       two spaces, so code stripping must allow loose spacing.
    - **Vehicle markers** are round for now: a disc in the route colour
      with its number, and a nose toward the heading only when the feed
      gives a bearing (Sketch 2). The user finds that the discs don't
@@ -249,8 +257,8 @@ Add to them when the code changes.
      wheels and poles by mode) look off. A replacement must not show a
      heading the feed doesn't give, nor a mode for a vehicle with no
      trip.
-   - **Still to design:** the search field's results; the laptop and
-     desktop layout; the stop and vehicle panels; route colours across
+   - **Still to design:** the laptop and desktop layout; the stop and
+     vehicle panels; route colours across
      the modes (bus, trolley, trackless, metro); greyed vehicles with no
      trip; the age of a position and of the feed (`feed_timestamp`); live
      countdowns (Sketch 5 has "Now" for a vehicle at a stop and "0 min"
@@ -286,7 +294,11 @@ Add to them when the code changes.
      into `tiles-route/`; `prepare-route.mjs` gathers them, with the
      fixtures, into `route-data.json`, placing each vehicle on the
      diagram, and prints what the sketch should know; `render-board5.sh`
-     draws `board5.mjs` to `sketch5-route.png`. New boards build on `look.mjs` (the settled
+     draws `board5.mjs` to `sketch5-route.png`.
+     Sketch 6 (search results): `board6.mjs` reads `detours-data/` and
+     `sketch-data.json` directly, holds the sketch's matcher and place
+     rule, and prints each query's matches; `render-board6.sh` draws it
+     to `sketch6-search.png`. New boards build on `look.mjs` (the settled
      look's themes, marks and list parts) and `mvt.mjs` (the tile
      decoder).
 9. `web:` the page, one feature at a time, in the order of the Features

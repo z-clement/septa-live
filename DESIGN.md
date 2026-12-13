@@ -86,9 +86,10 @@ data belong to septa-live alone. Each app keeps its own name and logo.
 - **A route's badge is a rounded square** in the route's colour: it
   names a route, so it never takes a vehicle's shape.
 - **Destinations wrap** to a second line rather than being cut short.
-- **Stop names leave out SEPTA's suffix codes** (such as "FS"), which
-  riders don't know. Two stops can then share a name; their keys tell
-  them apart.
+- **Stop names leave out SEPTA's suffix codes** (the letter codes FS,
+  NS, MBFS and MBNS), which riders don't know; a number that tells stops
+  apart ("- 1", "- 2") stays. Two stops can then share a name; their
+  keys tell them apart.
 - **Distances are in feet:** the straight-line distance is exact, where a
   walking time would be a guess.
 - **A station with no live times** (such as Erie on the B1) is listed
@@ -175,6 +176,34 @@ What the page shows without the rider's location.
   says so in words under its name, and its diagram lists the stops with
   no times. The words differ from those for a route with no vehicles
   running and for live data that can't be reached.
+
+## Search
+
+- **While the rider types, the sheet rises to the top,** with the field
+  at its head and the results under it. The map is hidden: the keyboard
+  leaves too little of it to use.
+- **Before anything is typed:** saved stops, then every route as a badge
+  grouped by mode, as in the overview's sheet. Searches are not kept.
+- **Routes come first, then stops:** few routes match, and a typed
+  number is almost always a route. A route ranks by its exact number,
+  then a number that starts with what was typed, then the words of its
+  name.
+- **A stop result is a place:** the stops that name the same streets, in
+  either order ("Broad St & Erie Av", "Erie Av & Broad St"), within 150 m
+  of each other. Most shared names are the two sides of a street, which
+  serve the same routes, so one row per stop would list near-identical
+  pairs. A place shows a square, its name with the streets in the order
+  the rider typed them, its distance and the routes that stop there.
+  Same-named places further apart stay separate rows.
+- **Matching forgives spelling, not typos:** each typed word starts a
+  word of the name, in any order; Ave, Avenue, Street, Road, Pike and
+  Boulevard match SEPTA's Av, St, Rd, Pk and Blvd; "and" and "at" are
+  ignored. A typo finds nothing rather than something wrong.
+- **A long list is shown whole,** under a count ("149 places"), nearest
+  first when the location is known, else by name.
+- **Picking a place** centres the map on it at street scale with its
+  stops keyed, and the sheet shows their signs, as in the stop list. A
+  sign opens the stop panel.
 
 ## Words
 
