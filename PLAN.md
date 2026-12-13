@@ -230,8 +230,9 @@ outside Claude Code's sandbox: Node
 (`EAI_AGAIN`). `curl` works inside the sandbox.
 
 `tools/mutate-<module>.mjs` (local, gitignored: `gtfsrt`, `api`,
-`feeds`, `index`, `bundle`) each apply a list of mutations to
-`worker/<module>.js` and run its tests: `node tools/mutate-api.mjs .`.
+`feeds`, `index`, `bundle` for `worker/`, `vehicles` for `web/`) each
+apply a list of mutations to the module and run its tests:
+`node tools/mutate-api.mjs .`.
 Add to them when the code changes.
 
 6. `worker:` the Worker. Deployed at
@@ -371,24 +372,18 @@ Add to them when the code changes.
    table. A route's view needs a Worker endpoint for one route's trips:
    its diagram shows the next time at every stop (about 100 a
    direction), and `/bus/arrivals` takes at most 20 stops.
-   - **Start here: the first feature, live vehicles on the map,** as in
-     "Proposed shape" (static MapLibre GL JS 5, plain ES modules, no
-     build) and `DESIGN.md` ("Foundations", "The map", "The network
-     overview"). Nothing of the page exists yet. Ask the user first:
-     - where the page lives (a `web/` folder is the obvious choice);
+   - **The first feature, live vehicles on the map,** as in "Proposed
+     shape" (static MapLibre GL JS 5, plain ES modules, no build) and
+     `DESIGN.md` ("Foundations", "The map", "The network overview"). The
+     page lives in `web/`, its tests in `tests/web/`. `web/vehicles.js`
+     joins `/bus/vehicles` to `routes.json`. Ask the user before the
+     page itself:
      - how MapLibre is loaded: a pinned CDN copy with an integrity hash,
        or a vendored copy (a dependency, so the user's call);
      - how to serve the page locally to check it by eye (no new
        dependency: `python -m http.server` or similar, run outside the
        sandbox so the browser can reach it).
-   - **Then, small commits:**
-     1. A pure module that joins `/bus/vehicles` to phldetours.fyi's
-        `routes.json` on `(feed, route_id)` (key `bus-<route_id>`), giving
-        each vehicle its label, colour and text colour, or none when it
-        has no trip or its route isn't listed (a grey capsule, never a
-        guess). Tested with `node --test` against
-        `tests/fixtures/vehicle-positions/` and a small real
-        `routes.json` snapshot kept as a fixture.
+   - **Next, small commits:**
      2. A pure module that reads phldetours.fyi's `status.json` and
         refuses a `schema_version` other than the one expected (12).
      3. The page: the base map in septa-live's own style over
@@ -398,7 +393,9 @@ Add to them when the code changes.
         from `network.geojson`, and the vehicles from the Worker as
         level capsules (`DESIGN.md`, "A vehicle is a capsule";
         `levelCapsule` in `tools/design-sketches/board9.mjs` draws one),
-        polled every 15 s, jumping to each new position. Vehicles show
+        polled every 15 s, jumping to each new position. The label is
+        `routes.json`'s `short_name`, which for nine routes is longer
+        than its id (`L1 OWL`, `D1 Bus`): check those fit. Vehicles show
         only at street scale; that zoom and the first view's frame are
         set by eye on the real map (see "Left to the page" above).
    - The Worker's endpoints are in `README.md` ("The Worker's API");
