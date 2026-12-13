@@ -207,7 +207,7 @@ around: the contract changes on purpose.
 2. **Static data: stops.** Read from phldetours.fyi like the rest of its
    data: each route's stops in order from `routes/<key>.json`, all stops
    for "nearby" from `stops.geojson`.
-3. **Page:** static MapLibre GL JS 5 with plain ES modules and no build,
+3. **Page:** static MapLibre GL JS 6 with plain ES modules and no build,
    matching septa-detours. It is hosted at `live.phldetours.fyi` and
    installable with its own icon. Pure modules are tested with
    `node --test`.
@@ -374,13 +374,17 @@ Add to them when the code changes.
    its diagram shows the next time at every stop (about 100 a
    direction), and `/bus/arrivals` takes at most 20 stops.
    - **The first feature, live vehicles on the map,** as in "Proposed
-     shape" (static MapLibre GL JS 5, plain ES modules, no build) and
+     shape" (static MapLibre GL JS 6, plain ES modules, no build) and
      `DESIGN.md` ("Foundations", "The map", "The network overview"). The
      page lives in `web/`, its tests in `tests/web/`. `web/vehicles.js`
      joins `/bus/vehicles` to `routes.json`; `web/status.js` refuses a
      `status.json` of another schema. Settled with the user:
-     - MapLibre is vendored: a pinned build and its licence committed
-       under `web/vendor/`.
+     - Third-party files are vendored under `web/vendor/` (MapLibre GL
+       JS 6.22.0, not 5; Barlow 500 and 600 and Barlow Condensed 700 as
+       WOFF2), with their sources and hashes in its README. Street names
+       are drawn in Barlow SemiBold from glyph PBFs in `web/glyphs/`,
+       built with fontnik (its README); more weights are built the same
+       way with the local `tools/glyphs/build.mjs <font.ttf> <out-dir>`.
      - The page is checked by eye with `python -m http.server 8765 -d
        web`, run outside the sandbox so the browser can reach it.
      - When phldetours.fyi can't be reached or its schema is refused,
