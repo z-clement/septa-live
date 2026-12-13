@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 
-import { LABEL_FONT, TILES, baseStyle } from "../../web/basemap.js";
+import { LABEL_FONT, TILES, baseStyle, insertBelowLabels } from "../../web/basemap.js";
 import { THEMES } from "../../web/theme.js";
 
 const GLYPHS = "./glyphs/{fontstack}/{range}.pbf";
@@ -26,6 +26,7 @@ test("the layers run from land up to street names", () => {
       ...["service", "minor", "tertiary", "secondary", "primary", "trunk", "motorway"].map((c) => `road-${c}-casing:line`),
       ...["service", "minor", "tertiary", "secondary", "primary", "trunk", "motorway"].map((c) => `road-${c}-fill:line`),
       "rail:line",
+      "place-names:symbol",
       "street-names:symbol",
     ],
   );
@@ -57,11 +58,32 @@ test("each layer takes its colour from the theme", () => {
     assert.equal(l.paint["line-color"], l.id.endsWith("-casing") ? "<roadCasing>" : "<roadFill>", l.id);
   }
   assert.equal(layer(style, "rail").paint["line-color"], "<rail>");
-  assert.deepEqual(layer(style, "street-names").paint, {
-    "text-color": "<mapLabel>",
-    "text-halo-color": "<halo>",
-    "text-halo-width": 1.5,
-  });
+  for (const id of ["place-names", "street-names"]) {
+    assert.deepEqual(layer(style, id).paint, { "text-color": "<mapLabel>", "text-halo-color": "<halo>", "text-halo-width": 1.5 }, id);
+  }
+});
+
+test("small streets, rail and land use wait for street scale, where street names take over from place names", () => {
+  const style = baseStyle(THEMES.light, GLYPHS);
+  const zooms = Object.fromEntries(style.layers.map((l) => [l.id, [l.minzoom ?? null, l.maxzoom ?? null]]));
+  assert.deepEqual(zooms["road-service-casing"], [14, null]);
+  assert.deepEqual(zooms["road-service-fill"], [14, null]);
+  assert.deepEqual(zooms["road-minor-casing"], [13, null]);
+  assert.deepEqual(zooms["road-minor-fill"], [13, null]);
+  for (const cls of ["tertiary", "secondary", "primary", "trunk", "motorway"]) {
+    assert.deepEqual(zooms[`road-${cls}-fill`], [null, null], cls);
+  }
+  assert.deepEqual(zooms["building"], [14, null]);
+  assert.deepEqual(zooms["landuse"], [13, null]);
+  assert.deepEqual(zooms["rail"], [13, null]);
+  assert.deepEqual(zooms["landcover"], [null, null]);
+  assert.deepEqual(zooms["place-names"], [null, 14]);
+  assert.deepEqual(zooms["street-names"], [14, null]);
+  assert.deepEqual(layer(style, "place-names").filter, [
+    "in",
+    ["get", "class"],
+    ["literal", ["city", "suburb", "quarter", "neighbourhood"]],
+  ]);
 });
 
 test("dark mode changes the colours and nothing else", () => {
@@ -73,22 +95,29 @@ test("dark mode changes the colours and nothing else", () => {
   assert.equal(shape(dark), shape(light));
 });
 
-test("roads keep Sketch 3's widths at zoom 15, cased 1 px each side", () => {
+test("roads take Sketch 4's widths at zoom 11 and Sketch 3's at zoom 15", () => {
   const style = baseStyle(THEMES.light, GLYPHS);
   const widths = (id) => layer(style, id).paint["line-width"];
-  assert.deepEqual(widths("road-primary-fill"), ["interpolate", ["exponential", 1.5], ["zoom"], 10, 2, 15, 10, 18, 30]);
-  assert.deepEqual(widths("road-primary-casing"), ["interpolate", ["exponential", 1.5], ["zoom"], 10, 2.4, 15, 12, 18, 36]);
-  const at15 = Object.fromEntries(
-    style.layers.filter((l) => l.id.endsWith("-fill") && l.id.startsWith("road-")).map((l) => [l.id, l.paint["line-width"][6]]),
+  assert.deepEqual(widths("road-primary-fill"), ["interpolate", ["exponential", 1.5], ["zoom"], 11, 2.4, 15, 10, 18, 30]);
+  assert.deepEqual(widths("road-primary-casing"), ["interpolate", ["exponential", 1.5], ["zoom"], 11, 3.9, 15, 12, 18, 36]);
+  const stops = Object.fromEntries(
+    style.layers.filter((l) => l.id.startsWith("road-")).map((l) => [l.id, [l.paint["line-width"][4], l.paint["line-width"][6]]]),
   );
-  assert.deepEqual(at15, {
-    "road-service-fill": 2.2,
-    "road-minor-fill": 5,
-    "road-tertiary-fill": 7,
-    "road-secondary-fill": 9,
-    "road-primary-fill": 10,
-    "road-trunk-fill": 11,
-    "road-motorway-fill": 11,
+  assert.deepEqual(stops, {
+    "road-service-casing": [2, 4.2],
+    "road-minor-casing": [2.5, 7],
+    "road-tertiary-casing": [2.6, 9],
+    "road-secondary-casing": [3.3, 11],
+    "road-primary-casing": [3.9, 12],
+    "road-trunk-casing": [4.5, 13],
+    "road-motorway-casing": [5, 13],
+    "road-service-fill": [0.5, 2.2],
+    "road-minor-fill": [1, 5],
+    "road-tertiary-fill": [1.1, 7],
+    "road-secondary-fill": [1.8, 9],
+    "road-primary-fill": [2.4, 10],
+    "road-trunk-fill": [3, 11],
+    "road-motorway-fill": [3.5, 11],
   });
 });
 
@@ -109,9 +138,31 @@ test("tunnels are left off and each road layer holds one class", () => {
   ]);
 });
 
-test("street names use a font the page has glyphs for", () => {
+test("overlays go above the roads and below the names, leaving the base style alone", () => {
+  const base = baseStyle(THEMES.light, GLYPHS);
+  const before = JSON.stringify(base);
+  const source = { type: "geojson", data: "https://example.test/network.geojson" };
+  const lines = [{ id: "web", type: "line", source: "network" }, { id: "lines", type: "line", source: "network" }];
+  const style = insertBelowLabels(base, { network: source }, lines);
+  assert.deepEqual(
+    style.layers.map((l) => l.id).slice(-5),
+    ["rail", "web", "lines", "place-names", "street-names"],
+  );
+  assert.equal(style.layers.length, base.layers.length + 2);
+  assert.deepEqual(style.sources, { openfreemap: { type: "vector", url: TILES }, network: source });
+  assert.equal(style.glyphs, GLYPHS);
+  assert.equal(JSON.stringify(base), before);
+});
+
+test("an overlay can't replace a source already in the style", () => {
+  const base = baseStyle(THEMES.light, GLYPHS);
+  assert.throws(() => insertBelowLabels(base, { openfreemap: { type: "geojson", data: "x" } }, []), /source "openfreemap" is already in the style/);
+});
+
+test("names use a font the page has glyphs for", () => {
   const style = baseStyle(THEMES.light, GLYPHS);
   assert.deepEqual(layer(style, "street-names").layout["text-font"], LABEL_FONT);
+  assert.deepEqual(layer(style, "place-names").layout["text-font"], LABEL_FONT);
   for (const font of LABEL_FONT) {
     assert.ok(existsSync(new URL(`../../web/glyphs/${font}/0-255.pbf`, import.meta.url)), font);
   }
