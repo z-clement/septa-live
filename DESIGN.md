@@ -19,9 +19,10 @@ data belong to septa-live alone. Each app keeps its own name and logo.
 - **Original, complete and cohesive.** Nothing is copied from Transit or
   any other app (see CLAUDE.md), and nothing looks generic or
   machine-made.
-- **Readable, with personality.** Reading comes first, but the page is
-  not subdued, corporate or minimalist. Its character comes from
-  wayfinding: the signs of streets and transit.
+- **Calm and readable, with personality.** Easy on the eyes and
+  readable at a glance. Its character comes from wayfinding, the signs
+  of streets and transit (enamel street signs above all): calm, but not
+  corporate or minimalist.
 - **Unknowns look unknown** (CLAUDE.md's "never guess"): the page never
   fills a gap in the data with something that looks like data.
 
@@ -40,9 +41,23 @@ data belong to septa-live alone. Each app keeps its own name and logo.
 - **Type:** Barlow, a typeface in the road-sign tradition (SIL Open Font
   License).
 - **Colour:** routes appear in SEPTA's colours (`routes.json` `color`,
-  and `text_color` for their numbers).
-- **Themes:** light and dark, following the device's setting.
-- **Base map:** septa-live's own style, over OpenFreeMap's vector tiles.
+  and `text_color` for their numbers). septa-live's own two colours have
+  one meaning each:
+  - **Spruce** (`#1E6A5A`) marks the rider and their stops, and nothing
+    else. It stays clear of every route colour; blues are out, since the
+    L1 and Regional Rail use them. In dark mode it is `#2F8571` behind
+    white text and `#7CC7B2` as text.
+  - **Magenta** (`#D500F9`, which no route uses) marks detours and
+    closures, in both apps. A closure is magenta and ink barricade
+    stripes, so it doesn't rely on colour alone.
+- **Shape:** rounded corners, and a thin keyline inside plates and route
+  badges, like an enamel sign.
+- **Themes:** light and dark, following the device's setting. Dark mode
+  is a warm neutral near-black, not tinted blue; marks on the map get a
+  cream outline that sets them off from it.
+- **Base map:** septa-live's own style, over OpenFreeMap's vector tiles:
+  cream land and white streets. The network's lines are a neutral tint,
+  never the accent, which would read as a route.
 
 ## Layout
 
@@ -53,10 +68,16 @@ data belong to septa-live alone. Each app keeps its own name and logo.
 ## The stop list
 
 - **Saved stops come first**, then the stops near the rider.
-- **Each stop is a sign:** a bold bar with the stop's key (the same
-  letter as its label on the map), its name and its distance. Under it,
-  one row per route and direction: the route's badge, the destination,
-  the direction, and the next times.
+- **Each stop is a sign:** a plate tinted with the accent, with a faint
+  keyline, holding the stop's key (the same letter as its label on the
+  map, on a solid accent square; a star for a saved stop), its name and
+  its distance. Under it, one row per route and direction: the route's
+  badge, the destination, the direction, and the next times.
+- **Stop names are in mixed case**, which reads faster than capitals.
+  Section labels (Saved, Near you) are small spaced capitals in the
+  accent.
+- **A route's badge is a rounded square** in the route's colour: it
+  names a route, so it never takes a vehicle's shape.
 - **Destinations wrap** to a second line rather than being cut short.
 - **Stop names leave out SEPTA's suffix codes** (such as "FS"), which
   riders don't know. Two stops can then share a name; their keys tell
@@ -73,6 +94,8 @@ data belong to septa-live alone. Each app keeps its own name and logo.
 ## The map
 
 - **A vehicle never looks like a stop.**
+- **Places are square:** a stop is a small square, and each of the
+  rider's stops has a square key on a leader line.
 - **A vehicle jumps to each reported position.** Sliding between readings
   would show places the feed never reported.
 - **Following a vehicle,** the map glides to keep it in view, so its

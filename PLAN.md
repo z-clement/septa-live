@@ -200,57 +200,39 @@ Add to them when the code changes.
 7. `stops:` not needed: phldetours.fyi publishes the stops (contract
    v12), and they join the live feed (see Facts checked).
 8. `design:` the design guidelines, the name and the logo, worked out
-   with the user, starting with the look. What is settled is in
-   `DESIGN.md`; what is open is below.
-   - **Start here: Sketch 2 waits for the user's answers.** Show the
-     three boards (`tools/design-sketches/sketch2-*.png`) and ask the
-     questions below. Record each settled answer in `DESIGN.md` and drop
-     it from here.
-   - **Sketch 2** puts the home screen at Broad & Erie (the 21:30
-     fixtures, a Saturday at 4:30 pm) in three directions. Each board
-     shows the home screen in light and in dark, and the list pulled up
-     and scrolled.
-     - *High-vis:* black sign bars; lime marks the rider and their stops;
-       barricade stripes for closures; the bars turn lime in dark mode.
-       Risk: lime means both "yours" and "closed".
-     - *Enamel:* cobalt plates with a white keyline and rounded corners,
-       on a cream map. Risks: the calmest of the three, so the nearest to
-       the subdued, corporate look DESIGN.md rules out; cobalt is close
-       to the L1's blue.
-     - *Poster:* huge condensed numbers and headings, aqua signs in
-       capitals, and a map with no buildings where bus streets are bold
-       lines. Risk: capitals read slower than mixed case.
-     - All three try one rule for DESIGN.md's "a vehicle never looks like
-       a stop": places are square, vehicles are round. Stop keys (a
-       letter, or a star for a saved stop) are square tags. A vehicle is
-       a round marker in its route colour, with a nose toward its heading
-       only when the feed gives a bearing; markers bunched at one spot
-       fan out on leader lines.
-   - **Questions on Sketch 2:**
-     1. Which direction, or which parts of each?
-     2. Do the round markers read as vehicles at a glance?
-     3. Do the list's route badges go round too? Recommended: no; a badge
-        names a route, and a round marker is one vehicle.
-     4. Is magenta (`#D500F9`: phldetours.fyi's detour colour, used by no
-        route) the one colour for detours and closures in both apps, so
-        the accent means only the rider and their stops? Recommended:
-        yes.
-     5. Stop names in capitals or in mixed case?
-     6. Is the energy right, and does anything still feel generic?
-   - **Still to design**, after Sketch 2: the network overview without a
-     location; the laptop and desktop layout; picking a route (every
-     sketch has a "Find a route or stop" field, not yet discussed); the
-     stop, vehicle and route panels; route colours across the modes (bus,
-     trolley, trackless, metro); greyed vehicles with no trip; the age of
-     a position and of the feed (`feed_timestamp`); live countdowns,
+   with the user. What is settled is in `DESIGN.md`; what is open is
+   below. The look is settled (Sketch 3A,
+   `tools/design-sketches/sketch3-spruce.png`, but with Sketch 2's round
+   vehicles).
+   - **Start here:** pick the next item from "Still to design" with the
+     user. A first step could redraw the home screen in the settled look,
+     with round vehicles, as the base for the rest.
+   - **Vehicle markers** are round for now: a disc in the route colour
+     with its number, and a nose toward the heading only when the feed
+     gives a bearing (Sketch 2). The user finds that the discs don't
+     quite read as vehicles, and that Sketch 3D's front views (mirrors,
+     wheels and poles by mode) look off. A replacement must not show a
+     heading the feed doesn't give, nor a mode for a vehicle with no
+     trip.
+   - **Still to design:** the network overview without a location; the
+     laptop and desktop layout; picking a route (every sketch has a
+     "Find a route or stop" field, not yet discussed); the stop, vehicle
+     and route panels; route colours across the modes (bus, trolley,
+     trackless, metro); greyed vehicles with no trip; the age of a
+     position and of the feed (`feed_timestamp`); live countdowns,
      skipped stops (no time) and cancelled trips; wheelchair access; the
-     detour lines; the name, the logo and the home-screen icon.
+     detour lines and detour starts (Sketch 3 draws a start as a magenta
+     diamond, not yet discussed); the name, the logo and the home-screen
+     icon.
    - **Sketch tools** (local, in the gitignored `tools/design-sketches/`):
      `prepare.mjs` gathers one place's base map (decoded from the
      OpenFreeMap tiles in `tiles/`), stops, arrivals, vehicles and
-     detours into `sketch-data.json`; `board2.mjs` draws one Sketch 2
-     board as SVG (`board.mjs`: Sketch 1); `render-boards2.sh` draws all
-     three and renders them to PNG with `rsvg-convert` and the fonts in
+     detours into `sketch-data.json`. `board3.mjs` draws one Sketch 3
+     board as SVG: `spruce` (the settled look, but with front-view
+     vehicles), `umber`, `oxblood`, or `vehicles` (the vehicle marker
+     study). `board2.mjs` draws Sketch 2 (round vehicles) and `board.mjs`
+     Sketch 1. `render-boards3.sh` (or `render-boards2.sh`) draws the
+     boards and renders them to PNG with `rsvg-convert` and the fonts in
      `fonts/`. `get-tiles.sh` and `get-fonts.sh` fetch the downloads
      again.
 9. `web:` the page, one feature at a time, in the order of the Features
