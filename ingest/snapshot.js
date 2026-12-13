@@ -1,6 +1,8 @@
-// Save one snapshot of SEPTA's live feeds, untouched, for use as fixtures.
+// Save one snapshot of a set of sources, untouched, for use as fixtures.
 //
-// Usage: node ingest/snapshot.js [out_dir]   (default: tests/fixtures)
+// Usage: node ingest/snapshot.js [set] [out_dir]
+//   set: feeds (SEPTA's live feeds, the default) or detours
+//   (phldetours.fyi's published data); out_dir defaults to tests/fixtures.
 //
 // Writes <out_dir>/<source>/<stamp>.<ext> (the body, byte for byte) and
 // <stamp>.meta.json beside it. Nothing is written unless every source
@@ -13,10 +15,33 @@ import { pathToFileURL } from "node:url";
 
 import { FEEDS } from "../worker/feeds.js";
 
-export const SOURCES = [
-  { name: "vehicle-positions", url: FEEDS.vehicles.url, ext: "pb" },
-  { name: "trip-updates", url: FEEDS.trips.url, ext: "pb" },
-];
+const DETOURS_DATA = "https://phldetours.fyi/data";
+
+export const SOURCE_SETS = {
+  feeds: [
+    { name: "vehicle-positions", url: FEEDS.vehicles.url, ext: "pb" },
+    { name: "trip-updates", url: FEEDS.trips.url, ext: "pb" },
+  ],
+  detours: [
+    { name: "detours-status", url: `${DETOURS_DATA}/status.json`, ext: "json" },
+    { name: "detours-routes", url: `${DETOURS_DATA}/routes.json`, ext: "json" },
+  ],
+};
+
+/**
+ * Read the command line's arguments (after the script's path).
+ *
+ * @returns {{sources: object[], outDir: string}}
+ * @throws {Error} when the set isn't one of SOURCE_SETS, so an out_dir
+ *   given alone isn't taken for a set.
+ */
+export function parseArgs(args) {
+  const [set = "feeds", outDir = "tests/fixtures"] = args;
+  if (!Object.hasOwn(SOURCE_SETS, set)) {
+    throw new Error(`unknown set "${set}": use ${Object.keys(SOURCE_SETS).join(" or ")}`);
+  }
+  return { sources: SOURCE_SETS[set], outDir };
+}
 
 const KEPT_HEADERS = ["content-type", "last-modified", "date", "etag", "cache-control"];
 
@@ -66,7 +91,7 @@ async function writeAtomic(path, data) {
  *
  * @returns {Promise<string[]>} the paths written.
  */
-export async function snapshot(outDir, { fetchFn = fetch, now = new Date(), sources = SOURCES } = {}) {
+export async function snapshot(outDir, { fetchFn = fetch, now = new Date(), sources = SOURCE_SETS.feeds } = {}) {
   const results = await Promise.all(sources.map((s) => fetchSource(s, fetchFn, now)));
   const stamp = stampOf(now);
   const written = [];
@@ -83,6 +108,6 @@ export async function snapshot(outDir, { fetchFn = fetch, now = new Date(), sour
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const outDir = process.argv[2] ?? "tests/fixtures";
-  for (const path of await snapshot(outDir)) console.log(path);
+  const { sources, outDir } = parseArgs(process.argv.slice(2));
+  for (const path of await snapshot(outDir, { sources })) console.log(path);
 }

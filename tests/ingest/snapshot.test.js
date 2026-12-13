@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { fetchSource, snapshot, stampOf } from "../../ingest/snapshot.js";
+import { SOURCE_SETS, fetchSource, parseArgs, snapshot, stampOf } from "../../ingest/snapshot.js";
 
 const SOURCES = [
   { name: "feed-a", url: "https://example.test/a.pb", ext: "pb" },
@@ -32,6 +32,26 @@ const NOW = new Date(Date.UTC(2026, 11, 12, 21, 5, 3, 456));
 
 test("stampOf is UTC whatever the local time zone", () => {
   assert.equal(stampOf(NOW), "20261212T210503Z");
+});
+
+test("parseArgs defaults to the feeds and the fixtures folder", () => {
+  assert.deepEqual(parseArgs([]), { sources: SOURCE_SETS.feeds, outDir: "tests/fixtures" });
+});
+
+test("parseArgs picks the named set and folder", () => {
+  assert.deepEqual(parseArgs(["detours", "/tmp/out"]), { sources: SOURCE_SETS.detours, outDir: "/tmp/out" });
+  assert.deepEqual(
+    SOURCE_SETS.detours.map((s) => [s.name, s.url, s.ext]),
+    [
+      ["detours-status", "https://phldetours.fyi/data/status.json", "json"],
+      ["detours-routes", "https://phldetours.fyi/data/routes.json", "json"],
+    ],
+  );
+});
+
+test("parseArgs refuses an unknown set, so a folder alone isn't taken for one", () => {
+  assert.throws(() => parseArgs(["tests/fixtures"]), /unknown set "tests\/fixtures": use feeds or detours/);
+  assert.throws(() => parseArgs(["toString"]), /unknown set "toString"/);
 });
 
 test("fetchSource keeps the body and describes it", async () => {

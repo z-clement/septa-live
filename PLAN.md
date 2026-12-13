@@ -223,7 +223,9 @@ Worker; stops need no step): see `git log`. The Worker is deployed; one
 check is left with the user (see step 6). Step 8 has settled what the
 first features need. **Start with step 9.**
 
-`node ingest/snapshot.js` must run outside Claude Code's sandbox: Node
+`node ingest/snapshot.js` (SEPTA's feeds) and `node ingest/snapshot.js
+detours` (phldetours.fyi's `status.json` and `routes.json`) must run
+outside Claude Code's sandbox: Node
 20's `fetch` ignores the sandbox's proxy variables, so DNS fails
 (`EAI_AGAIN`). `curl` works inside the sandbox.
 
