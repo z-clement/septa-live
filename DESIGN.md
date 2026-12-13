@@ -65,6 +65,14 @@ data belong to septa-live alone. Each app keeps its own name and logo.
   zooms. The rail lines give the city its structure; 152 bus routes,
   almost all in SEPTA's near-black and red, would be a dark tangle. The
   accent never colours a line, since it would read as a route.
+  - **A light line is cased in its own text colour** (G1's yellow in its
+    near-black) in light mode, since a land-coloured casing would let it
+    fade into the cream. In dark mode it is cased in the land colour like
+    the rest.
+  - **A shuttle bus** standing in for a rail line (D1_BUS, T_BUS,
+    L1_OWL, ...) keeps that line's colour on its badge and its vehicles,
+    but its line joins the neutral bus web: it is a bus on the streets,
+    not the rail line.
 
 ## Layout
 
@@ -102,6 +110,13 @@ data belong to septa-live alone. Each app keeps its own name and logo.
 ## The map
 
 - **A vehicle never looks like a stop.**
+- **A vehicle is a capsule:** a level pill in its route's colour, with
+  an enamel keyline, holding the route's number upright, cased like the
+  other marks. When the feed gives a bearing, a nose on its rim points
+  along it; without one, there is no nose. The capsule stays level, since
+  a number turned with the heading reads sideways. A vehicle with no
+  trip is a grey capsule with no number, since its route and mode aren't
+  known. The capsule is the same for every mode.
 - **Places are square:** a stop is a small square, and each of the
   rider's stops has a square key on a leader line.
 - **Detours in effect are marked:** a magenta diamond where a detour
@@ -230,8 +245,8 @@ What the page shows without the rider's location.
   detour bypasses it.
 - **Only live times:** a time from a trip with no vehicle behind it is
   the schedule, so it is left out. Live predictions reach about 45
-  minutes ahead, so the panel adds only a time or two to the sign. A
-  time an hour or more away is a clock time ("5:42").
+  minutes ahead, so the panel adds only a time or two to the sign.
+  Times read as in Live times.
 - **A time whose vehicle is on the map has a dot** in the route's
   colour: tapping it follows that vehicle. A time whose vehicle has no
   position has no dot, and tapping it does nothing. Tapping a row opens
@@ -264,9 +279,7 @@ What the page shows without the rider's location.
   Position 2 s old").
 - **The trip's stops still ahead are a line diagram,** as on a route's
   view: the vehicle at its top, the way behind it faded, and each stop
-  with this vehicle's time. A stop due within the minute says "Due":
-  the trip feed lags the position, so "Now" would claim the vehicle is
-  there. A stop the trip skips is hollow and faded, "Not served"; on a
+  with this vehicle's time (see Live times). A stop the trip skips is hollow and faded, "Not served"; on a
   detour, the vehicle rides the magenta branch beside them.
 - **The next trip is joined on** wherever the feed names one: at the
   terminus, a turn row ("Then to Torresdale-Cottman", the direction,
@@ -292,11 +305,28 @@ What the page shows without the rider's location.
   its last position, hollow; the line under the sign reads "No longer
   in the live feed", and its times are dropped, since nothing updates
   them.
-- **A vehicle with no trip** opens a short panel: its grey disc,
+- **A vehicle with no trip** opens a short panel: its grey capsule,
   "Vehicle 3813", "No trip listed" and the position's age. It says
   "Vehicle", since its mode isn't known, and nothing more, since
   "Not in service" would be a guess. A trip update naming the vehicle
   doesn't change this: its position decides.
+
+## Live times
+
+The same everywhere a live time shows: signs, the stop panel, a route's
+view and the vehicle panel.
+
+- **Whole minutes, rounded down** ("4 min" from 4 min 50 s), so a rider
+  is never told there is more time than there is.
+- **Under a minute says "Due".** The trip feed lags the position, so
+  "Now" would claim the vehicle is there. A time that passes before the
+  feed drops it stays "Due"; a countdown never goes negative.
+- **A time an hour or more away is a clock time** ("5:42").
+- **Countdowns tick between feed updates:** the page keeps each
+  predicted time as a moment and counts again at every minute boundary
+  and on each update, so a number never sits a minute too high between
+  polls.
+- **Cancelled trips aren't shown yet** (see `PLAN.md`).
 
 ## Words
 

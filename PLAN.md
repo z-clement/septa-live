@@ -52,7 +52,7 @@ a reference only: this project doesn't edit it or import it.
 | Live buses on a map: route colour and number, direction arrow when a bearing exists, the age of each position, greyed vehicles with no trip | vehicle positions | GTFS-RT Vehicle (decoded now) |
 | Detours underneath | detour geometry | phldetours.fyi `/data/` |
 | Pick a route: its line, its stops, its buses | route shapes, the route's stops in order, stop locations and names | phldetours.fyi (`routes/<key>.json`: shapes, each direction's stops) |
-| Tap a stop: upcoming arrivals by route, as live countdowns, with skipped stops and cancelled trips marked | arrival times per stop, trip and stop status | GTFS-RT Trip updates |
+| Tap a stop: upcoming arrivals by route, as live countdowns, with skipped stops marked | arrival times per stop, trip and stop status | GTFS-RT Trip updates |
 | Tap a bus: route, direction, last update, its next stops with times | the trip's arrival times | GTFS-RT Trip updates (same data) |
 | Nearby: from the phone's location, the closest stops and their next arrivals | stop locations, arrivals | phldetours.fyi `stops.geojson` and Trip updates; geolocation in the browser |
 | Saved stops: the rider's own stops, listed before the nearby ones, with their next arrivals | the saved stop IDs, arrivals | kept in the browser; Trip updates |
@@ -220,7 +220,8 @@ around: the contract changes on purpose.
 Steps 1-7 are done (repo setup, the snapshot script, the vehicle
 decoder, the trip updates snapshot, the trip updates decoder, the
 Worker; stops need no step): see `git log`. The Worker is deployed; one
-check is left with the user (see step 6). **Start with step 8.**
+check is left with the user (see step 6). Step 8 has settled what the
+first features need. **Start with step 9.**
 
 `node ingest/snapshot.js` must run outside Claude Code's sandbox: Node
 20's `fetch` ignores the sandbox's proxy variables, so DNS fails
@@ -246,25 +247,16 @@ Add to them when the code changes.
    draws the home screen in it, as the base for the next sketches (its
    lines are all neutral; metro and trolley lines are now coloured),
    `sketch5-route.png` draws a route's view, `sketch6-search.png` the
-   search results, `sketch7-stop.png` the stop panel and
-   `sketch8-vehicle.png` the vehicle panel.
-   - **Start here: the last design decisions before step 9.** The user
-     wants to begin implementing soon, so settle only what the first
-     features (in the Features table's order) need, quickly, and leave
-     the rest to be settled when its feature comes up. A proposed order,
-     to confirm with the user first:
-     1. Live countdowns: "Due" within the minute everywhere (the vehicle
-        panel has it; the stop panel and a route's view still show
-        "0 min"), and how a countdown ticks between feed updates.
-     2. The vehicle marker (below): the first feature draws it.
-     3. Route colours across the modes.
-     4. Cancelled trips (Open questions for the user).
-     Can wait until their feature: the laptop and desktop layout,
-     wheelchair access on the sign, the name, logo and icon (the last
-     feature), and the small open points under the stop panel, search
-     and the vehicle panel below. Design each the same way: discovery
-     questions with a recommendation (AskUserQuestion), then a rough
-     board from `look.mjs` with real data, checked by eye before
+   search results, `sketch7-stop.png` the stop panel,
+   `sketch8-vehicle.png` the vehicle panel, and `sketch9-decisions.png`
+   the vehicle capsule, live times and G1's casing.
+   - **What the first features need is settled;** step 9 can start. The
+     rest is settled when its feature comes up: the laptop and desktop
+     layout, wheelchair access on the sign, the name, logo and icon (the
+     last feature), and the small open points under the stop panel,
+     search and the vehicle panel below. Design each the same way:
+     discovery questions with a recommendation (AskUserQuestion), then a
+     rough board from `look.mjs` with real data, checked by eye before
      showing; a quick decision needs no board.
    - **Vehicle panel, still open** (the rest is in `DESIGN.md`, "The
      vehicle panel"), from Sketch 8:
@@ -313,19 +305,10 @@ Add to them when the code changes.
        stops, 3,775 of those groups within 100 m and 116 spread over
        300 m; 8,217 places once merged. "Erie Av & Broad St -  FS" has
        two spaces, so code stripping must allow loose spacing.
-   - **Vehicle markers** are round for now: a disc in the route colour
-     with its number, and a nose toward the heading only when the feed
-     gives a bearing (Sketch 2). The user finds that the discs don't
-     quite read as vehicles, and that Sketch 3D's front views (mirrors,
-     wheels and poles by mode) look off. A replacement must not show a
-     heading the feed doesn't give, nor a mode for a vehicle with no
-     trip.
-   - **Still to design:** the laptop and desktop layout; route colours
-     across the modes (bus, trolley, trackless, metro); the age of the
-     feed (`feed_timestamp`) outside the panels; live countdowns (the
-     vehicle panel says "Due" within the minute; Sketch 5 and the stop
-     panel still show "0 min") and cancelled trips; wheelchair
-     access on the sign; the name, the logo and the home-screen icon.
+   - **Still to design:** the laptop and desktop layout; the age of the
+     feed (`feed_timestamp`) outside the panels; wheelchair access on
+     the sign; the name, the logo and the home-screen icon. Sketches 5
+     to 8 predate the capsule and still draw discs and "0 min".
    - **Left to the page (step 9), set by eye on the real map:** the
      zoom at which vehicles appear, and the exact frame of the first view
      without a location (Sketch 4 uses zoom 12, centred on lon -75.16,
@@ -373,7 +356,13 @@ Add to them when the code changes.
      and each trip's path split into the way ahead and behind, into
      `vehicle-data.json`; `render-board8.sh` runs it and draws
      `board8.mjs` to `sketch8-vehicle.png` (it needs `bus-56` and
-     `bus-T1` from `get-stop-routes.sh`). New boards build on `look.mjs` (the settled
+     `bus-T1` from `get-stop-routes.sh`).
+     Sketch 9 (capsule, live times, G1's casing): `render-board9.sh`
+     draws `board9.mjs` to `sketch9-decisions.png` from the fixtures and
+     the sketch data (it needs `bus-G1` from `get-stop-routes.sh`);
+     `capsule` and `levelCapsule` there draw the two marker variants.
+     `cancelled.mjs` counts a trip updates snapshot's cancelled trips by
+     route and direction. New boards build on `look.mjs` (the settled
      look's themes, marks and list parts) and `mvt.mjs` (the tile
      decoder).
 9. `web:` the page, one feature at a time, in the order of the Features
@@ -383,9 +372,16 @@ Add to them when the code changes.
 
 ## Open questions for the user
 
-- Cancelled trips at a stop: the Features table promises them, but the
-  feed lists no stops for a cancelled trip (see Facts checked). Drop that
-  part, or list a route's cancelled trips on the route instead. Settle
-  before the stop arrivals feature in step 9.
+- Cancelled trips are held back until snapshots show what the feed's
+  `CANCELED` means. A cancelled trip lists no stops and no start time
+  (see Facts checked), so the most a page could show is a count per
+  route and direction on a route's view ("2 trips cancelled"). The
+  21:30 fixture lists 176, up to 12 for one direction of route 52, which
+  looks like a whole day rather than the hour ahead, and the user has
+  seen SEPTA list trips as cancelled that ran. To check, across
+  snapshots taken through a day: whether a trip listed as cancelled
+  later appears in the vehicle positions with a vehicle, and whether a
+  cancelled trip leaves the list once its time has passed (the count
+  falling through the day). Then decide whether the count is shown.
 - The DNS record for `live.phldetours.fyi` is the user's to add at the
   registrar, when the page is ready.
