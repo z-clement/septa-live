@@ -106,6 +106,9 @@ data belong to septa-live alone. Each app keeps its own name and logo.
 - **Detours in effect are marked:** a magenta diamond where a detour
   starts (a square turned like a warning sign, since it is a place) and
   a magenta-striped square for a closed stop.
+- **At street scale, a detour draws its lines:** its path is a solid
+  magenta line, where the vehicles go; the stretch it skips stays in the
+  line's own colour, faded and dashed, with its stops hollow.
 - **A vehicle jumps to each reported position.** Sliding between readings
   would show places the feed never reported.
 - **Following a vehicle,** the map glides to keep it in view, so its
@@ -136,12 +139,26 @@ What the page shows without the rider's location.
   vehicle on it, since the two directions mostly share streets.
 - **The sheet lists one direction,** with a switch that names each
   direction by its destination (`direction_id` 0 is a different compass
-  direction on each route).
+  direction on each route). Opened from a stop's row, it lists that
+  row's direction; opened from search or the routes list, it starts with
+  the two destinations to pick from, since nothing says which way the
+  rider is going.
 - **The sheet is a line diagram:** the direction's stops in order along
-  a line, with each vehicle at the stop it is heading to (its trip's
-  next stop in trip updates). A vehicle whose next stop is unknown is on
-  the map but not on the diagram. Skipped stops, and stops a detour
-  bypasses, are marked.
+  a line, each with its next time in this direction as a countdown.
+  Tapping a stop opens its own panel. Skipped stops, and stops a detour
+  bypasses, are marked. The diagram opens at the stop the rider came
+  from, else at the stop nearest them, else at the first stop.
+- **A vehicle on the diagram is where the map shows it:** on the stretch
+  between two stops nearest its reported position. The trip feed lags
+  the position by up to two minutes, so the trip's next stop alone would
+  draw some vehicles a stop behind. Stretches before the one leading to
+  the trip's next stop are ruled out. Where no stretch clearly matches
+  (on a detour, or where the route doubles back), the vehicle sits just
+  before its trip's next stop; with neither, it is on the map only.
+- **A route with no live data** (L1, B1, D1 and D2 are in neither feed)
+  says so in words under its name, and its diagram lists the stops with
+  no times. The words differ from those for a route with no vehicles
+  running and for live data that can't be reached.
 
 ## Words
 
