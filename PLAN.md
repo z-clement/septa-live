@@ -236,6 +236,23 @@ Add to them when the code changes.
    lines are all neutral; metro and trolley lines are now coloured),
    `sketch5-route.png` draws a route's view, `sketch6-search.png` the
    search results and `sketch7-stop.png` the stop panel.
+   - **Start here: the vehicle panel.** It opens from a time with a dot
+     in the stop panel (which follows that vehicle), from a vehicle on
+     the map, and from a vehicle on a route's diagram. The Features table
+     gives it the route, direction, last update, and its next stops with
+     times, from `/bus/trips/<trip_id>`. Design it in the
+     design-consultancy way: discovery questions with a recommendation,
+     then a rough board (Sketch 8) from `look.mjs` with real data,
+     checked by eye before showing. Sketch 7's phones a and e are where
+     it opens from. Questions to ask: what it shows (its trip's next
+     stops as a diagram, as on a route's view, or a list; the age of its
+     position; the stop the rider came from, marked); how the map
+     follows it (DESIGN.md: it glides to keep the vehicle in view); a
+     vehicle with no trip (greyed, no route, so little to show) and one
+     still on an earlier trip (the 56 due at Erie & Broad in 24 minutes
+     is running westbound); placeholder times among its stops (left out,
+     as in the stop panel). The vehicle marker itself is still open
+     (below); the panel can be designed around the round marker.
    - **Stop panel, still open** (the rest is in `DESIGN.md`, "The stop
      panel"), from Sketch 7:
      - Trips that skip the stop while others serve it: the feed also
