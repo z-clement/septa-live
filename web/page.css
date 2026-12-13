@@ -1,0 +1,75 @@
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("vendor/barlow-5.3.1/barlow-latin-500-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("vendor/barlow-5.3.1/barlow-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url("vendor/barlow-condensed-5.3.1/barlow-condensed-latin-700-normal.woff2") format("woff2");
+}
+
+/* The colours the page itself uses, from THEMES in theme.js. */
+:root {
+  --land: #F3EEE3;
+  --ink: #221F1A;
+  --secondary: #6E675C;
+  --sheet: #FFFDF8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --land: #171614;
+    --ink: #F1ECE2;
+    --secondary: #A39D92;
+    --sheet: #11100E;
+  }
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--land);
+  color: var(--ink);
+  font-family: "Barlow", system-ui, sans-serif;
+  font-weight: 500;
+}
+
+#map {
+  position: absolute;
+  inset: 0;
+}
+
+#map .maplibregl-ctrl-attrib,
+#map .maplibregl-ctrl-attrib.maplibregl-compact {
+  background: var(--sheet);
+  color: var(--secondary);
+  font-family: inherit;
+}
+
+#map .maplibregl-ctrl-attrib a {
+  color: var(--secondary);
+}
+
+@media (prefers-color-scheme: dark) {
+  #map .maplibregl-ctrl-attrib-button {
+    filter: invert(1);
+  }
+}
