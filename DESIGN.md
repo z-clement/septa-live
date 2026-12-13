@@ -205,6 +205,52 @@ What the page shows without the rider's location.
   stops keyed, and the sheet shows their signs, as in the stop list. A
   sign opens the stop panel.
 
+## The stop panel
+
+- **The way in** is a sign (in the stop list, or after picking a place
+  in search) or a stop on a route's diagram. The panel is the same from
+  each; a back chevron beside its sign returns to where it was opened.
+- **A sheet over the map** that fits its rows, never taller than half
+  the screen. The map keeps the rest.
+- **Its head is the stop's sign:** the key it had where it was opened
+  (the star for a saved stop; a stop's square on the accent when opened
+  from a route's diagram, which has no letters), the name, and a star
+  that adds the stop to Saved or takes it out.
+- **Under the sign:** the distance and the age of the live data
+  ("Updated 8 s ago"). The age is left out when no route at the stop
+  has live data, since it would say nothing about them. Wheelchair
+  access shows only when the stop isn't step-free, since almost every
+  stop is: "No step-free boarding" with the access symbol struck
+  through, or "Step-free access not known".
+- **One row per route and direction that serves the stop,** as on the
+  sign, with every live time. Rows with times come first, soonest
+  first; the rest follow, saying why they have none: "No live time"
+  when the feed has none for this stop, "No live data" for a route in
+  neither feed, and "Not served" when every trip skips the stop or a
+  detour bypasses it.
+- **Only live times:** a time from a trip with no vehicle behind it is
+  the schedule, so it is left out. Live predictions reach about 45
+  minutes ahead, so the panel adds only a time or two to the sign. A
+  time an hour or more away is a clock time ("5:42").
+- **A time whose vehicle is on the map has a dot** in the route's
+  colour: tapping it follows that vehicle. A time whose vehicle has no
+  position has no dot, and tapping it does nothing. Tapping a row opens
+  the route's view at this stop, in the row's direction.
+- **Under its row,** a detour that bypasses the stop names the streets
+  it takes, beside a magenta diamond ("Detour via Erie Av, 2nd St and
+  Glenwood Av"). A closure for that route and direction near the stop
+  says "A stop near here is closed", with SEPTA's own name for the place
+  under it: the notice names no stop, so the rider judges which it is.
+- **The map** draws the stop with its key and the vehicles that have a
+  live time at it, framed to hold the stop and each row's next vehicle.
+  Those vehicles are drawn at any zoom, since there are few. A stop with
+  no vehicles bound for it is shown at street scale.
+- **The stop's routes lead the map:** each row's route, in the row's
+  direction, in its colour and cased (cream in dark mode), side by side
+  where routes share a street; routes of one colour stay one line. The
+  rest of the network steps back: a faint bus web, and faint metro and
+  trolley lines for the city's structure.
+
 ## Words
 
 - **Voice:** neutral and factual.

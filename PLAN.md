@@ -139,6 +139,24 @@ vehicles).
     trains on 12 route_ids, all in rail GTFS (`AIR`, `TRE`...). Its trips
     carry only trip_id, route_id and direction_id. Not saved as a
     fixture.
+  - **Some trips' vehicles are placeholders** (21:30 fixtures): 72 trips
+    with times carry a `vehicle_id` of the form
+    `block_<n>_schedBasedVehicle`, which no vehicle position has. Their
+    first upcoming times run 0 to 104 minutes ahead (median 46), against
+    0 to 44 for the 748 trips with a positioned vehicle, so they are
+    taken to be trips not yet started, timed by the schedule. 532 trips
+    have no vehicle and no times, only skipped stops. Two trips carry a
+    real-looking vehicle id that has no position (route 56's `3819`).
+  - **How far ahead times reach** (21:30 trip updates, upcoming visits
+    with a time): median 24 minutes, 90% within 45, 99% within 91,
+    the furthest 111.
+  - **A stop closure names no stop:** `routes/<key>.json` gives a
+    direction, SEPTA's location text (`location_start`, "Germantown &
+    Erie") and a point 12 to 26 m from the route's nearest stops at
+    Broad & Erie; `bypassed_stops` is null.
+  - **`wheelchair` in `stops.geojson`:** true for 13,114 of its 13,580
+    stops, false for 454 (the B1's Erie station among them), missing
+    for 12.
 
 ## The data septa-live reads (phldetours.fyi, contract v12)
 
@@ -216,22 +234,26 @@ Add to them when the code changes.
    below. The look is settled: `tools/design-sketches/sketch3-settled.png`
    draws the home screen in it, as the base for the next sketches (its
    lines are all neutral; metro and trolley lines are now coloured),
-   `sketch5-route.png` draws a route's view and `sketch6-search.png` the
-   search results.
-   - **Start here: the stop panel.** It opens from a sign (the home
-     screen's stop list, and a place picked in search) and from a stop
-     on a route's diagram. Design it in the design-consultancy way:
-     discovery questions with a recommendation, then a rough board from
-     `look.mjs` with real data, checked by eye before showing. Sketch 6's
-     last phone (a picked place: the map keyed A to E, the sheet of
-     signs) is where it opens from. Questions to ask: what it adds to
-     the sign (more times, every route at the stop, closures and
-     detours, wheelchair access, saving the stop); how it sits on a
-     phone (the sheet risen, or a half sheet over the map) and how it
-     closes; whether it differs by where it was opened; what a tap on
-     one of its routes does (a route's view opened at this stop, as
-     `DESIGN.md` describes for a stop's row). Its times come from
-     `/bus/arrivals`, which takes at most 20 stops.
+   `sketch5-route.png` draws a route's view, `sketch6-search.png` the
+   search results and `sketch7-stop.png` the stop panel.
+   - **Stop panel, still open** (the rest is in `DESIGN.md`, "The stop
+     panel"), from Sketch 7:
+     - Trips that skip the stop while others serve it: the feed also
+       lists skipped visits, with no time, for trips far ahead (73 at
+       6th St & Venango), so a count says little. Word it, or leave it
+       off.
+     - A time whose vehicle is still on an earlier trip (the 56 due at
+       Erie & Broad in 24 minutes is running westbound): followed like
+       any other, or noted?
+     - Placeholder times (see Facts checked): the Worker passes them
+       through. Drop them in the Worker's `/bus/arrivals` or in the page
+       (step 9).
+     - "No live data" needs the routes in neither feed (L1, B1, B2, B3,
+       D1, D2 in the fixtures): a fixed list, or learned from the feeds
+       (step 9).
+     - Vehicles sit on the street's centre, so where routes run side by
+       side a vehicle is a few pixels off its own line; unnoticeable in
+       the sketch's zooms.
    - **Search results, still open** (the rest is in `DESIGN.md`,
      "Search"), from Sketch 6:
      - A metro station is named after its cross street alone ("Erie" on
@@ -257,14 +279,14 @@ Add to them when the code changes.
      wheels and poles by mode) look off. A replacement must not show a
      heading the feed doesn't give, nor a mode for a vehicle with no
      trip.
-   - **Still to design:** the laptop and desktop layout; the stop and
-     vehicle panels; route colours across
+   - **Still to design:** the laptop and desktop layout; the vehicle
+     panel; route colours across
      the modes (bus, trolley, trackless, metro); greyed vehicles with no
-     trip; the age of a position and of the feed (`feed_timestamp`); live
+     trip; the age of a position, and of the feed (`feed_timestamp`)
+     outside the stop panel; live
      countdowns (Sketch 5 has "Now" for a vehicle at a stop and "0 min"
-     for one due within the minute), skipped stops (no time) and
-     cancelled trips; wheelchair access; the name, the logo and the
-     home-screen icon.
+     for one due within the minute) and cancelled trips; wheelchair
+     access on the sign; the name, the logo and the home-screen icon.
    - **Left to the page (step 9), set by eye on the real map:** the
      zoom at which vehicles appear, and the exact frame of the first view
      without a location (Sketch 4 uses zoom 12, centred on lon -75.16,
@@ -298,7 +320,15 @@ Add to them when the code changes.
      Sketch 6 (search results): `board6.mjs` reads `detours-data/` and
      `sketch-data.json` directly, holds the sketch's matcher and place
      rule, and prints each query's matches; `render-board6.sh` draws it
-     to `sketch6-search.png`. New boards build on `look.mjs` (the settled
+     to `sketch6-search.png`.
+     Sketch 7 (the stop panel): `get-stop-routes.sh` downloads the
+     `routes/<key>.json` of the board's routes into `stop-routes/`,
+     leaving `detours-data/` as it is; `prepare-stop.mjs` gathers each
+     stop's rows (every route and direction, live times with their
+     vehicles, shapes, closures and detours) into `stop-data.json` and
+     prints them; `render-board7.sh` runs it and draws `board7.mjs` to
+     `sketch7-stop.png`. `horizon.mjs` prints how far ahead the trip
+     updates fixture's times reach. New boards build on `look.mjs` (the settled
      look's themes, marks and list parts) and `mvt.mjs` (the tile
      decoder).
 9. `web:` the page, one feature at a time, in the order of the Features
