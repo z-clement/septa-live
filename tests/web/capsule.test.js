@@ -1,0 +1,148 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+import {
+  CAPSULE_HEIGHT,
+  capsuleId,
+  capsuleWidth,
+  noseId,
+  parseImageId,
+  rimDistance,
+  vehicleCollection,
+  vehicleLayers,
+} from "../../web/capsule.js";
+import { THEMES } from "../../web/theme.js";
+import { joinVehicles } from "../../web/vehicles.js";
+import { decodeVehiclePositions } from "../../worker/gtfsrt.js";
+
+const FIXTURES = new URL("../fixtures/", import.meta.url);
+const ROUTES = JSON.parse(readFileSync(new URL("detours-routes/20261213T144844Z.json", FIXTURES), "utf8"));
+const { vehicles: VEHICLES } = decodeVehiclePositions(
+  readFileSync(new URL("vehicle-positions/20261212T213011Z.pb", FIXTURES)),
+);
+
+/** A stand-in for the canvas: 6 px a character. */
+const measure = (label) => label.length * 6;
+
+test("a capsule is 17 px high and fits its number, 30 px at least", () => {
+  assert.equal(CAPSULE_HEIGHT, 17);
+  assert.equal(capsuleWidth(0), 30);
+  assert.equal(capsuleWidth(14), 30);
+  assert.equal(capsuleWidth(14.2), 31);
+  assert.equal(capsuleWidth(40), 56);
+});
+
+test("the rim is half the height up and down, half the width across", () => {
+  for (const [bearing, distance] of [[0, 8.5], [90, 15], [180, 8.5], [270, 15], [360, 8.5]]) {
+    assert.equal(rimDistance(30, 17, bearing), distance, String(bearing));
+  }
+  assert.equal(rimDistance(60, 17, 90), 30);
+});
+
+test("on the slant the rim is on the flat side or round an end", () => {
+  // 30 x 17 at 45 degrees leaves through the round end: 6.5 cos45 + sqrt(8.5^2 - (6.5 sin45)^2) = 11.75.
+  assert.equal(rimDistance(30, 17, 45), 11.5);
+  assert.equal(rimDistance(30, 17, 135), 11.5);
+  // 60 x 17 at 10 degrees leaves through the flat top: 8.5 / cos10 = 8.63.
+  assert.equal(rimDistance(60, 17, 10), 8.5);
+  // At 262.75, nearly west: 6.5 * 0.992 + sqrt(72.25 - 6.5^2 * 0.016) = 14.91.
+  assert.equal(rimDistance(30, 17, 262.75), 15);
+});
+
+test("a capsule as wide as it is high is a circle, the same distance every way", () => {
+  for (const bearing of [0, 30, 45, 100, 200, 333]) assert.equal(rimDistance(17, 17, bearing), 8.5, String(bearing));
+  // Narrower than high has no straight part either.
+  for (const bearing of [0, 90]) assert.equal(rimDistance(10, 17, bearing), 8.5, String(bearing));
+});
+
+test("image ids read back, whatever the label holds", () => {
+  const capsule = { label: "L1 OWL|x%", fill: "#0097D6", ink: "#FFFFFF", edge: "#FFFFFF" };
+  assert.deepEqual(parseImageId(capsuleId(capsule)), { kind: "capsule", ...capsule });
+  assert.deepEqual(parseImageId(capsuleId({ ...capsule, label: "" })), { kind: "capsule", ...capsule, label: "" });
+  const nose = { fill: "#FFD700", edge: "#E9E3D8", distance: 11.5 };
+  assert.deepEqual(parseImageId(noseId(nose)), { kind: "nose", ...nose });
+});
+
+test("any other image id is not ours", () => {
+  for (const id of ["", "capsule", "capsule|a|b|c", "nose|a|b", "nose|a|b|0", "nose|a|b|x", "pin|a|b|c|d", "capsule|%E0%A4%A|b|c|d"]) {
+    assert.equal(parseImageId(id), null, id);
+  }
+});
+
+test("each real vehicle becomes a point with its capsule, and a nose when it has a bearing", () => {
+  const joined = joinVehicles(VEHICLES, ROUTES);
+  const collection = vehicleCollection(joined, THEMES.light, measure);
+  assert.equal(collection.type, "FeatureCollection");
+  assert.equal(collection.features.length, 906);
+  assert.equal(collection.features.filter((f) => f.properties.nose).length, 310);
+  const g1 = collection.features.find((f) => f.properties.vehicle_id === "2326");
+  assert.deepEqual(g1, {
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [-75.21453857421875, 39.972991943359375] },
+    properties: {
+      vehicle_id: "2326",
+      capsule: "capsule|G1|%23FFD700|%231A1818|%23FFFFFF",
+      nose: "nose|%23FFD700|%23FFFFFF|15",
+      rotate: 172.75,
+    },
+  });
+  const noTrip = collection.features.find((f) => f.properties.vehicle_id === "3648");
+  assert.deepEqual(noTrip.properties, { vehicle_id: "3648", capsule: "capsule||%23A9A397|%23A9A397|%23FFFFFF" });
+  const t1 = collection.features.find((f) => f.properties.vehicle_id === "9006");
+  assert.deepEqual(t1.properties, { vehicle_id: "9006", capsule: "capsule|T1|%235A960A|%23FFFFFF|%23FFFFFF" });
+});
+
+test("a long number widens the capsule and moves the nose out", () => {
+  const v = { vehicle_id: "1", lon: -75.16, lat: 39.95, bearing: 90, route: { label: "L1 OWL", color: "#0097D6", text_color: "#FFFFFF" } };
+  // 6 characters at 6 px = 36 px, + 16 = 52 px wide: the rim is 26 px east.
+  assert.equal(vehicleCollection([v], THEMES.light, measure).features[0].properties.nose, "nose|%230097D6|%23FFFFFF|26");
+});
+
+test("dark mode edges the capsules in cream and greys the unknown in its own grey", () => {
+  const joined = joinVehicles(VEHICLES, ROUTES);
+  const collection = vehicleCollection(joined, THEMES.dark, measure);
+  const noTrip = collection.features.find((f) => f.properties.vehicle_id === "3648");
+  assert.equal(noTrip.properties.capsule, "capsule||%235E5A52|%235E5A52|%23E9E3D8");
+});
+
+test("a vehicle without a position is left off, and a bad bearing gives no nose", () => {
+  const v = { vehicle_id: "1", lon: -75.16, lat: 39.95, bearing: null, route: null };
+  const out = vehicleCollection(
+    [v, { ...v, vehicle_id: "2", lon: null }, { ...v, vehicle_id: "3", lat: Number.NaN }, { ...v, vehicle_id: "4", bearing: "90" }],
+    THEMES.light,
+    measure,
+  );
+  assert.deepEqual(out.features.map((f) => [f.properties.vehicle_id, "nose" in f.properties]), [["1", false], ["4", false]]);
+});
+
+test("noses go under the capsules; every vehicle shows, from the given zoom", () => {
+  assert.deepEqual(vehicleLayers(13.5), [
+    {
+      id: "vehicle-noses",
+      type: "symbol",
+      source: "vehicles",
+      minzoom: 13.5,
+      filter: ["has", "nose"],
+      layout: {
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
+        "icon-image": ["get", "nose"],
+        "icon-rotate": ["get", "rotate"],
+        "icon-rotation-alignment": "map",
+      },
+    },
+    {
+      id: "vehicle-capsules",
+      type: "symbol",
+      source: "vehicles",
+      minzoom: 13.5,
+      layout: {
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
+        "icon-image": ["get", "capsule"],
+        "icon-rotation-alignment": "viewport",
+      },
+    },
+  ]);
+});
