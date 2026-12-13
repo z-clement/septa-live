@@ -217,13 +217,31 @@ Add to them when the code changes.
    draws the home screen in it, as the base for the next sketches (its
    lines are all neutral; metro and trolley lines are now coloured), and
    `sketch5-route.png` draws a route's view.
-   - **Start here:** pick the next item in "Still to design" with the
-     user, and design it in the design-consultancy way (discovery
-     questions with a recommendation, then a rough board from `look.mjs`
-     with real data, checked by eye before showing). Recommended: the
-     search field's results, which finish the way into a route's view;
-     then the stop panel, which the diagram's stops and the home
-     screen's stop plates open.
+   - **Start here: the search field's results,** which finish the way
+     into a route's view. Design them in the design-consultancy way
+     (discovery questions with a recommendation, then a rough board from
+     `look.mjs` with real data, checked by eye before showing). What is
+     settled is in `DESIGN.md` ("A route's view", "The way in"): the
+     field matches route numbers and names (`routes.json` `short_name`,
+     `long_name`) and stop names (`stops.geojson`), with no address
+     lookup, and then holds the route on view with a button that clears
+     it.
+     - First, check the real data (`detours-data/stops.geojson`, from
+       `get-route.sh`): how many stop names, without SEPTA's suffix
+       codes, are shared by two or more stops (often the two sides of a
+       street), and how many stops a common street such as "Broad St"
+       matches, to size the list.
+     - Then ask: where the results sit on a phone with the keyboard up
+       (the sheet, or a list over the map); the order (routes before
+       stops?, by mode?); how two stops with the same name are told
+       apart (their routes and directions, or their distance when the
+       location is known); what the field shows before anything is typed
+       (saved stops? recent searches would need storing what the rider
+       typed); how loosely it matches ("5th & Pike" for "5th St & Pike
+       St", "Ave" for "Av"); and what picking a stop does (opens the stop
+       panel, which is not yet designed).
+     - After the search results, the stop panel, which the diagram's
+       stops, the search results and the home screen's stop plates open.
    - **Vehicle markers** are round for now: a disc in the route colour
      with its number, and a nose toward the heading only when the feed
      gives a bearing (Sketch 2). The user finds that the discs don't
