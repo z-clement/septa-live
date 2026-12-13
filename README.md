@@ -19,6 +19,19 @@ It has two parts:
 septa-live is a separate project from the detours site. It reads
 phldetours.fyi's published data like any other client does.
 
+## Running the page
+
+The page is `web/`, served as static files; it has no build step. Locally:
+
+    python -m http.server 8765 -d web
+
+then open `http://localhost:8765/`. The map's position is kept in the
+address (`#zoom/lat/lon`), so a view can be reopened or shared. Its
+third-party files are vendored under `web/vendor/` and its map glyphs are
+in `web/glyphs/`; each folder's README says where they came from.
+
+Tests: `node --test`.
+
 ## The Worker's API
 
 At `https://septa-live.zclement.workers.dev`. All GET (or HEAD), all

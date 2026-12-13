@@ -221,7 +221,8 @@ Steps 1-7 are done (repo setup, the snapshot script, the vehicle
 decoder, the trip updates snapshot, the trip updates decoder, the
 Worker; stops need no step): see `git log`. The Worker is deployed; one
 check is left with the user (see step 6). Step 8 has settled what the
-first features need. **Start with step 9.**
+first features need. Step 9's first feature is built and awaits
+review (see step 9).
 
 `node ingest/snapshot.js` (SEPTA's feeds) and `node ingest/snapshot.js
 detours` (phldetours.fyi's `status.json` and `routes.json`) must run
@@ -230,11 +231,18 @@ outside Claude Code's sandbox: Node
 (`EAI_AGAIN`). `curl` works inside the sandbox.
 
 `tools/mutate-<module>.mjs` (local, gitignored: `gtfsrt`, `api`,
-`feeds`, `index`, `bundle` for `worker/`, `vehicles`, `status` for
-`web/`) each
-apply a list of mutations to the module and run its tests:
-`node tools/mutate-api.mjs .`.
-Add to them when the code changes.
+`feeds`, `index`, `bundle` for `worker/`; `vehicles`, `status`,
+`network`, `capsule` for `web/`) each apply a list of mutations to the
+module and run its tests: `node tools/mutate-api.mjs .`. Add to them
+when the code changes.
+
+The page is checked by eye from screenshots: a local script (in the
+session scratchpad, not kept) serves `web/` with `python -m http.server`,
+drives a throwaway headless Brave profile over the DevTools protocol and
+captures light and dark at phone size, at a view given as `#zoom/lat/lon`.
+Brave can't start inside Claude Code's sandbox (no Unix sockets), so
+that runs outside it. `--host-resolver-rules` blocking phldetours.fyi or
+the Worker shows the failure notices.
 
 6. `worker:` the Worker. Deployed at
    `https://septa-live.zclement.workers.dev`; README covers its API and
@@ -373,12 +381,13 @@ Add to them when the code changes.
    table. A route's view needs a Worker endpoint for one route's trips:
    its diagram shows the next time at every stop (about 100 a
    direction), and `/bus/arrivals` takes at most 20 stops.
-   - **The first feature, live vehicles on the map,** as in "Proposed
-     shape" (static MapLibre GL JS 6, plain ES modules, no build) and
-     `DESIGN.md` ("Foundations", "The map", "The network overview"). The
-     page lives in `web/`, its tests in `tests/web/`. `web/vehicles.js`
-     joins `/bus/vehicles` to `routes.json`; `web/status.js` refuses a
-     `status.json` of another schema. Settled with the user:
+   - **The first feature, live vehicles on the map, is built** and
+     awaits the user's review in a real browser: the base map
+     (`web/basemap.js`), the network lines (`web/network.js`) and the
+     vehicles as level capsules (`web/capsule.js`, painted by
+     `web/draw.js`), put together in `web/main.js`. The page lives in
+     `web/`, its tests in `tests/web/`; `README.md` says how to run it.
+     Settled with the user:
      - Third-party files are vendored under `web/vendor/` (MapLibre GL
        JS 6.22.0, not 5; Barlow 500 and 600 and Barlow Condensed 700 as
        WOFF2), with their sources and hashes in its README. Street names
@@ -392,19 +401,36 @@ Add to them when the code changes.
        network lines, and one notice that route data is unavailable.
        phldetours.fyi serves its data with `access-control-allow-origin:
        *` and `max-age=600`, so the page fetches it directly.
-   - **Next:**
-     3. The page: the base map in septa-live's own style over
-        OpenFreeMap's vector tiles (cream land, white streets; the
-        colours are in `tools/design-sketches/look.mjs`, `THEMES`, light
-        and dark), the bus web and the coloured metro and trolley lines
-        from `network.geojson`, and the vehicles from the Worker as
-        level capsules (`DESIGN.md`, "A vehicle is a capsule";
-        `levelCapsule` in `tools/design-sketches/board9.mjs` draws one),
-        polled every 15 s, jumping to each new position. The label is
-        `routes.json`'s `short_name`, which for nine routes is longer
-        than its id (`L1 OWL`, `D1 Bus`): check those fit. Vehicles show
-        only at street scale; that zoom and the first view's frame are
-        set by eye on the real map (see "Left to the page" above).
+   - **Choices made while building it, for the user's review:**
+     - Zooms are MapLibre's (512 px tiles): the sketches' zooms are one
+       higher. The first view is zoom 11 at lon -75.16, lat 39.966
+       (Sketch 4's frame); vehicles show from zoom 13.5 (Sketch 9 is
+       13.7). Both set by eye.
+     - Below zoom 13 the base map draws only tertiary roads and up, with
+       no rail or land use, as Sketch 4 does; roads go from Sketch 4's
+       widths at zoom 11 to Sketch 3's at zoom 15. Place names
+       (neighbourhoods and up) show below zoom 14, street names from 14,
+       only on the roads the map draws (not paths or indoor corridors).
+     - The bus web is the theme's `network` colour laid over the land
+       once, as an opaque colour: MapLibre draws each route on its own,
+       so a translucent web darkened where routes share a street.
+     - Map rotation is off, so north stays up: capsules stay level and
+       their noses point by compass bearing.
+     - When the Worker fails, the vehicles are cleared and a second
+       notice says live vehicles are unavailable; they return with the
+       next good answer.
+     - The map's view is kept in the address (`#zoom/lat/lon`).
+   - **Open, for the user:**
+     - Street names are OpenStreetMap's in full ("North Broad Street"),
+       where the sketches abbreviate ("Broad St"). A MapLibre style
+       can't rewrite text, so short names would need another way.
+     - The notices' wording ("Route data is unavailable right now.",
+       "Live vehicles are unavailable right now.") and look (a sheet-
+       coloured plate across the top).
+     - Long labels (`L1 OWL`, `D1 Bus`) widen the capsule; none were on
+       the map when it was checked.
+     - The age of the feed (`feed_timestamp`) isn't shown yet (see
+       "Still to design").
    - The Worker's endpoints are in `README.md` ("The Worker's API");
      `/bus/vehicles` serves `{feed_timestamp, vehicles}`.
 
