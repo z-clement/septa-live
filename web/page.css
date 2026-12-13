@@ -28,6 +28,7 @@
   --ink: #221F1A;
   --secondary: #6E675C;
   --sheet: #FFFDF8;
+  --hairline: #E8E2D6;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -36,6 +37,7 @@
     --ink: #F1ECE2;
     --secondary: #A39D92;
     --sheet: #11100E;
+    --hairline: #2A2824;
   }
 }
 
@@ -55,6 +57,20 @@ body {
 #map {
   position: absolute;
   inset: 0;
+}
+
+#notice {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--sheet);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--ink);
+  font-size: 15px;
 }
 
 #map .maplibregl-ctrl-attrib,
