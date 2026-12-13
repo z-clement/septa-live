@@ -251,6 +251,53 @@ What the page shows without the rider's location.
   rest of the network steps back: a faint bus web, and faint metro and
   trolley lines for the city's structure.
 
+## The vehicle panel
+
+- **The way in** is a time with a dot in the stop panel, a vehicle on
+  the map, or a vehicle on a route's diagram. A back chevron returns to
+  where it was opened.
+- **Its head is the vehicle's sign:** the route's badge, "To" its
+  destination and the direction under it, on a neutral plate keyed in
+  the route's colour (the tinted plate belongs to the rider's stop).
+  Under the sign: the vehicle's mode and fleet number, which match it
+  to the vehicle in the street, and the position's age ("Bus 3237 ·
+  Position 2 s old").
+- **The trip's stops still ahead are a line diagram,** as on a route's
+  view: the vehicle at its top, the way behind it faded, and each stop
+  with this vehicle's time. A stop due within the minute says "Due":
+  the trip feed lags the position, so "Now" would claim the vehicle is
+  there. A stop the trip skips is hollow and faded, "Not served"; on a
+  detour, the vehicle rides the magenta branch beside them.
+- **The next trip is joined on** wherever the feed names one: at the
+  terminus, a turn row ("Then to Torresdale-Cottman", the direction,
+  and when it leaves which stop), a dotted line for the layover, then
+  that trip's stops. A time in the stop panel can belong to the
+  vehicle's next trip, and this shows why it is so far off.
+- **The diagram ends where live times end,** about 45 minutes ahead,
+  with "Later stops: no live times yet" when the trip goes on past
+  them.
+- **Opened from a stop,** the diagram opens at the vehicle; the rider's
+  stop is on its tinted plate with its key, and the stops after it are
+  faded. Nothing is collapsed, however far down the stop is: the map's
+  key shows where it is.
+- **The map** is framed on the vehicle and the rider's stop when
+  opened from a stop, else on the vehicle at street scale. The trip's
+  way ahead is in the route's colour and cased, the way behind faded.
+  The map glides only when the vehicle nears the frame's edge. A pan by
+  the rider stops following; a button on the map resumes it.
+- **An old position** (2 minutes or more) is hollow on the map and the
+  diagram, and the line under the sign reads "Last position 6 min
+  ago", in ink. Its times stay while the trip feed gives them.
+- **A vehicle that leaves the feed** while the panel is open stays at
+  its last position, hollow; the line under the sign reads "No longer
+  in the live feed", and its times are dropped, since nothing updates
+  them.
+- **A vehicle with no trip** opens a short panel: its grey disc,
+  "Vehicle 3813", "No trip listed" and the position's age. It says
+  "Vehicle", since its mode isn't known, and nothing more, since
+  "Not in service" would be a guess. A trip update naming the vehicle
+  doesn't change this: its position decides.
+
 ## Words
 
 - **Voice:** neutral and factual.

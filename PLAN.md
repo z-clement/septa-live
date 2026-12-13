@@ -147,6 +147,17 @@ vehicles).
     taken to be trips not yet started, timed by the schedule. 532 trips
     have no vehicle and no times, only skipped stops. Two trips carry a
     real-looking vehicle id that has no position (route 56's `3819`).
+  - **A vehicle's next trip is often listed** (21:30 fixtures): 257 of
+    the 561 vehicles named on trips are on two, 4 on three: the trip it
+    is running, then the next. Route 56's `3794` ends its westbound trip
+    at Bakers Centre in a minute, and its eastbound trip leaves there 15
+    minutes later, reaching Erie & Broad in 25.
+  - **Positions are fresh:** median age 3 s; 2 of the 506 vehicles with
+    a trip are more than 2 minutes old (a T1 at 33rd St, in the tunnel,
+    6 minutes), and 14 of the 400 without one.
+  - **A trip update can name a vehicle whose position has no trip:** 1
+    of 400 (`7468`, named by a route 4 trip whose next stop is 1.7 km
+    from it).
   - **How far ahead times reach** (21:30 trip updates, upcoming visits
     with a time): median 24 minutes, 90% within 45, 99% within 91,
     the furthest 111.
@@ -235,24 +246,23 @@ Add to them when the code changes.
    draws the home screen in it, as the base for the next sketches (its
    lines are all neutral; metro and trolley lines are now coloured),
    `sketch5-route.png` draws a route's view, `sketch6-search.png` the
-   search results and `sketch7-stop.png` the stop panel.
-   - **Start here: the vehicle panel.** It opens from a time with a dot
-     in the stop panel (which follows that vehicle), from a vehicle on
-     the map, and from a vehicle on a route's diagram. The Features table
-     gives it the route, direction, last update, and its next stops with
-     times, from `/bus/trips/<trip_id>`. Design it in the
-     design-consultancy way: discovery questions with a recommendation,
-     then a rough board (Sketch 8) from `look.mjs` with real data,
-     checked by eye before showing. Sketch 7's phones a and e are where
-     it opens from. Questions to ask: what it shows (its trip's next
-     stops as a diagram, as on a route's view, or a list; the age of its
-     position; the stop the rider came from, marked); how the map
-     follows it (DESIGN.md: it glides to keep the vehicle in view); a
-     vehicle with no trip (greyed, no route, so little to show) and one
-     still on an earlier trip (the 56 due at Erie & Broad in 24 minutes
-     is running westbound); placeholder times among its stops (left out,
-     as in the stop panel). The vehicle marker itself is still open
-     (below); the panel can be designed around the round marker.
+   search results, `sketch7-stop.png` the stop panel and
+   `sketch8-vehicle.png` the vehicle panel.
+   - **Start here:** ask the user which item of "Still to design"
+     (below) comes next, or the vehicle marker; design it the same way
+     (discovery questions with a recommendation, then a rough board from
+     `look.mjs` with real data, checked by eye before showing).
+   - **Vehicle panel, still open** (the rest is in `DESIGN.md`, "The
+     vehicle panel"), from Sketch 8:
+     - The Worker's `/bus/trips/<trip_id>` returns one trip; the panel
+       needs every trip naming the vehicle, to join the next one on.
+       A `/bus/vehicles/<vehicle_id>/trips` endpoint, or the page
+       filtering a whole feed (step 9).
+     - "Later stops: no live times yet" needs to know the trip goes on:
+       compare its last listed stop with the direction's last in
+       `routes/<key>.json`. Not drawn in the sketch.
+     - The 2-minute threshold for an old position is a guess from one
+       snapshot; check it against more.
    - **Stop panel, still open** (the rest is in `DESIGN.md`, "The stop
      panel"), from Sketch 7:
      - Trips that skip the stop while others serve it: the feed also
@@ -296,13 +306,11 @@ Add to them when the code changes.
      wheels and poles by mode) look off. A replacement must not show a
      heading the feed doesn't give, nor a mode for a vehicle with no
      trip.
-   - **Still to design:** the laptop and desktop layout; the vehicle
-     panel; route colours across
-     the modes (bus, trolley, trackless, metro); greyed vehicles with no
-     trip; the age of a position, and of the feed (`feed_timestamp`)
-     outside the stop panel; live
-     countdowns (Sketch 5 has "Now" for a vehicle at a stop and "0 min"
-     for one due within the minute) and cancelled trips; wheelchair
+   - **Still to design:** the laptop and desktop layout; route colours
+     across the modes (bus, trolley, trackless, metro); the age of the
+     feed (`feed_timestamp`) outside the panels; live countdowns (the
+     vehicle panel says "Due" within the minute; Sketch 5 and the stop
+     panel still show "0 min") and cancelled trips; wheelchair
      access on the sign; the name, the logo and the home-screen icon.
    - **Left to the page (step 9), set by eye on the real map:** the
      zoom at which vehicles appear, and the exact frame of the first view
@@ -345,7 +353,13 @@ Add to them when the code changes.
      vehicles, shapes, closures and detours) into `stop-data.json` and
      prints them; `render-board7.sh` runs it and draws `board7.mjs` to
      `sketch7-stop.png`. `horizon.mjs` prints how far ahead the trip
-     updates fixture's times reach. New boards build on `look.mjs` (the settled
+     updates fixture's times reach.
+     Sketch 8 (the vehicle panel): `prepare-vehicle.mjs` gathers each
+     vehicle's position, every trip naming it, their stops and times,
+     and each trip's path split into the way ahead and behind, into
+     `vehicle-data.json`; `render-board8.sh` runs it and draws
+     `board8.mjs` to `sketch8-vehicle.png` (it needs `bus-56` and
+     `bus-T1` from `get-stop-routes.sh`). New boards build on `look.mjs` (the settled
      look's themes, marks and list parts) and `mvt.mjs` (the tile
      decoder).
 9. `web:` the page, one feature at a time, in the order of the Features
