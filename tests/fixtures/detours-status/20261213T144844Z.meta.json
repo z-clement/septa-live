@@ -1,0 +1,15 @@
+{
+  "source": "detours-status",
+  "url": "https://phldetours.fyi/data/status.json",
+  "fetched_at": "2026-12-13T14:48:44.759Z",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "last-modified": "Sun, 13 Dec 2026 14:46:28 GMT",
+    "date": "Sun, 13 Dec 2026 14:48:44 GMT",
+    "etag": "W/\"6b1eafc4-10c0\"",
+    "cache-control": "max-age=600"
+  },
+  "bytes": 4288,
+  "sha256": "4f5069df2876f03541bd172146618789ed29682ff13b90bd7461655ea015f499"
+}
