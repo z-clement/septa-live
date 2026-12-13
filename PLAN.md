@@ -212,16 +212,21 @@ Add to them when the code changes.
      wheels and poles by mode) look off. A replacement must not show a
      heading the feed doesn't give, nor a mode for a vehicle with no
      trip.
-   - **Still to design:** the network overview without a location; the
-     laptop and desktop layout; picking a route (every sketch has a
-     "Find a route or stop" field, not yet discussed); the stop, vehicle
-     and route panels; route colours across the modes (bus, trolley,
-     trackless, metro); greyed vehicles with no trip; the age of a
-     position and of the feed (`feed_timestamp`); live countdowns,
-     skipped stops (no time) and cancelled trips; wheelchair access; the
-     detour lines and detour starts (Sketch 3 draws a start as a magenta
-     diamond, not yet discussed); the name, the logo and the home-screen
-     icon.
+   - **Open question:** does the home screen colour metro and trolley
+     lines too, as the network overview does? Sketch 3 draws every line
+     neutral.
+   - **Still to design:** the laptop and desktop layout; picking a route
+     (every sketch has a "Find a route or stop" field, not yet
+     discussed); the stop, vehicle and route panels; route colours across
+     the modes (bus, trolley, trackless, metro); greyed vehicles with no
+     trip; the age of a position and of the feed (`feed_timestamp`); live
+     countdowns, skipped stops (no time) and cancelled trips; wheelchair
+     access; the detour lines (a detour's path and skipped stretch, at
+     street scale); the name, the logo and the home-screen icon.
+   - **Left to the page (step 9), set by eye on the real map:** the
+     zoom at which vehicles appear, and the exact frame of the first view
+     without a location (Sketch 4 uses zoom 12, centred on lon -75.16,
+     lat 39.966).
    - **Sketch tools** (local, in the gitignored `tools/design-sketches/`):
      `prepare.mjs` gathers one place's base map (decoded from the
      OpenFreeMap tiles in `tiles/`), stops, arrivals, vehicles and
@@ -233,6 +238,15 @@ Add to them when the code changes.
      boards and renders them to PNG with `rsvg-convert` and the fonts in
      `fonts/`. `get-tiles.sh` and `get-fonts.sh` fetch the downloads
      again.
+     Sketch 4 (the network overview): `get-overview.sh` downloads zoom 9
+     and 12 tiles into `tiles-overview/` and phldetours.fyi's
+     `status.json`, `routes.json`, `network.geojson` and `starts.geojson`
+     into `detours-data/`; `prepare-overview.mjs` gathers them into
+     `overview-data.json`, with the detours in effect at the fixtures'
+     time; `render-board4.sh` draws `board4.mjs` to
+     `sketch4-overview.png`. New boards build on `look.mjs` (the settled
+     look's themes, marks and list parts) and `mvt.mjs` (the tile
+     decoder).
 9. `web:` the page, one feature at a time, in the order of the Features
    table.
 

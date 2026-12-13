@@ -32,7 +32,9 @@ data belong to septa-live alone. Each app keeps its own name and logo.
   on a laptop or desktop.
 - **First view:** with the rider's location, their nearby stops come
   first, and the map shows what is around them. Without a location, the
-  map shows the whole network.
+  map opens on the city's core, where most routes and detours are, and
+  the whole network is a zoom out away: fitted on a phone, the whole
+  network leaves the city a few dozen pixels wide.
 - **Placeless:** no Philadelphia motifs or landmarks; the map and the
   data carry the place.
 
@@ -56,8 +58,8 @@ data belong to septa-live alone. Each app keeps its own name and logo.
   is a warm neutral near-black, not tinted blue; marks on the map get a
   cream outline that sets them off from it.
 - **Base map:** septa-live's own style, over OpenFreeMap's vector tiles:
-  cream land and white streets. The network's lines are a neutral tint,
-  never the accent, which would read as a route.
+  cream land and white streets. Bus routes' lines are a neutral tint;
+  the accent never colours a line, since it would read as a route.
 
 ## Layout
 
@@ -96,10 +98,32 @@ data belong to septa-live alone. Each app keeps its own name and logo.
 - **A vehicle never looks like a stop.**
 - **Places are square:** a stop is a small square, and each of the
   rider's stops has a square key on a leader line.
+- **Detours in effect are marked:** a magenta diamond where a detour
+  starts (a square turned like a warning sign, since it is a place) and
+  a magenta-striped square for a closed stop.
 - **A vehicle jumps to each reported position.** Sliding between readings
   would show places the feed never reported.
 - **Following a vehicle,** the map glides to keep it in view, so its
   movement has a frame of reference.
+
+## The network overview
+
+What the page shows without the rider's location.
+
+- **Lines:** metro and trolley lines are in their SEPTA colours, cased
+  in the land colour, over the neutral web of bus routes (trackless
+  trolleys included). The rail lines give the city its structure; 152
+  bus routes, almost all in SEPTA's near-black and red, would be a dark
+  tangle.
+- **Vehicles appear only at street scale:** about 500 at once would
+  bury the map.
+- **Each detour is its mark** until the map is zoomed in; its path and
+  skipped stretch appear at street scale.
+- **The sheet:** saved stops first (with no distance, since there is
+  no location), then an offer to show the stops near the rider, in the
+  accent, then every route as a plain badge, grouped by mode (metro,
+  trolley, trackless trolley, bus) and in number order. The badges carry
+  no detour mark: the list is for picking a route.
 
 ## Words
 
