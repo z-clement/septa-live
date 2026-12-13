@@ -11,17 +11,11 @@ import { mkdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { FEEDS } from "../worker/feeds.js";
+
 export const SOURCES = [
-  {
-    name: "vehicle-positions",
-    url: "https://www3.septa.org/gtfsrt/septa-pa-us/Vehicle/rtVehiclePosition.pb",
-    ext: "pb",
-  },
-  {
-    name: "trip-updates",
-    url: "https://www3.septa.org/gtfsrt/septa-pa-us/Trip/rtTripUpdates.pb",
-    ext: "pb",
-  },
+  { name: "vehicle-positions", url: FEEDS.vehicles.url, ext: "pb" },
+  { name: "trip-updates", url: FEEDS.trips.url, ext: "pb" },
 ];
 
 const KEPT_HEADERS = ["content-type", "last-modified", "date", "etag", "cache-control"];
