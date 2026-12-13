@@ -248,10 +248,24 @@ Add to them when the code changes.
    `sketch5-route.png` draws a route's view, `sketch6-search.png` the
    search results, `sketch7-stop.png` the stop panel and
    `sketch8-vehicle.png` the vehicle panel.
-   - **Start here:** ask the user which item of "Still to design"
-     (below) comes next, or the vehicle marker; design it the same way
-     (discovery questions with a recommendation, then a rough board from
-     `look.mjs` with real data, checked by eye before showing).
+   - **Start here: the last design decisions before step 9.** The user
+     wants to begin implementing soon, so settle only what the first
+     features (in the Features table's order) need, quickly, and leave
+     the rest to be settled when its feature comes up. A proposed order,
+     to confirm with the user first:
+     1. Live countdowns: "Due" within the minute everywhere (the vehicle
+        panel has it; the stop panel and a route's view still show
+        "0 min"), and how a countdown ticks between feed updates.
+     2. The vehicle marker (below): the first feature draws it.
+     3. Route colours across the modes.
+     4. Cancelled trips (Open questions for the user).
+     Can wait until their feature: the laptop and desktop layout,
+     wheelchair access on the sign, the name, logo and icon (the last
+     feature), and the small open points under the stop panel, search
+     and the vehicle panel below. Design each the same way: discovery
+     questions with a recommendation (AskUserQuestion), then a rough
+     board from `look.mjs` with real data, checked by eye before
+     showing; a quick decision needs no board.
    - **Vehicle panel, still open** (the rest is in `DESIGN.md`, "The
      vehicle panel"), from Sketch 8:
      - The Worker's `/bus/trips/<trip_id>` returns one trip; the panel
