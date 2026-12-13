@@ -201,12 +201,10 @@ Add to them when the code changes.
    v12), and they join the live feed (see Facts checked).
 8. `design:` the design guidelines, the name and the logo, worked out
    with the user. What is settled is in `DESIGN.md`; what is open is
-   below. The look is settled (Sketch 3A,
-   `tools/design-sketches/sketch3-spruce.png`, but with Sketch 2's round
-   vehicles).
+   below. The look is settled: `tools/design-sketches/sketch3-settled.png`
+   draws the home screen in it, as the base for the next sketches.
    - **Start here:** pick the next item from "Still to design" with the
-     user. A first step could redraw the home screen in the settled look,
-     with round vehicles, as the base for the rest.
+     user.
    - **Vehicle markers** are round for now: a disc in the route colour
      with its number, and a nose toward the heading only when the feed
      gives a bearing (Sketch 2). The user finds that the discs don't
@@ -228,9 +226,9 @@ Add to them when the code changes.
      `prepare.mjs` gathers one place's base map (decoded from the
      OpenFreeMap tiles in `tiles/`), stops, arrivals, vehicles and
      detours into `sketch-data.json`. `board3.mjs` draws one Sketch 3
-     board as SVG: `spruce` (the settled look, but with front-view
-     vehicles), `umber`, `oxblood`, or `vehicles` (the vehicle marker
-     study). `board2.mjs` draws Sketch 2 (round vehicles) and `board.mjs`
+     board as SVG: `settled` (the settled look), `spruce` (the same with
+     front-view vehicles), `umber`, `oxblood`, or `vehicles` (the vehicle
+     marker study). `board2.mjs` draws Sketch 2 (round vehicles) and `board.mjs`
      Sketch 1. `render-boards3.sh` (or `render-boards2.sh`) draws the
      boards and renders them to PNG with `rsvg-convert` and the fonts in
      `fonts/`. `get-tiles.sh` and `get-fonts.sh` fetch the downloads
