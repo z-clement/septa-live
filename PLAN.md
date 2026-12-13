@@ -175,10 +175,10 @@ around: the contract changes on purpose.
 
 ## Steps (one commit each; stop for review after each)
 
-Steps 1-6 are done in code (repo setup, the snapshot script, the
-vehicle decoder, the trip updates snapshot, the trip updates decoder,
-the Worker): see `git log`. The Worker is deployed; one check is left
-(see step 6).
+Steps 1-7 are done (repo setup, the snapshot script, the vehicle
+decoder, the trip updates snapshot, the trip updates decoder, the
+Worker; stops need no step): see `git log`. The Worker is deployed; one
+check is left with the user (see step 6). **Start with step 8.**
 
 `node ingest/snapshot.js` must run outside Claude Code's sandbox: Node
 20's `fetch` ignores the sandbox's proxy variables, so DNS fails
@@ -199,7 +199,21 @@ Add to them when the code changes.
 7. `stops:` not needed: phldetours.fyi publishes the stops (contract
    v12), and they join the live feed (see Facts checked).
 8. `design:` the design guidelines, the name and the logo, worked out
-   with the user.
+   with the user. Nothing is decided yet.
+   - **First:** ask the user where to start (the name, the look, or the
+     logo) and where the guidelines live (propose a file such as
+     `docs/design.md`; once it exists, CLAUDE.md's "follow the project's
+     design guidelines" points at it).
+   - **Rules:** septa-live's own look (see "Decisions already made" and
+     CLAUDE.md): nothing copied from Transit or any other app.
+   - **What the guidelines must cover**, from the data: route colours
+     (`routes.json` `color`, per route) and modes (bus, trolley,
+     trackless, metro); a vehicle's direction arrow when it has a bearing
+     (only about a third do) and a plain mark when not; greyed vehicles
+     with no trip; the age of a position and of the feed
+     (`feed_timestamp`); live countdowns, skipped stops (no time) and
+     cancelled trips; stops, wheelchair access and the detours underneath; the
+     home-screen icon.
 9. `web:` the page, one feature at a time, in the order of the Features
    table.
 
@@ -209,6 +223,5 @@ Add to them when the code changes.
   feed lists no stops for a cancelled trip (see Facts checked). Drop that
   part, or list a route's cancelled trips on the route instead. Settle
   before the stop arrivals feature in step 9.
-- Design guidelines, name and logo (step 8).
 - The DNS record for `live.phldetours.fyi` is the user's to add at the
   registrar, when the page is ready.
