@@ -2,7 +2,8 @@
 
 Live SEPTA vehicle positions drawn over the detours that
 https://phldetours.fyi/ publishes. `README.md` covers what it does;
-`PLAN.md` holds the next steps and open questions.
+`PLAN.md` holds the next steps and open questions; `DESIGN.md` holds the
+design guidelines.
 
 `~/Projects/septa-detours` (the detours site) is a reference only: never
 edit it or import from it. septa-live reads phldetours.fyi's published
@@ -47,7 +48,7 @@ data over HTTP, like any other client.
   names over comments. Network access and the DOM stay at the edges.
 - **Design**: septa-live has its own look. Never copy another app's
   (Transit's especially) icons, colours, layouts, real-time indicators or
-  wording; follow the project's design guidelines once they exist.
+  wording; follow `DESIGN.md`.
 - **Docs**: a neutral voice, present tense. One home for each fact:
   open work in `PLAN.md`, history in `git log`.
 

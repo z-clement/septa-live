@@ -16,7 +16,7 @@ a reference only: this project doesn't edit it or import it.
   app's) look: no copied icons, colours, card layouts, real-time
   indicators or wording. Common map conventions (a map with a list of
   arrivals below it) are fine; distinctive ones are not. The guidelines
-  are a step of their own, before the page.
+  (`DESIGN.md`) are a step of their own, before the page.
 - **Hosting:** `live.phldetours.fyi`, the page on septa-live's own
   GitHub Pages site. phldetours.fyi's DNS is at the registrar (A/AAAA
   records to GitHub Pages for `septa-detours`), so the subdomain is one
@@ -55,6 +55,7 @@ a reference only: this project doesn't edit it or import it.
 | Tap a stop: upcoming arrivals by route, as live countdowns, with skipped stops and cancelled trips marked | arrival times per stop, trip and stop status | GTFS-RT Trip updates |
 | Tap a bus: route, direction, last update, its next stops with times | the trip's arrival times | GTFS-RT Trip updates (same data) |
 | Nearby: from the phone's location, the closest stops and their next arrivals | stop locations, arrivals | phldetours.fyi `stops.geojson` and Trip updates; geolocation in the browser |
+| Saved stops: the rider's own stops, listed before the nearby ones, with their next arrivals | the saved stop IDs, arrivals | kept in the browser; Trip updates |
 | Installable, with its own icon | logo, web app manifest | made in this repo |
 
 **Not in this version:** trip planning, alerts and notifications, and
