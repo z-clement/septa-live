@@ -58,8 +58,13 @@ data belong to septa-live alone. Each app keeps its own name and logo.
   is a warm neutral near-black, not tinted blue; marks on the map get a
   cream outline that sets them off from it.
 - **Base map:** septa-live's own style, over OpenFreeMap's vector tiles:
-  cream land and white streets. Bus routes' lines are a neutral tint;
-  the accent never colours a line, since it would read as a route.
+  cream land and white streets.
+- **Lines:** at every zoom, metro and trolley lines are in their SEPTA
+  colours, cased in the land colour, over the neutral web of bus routes
+  (trackless trolleys included), so a line keeps its colour as the map
+  zooms. The rail lines give the city its structure; 152 bus routes,
+  almost all in SEPTA's near-black and red, would be a dark tangle. The
+  accent never colours a line, since it would read as a route.
 
 ## Layout
 
@@ -110,11 +115,6 @@ data belong to septa-live alone. Each app keeps its own name and logo.
 
 What the page shows without the rider's location.
 
-- **Lines:** metro and trolley lines are in their SEPTA colours, cased
-  in the land colour, over the neutral web of bus routes (trackless
-  trolleys included). The rail lines give the city its structure; 152
-  bus routes, almost all in SEPTA's near-black and red, would be a dark
-  tangle.
 - **Vehicles appear only at street scale:** about 500 at once would
   bury the map.
 - **Each detour is its mark** until the map is zoomed in; its path and
@@ -124,6 +124,24 @@ What the page shows without the rider's location.
   accent, then every route as a plain badge, grouped by mode (metro,
   trolley, trackless trolley, bus) and in number order. The badges carry
   no detour mark: the list is for picking a route.
+
+## A route's view
+
+- **The way in** is the "Find a route or stop" field on every screen,
+  or a badge in the overview's routes list. The field matches route
+  numbers and names, and stop names. SEPTA names most stops after an
+  intersection, so a street finds its stops. There is no address
+  lookup: it would need a third-party service that sees every search.
+- **The map draws the whole route:** both directions' lines and every
+  vehicle on it, since the two directions mostly share streets.
+- **The sheet lists one direction,** with a switch that names each
+  direction by its destination (`direction_id` 0 is a different compass
+  direction on each route).
+- **The sheet is a line diagram:** the direction's stops in order along
+  a line, with each vehicle at the stop it is heading to (its trip's
+  next stop in trip updates). A vehicle whose next stop is unknown is on
+  the map but not on the diagram. Skipped stops, and stops a detour
+  bypasses, are marked.
 
 ## Words
 

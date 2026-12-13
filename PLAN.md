@@ -202,24 +202,18 @@ Add to them when the code changes.
 8. `design:` the design guidelines, the name and the logo, worked out
    with the user. What is settled is in `DESIGN.md`; what is open is
    below. The look is settled: `tools/design-sketches/sketch3-settled.png`
-   draws the home screen in it, as the base for the next sketches.
-   - **Start here:** ask the open question below (recommended: yes, so
-     the home screen and the overview agree), and record the answer in
-     `DESIGN.md`. Then design picking a route, the next item in "Still to
-     design": in the design-consultancy way (discovery questions with a
-     recommendation, then a rough board from `look.mjs` with real data,
-     checked by eye before showing). What is known:
-     - The way in is the "Find a route or stop" field on every screen,
-       and the overview sheet's routes list (plain badges by mode).
-     - A route's view shows its line, its stops in order and its buses
-       (the Features table); `routes/<key>.json` gives each direction's
-       stops in SEPTA's order, the shapes, and the route's detours with
-       `bypassed_stops`.
-     - To ask first: what the field matches (route numbers, stop names,
-       streets?); whether a route shows both directions at once or one
-       with a switch; what its sheet lists (the stops in order, with next
-       arrivals?); and how its detours draw at street scale, which also
-       settles "the detour lines" below.
+   draws the home screen in it, as the base for the next sketches (its
+   lines are all neutral; metro and trolley lines are now coloured).
+   - **Start here:** a route's view, whose shape is in `DESIGN.md` ("A
+     route's view"). Ask the follow-ups in the design-consultancy way
+     (discovery questions with a recommendation), then draw a rough board
+     from `look.mjs` with real data, checked by eye before showing. To
+     ask: which direction the sheet opens on; what each stop on the
+     diagram shows (next times?) and what tapping it does; how a route
+     with no live data (L1, B1, D1, D2) says so; and how its detours draw
+     at street scale, which also settles "the detour lines" below.
+     `routes/<key>.json` gives each direction's stops in SEPTA's order,
+     the shapes, and the route's detours with `bypassed_stops`.
    - **Vehicle markers** are round for now: a disc in the route colour
      with its number, and a nose toward the heading only when the feed
      gives a bearing (Sketch 2). The user finds that the discs don't
@@ -227,12 +221,9 @@ Add to them when the code changes.
      wheels and poles by mode) look off. A replacement must not show a
      heading the feed doesn't give, nor a mode for a vehicle with no
      trip.
-   - **Open question:** does the home screen colour metro and trolley
-     lines too, as the network overview does? Sketch 3 draws every line
-     neutral.
-   - **Still to design:** the laptop and desktop layout; picking a route
-     (every sketch has a "Find a route or stop" field, not yet
-     discussed); the stop, vehicle and route panels; route colours across
+   - **Still to design:** the laptop and desktop layout; a route's view
+     (see "Start here") and the search field's results; the stop and
+     vehicle panels; route colours across
      the modes (bus, trolley, trackless, metro); greyed vehicles with no
      trip; the age of a position and of the feed (`feed_timestamp`); live
      countdowns, skipped stops (no time) and cancelled trips; wheelchair
