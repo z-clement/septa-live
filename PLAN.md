@@ -203,8 +203,23 @@ Add to them when the code changes.
    with the user. What is settled is in `DESIGN.md`; what is open is
    below. The look is settled: `tools/design-sketches/sketch3-settled.png`
    draws the home screen in it, as the base for the next sketches.
-   - **Start here:** pick the next item from "Still to design" with the
-     user.
+   - **Start here:** ask the open question below (recommended: yes, so
+     the home screen and the overview agree), and record the answer in
+     `DESIGN.md`. Then design picking a route, the next item in "Still to
+     design": in the design-consultancy way (discovery questions with a
+     recommendation, then a rough board from `look.mjs` with real data,
+     checked by eye before showing). What is known:
+     - The way in is the "Find a route or stop" field on every screen,
+       and the overview sheet's routes list (plain badges by mode).
+     - A route's view shows its line, its stops in order and its buses
+       (the Features table); `routes/<key>.json` gives each direction's
+       stops in SEPTA's order, the shapes, and the route's detours with
+       `bypassed_stops`.
+     - To ask first: what the field matches (route numbers, stop names,
+       streets?); whether a route shows both directions at once or one
+       with a switch; what its sheet lists (the stops in order, with next
+       arrivals?); and how its detours draw at street scale, which also
+       settles "the detour lines" below.
    - **Vehicle markers** are round for now: a disc in the route colour
      with its number, and a nose toward the heading only when the feed
      gives a bearing (Sketch 2). The user finds that the discs don't
