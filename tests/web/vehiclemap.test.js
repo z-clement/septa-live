@@ -7,7 +7,8 @@ import { routeDirections } from "../../web/directions.js";
 import { offset } from "../../web/placement.js";
 import { routeLines } from "../../web/route.js";
 import { currentTrip, goesOn } from "../../web/vehicle.js";
-import { STOP_ON_LINE_METRES, tripLines, vehicleLines, wayAhead } from "../../web/vehiclemap.js";
+import { FRAME_MAX_ZOOM, STREET_ZOOM } from "../../web/stopmap.js";
+import { STOP_ON_LINE_METRES, tripLines, vehicleFrame, vehicleLines, wayAhead } from "../../web/vehiclemap.js";
 import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.js";
 
 // A street running north at lon -75.13, a stop every 0.001° of latitude (about 110 m).
@@ -166,6 +167,20 @@ test("rare pieces are left whole and the other direction's are left off; with no
     [round([at(0), at(7)]), false, true],
     [round([at(3), at(3, 300)]), true, false],
   ]);
+});
+
+test("the map frames the vehicle and the rider's stop, else the vehicle at street scale", () => {
+  const bus = [-75.1452, 40.0181];
+  const stopAtCayuga = [-75.1391, 40.0102];
+  assert.deepEqual(vehicleFrame(bus, stopAtCayuga), {
+    bounds: [
+      [-75.1452, 40.0102],
+      [-75.1391, 40.0181],
+    ],
+    maxZoom: FRAME_MAX_ZOOM,
+  });
+  assert.deepEqual(vehicleFrame(bus, null), { center: bus, zoom: STREET_ZOOM });
+  assert.equal(vehicleFrame(null, stopAtCayuga), null);
 });
 
 const pb = (path) => new Uint8Array(readFileSync(new URL(`../fixtures/${path}`, import.meta.url)));

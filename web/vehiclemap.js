@@ -5,6 +5,7 @@ import { diagramSpans } from "./detours.js";
 import { positionOf } from "./directions.js";
 import { offset, placeVehicle } from "./placement.js";
 import { leadingLayers } from "./route.js";
+import { FRAME_MAX_ZOOM, STREET_ZOOM } from "./stopmap.js";
 import { currentTrip, goesOn, tripKey } from "./vehicle.js";
 
 /** How near, in metres, a stop must be to a piece of a route's line to count as on it. */
@@ -218,6 +219,28 @@ export function vehicleLines({ vehicle, trips, feedTime, routes, directions, lin
   const spans = diagramSpans(detours.get(key), direction, now);
   const way = wayAhead({ vehicle, trip, direction, spans, later: goesOn(trip, listed, feedTime) });
   return { key, direction_id: direction.direction_id, collection: tripLines(pieces, direction, way) };
+}
+
+/**
+ * How the map frames the open vehicle: on it and the rider's stop, else on
+ * it at street scale.
+ *
+ * @param position the vehicle's `[lon, lat]`, or null.
+ * @param stop the rider's stop's `[lon, lat]`, or null.
+ * @returns null when the vehicle's position is unknown; `{center, zoom}`
+ *   at STREET_ZOOM without a stop; else `{bounds: [[west, south], [east,
+ *   north]], maxZoom}`.
+ */
+export function vehicleFrame(position, stop) {
+  if (position === null) return null;
+  if (stop === null) return { center: position, zoom: STREET_ZOOM };
+  return {
+    bounds: [
+      [Math.min(position[0], stop[0]), Math.min(position[1], stop[1])],
+      [Math.max(position[0], stop[0]), Math.max(position[1], stop[1])],
+    ],
+    maxZoom: FRAME_MAX_ZOOM,
+  };
 }
 
 /** The open vehicle's trip's layers: the way ahead leads, in the route's colour and cased; the way behind steps back under it. */

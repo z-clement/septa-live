@@ -62,7 +62,7 @@ import {
 import { THEMES } from "./theme.js";
 import { ageLabel, clockTime, nextTimes, stopLabel } from "./times.js";
 import { positionLabel, tripKey, tripStopLabel, vehicleDiagram, vehicleParam, vehicleSign, withVehicle } from "./vehicle.js";
-import { VEHICLE_LINES_SOURCE, vehicleLineLayers, vehicleLines } from "./vehiclemap.js";
+import { VEHICLE_LINES_SOURCE, vehicleFrame, vehicleLineLayers, vehicleLines } from "./vehiclemap.js";
 import { joinVehicles } from "./vehicles.js";
 
 const DETOURS_DATA = "https://phldetours.fyi/data";
@@ -150,6 +150,10 @@ let vehicleFits = false;
 let vehicleDrawn = null;
 /** What vehicleDrawn was worked out from, so it is worked out again only when they change, not on every tick. */
 let vehicleDrawnFrom = null;
+/** The map's view when the vehicle panel opened (`{center, zoom}`), to return to when it closes; null while it is closed. */
+let viewBeforeVehicle = null;
+/** Whether the open vehicle's map has been framed, or the rider moved it first: either way it isn't framed again. */
+let vehicleFramed = false;
 
 /** The open stop's `[lon, lat]`, once stops.geojson gives it; else null. */
 const stopPosition = () => (stopId === null ? null : stops?.get(stopId)?.position ?? null);
@@ -393,7 +397,9 @@ function fitPadding() {
 
 // A map the rider has moved stays where they put it: the stop's framing would undo their move.
 map.on("movestart", (e) => {
-  if (e.originalEvent !== undefined && stopId !== null) stopFramed = true;
+  if (e.originalEvent === undefined) return;
+  if (stopId !== null) stopFramed = true;
+  if (vehicleId !== null) vehicleFramed = true;
 });
 
 /** Frame the map on the open stop and each row's next vehicle, once (stopFrame). */
@@ -401,6 +407,26 @@ function frameStop(rows) {
   const frame = stopFrame(stopPosition(), rows, new globalThis.Map(vehicles.map((v) => [v.vehicle_id, positionOf(v)]).filter(([, p]) => p !== null)));
   if (frame === null) return;
   stopFramed = true;
+  moveToFrame(frame);
+}
+
+/**
+ * Frame the open vehicle, and the rider's stop under it, once: when its
+ * position is in and, with a stop open, stops.geojson has settled. A
+ * vehicle not in the feed isn't framed.
+ */
+function frameVehicle() {
+  if (vehicleId === null || vehicleFramed || !vehiclesPolled) return;
+  if (stopId !== null && stops === null && !stopsFailed) return;
+  const vehicle = vehicles.find((v) => v.vehicle_id === vehicleId);
+  const frame = vehicle === undefined ? null : vehicleFrame(positionOf(vehicle), stopPosition());
+  if (frame === null) return;
+  vehicleFramed = true;
+  moveToFrame(frame);
+}
+
+/** Move the map to stopFrame()'s or vehicleFrame()'s frame, with room for the stop's key. */
+function moveToFrame(frame) {
   if (frame.bounds === undefined) {
     map.easeTo({ center: frame.center, zoom: frame.zoom });
     return;
@@ -784,6 +810,8 @@ function showVehicleView(view) {
   showVehiclePanel(view);
   vehicleFits = view !== null && (view.diagram !== null || view.note !== null);
   fitPanels();
+  // Once the sheet fits the panel, so the map doesn't change size under the frame.
+  if (vehicleFits) frameVehicle();
 }
 
 /**
@@ -929,13 +957,20 @@ function showVehicle() {
   vehicleTrips = null;
   vehicleDrawn = null;
   vehicleDrawnFrom = null;
+  vehicleFramed = false;
   // The vehicles shown and the lines leading change with the panel.
   redraw();
   if (vehicleId === null) {
     setTimesFailed("vehicle", false);
     showVehicleLive();
+    if (viewBeforeVehicle !== null) {
+      map.easeTo(viewBeforeVehicle);
+      viewBeforeVehicle = null;
+    }
     return;
   }
+  // Another vehicle opened over this one keeps the view from before the first.
+  viewBeforeVehicle ??= { center: map.getCenter(), zoom: map.getZoom() };
   showVehicleLive();
   refreshVehicleTrips();
   // Names a stop the route's file doesn't list.
