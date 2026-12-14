@@ -223,12 +223,25 @@ Worker; stops need no step): see `git log`. The Worker is deployed; one
 check is left with the user (see step 6). Step 8 has settled what the
 first features need. Step 9's first two features are done (see step 9).
 
-**Next:** the third feature, picking a route: start with discovery
-questions on what DESIGN.md ("A route's view") leaves open, then the
-Worker endpoint for one route's trips (see step 9).
+**Next:** the third feature, picking a route (Features table: its line,
+its stops, its buses). First, discovery questions with a recommendation
+(AskUserQuestion) on what DESIGN.md ("A route's view") and Sketch 5
+(`tools/design-sketches/sketch5-route.png`) leave open, such as how the
+route is picked before search exists, and what the first version of
+the sheet holds. Then the Worker endpoint for one route's trips: the
+diagram needs the next time at every stop, about 100 a direction, and
+`/bus/arrivals` takes at most 20 stops (step 9). Its data is
+`routes/<key>.json` from phldetours.fyi (directions and their stops,
+shapes, detours with `bypassed_stops`), which needs a fixture added to
+`ingest/snapshot.js detours`.
+
+Also open, for the user: whether `README.md` ("how to run the page")
+says to reload with Ctrl+Shift+R after a change (see the second
+feature's choices in step 9).
 
 `node ingest/snapshot.js` (SEPTA's feeds) and `node ingest/snapshot.js
-detours` (phldetours.fyi's `status.json` and `routes.json`) must run
+detours` (phldetours.fyi's `status.json`, `routes.json`,
+`starts.geojson` and `paths.geojson`) must run
 outside Claude Code's sandbox: Node
 20's `fetch` ignores the sandbox's proxy variables, so DNS fails
 (`EAI_AGAIN`). `curl` works inside the sandbox.
@@ -245,7 +258,12 @@ drives a throwaway headless Brave profile over the DevTools protocol and
 captures light and dark at phone size, at a view given as `#zoom/lat/lon`.
 Brave can't start inside Claude Code's sandbox (no Unix sockets), so
 that runs outside it. `--host-resolver-rules` blocking phldetours.fyi or
-the Worker shows the failure notices.
+the Worker shows the failure notices. Brave's own `--screenshot` with
+`--virtual-time-budget` hangs on this page (its polling never lets the
+budget run out), and `--disable-gpu` leaves MapLibre without WebGL2:
+use `--use-angle=swiftshader --enable-unsafe-swiftshader`, one Brave for
+all the shots, and a hard time limit. If the user already serves `web/`
+on port 8765, use another port.
 
 6. `worker:` the Worker. Deployed at
    `https://septa-live.zclement.workers.dev`; README covers its API and
