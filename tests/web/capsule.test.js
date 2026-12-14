@@ -171,20 +171,40 @@ test("with a direction on view, a vehicle known to run the other way is paler, n
     {
       vehicle_id: "2",
       capsule: "capsule|47|%23EB5FA6|%23FAF8F4|%23FAF8F4",
-      other_direction: true,
+      paler: true,
       nose: "nose|%23EB5FA6|%23FAF8F4|15",
       rotate: 0,
     },
     { vehicle_id: "3", capsule: "capsule|47|%23E6007E|%23FFFFFF|%23FFFFFF", nose: "nose|%23E6007E|%23FFFFFF|15", rotate: 0 },
-    { vehicle_id: "4", capsule: "hollow|47|%23FAF7F0|%23EB5FA6|%23FAF8F4", other_direction: true },
+    { vehicle_id: "4", capsule: "hollow|47|%23FAF7F0|%23EB5FA6|%23FAF8F4", paler: true },
   ]);
   // direction_id 0 on view fades direction 1; with none on view, nothing fades.
   assert.deepEqual(
-    vehicleCollection(vehicles, THEMES.light, measure, NOW, 0).features.map((f) => "other_direction" in f.properties),
+    vehicleCollection(vehicles, THEMES.light, measure, NOW, 0).features.map((f) => "paler" in f.properties),
     [true, false, false, false],
   );
   assert.deepEqual(vehicleCollection(vehicles, THEMES.light, measure, NOW, null), vehicleCollection(vehicles, THEMES.light, measure, NOW));
-  assert.ok(vehicleCollection(vehicles, THEMES.light, measure, NOW).features.every((f) => !("other_direction" in f.properties)));
+  assert.ok(vehicleCollection(vehicles, THEMES.light, measure, NOW).features.every((f) => !("paler" in f.properties)));
+});
+
+test("with a vehicle leading, every other is paler, whatever its direction", () => {
+  const route = { label: "47", color: "#E6007E", text_color: "#FFFFFF" };
+  const v = { vehicle_id: "1", lon: -75.16, lat: 39.95, bearing: null, timestamp: NOW, direction_id: 1, route };
+  const vehicles = [v, { ...v, vehicle_id: "2", lon: -75.17 }, { ...v, vehicle_id: "3", lon: -75.18, direction_id: 0 }, { ...v, vehicle_id: "4", direction_id: null }];
+  assert.deepEqual(
+    vehicleCollection(vehicles, THEMES.light, measure, NOW, null, "2").features.map((f) => [f.properties.vehicle_id, "paler" in f.properties]),
+    [
+      ["1", true],
+      ["2", false],
+      ["3", true],
+      ["4", true],
+    ],
+  );
+  // The lead decides over a direction on view: the lead of the other direction is at full strength.
+  assert.deepEqual(
+    vehicleCollection(vehicles, THEMES.light, measure, NOW, 1, "3").features.map((f) => "paler" in f.properties),
+    [true, true, false, true],
+  );
 });
 
 test("a vehicle without a position is left off, and a bad bearing gives no nose", () => {
@@ -224,7 +244,7 @@ test("noses go under the capsules; every vehicle shows, from the given zoom", ()
         "icon-ignore-placement": true,
         "icon-image": ["get", "capsule"],
         "icon-rotation-alignment": "viewport",
-        "symbol-sort-key": ["case", ["has", "other_direction"], 0, 1],
+        "symbol-sort-key": ["case", ["has", "paler"], 0, 1],
       },
     },
   ]);

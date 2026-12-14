@@ -197,8 +197,8 @@ test("rare pieces go under the usual lines, thin and faded; the usual lines in t
 test("with a direction on view, the other goes under it, uncased and paler, its rare pieces as before", () => {
   const route = { key: "bus-47", label: "47", color: "#EF3340", text_color: "#FFFFFF", faded: false };
   const round = { "line-cap": "round", "line-join": "round" };
-  const other = ["!=", ["get", "direction_id"], 1];
   const onView = ["==", ["get", "direction_id"], 1];
+  const other = ["!", onView];
   const usual = ["!", ["get", "rare"]];
   const rareWidth = ["interpolate", ["linear"], ["zoom"], 11, 1.5, 15, 2.5, 18, 4];
   const lineWidth = ["interpolate", ["linear"], ["zoom"], 11, 3.4, 15, 4.5, 18, 7];
@@ -245,7 +245,7 @@ test("with a direction on view, the other goes under it, uncased and paler, its 
     },
   ]);
   // direction_id 0 is a direction like any other, not "none".
-  assert.deepEqual(routeLayers(THEMES.light, route, 0)[1].filter, ["all", ["!=", ["get", "direction_id"], 0], usual]);
+  assert.deepEqual(routeLayers(THEMES.light, route, 0)[1].filter, ["all", ["!", ["==", ["get", "direction_id"], 0]], usual]);
   assert.deepEqual(routeLayers(THEMES.light, route, null), routeLayers(THEMES.light, route));
 });
 

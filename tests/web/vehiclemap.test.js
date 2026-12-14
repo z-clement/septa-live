@@ -7,7 +7,7 @@ import { routeDirections } from "../../web/directions.js";
 import { offset } from "../../web/placement.js";
 import { routeLines } from "../../web/route.js";
 import { currentTrip, goesOn } from "../../web/vehicle.js";
-import { STOP_ON_LINE_METRES, tripLines, wayAhead } from "../../web/vehiclemap.js";
+import { STOP_ON_LINE_METRES, tripLines, vehicleLines, wayAhead } from "../../web/vehiclemap.js";
 import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.js";
 
 // A street running north at lon -75.13, a stop every 0.001° of latitude (about 110 m).
@@ -223,6 +223,33 @@ test("route 47's vehicles: the way ahead from the vehicle, from where a detour r
       [true, false],
     ],
   );
+});
+
+test("the open vehicle's lines come from its current trip's route file, once loaded and read", () => {
+  const ROUTE_47 = json("detours-route-bus-47/20261214T041848Z.json");
+  const routes = json("detours-routes/20261214T143904Z.json");
+  const v = VEHICLES.vehicles.find((x) => x.vehicle_id === "8601");
+  const trips = TRIPS.trips.filter((t) => t.vehicle_id === "8601");
+  const loaded = (file) => ({
+    vehicle: v,
+    trips,
+    feedTime: TRIPS.header.timestamp,
+    routes,
+    directions: new Map([["bus-47", file === null ? null : routeDirections(file)]]),
+    lines: new Map([["bus-47", file === null ? null : routeLines(file)]]),
+    detours: new Map(file === null ? [] : [["bus-47", file.detours]]),
+    now: new Date(TRIPS.header.timestamp * 1000),
+  });
+  const { direction, features } = tripOn(ROUTE_47, "8601");
+  assert.deepEqual(vehicleLines(loaded(ROUTE_47)), {
+    key: "bus-47",
+    direction_id: direction.direction_id,
+    collection: { type: "FeatureCollection", features },
+  });
+  assert.equal(vehicleLines(loaded(null)), null);
+  assert.equal(vehicleLines({ ...loaded(ROUTE_47), directions: new Map() }), null);
+  assert.equal(vehicleLines({ ...loaded(ROUTE_47), trips: [] }), null);
+  assert.equal(vehicleLines({ ...loaded(ROUTE_47), vehicle: { ...v, trip_id: null } }), null);
 });
 
 test("route G1's short trip ends at Frankford Av & Delaware Av Loop: the line past it is behind", () => {

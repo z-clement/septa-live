@@ -62,6 +62,7 @@ import {
 import { THEMES } from "./theme.js";
 import { ageLabel, clockTime, nextTimes, stopLabel } from "./times.js";
 import { positionLabel, tripKey, tripStopLabel, vehicleDiagram, vehicleParam, vehicleSign, withVehicle } from "./vehicle.js";
+import { VEHICLE_LINES_SOURCE, vehicleLineLayers, vehicleLines } from "./vehiclemap.js";
 import { joinVehicles } from "./vehicles.js";
 
 const DETOURS_DATA = "https://phldetours.fyi/data";
@@ -145,6 +146,10 @@ let vehiclePushed = false;
 let vehicleTrips = null;
 /** Whether the vehicle panel holds its rows or a note, so the sheet can fit it. */
 let vehicleFits = false;
+/** The open vehicle's trip on the map (vehicleLines), once it can be drawn; else null, and the stop's or route's lines are drawn. */
+let vehicleDrawn = null;
+/** What vehicleDrawn was worked out from, so it is worked out again only when they change, not on every tick. */
+let vehicleDrawnFrom = null;
 
 /** The open stop's `[lon, lat]`, once stops.geojson gives it; else null. */
 const stopPosition = () => (stopId === null ? null : stops?.get(stopId)?.position ?? null);
@@ -157,16 +162,29 @@ function focusRoute() {
   return badge === null ? null : { entry, badge };
 }
 
-/** Only the route on view's features, when there is one. */
-const ofFocus = (features) => (focus === null ? features : features.filter((f) => f.properties?.key === focus));
+/** The route whose detours the map draws: the open vehicle's once its trip is drawn, else the route on view, or null for all. */
+const detourKey = () => vehicleDrawn?.key ?? focus;
+
+/** Only the features of detourKey()'s route, when there is one. */
+function ofFocus(features) {
+  const key = detourKey();
+  return key === null ? features : features.filter((f) => f.properties?.key === key);
+}
 
 /**
- * The vehicles to draw, joined to their routes: with a stop open, only
- * those with a live time there (none until its rows are ready); else only
- * the route on view's, when there is one.
+ * The vehicles to draw, joined to their routes: with a vehicle open, it
+ * and its route's others; with a stop open, only those with a live time
+ * there (none until its rows are ready); else only the route on view's,
+ * when there is one.
  */
 function shownVehicles() {
   const joined = joinVehicles(vehicles, routes ?? []);
+  if (vehicleId !== null) {
+    const open = joined.find((v) => v.vehicle_id === vehicleId);
+    const key = open?.route?.key ?? null;
+    if (open === undefined || key === null) return open === undefined ? [] : [open];
+    return joined.filter((v) => v.route?.key === key);
+  }
   if (stopId !== null) return stopVehicles === null ? [] : joined.filter((v) => stopVehicles.has(v.vehicle_id));
   return focus === null ? joined : joined.filter((v) => v.route?.key === focus);
 }
@@ -174,16 +192,16 @@ function shownVehicles() {
 /**
  * The `direction_id` on view, for the map to draw the other direction
  * paler: null while no direction is picked, the route's file isn't
- * loaded, or a stop is open (its map is the stop's, not the route's).
+ * loaded, or a panel is open (its map is the panel's, not the route's).
  */
 function directionShown() {
-  if (stopId !== null || directions === null) return null;
+  if (stopId !== null || vehicleId !== null || directions === null) return null;
   return directionOnView(directions, direction)?.direction_id ?? null;
 }
 
 function vehicleData(t) {
   if (!fontReady) return { type: "FeatureCollection", features: [] };
-  return vehicleCollection(shownVehicles(), t, measure, Date.now() / 1000, directionShown());
+  return vehicleCollection(shownVehicles(), t, measure, Date.now() / 1000, directionShown(), vehicleId);
 }
 
 const markData = () => markCollection(ofFocus(detours.starts), new Date());
@@ -192,14 +210,18 @@ const pathData = () => pathCollection(ofFocus(detours.paths), new Date());
 function styleFor(t) {
   const sources = {};
   const lineLayers = [];
+  const vehicleBadge = vehicleId !== null && vehicleDrawn !== null ? badgeOf(vehicleDrawn.key) : null;
   const stopLeads = stopId !== null && stopLineRows !== null;
   if (routes !== null) {
     Object.assign(sources, networkSource(`${DETOURS_DATA}/network.geojson`));
-    const faint = stopLeads ? { except: null, web: true } : focus !== null ? { except: focus, web: false } : null;
+    const faint = vehicleBadge !== null || stopLeads ? { except: null, web: true } : focus !== null ? { except: focus, web: false } : null;
     lineLayers.push(...networkLayers(t, routes, faint));
   }
   const route = focusRoute();
-  if (stopLeads) {
+  if (vehicleBadge !== null) {
+    sources[VEHICLE_LINES_SOURCE] = { type: "geojson", data: vehicleDrawn.collection };
+    lineLayers.push(...vehicleLineLayers(t, vehicleBadge));
+  } else if (stopLeads) {
     // The route the panel was opened from stays on top where the stop's routes share a street.
     sources[STOP_LINES_SOURCE] = { type: "geojson", data: stopLines(t, stopLineRows, fileLines, focus) };
     lineLayers.push(...stopLineLayers());
@@ -216,8 +238,8 @@ function styleFor(t) {
   const marks = detours === null ? {} : { [MARKS_SOURCE]: { type: "geojson", data: markData() } };
   const position = stopPosition();
   const stop = position === null ? {} : { [STOP_SOURCE]: { type: "geojson", data: stopCollection(position) } };
-  // A route, or a stop, has a handful of vehicles, so they show at every zoom.
-  const vehicleZoom = focus === null && stopId === null ? VEHICLE_ZOOM : 0;
+  // A route, a stop or a vehicle's route has a handful of vehicles, so they show at every zoom.
+  const vehicleZoom = focus === null && stopId === null && vehicleId === null ? VEHICLE_ZOOM : 0;
   return {
     ...style,
     sources: { ...style.sources, ...marks, ...stop, [VEHICLES_SOURCE]: { type: "geojson", data: vehicleData(t) } },
@@ -631,7 +653,8 @@ function showStopMap(rows, settled) {
     stopVehicles = ids;
     refreshVehicles();
   }
-  if (!stopFramed && settled && vehiclesPolled && stopPosition() !== null) frameStop(rows);
+  // Under an open vehicle the map is the vehicle's.
+  if (vehicleId === null && !stopFramed && settled && vehiclesPolled && stopPosition() !== null) frameStop(rows);
 }
 
 /** Fetch the open stop's arrivals from the Worker, then load any route they add and draw the panel. */
@@ -777,6 +800,7 @@ function showVehicleLive() {
     showVehicleView(waiting);
     return;
   }
+  showVehicleMap();
   const vehicle = vehicles.find((v) => v.vehicle_id === vehicleId) ?? null;
   if (vehicle === null) {
     showVehicleView({ ...waiting, note: "This vehicle isn't in the live feed right now." });
@@ -843,6 +867,36 @@ function showVehicleLive() {
   showVehicleView({ ...view, diagram: { rows: labelled(diagram.rows), next, later: diagram.later } });
 }
 
+/**
+ * The open vehicle's trip on the map (vehicleLines), worked out again
+ * only when the vehicles, its trips, routes.json or the route files
+ * loaded change. The map is restyled when the route or direction drawn
+ * changes, else only the lines' data is replaced.
+ */
+function showVehicleMap() {
+  const from = [vehicles, vehicleTrips, routes, fileLines.size];
+  if (vehicleDrawnFrom !== null && from.every((x, i) => x === vehicleDrawnFrom[i])) return;
+  vehicleDrawnFrom = from;
+  const vehicle = vehicles.find((v) => v.vehicle_id === vehicleId);
+  const ready = vehicle !== undefined && routes !== null && vehicleTrips?.vehicleId === vehicleId;
+  const drawn = !ready
+    ? null
+    : vehicleLines({
+        vehicle,
+        trips: vehicleTrips.trips,
+        feedTime: vehicleTrips.feed_timestamp,
+        routes,
+        directions: fileDirections,
+        lines: fileLines,
+        detours: fileDetours,
+        now: new Date(),
+      });
+  const restyle = drawn?.key !== vehicleDrawn?.key || drawn?.direction_id !== vehicleDrawn?.direction_id;
+  vehicleDrawn = drawn;
+  if (restyle) redraw();
+  else if (drawn !== null) map.getSource(VEHICLE_LINES_SOURCE)?.setData(drawn.collection);
+}
+
 /** The badge of the route `key`, or null when routes.json isn't loaded or doesn't list it once with a label. */
 function badgeOf(key) {
   if (key === null || routes === null) return null;
@@ -873,6 +927,10 @@ async function refreshVehicleTrips() {
 /** Open the vehicle named in the address, or close the panel: load what it needs and draw it. */
 function showVehicle() {
   vehicleTrips = null;
+  vehicleDrawn = null;
+  vehicleDrawnFrom = null;
+  // The vehicles shown and the lines leading change with the panel.
+  redraw();
   if (vehicleId === null) {
     setTimesFailed("vehicle", false);
     showVehicleLive();

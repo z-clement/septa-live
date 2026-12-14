@@ -1,11 +1,16 @@
 // The vehicle panel's map: the trip's way ahead and the way behind it
 // (DESIGN.md, "The vehicle panel").
 
+import { diagramSpans } from "./detours.js";
 import { positionOf } from "./directions.js";
 import { offset, placeVehicle } from "./placement.js";
+import { leadingLayers } from "./route.js";
+import { currentTrip, goesOn, tripKey } from "./vehicle.js";
 
 /** How near, in metres, a stop must be to a piece of a route's line to count as on it. */
 export const STOP_ON_LINE_METRES = 40;
+
+export const VEHICLE_LINES_SOURCE = "vehicle-lines";
 
 /** The index in `stops` of `stopId` when it is listed once, else null. */
 function indexOnce(stops, stopId) {
@@ -184,4 +189,38 @@ export function tripLines(lines, direction, way) {
     }
   }
   return { type: "FeatureCollection", features };
+}
+
+/**
+ * The open vehicle's trip on the map: its direction's line cut into the
+ * way ahead and the way behind (tripLines).
+ *
+ * @param vehicle one of `/bus/vehicles`' vehicles.
+ * @param trips `/bus/vehicles/<vehicle_id>/trips`' trips.
+ * @param feedTime their `feed_timestamp`.
+ * @param routes phldetours.fyi's `routes.json`.
+ * @param directions a Map from route key to routeDirections()'s, or null
+ *   when that route's file can't be read.
+ * @param lines a Map from route key to routeLines()'s, or null likewise.
+ * @param detours a Map from route key to its file's `detours`.
+ * @param {Date} now
+ * @returns `{key, direction_id, collection}`, or null when there is no
+ *   current trip, its route isn't in routes.json once, its file isn't
+ *   loaded or can't be read, or it doesn't list the trip's direction.
+ */
+export function vehicleLines({ vehicle, trips, feedTime, routes, directions, lines, detours, now }) {
+  const trip = currentTrip(trips, vehicle);
+  const key = trip === null ? null : tripKey(trip, routes);
+  const listed = key === null ? null : directions.get(key) ?? null;
+  const pieces = key === null ? null : lines.get(key) ?? null;
+  const direction = listed?.find((d) => d.direction_id === trip.direction_id) ?? null;
+  if (direction === null || pieces === null) return null;
+  const spans = diagramSpans(detours.get(key), direction, now);
+  const way = wayAhead({ vehicle, trip, direction, spans, later: goesOn(trip, listed, feedTime) });
+  return { key, direction_id: direction.direction_id, collection: tripLines(pieces, direction, way) };
+}
+
+/** The open vehicle's trip's layers: the way ahead leads, in the route's colour and cased; the way behind steps back under it. */
+export function vehicleLineLayers(t, route) {
+  return leadingLayers(t, "vehicle-route", VEHICLE_LINES_SOURCE, route, ["get", "ahead"]);
 }

@@ -122,25 +122,28 @@ function paler(spec, t) {
  *   vehicle known to run the other way is drawn paler, its colours faded
  *   over the land (OTHER_DIRECTION_ALPHA); one whose direction is unknown
  *   is not.
+ * @param lead the `vehicle_id` that leads, or null for none: every other
+ *   vehicle is paler, whatever its direction.
  * @returns one Point per vehicle with a position, with properties
  *   `vehicle_id`, `capsule` (its image id: hollow when the position is
- *   old), `other_direction: true` when it is paler, and, when the feed
+ *   old), `paler: true` when it is paler, and, when the feed
  *   gives a bearing and the position isn't old, `nose` (its image id) and
  *   `rotate` (degrees clockwise from east, the way the nose image points).
  *   A vehicle without a position is left off.
  */
-export function vehicleCollection(vehicles, t, measure, now, directionId = null) {
+export function vehicleCollection(vehicles, t, measure, now, directionId = null, lead = null) {
   const features = [];
   for (const v of vehicles) {
     if (!Number.isFinite(v.lon) || !Number.isFinite(v.lat)) continue;
     // In dark mode the sheet is darker than the land, so a hollow capsule takes the land's colour.
     const full = capsuleSpec(v, t, { page: t.dark ? t.land : t.sheet, edge: t.mapKeyStroke }, now);
-    const other = directionId !== null && Number.isInteger(v.direction_id) && v.direction_id !== directionId;
+    const other =
+      lead !== null ? v.vehicle_id !== lead : directionId !== null && Number.isInteger(v.direction_id) && v.direction_id !== directionId;
     const spec = other ? paler(full, t) : full;
     const { label, fill, edge } = spec;
     const old = spec.kind === "hollow";
     const properties = { vehicle_id: v.vehicle_id, capsule: old ? hollowId(spec) : capsuleId(spec) };
-    if (other) properties.other_direction = true;
+    if (other) properties.paler = true;
     if (!old && Number.isFinite(v.bearing)) {
       const w = capsuleWidth(label ? measure(label) : 0);
       properties.nose = noseId({ fill, edge, distance: rimDistance(w, CAPSULE_HEIGHT, v.bearing) });
@@ -185,7 +188,7 @@ export function vehicleLayers(minzoom) {
         ...always,
         "icon-image": ["get", "capsule"],
         "icon-rotation-alignment": "viewport",
-        "symbol-sort-key": ["case", ["has", "other_direction"], 0, 1],
+        "symbol-sort-key": ["case", ["has", "paler"], 0, 1],
       },
     },
   ];

@@ -191,27 +191,40 @@ export function lineLayers(prefix, source, paint, layout = {}, where = null) {
  * @param directionId the `direction_id` on view, or null for both alike.
  */
 export function routeLayers(t, route, directionId = null) {
+  if (directionId === null) return lineLayers("route", ROUTE_SOURCE, routePaint(t, route));
+  return leadingLayers(t, "route", ROUTE_SOURCE, route, ["==", ["get", "direction_id"], directionId]);
+}
+
+/**
+ * Layers for a route's lines from `source` where the features passing
+ * `leads` lead (lineLayers) and the rest step back: under them, uncased
+ * and faded (OTHER_DIRECTION_ALPHA), their rare pieces as rare as ever.
+ *
+ * @param prefix the layers' ids start with it.
+ * @param route the route's `routeBadge`.
+ * @param leads a filter expression.
+ */
+export function leadingLayers(t, prefix, source, route, leads) {
   const paint = routePaint(t, route);
-  if (directionId === null) return lineLayers("route", ROUTE_SOURCE, paint);
-  const other = ["!=", ["get", "direction_id"], directionId];
+  const other = ["!", leads];
   const round = { "line-cap": "round", "line-join": "round" };
   return [
     {
-      id: "route-other-rare",
+      id: `${prefix}-other-rare`,
       type: "line",
-      source: ROUTE_SOURCE,
+      source,
       filter: ["all", other, ["get", "rare"]],
       layout: round,
       paint: { "line-color": paint.rare, "line-width": RARE_WIDTH },
     },
     {
-      id: "route-other-line",
+      id: `${prefix}-other-line`,
       type: "line",
-      source: ROUTE_SOURCE,
+      source,
       filter: ["all", other, ["!", ["get", "rare"]]],
       layout: round,
       paint: { "line-color": fade(paint.line, OTHER_DIRECTION_ALPHA, t.land), "line-width": LINE_WIDTH },
     },
-    ...lineLayers("route", ROUTE_SOURCE, paint, {}, ["==", ["get", "direction_id"], directionId]),
+    ...lineLayers(prefix, source, paint, {}, leads),
   ];
 }
