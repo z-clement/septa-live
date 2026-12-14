@@ -19,8 +19,10 @@ export const width = (stops) => ["interpolate", ["linear"], ["zoom"], ...stops.f
 /** A coloured line's width and its casing's, shared by the network and a route on view. */
 export const LINE_WIDTH = width([[11, 3.4], [15, 4.5], [18, 7]]);
 export const CASING_WIDTH = width([[11, 5.8], [15, 7.5], [18, 10]]);
+/** The bus web's width, full or faint. */
+const WEB_WIDTH = width([[11, 1.5], [15, 3], [18, 5]]);
 
-/** How strongly the other metro and trolley lines show behind a route on view. */
+/** How strongly the faint network's lines show behind the lines in front. */
 const FAINT = 0.35;
 
 /**
@@ -106,23 +108,34 @@ export function networkSource(url) {
  * A feature of any other mode is left off, and a coloured line without a
  * colour too, rather than drawn as something it may not be.
  *
- * With a route on view, only the other metro and trolley lines are drawn,
- * faint and uncased, for the city's structure; the route draws its own
- * lines (route.js), and other bus routes are left off.
+ * Faint, behind a route on view or an open stop's routes, the metro and
+ * trolley lines are drawn faint and uncased, for the city's structure;
+ * the lines in front are drawn on their own (route.js, stopmap.js).
  *
  * @param routes phldetours.fyi's `routes.json`, for the casings.
- * @param focus the key of the route on view, or null.
+ * @param faint null for the full network; else `{except, web}`: `except`
+ *   the key of a line left off (the route on view) or null, `web` whether
+ *   the bus web is drawn, faint, too.
  */
-export function networkLayers(t, routes, focus = null) {
+export function networkLayers(t, routes, faint = null) {
   const coloured = ["all", BUS_FEED, modeIn(COLOURED), ["has", "color"]];
   const round = { "line-cap": "round", "line-join": "round" };
-  if (focus !== null) {
+  if (faint !== null) {
+    const webLayer = {
+      id: "network-web-faint",
+      type: "line",
+      source: NETWORK_SOURCE,
+      filter: ["all", BUS_FEED, modeIn(WEB)],
+      layout: { "line-join": "round" },
+      paint: { "line-color": fade(over(t.network, t.land), FAINT, t.land), "line-width": WEB_WIDTH },
+    };
     return [
+      ...(faint.web ? [webLayer] : []),
       {
         id: "network-faint",
         type: "line",
         source: NETWORK_SOURCE,
-        filter: [...coloured, ["!=", ["get", "key"], focus]],
+        filter: faint.except === null ? coloured : [...coloured, ["!=", ["get", "key"], faint.except]],
         layout: round,
         paint: { "line-color": faintColor(t, routes), "line-width": width([[11, 2], [15, 3], [18, 4]]) },
       },
@@ -136,7 +149,7 @@ export function networkLayers(t, routes, focus = null) {
       filter: ["all", BUS_FEED, modeIn(WEB)],
       layout: { "line-join": "round" },
       // Opaque, since MapLibre draws each route on its own and a translucent web would darken where routes share a street.
-      paint: { "line-color": over(t.network, t.land), "line-width": width([[11, 1.5], [15, 3], [18, 5]]) },
+      paint: { "line-color": over(t.network, t.land), "line-width": WEB_WIDTH },
     },
     {
       id: "network-casing",

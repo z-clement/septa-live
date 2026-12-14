@@ -48,11 +48,14 @@ import { NO_LIVE_DATA, rowDisplay, stopEntries, stopParam, stopRouteKeys, stopRo
 import {
   KEY_OFFSET,
   KEY_SIDE,
+  STOP_LINES_SOURCE,
   STOP_SOURCE,
   parseStopKeyId,
   stopCollection,
   stopFrame,
   stopLayers,
+  stopLineLayers,
+  stopLines,
   stopVehicleIds,
 } from "./stopmap.js";
 import { THEMES } from "./theme.js";
@@ -116,6 +119,12 @@ const stopRouteFiles = new globalThis.Map();
 const stopDirections = new globalThis.Map();
 /** The settled route files' detours by key, for stopRows. */
 const stopDetours = new globalThis.Map();
+/** The settled route files' lines (routeLines) by key, for stopLines: null when the file can't be read. */
+const stopRouteLines = new globalThis.Map();
+/** The open stop's rows whose routes its map draws, once its rows are ready; else null, and the route on view's lines are drawn. */
+let stopLineRows = null;
+/** Each of stopLineRows' route and direction, so the map is redrawn only when they change, not on every tick. */
+let stopLinePairs = null;
 /** A stop to scroll the diagram to, once its direction is listed: the stop a panel row was opened from. */
 let scrollTarget = null;
 /** The vehicles with a live time at the open stop (stopVehicleIds); null until its rows are ready. */
@@ -161,12 +170,18 @@ const pathData = () => pathCollection(ofFocus(detours.paths), new Date());
 function styleFor(t) {
   const sources = {};
   const lineLayers = [];
+  const stopLeads = stopId !== null && stopLineRows !== null;
   if (routes !== null) {
     Object.assign(sources, networkSource(`${DETOURS_DATA}/network.geojson`));
-    lineLayers.push(...networkLayers(t, routes, focus));
+    const faint = stopLeads ? { except: null, web: true } : focus !== null ? { except: focus, web: false } : null;
+    lineLayers.push(...networkLayers(t, routes, faint));
   }
   const route = focusRoute();
-  if (route !== null && lines !== null) {
+  if (stopLeads) {
+    // The route the panel was opened from stays on top where the stop's routes share a street.
+    sources[STOP_LINES_SOURCE] = { type: "geojson", data: stopLines(t, stopLineRows, stopRouteLines, focus) };
+    lineLayers.push(...stopLineLayers());
+  } else if (route !== null && lines !== null) {
     sources[ROUTE_SOURCE] = { type: "geojson", data: lines };
     lineLayers.push(...routeLayers(t, route.badge));
   }
@@ -495,6 +510,7 @@ function loadStopRoutes() {
     stopRouteFiles.set(key, loading);
     loading.then((loaded) => {
       stopDirections.set(key, loaded?.directions ?? null);
+      stopRouteLines.set(key, loaded?.lines ?? null);
       if (loaded !== null) stopDetours.set(key, loaded.routeDetours);
       showStopLive();
     });
@@ -557,12 +573,19 @@ function showStopLive() {
 }
 
 /**
- * The open stop's vehicles on the map, and its framing once the times and
- * positions it needs are in.
+ * The open stop's routes and vehicles on the map, and its framing once the
+ * times and positions it needs are in.
  *
  * @param settled whether the stop's arrivals have come or failed.
  */
 function showStopMap(rows, settled) {
+  // Sorted, since rows reorder as their times change.
+  const pairs = rows.map((row) => `${row.key} ${row.direction_id}`).sort().join(",");
+  if (pairs !== stopLinePairs) {
+    stopLinePairs = pairs;
+    stopLineRows = rows;
+    redraw();
+  }
   const ids = stopVehicleIds(rows);
   if (stopVehicles === null || ids.size !== stopVehicles.size || [...ids].some((id) => !stopVehicles.has(id))) {
     stopVehicles = ids;
@@ -597,6 +620,8 @@ function showStop() {
   stopArrivals = null;
   stopVehicles = null;
   stopFramed = false;
+  stopLineRows = null;
+  stopLinePairs = null;
   if (stopId === null) {
     setTimesFailed("stop", false);
     showStopLive();

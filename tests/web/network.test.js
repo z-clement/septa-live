@@ -123,7 +123,7 @@ test("a route listed twice is cased in the land colour, since a match can't repe
 });
 
 test("with a route on view, only the other metro and trolley lines are drawn, faint and uncased", () => {
-  const layers = networkLayers(THEMES.light, ROUTES, "bus-47");
+  const layers = networkLayers(THEMES.light, ROUTES, { except: "bus-47", web: false });
   assert.deepEqual(layers, [
     {
       id: "network-faint",
@@ -143,7 +143,35 @@ test("with a route on view, only the other metro and trolley lines are drawn, fa
       },
     },
   ]);
-  assert.deepEqual(networkLayers(THEMES.light, ROUTES, "bus-G1")[0].filter.at(-1), ["!=", ["get", "key"], "bus-G1"]);
+  assert.deepEqual(networkLayers(THEMES.light, ROUTES, { except: "bus-G1", web: false })[0].filter.at(-1), ["!=", ["get", "key"], "bus-G1"]);
+});
+
+test("behind a stop's routes, the bus web and every metro and trolley line are drawn faint and uncased", () => {
+  const faintWeb = (t) => networkLayers(t, ROUTES, { except: null, web: true });
+  // 0.35 * BF + 0.65 * F3 = 224.8 for the light web's red channel.
+  assert.deepEqual(faintWeb(THEMES.light), [
+    {
+      id: "network-web-faint",
+      type: "line",
+      source: "network",
+      filter: ["all", BUS_FEED, ["in", ["get", "mode"], ["literal", ["bus", "trackless"]]]],
+      layout: { "line-join": "round" },
+      paint: { "line-color": "#E1DBD0", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.5, 15, 3, 18, 5] },
+    },
+    {
+      id: "network-faint",
+      type: "line",
+      source: "network",
+      filter: ["all", BUS_FEED, ["in", ["get", "mode"], ["literal", ["metro", "trolley"]]], ["has", "color"]],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": faintColor(THEMES.light, ROUTES),
+        "line-width": ["interpolate", ["linear"], ["zoom"], 11, 2, 15, 3, 18, 4],
+      },
+    },
+  ]);
+  // The dark web is #474540 over the land; 0.35 * 47 + 0.65 * 17 = 39.8 for its red channel.
+  assert.equal(faintWeb(THEMES.dark)[0].paint["line-color"], "#282623");
 });
 
 test("each real metro and trolley line fades to 35% over the land, in either theme", () => {
