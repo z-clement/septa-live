@@ -224,7 +224,7 @@ check is left with the user (see step 6). Step 8 has settled what the
 first features need. Step 9's first feature is done (see step 9).
 
 **Next:** the second feature, detours underneath (see step 9): the
-module that decides whether a detour is in effect.
+module that merges marks of one kind at one place.
 
 `node ingest/snapshot.js` (SEPTA's feeds) and `node ingest/snapshot.js
 detours` (phldetours.fyi's `status.json` and `routes.json`) must run
@@ -234,7 +234,7 @@ outside Claude Code's sandbox: Node
 
 `tools/mutate-<module>.mjs` (local, gitignored: `gtfsrt`, `api`,
 `feeds`, `index`, `bundle` for `worker/`; `vehicles`, `status`,
-`network`, `capsule` for `web/`) each apply a list of mutations to the
+`network`, `capsule`, `detours` for `web/`) each apply a list of mutations to the
 module and run its tests: `node tools/mutate-api.mjs .`. Add to them
 when the code changes.
 
@@ -438,10 +438,8 @@ the Worker shows the failure notices.
    - **The second feature, detours underneath,** is designed (DESIGN.md,
      "The network overview"); tapping a mark does nothing until a
      route's view and the stop panel exist. The steps left, one commit
-     each: a pure module that decides whether a
-     detour is in effect at a moment (dates, then `hours_days`,
-     `hours_start` and `hours_end`, Monday = 0, an end before the start
-     running overnight), tested with `TZ` set elsewhere; one that merges
+     each (whether a detour is in effect is `web/detours.js`'s
+     `inEffect`): a pure module that merges
      marks of one kind within about 30 m into one point; the layers,
      magenta paths from zoom 13.5 and the marks at every zoom, under
      the vehicles; then the check by eye. The fixture is described in
