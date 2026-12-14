@@ -307,10 +307,11 @@ What the page shows without the rider's location.
   Those vehicles are drawn at any zoom, since there are few. A stop with
   no vehicles bound for it is shown at street scale.
 - **The stop's routes lead the map:** each row's route, in the row's
-  direction, in its colour and cased (cream in dark mode), side by side
-  where routes share a street; routes of one colour stay one line. The
-  rest of the network steps back: a faint bus web, and faint metro and
-  trolley lines for the city's structure.
+  direction, in its colour and cased (cream in dark mode), its rare
+  pieces too. Where routes share a street they overlap at one width, the
+  route the panel was opened from on top, so routes of one colour stay
+  one line. The rest of the network steps back: a faint bus web, and
+  faint metro and trolley lines for the city's structure.
 
 ## The vehicle panel
 

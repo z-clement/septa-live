@@ -221,43 +221,18 @@ Steps 1-7 are done (repo setup, the snapshot script, the vehicle
 decoder, the trip updates snapshot, the trip updates decoder, the
 Worker; stops need no step): see `git log`. The Worker is deployed; one
 check is left with the user (see step 6). Step 8 has settled what the
-first features need. Step 9's first three features are done (see step 9
+first features need. Step 9's first four features are done (see step 9
 and below).
 
-**Next: the fourth feature, the stop panel** (Features table, "Tap a
+**Next: the fifth feature, the vehicle panel** (Features table, "Tap a
+bus"; DESIGN.md, "The vehicle panel"). Its ways in are a time's dot in
+the stop panel, a vehicle on the map and a vehicle on a route's diagram;
+none does anything yet. To work out with the user before building: its
+steps, as for the stop panel below.
+
+**The fourth feature, the stop panel, is done** (Features table, "Tap a
 stop"; DESIGN.md, "The stop panel" and "Live times"; Sketch 7,
-`tools/design-sketches/sketch7-stop.png`). Steps (1) to (3) below are
-done.
-
-**Next: step (4), the stop's routes lead the map** (DESIGN.md, "The
-stop panel", "The stop's routes lead the map"): each row's route, in
-the row's direction, in its colour and cased (cream in dark mode), side
-by side where routes share a street, routes of one colour staying one
-line; the rest of the network faint. With a route on view, its line is
-drawn today whatever the panel's rows; at Erie Av & Broad St from route
-56, route 53's line is missing.
-
-- What exists: `loadRoute` in `web/main.js` returns `lines`
-  (`routeLines` in `web/route.js`: LineStrings with `direction_id` and
-  `rare`), but `loadStopRoutes` keeps only `directions` and
-  `routeDetours` (in `stopDirections`, `stopDetours`); keep `lines`
-  too. `routeLayers` draws one route from `ROUTE_SOURCE`;
-  `networkLayers(t, routes, focus)` already has a faint mode for every
-  route but the one on view. The sketch's `selectedLines` and
-  `contextLines` in `tools/design-sketches/board7.mjs` (local) are the
-  worked reference: one colour per line, offset side by side.
-- First step: a pure function in `web/stopmap.js` from the panel's
-  rows and each route's lines to the lines to draw (each row's route
-  in the row's direction, usual pieces only, one entry per colour),
-  tested against the fixtures at Erie Av & Broad St (`21260`: routes
-  53 and 56 eastbound).
-- To settle with the user first: how "side by side" is drawn
-  (MapLibre's `line-offset` per colour shifts the whole line, also
-  where routes part; or overlap them in one width), and whether rare
-  pieces show.
-- Check by eye with `tools/shoot-stop-panel.mjs` (local; usage in its
-  head comment, runs outside the sandbox), e.g.
-  `"erie,skips,light,?route=bus-56&dir=1&stop=21260"`.
+`tools/design-sketches/sketch7-stop.png`), checked by eye.
 
 - Screenshots: `tools/shoot-stop-panel.mjs` (local, gitignored) drives
   headless Brave over `--remote-debugging-pipe` (Node 20 has no
@@ -319,7 +294,21 @@ drawn today whatever the panel's rows; at Erie Av & Broad St from route
   `web/stopmap.js`, the key painted in `web/draw.js`, `fitStopSheet`
   in `web/sheet.js`): the stop with its key and the
   vehicles with a time there, framed; (4) the stop's routes leading the
-  map, the rest faint.
+  map, the rest faint (done: `stopLines` and `stopLineLayers` in
+  `web/stopmap.js`, the faint web in `networkLayers`).
+- **Settled in step (4):**
+  - Routes sharing a street overlap at one width; the route the panel
+    was opened from sorts on top (`line-sort-key`). Every casing goes
+    under every line, so routes of one colour read as one line.
+  - Rare pieces show, as on a route's view.
+  - In dark mode a route on view and the stop's routes are cased in
+    cream (`mapKeyStroke`), since SEPTA's near-black routes vanished on
+    the dark land; the overview's metro and trolley lines keep the land
+    casing (DESIGN.md, "Lines").
+  - The route on view's line is drawn until the stop's rows are ready,
+    then the stop's routes replace it; a route whose file can't be read
+    draws no line. The map is redrawn only when the rows' routes and
+    directions change, not on every tick.
 - **Settled in step (3):**
   - The map frames once, when the rows, the stop's arrivals (or their
     failure) and the first vehicle answer are in; a rider who moved the
