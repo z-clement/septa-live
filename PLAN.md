@@ -255,9 +255,45 @@ its stops, its buses; DESIGN.md, "A route's view"; Sketch 5,
   and their stops, shapes, detours with `bypassed_stops`);
   `ingest/snapshot.js detours` saves routes 47, G1 and D1_BUS's.
 
+- **Start with step 3.** DESIGN.md ("A route's view", "The stop list")
+  and Sketch 5's first three phones settle most of it: opened from the
+  routes list, the sheet starts with the two directions named by
+  destination ("Pick a direction"); a picked direction shows the
+  two-plate switch and its stops down a line in the route's colour,
+  each a small square with its name, the diagram opening at the first
+  stop. Stop names leave out SEPTA's suffix codes (FS, NS, MBFS, MBNS)
+  but keep a "- 1" that tells stops apart: a small pure function with
+  fixture tests. What exists: `web/main.js` `loadRouteLines` fetches
+  and checks the file but keeps only `routeLines(detail)`, so step 3
+  keeps the directions too; `web/sheet.js` holds the sheet's DOM, and
+  the routes list stays shown while a route is open. First, ask the
+  user (with a recommendation) what the designs leave open: whether
+  the routes list goes while a route is open; whether the direction
+  picked goes in the address (`?route=bus-47&dir=0`), so Back returns
+  to "Pick a direction"; what a direction with no stops shows (D1_BUS's
+  directions list none; its note already explains); and whether the
+  "Updated … ago" label waits for step 4's times. Then a pure module
+  reading the directions and stops (`null` for what can't be read),
+  tested against the three route fixtures, then the DOM, checked by eye
+  in light and dark at phone and laptop sizes.
+- **Choices made in steps 1 and 2, for the user's review** (raised in
+  the session, not yet answered):
+  - Clearing the route pushes a history entry, so Back after clearing
+    reopens the route.
+  - A key in the address that `routes.json` doesn't list opens the
+    overview, and is dropped from the address.
+  - A route file that can't be read shows its own notice ("This route's
+    line is unavailable right now."), cleared when the route changes.
+  - With a route on view, other routes' detour marks and paths are left
+    off too, not only their lines (DESIGN.md records it).
+  - Rare is measured within a direction (5% of its busiest piece).
+  - A badge whose colours can't be read is the grey of a vehicle with
+    no trip; three-digit badges are a few pixels wider than the rest,
+    as Sketch 4's sizing gives.
+
 `node ingest/snapshot.js` (SEPTA's feeds) and `node ingest/snapshot.js
 detours` (phldetours.fyi's `status.json`, `routes.json`,
-`starts.geojson` and `paths.geojson`) must run
+`starts.geojson`, `paths.geojson` and three `routes/<key>.json`) must run
 outside Claude Code's sandbox: Node
 20's `fetch` ignores the sandbox's proxy variables, so DNS fails
 (`EAI_AGAIN`). `curl` works inside the sandbox.
@@ -278,7 +314,11 @@ the Worker shows the failure notices. Brave's own `--screenshot` with
 `--virtual-time-budget` hangs on this page (its polling never lets the
 budget run out), and `--disable-gpu` leaves MapLibre without WebGL2:
 use `--use-angle=swiftshader --enable-unsafe-swiftshader`, one Brave for
-all the shots, and a hard time limit. If the user already serves `web/`
+all the shots, and a hard time limit. Navigate to `about:blank` between
+shots: going to the same address again doesn't reload the page, so its
+state carries over. Taps and Back go through `Runtime.evaluate`
+(`.click()`, `history.back()`); a new `location.hash` moves the map
+after a route has fitted itself. If the user already serves `web/`
 on port 8765, use another port. `python -m http.server` sends no cache
 headers, so after a change a browser may run new modules against cached
 old ones and draw no map: reload with Ctrl+Shift+R.
