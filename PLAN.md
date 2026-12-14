@@ -260,8 +260,49 @@ its stops, its buses; DESIGN.md, "A route's view"; Sketch 5,
   and their stops, shapes, detours with `bypassed_stops`);
   `ingest/snapshot.js detours` saves routes 47, G1 and D1_BUS's.
 
-- **Next is step 6, the vehicles placed on the diagram** (DESIGN.md, "A
-  vehicle on the diagram is where the map shows it"; Sketch 5).
+- **Start with step 6, the vehicles placed on the diagram.** DESIGN.md
+  ("A vehicle on the diagram is where the map shows it") sets the rule:
+  a vehicle sits on the stretch between the two stops nearest its
+  reported position, or on a detour's branch when it is on the detour's
+  path. Stretches before the one leading to its trip's next stop are
+  ruled out, since the trip feed lags the position by up to two
+  minutes. Where no stretch clearly matches (the route doubles back) it
+  sits just before its trip's next stop; with neither, and before its
+  trip has started (its next stop is the first, and it isn't there),
+  it is on the map only. Sketch 5's third phone shows the look: the
+  vehicle's capsule on the line between two rows, or on the branch.
+  What exists:
+  - Vehicles: `main.js` polls `/bus/vehicles` into `vehicles`
+    (`{route_id, trip_id, direction_id, lon, lat, bearing, timestamp,
+    ...}`, see `decodeVehicles` in `worker/gtfsrt.js`); `joinVehicles`
+    in `web/vehicles.js` joins them to routes; `vehicleData` keeps the
+    route on view's. A position from 2 minutes old is drawn hollow on
+    the map (`web/capsule.js`).
+  - Trips: `routeTrips.trips` (`/bus/routes/<route_id>`, every 15 s),
+    each `{trip_id, direction_id, schedule_relationship, vehicle_id,
+    stops: [{stop_sequence, stop_id, arrival, departure,
+    schedule_relationship}]}`; a vehicle's trip joins on `trip_id`.
+    `nextTimes` in `web/times.js` shows how trips are filtered.
+  - Stops: the route file's `directions[].stops` carry `lon` and `lat`,
+    but `routeDirections` (`web/directions.js`) keeps only `stop_id`
+    and `name`, so step 6 keeps the coordinates too (`[lon, lat]`).
+  - Detours: the route file's `detours[].path` (`[lon, lat]`, start to
+    rejoin) is where a detour goes; `diagramSpans` (`web/detours.js`)
+    gives each stretch's first and last skipped stop.
+  - The diagram: `stopDiagram` and `showDetours` in `web/sheet.js`. The
+    `ol.stops` holds `li.stop` rows in stop order, plus `li.detour-via`
+    rows and `span.branch` pieces (`leave`, `through`, `rejoin`) that
+    `showDetours` adds; styles in `web/page.css`.
+  - Fixtures: vehicle positions and trip updates were saved
+    2026-12-12, route 47's file 2026-12-14; check whether they share
+    any route 47 trip before relying on them together.
+  First, ask the user (with a recommendation): how near "clearly
+  matches" is (a distance from the stretch, in metres); how near the
+  detour's path a vehicle must be to ride the branch; whether an old
+  (hollow) position is placed; and whether a vehicle is drawn between
+  two rows or beside a row. Then a pure module (stretch index or
+  branch for each vehicle, or null) tested against fixtures with
+  realistic coordinates, then the DOM, checked by eye.
 - **Choices made in step 5, for the user's review** (the first three
   settled with the user):
   - A stop that `bypassed_stops` leaves out stays on the line, even
@@ -357,7 +398,10 @@ state carries over. Taps and Back go through `Runtime.evaluate`
 after a route has fitted itself. If the user already serves `web/`
 on port 8765, use another port. `python -m http.server` sends no cache
 headers, so after a change a browser may run new modules against cached
-old ones and draw no map: reload with Ctrl+Shift+R.
+old ones and draw no map: reload with Ctrl+Shift+R. Node here is 20,
+whose `WebSocket` needs `--experimental-websocket`; Brave is
+`/usr/bin/brave`. To show the diagram, click `#sheet-handle` to expand
+the sheet and `scrollIntoView` the row wanted.
 
 6. `worker:` the Worker. Deployed at
    `https://septa-live.zclement.workers.dev`; README covers its API and
