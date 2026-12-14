@@ -226,8 +226,8 @@ and below).
 
 **Next: the fourth feature, the stop panel** (Features table, "Tap a
 stop"; DESIGN.md, "The stop panel" and "Live times"; Sketch 7,
-`tools/design-sketches/sketch7-stop.png`). Start by asking the user to
-review the step 6 choices below, then plan the panel with them.
+`tools/design-sketches/sketch7-stop.png`). Plan the panel with the
+user, starting from the questions below.
 
 - **The way in, for now:** a stop on a route's diagram (`li.stop`, its
   `data-stop` holding the `stop_id`, in `web/sheet.js`); the stop list
@@ -320,8 +320,7 @@ line, its stops, its buses; DESIGN.md, "A route's view"; Sketch 5,
   and their stops, shapes, detours with `bypassed_stops`);
   `ingest/snapshot.js detours` saves routes 47, G1 and D1_BUS's.
 
-- **Choices made in step 6, for the user's review** (the first four
-  settled with the user):
+- **Choices made in step 6, settled with the user:**
   - A stretch or a detour's path matches within 50 m of the position
     (the straight line between two stops, and the path's own line).
   - A branch takes the vehicle only when its path is nearer than every
