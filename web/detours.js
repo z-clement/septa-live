@@ -1,5 +1,5 @@
-// Which of phldetours.fyi's detours are in effect at a moment, and the
-// marks the map draws for them.
+// Which of phldetours.fyi's detours are in effect at a moment, the marks
+// the map draws for them, and the stretches they skip on the stop diagram.
 
 import { DETOUR } from "./theme.js";
 
@@ -54,6 +54,28 @@ function dailyHours({ hours_days: days, hours_start: start, hours_end: end }) {
   return { days: [...days].map(Number), start: startMinutes, end: endMinutes };
 }
 
+/** A route file's `hours` (`{days, start, end}`, null for all day) read as dailyHours() reads the flat ones. */
+function routeFileHours(hours) {
+  if (hours === null) return "all day";
+  const { days, start, end } = hours ?? {};
+  const isDay = (d) => Number.isInteger(d) && d >= 0 && d <= 6;
+  if (!Array.isArray(days) || days.length === 0 || !days.every(isDay)) return null;
+  return dailyHours({ hours_days: days.join(""), hours_start: start, hours_end: end });
+}
+
+/** Whether `now` falls within `start` through `end` and `hours`, dailyHours()'s shape. */
+function runsAt(start, end, hours, now) {
+  const at = now.getTime();
+  // NaN compares false, so an unreadable date fails the range check too.
+  if (!(at >= instantOf(start) && at <= instantOf(end))) return false;
+  if (hours === null) return false;
+  if (hours === "all day") return true;
+  const { day, minutes } = localClock(now);
+  if (hours.start < hours.end) return hours.days.includes(day) && minutes >= hours.start && minutes < hours.end;
+  const dayBefore = (day + 6) % 7;
+  return (hours.days.includes(day) && minutes >= hours.start) || (hours.days.includes(dayBefore) && minutes < hours.end);
+}
+
 /**
  * Whether a detour or stop closure is in effect at `now`.
  *
@@ -72,19 +94,92 @@ function dailyHours({ hours_days: days, hours_start: start, hours_end: end }) {
  *   drawn on a guess is worse than one left off.
  */
 export function inEffect(properties, now) {
-  const start = instantOf(properties.start);
-  const end = instantOf(properties.end);
-  const at = now.getTime();
-  // NaN compares false, so an unreadable date fails the range check too.
-  if (!(at >= start && at <= end)) return false;
+  return runsAt(properties.start, properties.end, dailyHours(properties), now);
+}
 
-  const hours = dailyHours(properties);
-  if (hours === null) return false;
-  if (hours === "all day") return true;
-  const { day, minutes } = localClock(now);
-  if (hours.start < hours.end) return hours.days.includes(day) && minutes >= hours.start && minutes < hours.end;
-  const dayBefore = (day + 6) % 7;
-  return (hours.days.includes(day) && minutes >= hours.start) || (hours.days.includes(dayBefore) && minutes < hours.end);
+/**
+ * Whether a detour from a route file's `detours` is in effect at `now`, as
+ * inEffect() decides, its daily hours read from `hours`: null for all day,
+ * else `{days, start, end}`. A missing or malformed `hours` gives false.
+ */
+export function detourInEffect(detour, now) {
+  return runsAt(detour.start, detour.end, routeFileHours(detour.hours), now);
+}
+
+/** The streets a detour's steps take off its route, shortened as SEPTA's stop names are ("Erie Ave" -> "Erie Av"). */
+function detourStreets(steps) {
+  if (!Array.isArray(steps) || steps.length === 0) return [];
+  let streets = steps.map((s) => (typeof s?.street === "string" ? s.street.trim() : "")).filter((s) => s !== "");
+  if (streets.length !== steps.length) return [];
+  // A first "via" step names the route's own street, and a last step onto it is the way back.
+  if (steps[0].turn === "via") {
+    const own = streets[0];
+    streets = streets.slice(1);
+    if (streets.at(-1) === own) streets.pop();
+  }
+  return streets.map((s) => s.replace(/\bAve$/, "Av")).filter((s, i, all) => s !== all[i - 1]);
+}
+
+/** "Detour via A, B and C", or "Detour" when no street is listed. */
+function detourLabel(steps) {
+  const streets = detourStreets(steps);
+  if (streets.length === 0) return "Detour";
+  const listed = streets.length === 1 ? streets[0] : `${streets.slice(0, -1).join(", ")} and ${streets.at(-1)}`;
+  return `Detour via ${listed}`;
+}
+
+/** The index of the one place `ids` run unbroken through `stopIds`, or -1 if none or more than one. */
+function runIndex(stopIds, ids) {
+  let found = -1;
+  for (let i = 0; i + ids.length <= stopIds.length; i++) {
+    if (!ids.every((id, j) => stopIds[i + j] === id)) continue;
+    if (found !== -1) return -1;
+    found = i;
+  }
+  return found;
+}
+
+/**
+ * The stretches of a direction's stop list that detours in effect skip.
+ *
+ * A detour counts when its `kind` is "detour", its `direction_id` is the
+ * direction's (so not null), it is in effect (detourInEffect), and its
+ * `bypassed_stops` run unbroken through the direction's stops in exactly
+ * one place. Any other detour is left off: drawn on a guess, it would be
+ * worse than missing. Stretches that overlap or touch are joined.
+ *
+ * @param detours a route file's `detours`.
+ * @param direction routeDirections()'s `{direction_id, stops}`.
+ * @param {Date} now
+ * @returns `[{first, last, labels}]` in stop order: the indices in `stops`
+ *   of the first and last stop skipped, and each detour's "Detour via …"
+ *   text, in stop order.
+ */
+export function diagramSpans(detours, direction, now) {
+  if (!Array.isArray(detours) || !Array.isArray(direction.stops)) return [];
+  const stopIds = direction.stops.map((s) => s.stop_id);
+  const spans = [];
+  for (const detour of detours) {
+    if (detour?.kind !== "detour" || detour.direction_id !== direction.direction_id) continue;
+    const ids = detour.bypassed_stops;
+    if (!Array.isArray(ids) || ids.length === 0 || !ids.every((id) => typeof id === "string")) continue;
+    if (!detourInEffect(detour, now)) continue;
+    const first = runIndex(stopIds, ids);
+    if (first === -1) continue;
+    spans.push({ first, last: first + ids.length - 1, labels: [detourLabel(detour.route_steps)] });
+  }
+  spans.sort((a, b) => a.first - b.first || a.last - b.last);
+  const joined = [];
+  for (const span of spans) {
+    const prev = joined.at(-1);
+    if (prev !== undefined && span.first <= prev.last + 1) {
+      prev.last = Math.max(prev.last, span.last);
+      prev.labels.push(...span.labels);
+    } else {
+      joined.push(span);
+    }
+  }
+  return joined;
 }
 
 /** Marks of one kind closer than this, in metres, draw as one. */

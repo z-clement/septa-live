@@ -10,6 +10,8 @@ import {
   MARKS_SOURCE,
   PATHS_SOURCE,
   SAME_PLACE_METRES,
+  detourInEffect,
+  diagramSpans,
   inEffect,
   markCollection,
   markLayers,
@@ -17,6 +19,7 @@ import {
   pathCollection,
   pathLayers,
 } from "../../web/detours.js";
+import { routeDirections } from "../../web/directions.js";
 import { DETOUR, THEMES } from "../../web/theme.js";
 
 const fixture = (name) =>
@@ -407,4 +410,132 @@ test("mark image ids read back, and any other id is not a mark", () => {
   for (const id of ["diamond|#D500F9", "diamond|a|b|c", "closure|a|b", "closure|a|b|c|d", "capsule|47|a|b|c", "nose|a|b|9", ""]) {
     assert.equal(parseMarkId(id), null, id);
   }
+});
+
+const ROUTE_47 = JSON.parse(
+  readFileSync(new URL("../fixtures/detours-route-bus-47/20261214T041848Z.json", import.meta.url), "utf8"),
+);
+const [SOUTHBOUND, NORTHBOUND] = routeDirections(ROUTE_47);
+const [ROUTE_47_DETOUR] = ROUTE_47.detours;
+const ROUTE_47_TAKEN = new Date("2026-12-14T04:18:48Z");
+
+/** A route file's detour in effect all day through 2027, bypassing `ids` of direction 0; `changes` override it. */
+function routeDetour(ids, changes = {}) {
+  return {
+    kind: "detour",
+    direction_id: 0,
+    start: "2026-11-28T01:32:00-05:00",
+    end: "2027-12-31T23:59:00-05:00",
+    hours: null,
+    bypassed_stops: ids,
+    route_steps: [],
+    ...changes,
+  };
+}
+
+/** A direction 0 listing `ids` as its stops. */
+const direction = (ids) => ({ direction_id: 0, stops: ids.map((stop_id) => ({ stop_id, name: null })) });
+
+test("the real route 47 detour skips three southbound stops, between 6th St & Erie Av and 6th St & Glenwood Av", () => {
+  const spans = diagramSpans(ROUTE_47.detours, SOUTHBOUND, ROUTE_47_TAKEN);
+  assert.deepEqual(spans, [{ first: 27, last: 29, labels: ["Detour via Erie Av, 2nd St and Glenwood Av"] }]);
+  assert.deepEqual(
+    SOUTHBOUND.stops.slice(26, 31).map((s) => s.name),
+    ["6th St & Erie Av", "6th St & Venango St", "6th St & Tioga St", "6th St & Sedgley Av", "6th St & Glenwood Av"],
+  );
+  assert.deepEqual(diagramSpans(ROUTE_47.detours, NORTHBOUND, ROUTE_47_TAKEN), []);
+});
+
+test("a detour not in effect, of another direction or kind, or with no direction is left off", () => {
+  const before = new Date("2026-11-28T06:31:00Z");
+  assert.deepEqual(diagramSpans(ROUTE_47.detours, SOUTHBOUND, before), []);
+  const cases = [{ direction_id: 1 }, { direction_id: null }, { direction_id: "0" }, { kind: "stop_closure" }];
+  for (const changes of cases) {
+    const spans = diagramSpans([{ ...ROUTE_47_DETOUR, ...changes }], SOUTHBOUND, ROUTE_47_TAKEN);
+    assert.deepEqual(spans, [], JSON.stringify(changes));
+  }
+});
+
+test("a route file's daily hours decide whether its detour is in effect", () => {
+  const hours = { days: [0, 1, 2, 3, 4], start: "19:00", end: "06:00" };
+  const cases = [
+    ["2026-12-14T23:59:00Z", false], // Monday 18:59
+    ["2026-12-15T00:00:00Z", true], // Monday 19:00
+    ["2026-12-19T10:00:00Z", true], // Saturday 05:00, from Friday
+    ["2026-12-14T10:00:00Z", false], // Monday 05:00: Sunday night isn't listed
+  ];
+  for (const [at, expected] of cases) assert.equal(detourInEffect(routeDetour([], { hours }), new Date(at)), expected, at);
+  assert.equal(detourInEffect(routeDetour([]), new Date("2026-12-14T10:00:00Z")), true);
+});
+
+test("a route file's detour whose dates or daily hours can't be read is not in effect", () => {
+  const now = new Date("2026-12-14T17:00:00Z"); // Monday 12:00
+  const hours = { days: [0], start: "07:00", end: "16:00" };
+  const cases = [
+    { start: null },
+    { end: "2027-12-31" },
+    { hours: undefined },
+    { hours: { ...hours, days: [] } },
+    { hours: { ...hours, days: [0, 7] } },
+    { hours: { ...hours, days: [10] } },
+    { hours: { ...hours, days: [0.5] } },
+    { hours: { ...hours, days: "0" } },
+    { hours: { ...hours, start: null } },
+    { hours: { ...hours, end: "16:00:00" } },
+    { hours: { ...hours, end: "07:00" } },
+    { hours: "all day" },
+  ];
+  assert.equal(detourInEffect(routeDetour([], { hours }), now), true);
+  for (const changes of cases) assert.equal(detourInEffect(routeDetour([], changes), now), false, JSON.stringify(changes));
+});
+
+test("a detour is drawn only where its bypassed stops run unbroken, once, through the direction", () => {
+  const now = new Date("2026-12-14T17:00:00Z");
+  const stops = direction(["10", "11", "12", "13", "14", "11", "15"]);
+  assert.deepEqual(diagramSpans([routeDetour(["12", "13"])], stops, now), [{ first: 2, last: 3, labels: ["Detour"] }]);
+  assert.deepEqual(diagramSpans([routeDetour(["10"])], stops, now), [{ first: 0, last: 0, labels: ["Detour"] }]);
+  assert.deepEqual(diagramSpans([routeDetour(["14", "11", "15"])], stops, now), [{ first: 4, last: 6, labels: ["Detour"] }]);
+  const cases = [null, undefined, [], ["11"], ["12", "14"], ["13", "12"], ["99"], [12], "12"];
+  for (const ids of cases) assert.deepEqual(diagramSpans([routeDetour(ids)], stops, now), [], JSON.stringify(ids));
+  assert.deepEqual(diagramSpans(null, stops, now), []);
+  assert.deepEqual(diagramSpans([routeDetour(["12"])], { direction_id: 0, stops: null }, now), []);
+});
+
+test("detours whose stretches overlap or touch join, in stop order, and others stay apart", () => {
+  const now = new Date("2026-12-14T17:00:00Z");
+  const stops = direction(["10", "11", "12", "13", "14", "15", "16", "17", "18"]);
+  const via = (street) => [{ turn: "left", street }];
+  const spans = diagramSpans(
+    [
+      routeDetour(["17"], { route_steps: via("D St") }),
+      routeDetour(["13", "14"], { route_steps: via("B St") }),
+      routeDetour(["11", "12"], { route_steps: via("A St") }),
+      routeDetour(["14", "15"], { route_steps: via("C St") }),
+    ],
+    stops,
+    now,
+  );
+  assert.deepEqual(spans, [
+    { first: 1, last: 5, labels: ["Detour via A St", "Detour via B St", "Detour via C St"] },
+    { first: 7, last: 7, labels: ["Detour via D St"] },
+  ]);
+});
+
+test("a detour's label names the streets it takes off its route", () => {
+  const now = new Date("2026-12-14T17:00:00Z");
+  const label = (route_steps) => diagramSpans([routeDetour(["11"], { route_steps })], direction(["10", "11"]), now)[0].labels[0];
+  const step = (turn, street) => ({ turn, street });
+  const cases = [
+    [[step("via", "Broad St"), step("left", "Erie Ave"), step("right", "Broad St")], "Detour via Erie Av"],
+    [[step("via", "Broad St"), step("left", "Erie Ave"), step("right", "17th St")], "Detour via Erie Av and 17th St"],
+    [[step("left", "Erie Ave"), step("right", "2nd St"), step("right", "Avenue of the Arts")], "Detour via Erie Av, 2nd St and Avenue of the Arts"],
+    [[step("via", "Broad St"), step("left", "Erie Ave"), step("left", "Erie Ave")], "Detour via Erie Av"],
+    [[step("via", "Broad St"), step("right", "Broad St")], "Detour"],
+    [[step("via", "Broad St")], "Detour"],
+    [[step("left", "Erie Ave"), step("right", "  ")], "Detour"],
+    [[step("left", "Erie Ave"), { turn: "right" }], "Detour"],
+    [[], "Detour"],
+    [null, "Detour"],
+  ];
+  for (const [steps, expected] of cases) assert.equal(label(steps), expected, JSON.stringify(steps));
 });
