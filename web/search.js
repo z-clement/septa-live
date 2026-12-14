@@ -1,0 +1,179 @@
+// Search: routes by number or name, and places by the streets their stops name (DESIGN.md, "Search").
+
+import { metresBetween } from "./nearby.js";
+import { listedOnce, MODES, routeBadge } from "./routes.js";
+
+/** Stops naming the same streets this close, in metres, are one place. */
+export const PLACE_METRES = 150;
+
+/** Words a rider types that a stop's name leaves out. */
+const IGNORED = new Set(["and", "at"]);
+
+/** SEPTA's abbreviations, with the spelling riders type in full. */
+const LONG_FORMS = new Map([
+  ["av", "avenue"],
+  ["st", "street"],
+  ["rd", "road"],
+  ["pk", "pike"],
+  ["blvd", "boulevard"],
+]);
+const SHORT_FORMS = new Map([...LONG_FORMS].map(([short, long]) => [long, short]));
+// "Ave" appears in a few names beside SEPTA's usual "Av".
+SHORT_FORMS.set("ave", "av");
+
+const byName = new Intl.Collator("en", { numeric: true }).compare;
+
+/** The lowercase words of a text, split at anything but a letter or digit. */
+const wordsOf = (text) => text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w !== "");
+
+/**
+ * What a rider typed, as words to match.
+ *
+ * @returns lowercase words, "and" and "at" left out; empty when nothing
+ *   is left to match.
+ */
+export function queryWords(query) {
+  return typeof query === "string" ? wordsOf(query).filter((w) => !IGNORED.has(w)) : [];
+}
+
+/** The ways a name's word may be typed: itself, and the full spelling of an abbreviation. */
+const spellings = (word) => (LONG_FORMS.has(word) ? [word, LONG_FORMS.get(word)] : [word]);
+
+/** Whether every typed word starts a word of the name, in any order. */
+function matchesWords(typed, nameWords) {
+  return typed.length > 0 && typed.every((t) => nameWords.some((w) => spellings(w).some((s) => s.startsWith(t))));
+}
+
+/** A route name's words without its "to" ("Broad-Erie to Cheltenham-Ogontz"), which would match any typed "t". */
+const routeNameWords = (name) => wordsOf(name).filter((w) => w !== "to");
+
+/**
+ * The routes that match what was typed, best first.
+ *
+ * @param routes phldetours.fyi's `routes.json`.
+ * @returns routeBadge()s with `mode` and `name` (the long name, or null),
+ *   for the modes the routes list shows: first a label equal to what was
+ *   typed, then labels that start with it, then routes whose name matches
+ *   word by word; in label order within each. Empty when nothing is typed.
+ */
+export function matchRoutes(routes, query) {
+  const typed = typeof query === "string" ? query.trim().toLowerCase().replace(/\s+/g, " ") : "";
+  if (typed === "") return [];
+  const words = queryWords(typed);
+  const modes = new Set(MODES.map(([mode]) => mode));
+  const ranked = [];
+  for (const entry of listedOnce(routes)) {
+    if (!modes.has(entry.mode)) continue;
+    const badge = routeBadge(entry);
+    if (badge === null) continue;
+    const label = badge.label.trim().toLowerCase().replace(/\s+/g, " ");
+    const name = typeof entry.long_name === "string" && entry.long_name.trim() !== "" ? entry.long_name.trim() : null;
+    const rank = label === typed ? 0 : label.startsWith(typed) ? 1 : name !== null && matchesWords(words, routeNameWords(name)) ? 2 : null;
+    if (rank !== null) ranked.push({ rank, route: { ...badge, mode: entry.mode, name } });
+  }
+  ranked.sort((a, b) => a.rank - b.rank || byName(a.route.label, b.route.label));
+  return ranked.map((r) => r.route);
+}
+
+/**
+ * A stop's name split into the streets it names and what follows them.
+ *
+ * @returns `{streets, suffix}`: `streets` the names joined by "&", in
+ *   order; `suffix` what follows a " - " or a closing parenthesis ("- 1",
+ *   "(midblock)"), with its separator, or "".
+ */
+export function nameParts(name) {
+  const dash = name.indexOf(" - ");
+  const paren = /\s*\([^()]*\)\s*$/.exec(name);
+  const cut = dash >= 0 ? dash : paren !== null ? paren.index : name.length;
+  const streets = name
+    .slice(0, cut)
+    .split("&")
+    .map((s) => s.trim())
+    .filter((s) => s !== "");
+  return { streets, suffix: name.slice(cut).trim() };
+}
+
+/** A text compared without case, punctuation or SEPTA's choice of abbreviation. */
+const keyOf = (text) => wordsOf(text).map((w) => SHORT_FORMS.get(w) ?? w).join(" ");
+
+/**
+ * The stops grouped into places: those naming the same streets, in either
+ * order, each within PLACE_METRES of the others. What follows the streets
+ * ("- 2", "(midblock)") doesn't part them: such a stop stands at the same
+ * corner, and its own sign keeps its full name.
+ *
+ * @param entries stopEntries()'s Map; stops with no name or position are
+ *   left out, since they can't be found or shown.
+ * @returns `[{streets, stops, routes, position, words}]`: `streets` as
+ *   nameParts() gives them for the place's first stop by `stop_id`;
+ *   `stops` the `stop_id`s; `routes` the route keys of any of them, each
+ *   once; `position` the stops' mean `[lon, lat]`; `words` those of every
+ *   stop's full name, each once, for matching.
+ */
+export function places(entries) {
+  const byKey = new Map();
+  const sorted = [...entries.values()].filter((e) => e.name !== null && e.position !== null).sort((a, b) => (a.stop_id < b.stop_id ? -1 : a.stop_id > b.stop_id ? 1 : 0));
+  for (const entry of sorted) {
+    const { streets } = nameParts(entry.name);
+    if (streets.length === 0) continue;
+    const key = streets.map(keyOf).sort().join(" & ");
+    const groups = byKey.get(key) ?? [];
+    byKey.set(key, groups);
+    // Every stop near every other, so a long street of same-named stops doesn't chain into one place.
+    const group = groups.find((g) => g.every((member) => metresBetween(member.position, entry.position) <= PLACE_METRES));
+    if (group !== undefined) group.push(entry);
+    else groups.push([entry]);
+  }
+  const all = [];
+  for (const groups of byKey.values()) {
+    for (const group of groups) {
+      all.push({
+        streets: nameParts(group[0].name).streets,
+        stops: group.map((e) => e.stop_id),
+        routes: [...new Set(group.flatMap((e) => e.routes))],
+        position: [mean(group.map((e) => e.position[0])), mean(group.map((e) => e.position[1]))],
+        words: [...new Set(group.flatMap((e) => wordsOf(e.name)))],
+      });
+    }
+  }
+  return all;
+}
+
+const mean = (values) => values.reduce((sum, v) => sum + v, 0) / values.length;
+
+/**
+ * A place's name with its streets in the order the rider typed them; a
+ * street nothing typed matches keeps its place after those that do.
+ */
+export function placeName(place, query) {
+  const typed = queryWords(query);
+  const firstTyped = (street) => {
+    const words = wordsOf(street);
+    const i = typed.findIndex((t) => words.some((w) => spellings(w).some((s) => s.startsWith(t))));
+    return i < 0 ? typed.length : i;
+  };
+  const streets = place.streets.map((street, i) => ({ street, at: firstTyped(street), i }));
+  streets.sort((a, b) => a.at - b.at || a.i - b.i);
+  return streets.map((s) => s.street).join(" & ");
+}
+
+/**
+ * The places that match what was typed.
+ *
+ * @param all places()'s.
+ * @param position the rider's `[lon, lat]`, or null when unknown.
+ * @returns `[{place, name, metres}]`, nearest first when `position` is
+ *   known, else by name: `name` placeName()'s; `metres` from the rider to
+ *   the place's position, or null when `position` is. Empty when nothing
+ *   is left to match.
+ */
+export function matchPlaces(all, query, position) {
+  const typed = queryWords(query);
+  if (typed.length === 0) return [];
+  const found = all
+    .filter((place) => matchesWords(typed, place.words))
+    .map((place) => ({ place, name: placeName(place, query), metres: position === null ? null : metresBetween(position, place.position) }));
+  found.sort((a, b) => (position !== null ? a.metres - b.metres : 0) || byName(a.name, b.name) || byName(a.place.stops[0], b.place.stops[0]));
+  return found;
+}
