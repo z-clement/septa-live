@@ -221,16 +221,19 @@ Steps 1-7 are done (repo setup, the snapshot script, the vehicle
 decoder, the trip updates snapshot, the trip updates decoder, the
 Worker; stops need no step): see `git log`. The Worker is deployed; one
 check is left with the user (see step 6). Step 8 has settled what the
-first features need. Step 9's first feature is built and awaits
-review (see step 9).
+first features need. Step 9's first feature is built, its open points
+settled; one check by eye is left (see step 9).
 
-**Next:** the user reviews the first feature in a real browser (start
-`python -m http.server 8765 -d web` outside the sandbox, open
-`http://localhost:8765/`) and answers its open points under step 9;
-fix what the review turns up. Then the second feature, detours
-underneath: start with discovery questions on how detours are drawn
-(Sketch 4 and Sketch 5 draw them), then a module in `web/` tested
-against a real phldetours.fyi fixture.
+**Next:** the user checks the hollow capsule by eye (start `python -m
+http.server 8765 -d web` outside the sandbox, open
+`http://localhost:8765/` at zoom 13.5 or closer, light and dark): is the
+dashed rim clear at 17 px, and does the number read on the sheet,
+especially G1's yellow? Old positions are rare (16 of 906 in the
+fixture, mostly vehicles with no trip, drawn as grey dashed rings). Fix
+what that turns up; then the first feature is done. Then the second
+feature, detours underneath: start with discovery questions on how
+detours are drawn (Sketch 4 and Sketch 5 draw them), then a module in
+`web/` tested against a real phldetours.fyi fixture.
 
 `node ingest/snapshot.js` (SEPTA's feeds) and `node ingest/snapshot.js
 detours` (phldetours.fyi's `status.json` and `routes.json`) must run
@@ -390,7 +393,7 @@ the Worker shows the failure notices.
    its diagram shows the next time at every stop (about 100 a
    direction), and `/bus/arrivals` takes at most 20 stops.
    - **The first feature, live vehicles on the map, is built** and
-     awaits the user's review in a real browser: the base map
+     reviewed, bar the hollow capsule's look (see Next): the base map
      (`web/basemap.js`), the network lines (`web/network.js`) and the
      vehicles as level capsules (`web/capsule.js`, painted by
      `web/draw.js`), put together in `web/main.js`. The page lives in
@@ -428,20 +431,19 @@ the Worker shows the failure notices.
        notice says live vehicles are unavailable; they return with the
        next good answer.
      - The map's view is kept in the address (`#zoom/lat/lon`).
-   - **Open, for the user:**
-     - Street names are OpenStreetMap's in full ("North Broad Street"),
-       where the sketches abbreviate ("Broad St"). A MapLibre style
-       can't rewrite text, so short names would need another way.
-     - The notices' wording ("Route data is unavailable right now.",
-       "Live vehicles are unavailable right now.") and look (a sheet-
-       coloured plate across the top).
-     - Long labels (`L1 OWL`, `D1 Bus`) widen the capsule; none were on
-       the map when it was checked.
-     - The age of the feed (`feed_timestamp`) isn't shown yet (see
-       "Still to design"), nor the age of each position, which the
-       Features table lists for this feature: the capsule draws none.
-       Settle where it shows (on the map, or only in the vehicle panel)
-       before the feature counts as done.
+   - **Settled in review:**
+     - Street names stay OpenStreetMap's in full ("North Broad Street");
+       shortening them ("Broad St") would need another tile source or a
+       processing step, since a MapLibre style can't rewrite text.
+       Revisit later if wanted.
+     - The notices' wording and look stay as built.
+     - Long labels (`L1 OWL`, `D1 Bus`) widen the capsule to fit.
+     - A position's age shows on the map only as hollow or not (2
+       minutes or more, or no time, is hollow, with no nose; DESIGN.md,
+       "An old position"), measured on the device's clock so a stalled
+       feed turns hollow too. The age in minutes waits for the vehicle
+       panel; the feed's age (`feed_timestamp`) waits for "Still to
+       design".
    - The Worker's endpoints are in `README.md` ("The Worker's API");
      `/bus/vehicles` serves `{feed_timestamp, vehicles}`.
 
