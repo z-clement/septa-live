@@ -366,9 +366,12 @@ What the page shows without the rider's location.
   goes on ("Later stops: no live times yet"), and is faded when the trip
   ends short, since it may turn back there. The next trip isn't drawn:
   it mostly runs back over the way behind, and the diagram shows it. The
-  vehicle is a capsule 1.3 times its usual size inside an ink ring; the
-  route's other vehicles are small dots in its colour, without numbers,
-  there for gaps and bunching rather than to be read.
+  route's other direction is faded like the way behind, so the route's
+  other vehicles always sit on a line. The vehicle is a capsule 1.3
+  times its usual size inside an ink ring; the route's other vehicles
+  are small dots in its colour, without numbers, there for gaps and
+  bunching rather than to be read, each with a small nose for its
+  heading.
   The map glides only when the vehicle nears the frame's edge. A pan by
   the rider stops following; a button on the map resumes it.
 - **An old position** (2 minutes or more) is hollow on the map and the
