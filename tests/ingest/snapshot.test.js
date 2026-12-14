@@ -47,9 +47,16 @@ test("parseArgs picks the named set and folder", () => {
       ["detours-routes", "https://phldetours.fyi/data/routes.json", "json"],
       ["detours-starts", "https://phldetours.fyi/data/starts.geojson", "geojson"],
       ["detours-paths", "https://phldetours.fyi/data/paths.geojson", "geojson"],
+      ["detours-stops", "https://phldetours.fyi/data/stops.geojson", "geojson"],
       ["detours-route-bus-47", "https://phldetours.fyi/data/routes/bus-47.json", "json"],
       ["detours-route-bus-G1", "https://phldetours.fyi/data/routes/bus-G1.json", "json"],
       ["detours-route-bus-D1_BUS", "https://phldetours.fyi/data/routes/bus-D1_BUS.json", "json"],
+      ["detours-route-bus-23", "https://phldetours.fyi/data/routes/bus-23.json", "json"],
+      ["detours-route-bus-53", "https://phldetours.fyi/data/routes/bus-53.json", "json"],
+      ["detours-route-bus-56", "https://phldetours.fyi/data/routes/bus-56.json", "json"],
+      ["detours-route-bus-B1", "https://phldetours.fyi/data/routes/bus-B1.json", "json"],
+      ["detours-route-bus-B2", "https://phldetours.fyi/data/routes/bus-B2.json", "json"],
+      ["detours-route-bus-B3", "https://phldetours.fyi/data/routes/bus-B3.json", "json"],
     ],
   );
 });

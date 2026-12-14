@@ -1,0 +1,15 @@
+{
+  "source": "detours-starts",
+  "url": "https://phldetours.fyi/data/starts.geojson",
+  "fetched_at": "2026-12-14T14:39:04.349Z",
+  "status": 200,
+  "headers": {
+    "content-type": "application/geo+json",
+    "last-modified": "Mon, 14 Dec 2026 14:31:31 GMT",
+    "date": "Mon, 14 Dec 2026 14:39:04 GMT",
+    "etag": "W/\"6b1ffdc3-5c14\"",
+    "cache-control": "max-age=600"
+  },
+  "bytes": 23572,
+  "sha256": "819791ee7af9dd741057b9c590ec893538c87a0e9eb0f9d38273a97cb5a73dd0"
+}
