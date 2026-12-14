@@ -14,6 +14,7 @@ import {
   parseImageId,
   rimDistance,
   ringedId,
+  takeoverSize,
   tappedVehicle,
   vehicleCollection,
   vehicleLayers,
@@ -216,6 +217,23 @@ test("with a vehicle leading, it is ringed, its nose on the ring, and every othe
     vehicle_id: "3",
     capsule: "ringed|hollow|47|%23171614|%23E6007E|%23E9E3D8|%23F1ECE2|%23171614",
   });
+});
+
+test("as following starts, the followed mark grows from a capsule's height into its ring's and the others shrink to dots, easing out", () => {
+  // Images 19 px high for a capsule, 22.1 + 9 + 2.4 + 4 = 37.5 ringed, 13 for a dot.
+  const at = (elapsed, opening) => takeoverSize(elapsed, opening, "3237");
+  const near = (expression, [lead, others]) => {
+    assert.deepEqual(expression.slice(0, 2), ["case", ["==", ["get", "vehicle_id"], "3237"]]);
+    assert.ok(Math.abs(expression[2] - lead) < 1e-9, `${expression[2]} is not ${lead}`);
+    assert.ok(Math.abs(expression[3] - others) < 1e-9, `${expression[3]} is not ${others}`);
+  };
+  near(at(0, true), [19 / 37.5, 19 / 13]);
+  near(at(0, false), [37.5 / 19, 13 / 19]);
+  // Half-way through, eased out: 1 - 0.5 ** 3 = 0.875 of the way.
+  near(at(125, true), [19 / 37.5 + (1 - 19 / 37.5) * 0.875, 19 / 13 + (1 - 19 / 13) * 0.875]);
+  assert.equal(at(250, true), 1);
+  assert.equal(at(4000, false), 1);
+  assert.equal(at(Number.NaN, true), 1);
 });
 
 test("ringed and dot ids read back", () => {

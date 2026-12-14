@@ -80,6 +80,34 @@ export function leadRing(capsuleW) {
   return { w: capsuleW * LEAD_SCALE + 2 * RING_OFFSET, h: CAPSULE_HEIGHT * LEAD_SCALE + 2 * RING_OFFSET };
 }
 
+/** The width of a capsule's or dot's edge, in CSS pixels. */
+export const EDGE_WIDTH = 2;
+
+/** How long the followed vehicle takes over the map as following starts or stops. */
+export const TAKEOVER_MS = 250;
+
+const CAPSULE_IMAGE_H = CAPSULE_HEIGHT + EDGE_WIDTH;
+const RINGED_IMAGE_H = leadRing(0).h + RING_WIDTH + 2 * RING_DISC;
+const DOT_IMAGE_H = 2 * (DOT_RADIUS + EDGE_WIDTH);
+
+/**
+ * The vehicle layers' `icon-size` while following starts or stops: each
+ * mark grows or shrinks from the height of the one it replaces, easing out.
+ *
+ * @param elapsed milliseconds since it started.
+ * @param opening true as following starts, false as it stops.
+ * @param id the `vehicle_id` followed, or just no longer followed.
+ * @returns an expression on `vehicle_id`, or 1 once TAKEOVER_MS is past.
+ */
+export function takeoverSize(elapsed, opening, id) {
+  if (!(elapsed < TAKEOVER_MS)) return 1;
+  const eased = 1 - (1 - Math.max(0, elapsed) / TAKEOVER_MS) ** 3;
+  const from = (start) => start + (1 - start) * eased;
+  const lead = opening ? CAPSULE_IMAGE_H / RINGED_IMAGE_H : RINGED_IMAGE_H / CAPSULE_IMAGE_H;
+  const others = opening ? CAPSULE_IMAGE_H / DOT_IMAGE_H : DOT_IMAGE_H / CAPSULE_IMAGE_H;
+  return ["case", ["==", ["get", "vehicle_id"], id], from(lead), from(others)];
+}
+
 /**
  * Read an image id back.
  *
@@ -213,6 +241,7 @@ export function vehicleCollection(vehicles, t, measure, now, directionId = null,
 
 export const VEHICLES_SOURCE = "vehicles";
 export const CAPSULES_LAYER = "vehicle-capsules";
+export const NOSES_LAYER = "vehicle-noses";
 
 /** The side in pixels of the square around a tap that finds a capsule: a finger is wider than one. */
 export const TAP_SIZE = 44;
@@ -264,7 +293,7 @@ export function vehicleLayers(minzoom) {
   const always = { "icon-allow-overlap": true, "icon-ignore-placement": true };
   return [
     {
-      id: "vehicle-noses",
+      id: NOSES_LAYER,
       type: "symbol",
       source: VEHICLES_SOURCE,
       minzoom,

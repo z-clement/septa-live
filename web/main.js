@@ -7,11 +7,13 @@ import { baseStyle, insertBelowLabels } from "./basemap.js";
 import {
   CAPSULES_LAYER,
   CAPSULE_FONT,
+  NOSES_LAYER,
   TAP_SIZE,
   VEHICLES_SOURCE,
   capsuleSpec,
   parseImageId,
   ringedSpec,
+  takeoverSize,
   tappedVehicle,
   vehicleCollection,
   vehicleLayers,
@@ -1031,6 +1033,39 @@ async function refreshVehicleTrips() {
   showVehicleLive();
 }
 
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+/** The take-over running, or null; a newer one stops an older one. */
+let takeover = null;
+/** The vehicle last followed, whose mark shrinks back as following stops. */
+let lastLead = null;
+
+/** Let the followed vehicle's mark grow into its ring and the others shrink to dots, or the reverse. */
+function startTakeover(opening, id) {
+  const setSize = (size) => {
+    for (const layer of [CAPSULES_LAYER, NOSES_LAYER]) {
+      if (map.getLayer(layer) !== undefined) map.setLayoutProperty(layer, "icon-size", size);
+    }
+  };
+  takeover = null;
+  if (id === null || reducedMotion.matches) {
+    // One cut short mustn't leave the marks half-way.
+    setSize(1);
+    return;
+  }
+  const start = performance.now();
+  const run = {};
+  takeover = run;
+  const step = () => {
+    if (takeover !== run) return;
+    // Set each frame, since a redraw puts the layers back at their usual size.
+    const size = takeoverSize(performance.now() - start, opening, id);
+    setSize(size);
+    if (size === 1) takeover = null;
+    else requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 /** Open the vehicle named in the address, or close the panel: load what it needs and draw it. */
 function showVehicle() {
   vehicleTrips = null;
@@ -1040,6 +1075,8 @@ function showVehicle() {
   following = true;
   // The vehicles shown and the lines leading change with the panel.
   redraw();
+  startTakeover(vehicleId !== null, vehicleId ?? lastLead);
+  lastLead = vehicleId;
   if (vehicleId === null) {
     setTimesFailed("vehicle", false);
     showVehicleLive();

@@ -4,6 +4,7 @@ import {
   CAPSULE_FONT,
   CAPSULE_HEIGHT,
   DOT_RADIUS,
+  EDGE_WIDTH,
   LEAD_SCALE,
   NOSE_BACK,
   NOSE_TIP,
@@ -15,7 +16,6 @@ import {
 import { CLOSURE_SIDE, DIAMOND_SPAN } from "./detours.js";
 import { KEY_INNER, KEY_OFFSET, KEY_OUTLINE, KEY_RADIUS, KEY_SIDE, LEADER_WIDTH, STOP_EDGE, STOP_SIDE } from "./stopmap.js";
 
-const EDGE_WIDTH = 2;
 const KEYLINE_INSET = 2.5;
 /** The number's baseline below the capsule's centre, as Sketch 9 sets it. */
 const BASELINE = 4.2;
