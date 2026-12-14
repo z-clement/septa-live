@@ -123,8 +123,9 @@ data belong to septa-live alone. Each app keeps its own name and logo.
   starts (a square turned like a warning sign, since it is a place) and
   a magenta-striped square for a closed stop.
 - **At street scale, a detour draws its lines:** its path is a solid
-  magenta line, where the vehicles go; the stretch it skips stays in the
-  line's own colour, faded and dashed, with its stops hollow.
+  magenta line, where the vehicles go; on a route's view, the stretch it
+  skips stays in the line's own colour, faded and dashed, with its stops
+  hollow.
 - **A vehicle jumps to each reported position.** Sliding between readings
   would show places the feed never reported.
 - **Following a vehicle,** the map glides to keep it in view, so its
@@ -136,8 +137,19 @@ What the page shows without the rider's location.
 
 - **Vehicles appear only at street scale:** about 500 at once would
   bury the map.
-- **Each detour is its mark** until the map is zoomed in; its path and
-  skipped stretch appear at street scale.
+- **Only detours in effect now are marked:** their dates and daily hours
+  cover this moment on the device's clock. One whose timing can't be read
+  is left off.
+- **Each detour is its mark** until the map is zoomed in; its magenta
+  path appears at street scale, with the vehicles. A detour with no path
+  is its mark alone.
+- **The skipped stretch waits for a route's view:** the bus web is one
+  neutral colour, and a skipped stretch shares its street with routes
+  that still run there, so fading it would say the street lost service.
+- **Marks at one place draw once:** one diamond for the detours and one
+  striped square for the closures there, since which routes they affect
+  is for a route's view and the stop panel.
+- **Detour marks sit under the vehicles,** above the lines.
 - **The sheet:** saved stops first (with no distance, since there is
   no location), then an offer to show the stops near the rider, in the
   accent, then every route as a plain badge, grouped by mode (metro,
