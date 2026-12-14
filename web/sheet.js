@@ -20,8 +20,11 @@ import { paintCanvas } from "./draw.js";
  * @param onVehicleBack called when the vehicle panel's back chevron is picked.
  * @param onNearby called when the offer to show the stops near the rider
  *   is picked.
+ * @param onNearbyFollow called with a `stop_id` and a `vehicle_id` when a
+ *   time with a dot on a nearby stop's sign is picked.
+ * @param onClose called when a panel's × is picked.
  */
-export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, onStopRow, onFollow, onVehicleBack, onNearby }) {
+export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, onStopRow, onFollow, onVehicleBack, onNearby, onNearbyFollow, onClose }) {
   const sheet = document.getElementById("sheet");
   const handle = document.getElementById("sheet-handle");
   handle.addEventListener("click", () => {
@@ -46,6 +49,10 @@ export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, o
     if (stop !== null) onStop(stop.closest(".stop").dataset.stop);
   });
   document.getElementById("stop-panel").addEventListener("click", (e) => {
+    if (e.target.closest(".panel-close") !== null) {
+      onClose();
+      return;
+    }
     if (e.target.closest(".panel-back") !== null) {
       onStopBack();
       return;
@@ -60,7 +67,8 @@ export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, o
     if (row !== null) onStopRow(row.dataset.route, row.dataset.direction === "" ? null : Number(row.dataset.direction));
   });
   document.getElementById("vehicle-panel").addEventListener("click", (e) => {
-    if (e.target.closest(".panel-back") !== null) onVehicleBack();
+    if (e.target.closest(".panel-close") !== null) onClose();
+    else if (e.target.closest(".panel-back") !== null) onVehicleBack();
   });
   // A sign opens its stop's panel, wherever it is tapped but a time with a dot.
   document.getElementById("nearby").addEventListener("click", (e) => {
@@ -70,7 +78,7 @@ export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, o
     }
     const time = e.target.closest("[data-vehicle]");
     if (time !== null) {
-      onFollow(time.dataset.vehicle);
+      onNearbyFollow(time.closest(".nearby-stop").dataset.stop, time.dataset.vehicle);
       return;
     }
     const stop = e.target.closest(".nearby-stop");
@@ -377,6 +385,15 @@ function noAccessSymbol() {
   return node;
 }
 
+/** The × at the right of a panel's head: back to the overview, however deep the panels go. */
+function closeButton() {
+  const close = element("button", "panel-close");
+  close.type = "button";
+  close.setAttribute("aria-label", "Close");
+  close.append(svg("0 0 22 22", ["M7 7l8 8M15 7l-8 8"]));
+  return close;
+}
+
 function backButton() {
   const back = element("button", "panel-back");
   back.type = "button";
@@ -402,7 +419,7 @@ function panelHead(name, letter) {
   const sign = element("div", "panel-sign");
   const title = element("h2", name === null ? "panel-name unnamed" : "panel-name", name ?? "Unnamed stop");
   sign.append(stopKey(letter), title);
-  head.append(backButton(), sign);
+  head.append(backButton(), sign, closeButton());
   return head;
 }
 
@@ -650,7 +667,7 @@ function vehicleHead({ badge, direction, ringed }) {
     }
   }
   sign.append(text);
-  head.append(backButton(), sign);
+  head.append(backButton(), sign, closeButton());
   return head;
 }
 

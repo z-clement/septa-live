@@ -791,6 +791,29 @@ body {
   margin-left: -6px;
 }
 
+/* The × back to the overview, at the head's right. */
+#stop-panel .panel-close,
+#vehicle-panel .panel-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+}
+
+/* Drawn as the route field's ×, which also returns to the overview. */
+.panel-close svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: var(--hairline);
+  fill: none;
+  stroke: var(--secondary);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
 .panel-back svg {
   display: block;
   width: 12px;

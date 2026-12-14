@@ -32,7 +32,6 @@ import { measure, paint } from "./draw.js";
 import {
   NEARBY_KEYS_SOURCE,
   RIDER_CASING,
-  RIDER_LAYER,
   RIDER_RADIUS,
   RIDER_RING,
   RIDER_SOURCE,
@@ -97,7 +96,7 @@ import {
 import { THEMES } from "./theme.js";
 import { ageLabel, clockTime, nextTimes, stopLabel } from "./times.js";
 import { positionLabel, tripKey, tripStopLabel, vehicleDiagram, vehicleParam, vehicleSign, withVehicle } from "./vehicle.js";
-import { VEHICLE_LINES_SOURCE, nearEdge, vehicleFrame, vehicleLineLayers, vehicleLines } from "./vehiclemap.js";
+import { FOLLOW_EDGE, VEHICLE_LINES_SOURCE, nearEdge, vehicleFrame, vehicleLineLayers, vehicleLines } from "./vehiclemap.js";
 import { joinVehicles } from "./vehicles.js";
 
 const DETOURS_DATA = "https://phldetours.fyi/data";
@@ -204,8 +203,8 @@ let nearbyArrivals = null;
 let nearbyFramed = false;
 /** The closest a framing of the rider and their stops comes. */
 const NEARBY_MAX_ZOOM = 17;
-/** How near the rider's mark, in CSS pixels, a tap takes a new fix: its ring and a little more, so it doesn't steal taps from the keys around it. */
-const RIDER_TAP = RIDER_RADIUS + RIDER_RING + RIDER_CASING + 4;
+/** How near the rider's mark, in CSS pixels, a tap takes a new fix: its ring alone, so it doesn't steal taps from the keys under and around it. */
+const RIDER_TAP = RIDER_RADIUS + RIDER_RING + RIDER_CASING;
 
 /** The open stop's `[lon, lat]`, once stops.geojson gives it; else null. */
 const stopPosition = () => (stopId === null ? null : stops?.get(stopId)?.position ?? null);
@@ -489,9 +488,9 @@ const tapBox = ({ x, y }, half) => [
   [x + half, y + half],
 ];
 
-// What a tap picks, where marks crowd a corner: a vehicle or a stop's key
-// under the finger, then the rider's mark, then the nearest stop, then
-// the nearest vehicle.
+// What a tap picks, where marks crowd a corner: what is drawn under the
+// finger, top first (a vehicle, the rider's ring, a stop's key), then the
+// nearest stop, then the nearest vehicle.
 map.on("click", (e) => {
   const project = (lonLat) => map.project(lonLat);
   const capsules = map.getLayer(CAPSULES_LAYER) === undefined ? null : { layers: [CAPSULES_LAYER] };
@@ -501,16 +500,17 @@ map.on("click", (e) => {
     openVehicle(vehicle);
     return;
   }
+  // A tap on the rider's ring takes a new fix.
+  const rider = nearby?.position == null ? null : project(nearby.position);
+  if (rider !== null && Math.hypot(e.point.x - rider.x, e.point.y - rider.y) <= RIDER_TAP) {
+    locate();
+    return;
+  }
   const keys = nearbyShown() ? nearbyListed() : [];
   const geometry = { keyOffset: KEY_OFFSET, keyHalf: KEY_SIDE / 2 + KEY_OUTLINE, reach: 0 };
   const onKey = tappedStop(keys, project, e.point, geometry);
   if (onKey !== null) {
     openStop(onKey);
-    return;
-  }
-  // A tap on the rider's mark takes a new fix.
-  if (map.getLayer(RIDER_LAYER) !== undefined && map.queryRenderedFeatures(tapBox(e.point, RIDER_TAP), { layers: [RIDER_LAYER] }).length > 0) {
-    locate();
     return;
   }
   const nearStop = tappedStop(keys, project, e.point, { ...geometry, reach: TAP_SIZE / 2 });
@@ -534,7 +534,19 @@ function followVehicle() {
   const position = openVehiclePosition();
   if (position === null || !following || !vehicleFramed || map.isMoving()) return;
   const box = map.getContainer();
-  if (nearEdge(map.project(position), { width: box.clientWidth, height: box.clientHeight }, fitPadding())) map.easeTo({ center: position });
+  if (nearEdge(map.project(position), { width: box.clientWidth, height: box.clientHeight }, fitPadding())) glideTo(position);
+}
+
+/**
+ * Bring the followed vehicle at `position` into view: with a stop open
+ * under it, frame the two together, so the rider sees the vehicle coming
+ * to their stop; else centre it at the zoom the rider chose.
+ */
+function glideTo(position) {
+  const stop = stopPosition();
+  if (stop === null) map.easeTo({ center: position });
+  // Framed clear of the edge nearEdge watches, so the next reading doesn't frame again.
+  else moveToFrame(vehicleFrame(position, stop), FOLLOW_EDGE);
 }
 
 /** The button that resumes following the open vehicle, on the map above the attribution. */
@@ -548,7 +560,7 @@ followButton.addEventListener("click", () => {
   const position = openVehiclePosition();
   following = true;
   showVehicleLive();
-  if (position !== null) map.easeTo({ center: position });
+  if (position !== null) glideTo(position);
 });
 map.addControl({ onAdd: () => followBox, onRemove: () => followBox.remove() }, "bottom-right");
 
@@ -584,19 +596,26 @@ function frameVehicle() {
   const frame = vehicle === undefined ? null : vehicleFrame(positionOf(vehicle), stopPosition());
   if (frame === null) return;
   vehicleFramed = true;
-  moveToFrame(frame);
+  // Clear of the edge nearEdge watches, so following doesn't frame again at once.
+  moveToFrame(frame, FOLLOW_EDGE);
 }
 
-/** Move the map to stopFrame()'s or vehicleFrame()'s frame, with room for the stop's key. */
-function moveToFrame(frame) {
+/**
+ * Move the map to stopFrame()'s, vehicleFrame()'s or nearbyFrame()'s
+ * frame, with room for the stop's key.
+ *
+ * @param margin more room on every side of a frame's bounds, in CSS pixels.
+ */
+function moveToFrame(frame, margin = 0) {
   if (frame.bounds === undefined) {
     map.easeTo({ center: frame.center, zoom: frame.zoom });
     return;
   }
   // Room up and to the right for the key on its leader.
-  const padding = fitPadding();
+  const { top, right, bottom, left } = fitPadding();
   const key = KEY_OFFSET + KEY_SIDE / 2;
-  map.fitBounds(frame.bounds, { padding: { ...padding, top: padding.top + key, right: padding.right + key }, maxZoom: frame.maxZoom });
+  const padding = { top: top + key + margin, right: right + key + margin, bottom: bottom + margin, left: left + margin };
+  map.fitBounds(frame.bounds, { padding, maxZoom: frame.maxZoom });
 }
 
 /** This page's address with the query `search`, keeping the map's hash. */
@@ -1336,7 +1355,46 @@ function showNearbyLive() {
   }
 }
 
+/**
+ * A panel's ×: close the vehicle, the stop and the route at once and show
+ * the overview, framed on the stops near the rider when there is a fix,
+ * else on the city's core. A new history entry, so the browser's back
+ * returns to what was open.
+ */
+function closeToOverview() {
+  const [hadVehicle, hadStop, hadRoute] = [vehicleId !== null, stopId !== null, focus !== null];
+  vehicleId = null;
+  vehiclePushed = false;
+  stopId = null;
+  stopPushed = false;
+  focus = null;
+  direction = null;
+  // The views to return to are those panels', not the overview's.
+  viewBeforeVehicle = null;
+  viewBeforeStop = null;
+  history.pushState(null, "", address(withVehicle(withStop(withRoute(location.search, null), null), null)));
+  if (hadVehicle) showVehicle();
+  if (hadStop) showStop();
+  if (hadRoute) showFocus();
+  // showStop redraws only when it has a view to return to.
+  redraw();
+  if (nearbyShownState()) {
+    nearbyFramed = false;
+    showNearbyLive();
+  } else {
+    map.easeTo(HOME);
+  }
+}
+
+/** A time on a nearby stop's sign: open the stop, then follow the vehicle over it, so the map keeps both in view. */
+function openNearbyFollow(stop, vehicle) {
+  openStop(stop);
+  openVehicle(vehicle);
+}
+
 setUpSheet({
+  onClose: closeToOverview,
+  onNearbyFollow: openNearbyFollow,
   onNearby: locate,
   onPick: openRoute,
   onClear: () => openRoute(null),
