@@ -256,7 +256,29 @@ leaving the feed, a vehicle with no trip, then the other ways in.
   minutes out (a few at 49 and 60), and two G1 trips turn back at
   Frankford Av & Delaware Av at 26 and 35 minutes. A T1 trip ending at
   37 minutes says nothing; check more snapshots if that matters.
-- **Next: step (3),** the map: framed on the vehicle and the rider's
+- **Next: debugging steps (1) and (2) with the user, before step (3).**
+  The panel has been checked only in headless Brave by
+  `tools/shoot-vehicle-panel.mjs`, which answers the Worker from the
+  fixtures moved to the present; it hasn't been used in a real browser
+  against the live Worker (`/bus/vehicles/<vehicle_id>/trips` is
+  deployed). Start by asking the user what they saw; worth looking at:
+  - The way in: a time's dot in the stop panel (`timeNode` in
+    `web/sheet.js`, a `button.time-follow` with `data-vehicle`); the
+    address (`?vehicle=` beside `?stop=`), back, and the browser's own
+    back and forward (`popstate` in `web/main.js`).
+  - `showVehicleLive` in `web/main.js`: it waits for the vehicles'
+    first poll, routes.json, and the route file of every trip naming
+    the vehicle before it draws the diagram; a failed route file
+    settles as null, so the panel still draws.
+  - Cases drawn only from the code, not seen: a turn row with no
+    destination ("Then northbound"), a next trip whose route file
+    can't be read ("Then on its next trip"), a vehicle that leaves the
+    feed while open, a vehicle with no trip (notes for now, step (4)
+    designs them), and the sheet's fit on a wide screen.
+  - `tools/shoot-stop-panel.mjs` kills its static server only when a
+    run succeeds, so a failed run leaves `http.server` on port 8765;
+    `shoot-vehicle-panel.mjs` (port 8766) kills it on every exit.
+- **Then step (3),** the map: framed on the vehicle and the rider's
   stop when opened from one, else on the vehicle at street scale; the
   trip's way ahead in the route's colour and cased, the way behind
   faded; it glides only when the vehicle nears the frame's edge, a pan
