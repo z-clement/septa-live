@@ -4,7 +4,17 @@
 
 import { Map } from "./vendor/maplibre-gl-6.22.0/maplibre-gl.mjs";
 import { baseStyle, insertBelowLabels } from "./basemap.js";
-import { CAPSULE_FONT, VEHICLES_SOURCE, capsuleSpec, parseImageId, vehicleCollection, vehicleLayers } from "./capsule.js";
+import {
+  CAPSULES_LAYER,
+  CAPSULE_FONT,
+  TAP_SIZE,
+  VEHICLES_SOURCE,
+  capsuleSpec,
+  parseImageId,
+  tappedVehicle,
+  vehicleCollection,
+  vehicleLayers,
+} from "./capsule.js";
 import {
   MARKS_SOURCE,
   PATHS_SOURCE,
@@ -409,6 +419,21 @@ map.on("dragstart", () => {
   if (vehicleId === null || !following) return;
   following = false;
   showVehicleLive();
+});
+
+map.on("click", (e) => {
+  if (map.getLayer(CAPSULES_LAYER) === undefined) return;
+  const { x, y } = e.point;
+  const half = TAP_SIZE / 2;
+  const box = [
+    [x - half, y - half],
+    [x + half, y + half],
+  ];
+  const layers = { layers: [CAPSULES_LAYER] };
+  const under = map.queryRenderedFeatures(e.point, layers);
+  const around = under.length > 0 ? [] : map.queryRenderedFeatures(box, layers);
+  const id = tappedVehicle(under, around, e.point, (lonLat) => map.project(lonLat));
+  if (id !== null) openVehicle(id);
 });
 
 /** The open vehicle's `[lon, lat]`, while it is in the feed with a position; else null. */

@@ -12,6 +12,7 @@ import {
   noseId,
   parseImageId,
   rimDistance,
+  tappedVehicle,
   vehicleCollection,
   vehicleLayers,
 } from "../../web/capsule.js";
@@ -216,6 +217,27 @@ test("a vehicle without a position is left off, and a bad bearing gives no nose"
     NOW,
   );
   assert.deepEqual(out.features.map((f) => [f.properties.vehicle_id, "nose" in f.properties]), [["1", false], ["4", false]]);
+});
+
+/** A stand-in for the map's projection: 10,000 px a degree, west and north at the origin. */
+const project = ([lon, lat]) => ({ x: (lon + 75.3) * 10000, y: (40.1 - lat) * 10000 });
+
+test("a tap opens the topmost capsule under it, else the nearest within its square", () => {
+  const features = vehicleCollection(joinVehicles(VEHICLES, ROUTES), THEMES.light, measure, NOW).features.slice(0, 3);
+  const [a, b, c] = features;
+  const at = (f) => project(f.geometry.coordinates);
+  assert.equal(tappedVehicle([b, a], features, at(a), project), b.properties.vehicle_id);
+  const nearC = { x: at(c).x + 3, y: at(c).y - 4 };
+  assert.equal(tappedVehicle([], [a, c, b], nearC, project), c.properties.vehicle_id);
+  assert.equal(tappedVehicle([], [c, a, b], at(b), project), b.properties.vehicle_id);
+});
+
+test("a tap near no capsule, or only on features without a vehicle id, opens nothing", () => {
+  const point = { lon: -75.16, lat: 39.95 };
+  const blank = (vehicle_id) => ({ geometry: { coordinates: [point.lon, point.lat] }, properties: { vehicle_id } });
+  assert.equal(tappedVehicle([], [], project([point.lon, point.lat]), project), null);
+  assert.equal(tappedVehicle([blank(""), blank(null)], [blank(7)], project([point.lon, point.lat]), project), null);
+  assert.equal(tappedVehicle([blank("")], [blank("3150")], project([point.lon, point.lat]), project), "3150");
 });
 
 test("noses go under the capsules; every vehicle shows, from the given zoom", () => {

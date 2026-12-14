@@ -155,6 +155,46 @@ export function vehicleCollection(vehicles, t, measure, now, directionId = null,
 }
 
 export const VEHICLES_SOURCE = "vehicles";
+export const CAPSULES_LAYER = "vehicle-capsules";
+
+/** The side in pixels of the square around a tap that finds a capsule: a finger is wider than one. */
+export const TAP_SIZE = 44;
+
+const idOf = (feature) => {
+  const id = feature.properties?.vehicle_id;
+  return typeof id === "string" && id !== "" ? id : null;
+};
+
+/**
+ * The vehicle a tap lands on: the topmost capsule under the point, else
+ * the capsule nearest the point within the tap's square.
+ *
+ * @param under the capsule layer's features under the tap's point, topmost
+ *   first, as MapLibre's `queryRenderedFeatures` lists them.
+ * @param around those within the TAP_SIZE square around the point.
+ * @param point the tap, `{x, y}` in pixels.
+ * @param project a feature's `[lon, lat]` to `{x, y}` in pixels.
+ * @returns a `vehicle_id`, or null when no capsule with one is near.
+ */
+export function tappedVehicle(under, around, point, project) {
+  for (const feature of under) {
+    const id = idOf(feature);
+    if (id !== null) return id;
+  }
+  let nearest = null;
+  let best = Infinity;
+  for (const feature of around) {
+    const id = idOf(feature);
+    if (id === null) continue;
+    const { x, y } = project(feature.geometry.coordinates);
+    const distance = Math.hypot(x - point.x, y - point.y);
+    if (distance < best) {
+      best = distance;
+      nearest = id;
+    }
+  }
+  return nearest;
+}
 
 /**
  * The vehicle layers: noses, then the capsules over them, a paler one
@@ -180,7 +220,7 @@ export function vehicleLayers(minzoom) {
       },
     },
     {
-      id: "vehicle-capsules",
+      id: CAPSULES_LAYER,
       type: "symbol",
       source: VEHICLES_SOURCE,
       minzoom,
