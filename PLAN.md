@@ -23,13 +23,14 @@ In order:
 3. **Saved stops:** listed first in the stop list and in search before
    anything is typed, keyed with a star. Open: how a stop is saved and
    unsaved.
-4. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
-   the left, the map on the right). Needs a quick design pass first.
-5. **Installable:** a manifest and a home-screen icon. The name, logo
+4. **Installable:** a manifest and a home-screen icon. The name, logo
    and icon need a design pass; a placeholder will do for the draft.
-6. **Live at `live.phldetours.fyi`** (with the user): the DNS record,
+5. **Live at `live.phldetours.fyi`** (with the user): the DNS record,
    and a look at the Worker's logs for warnings about promises shared
    between requests.
+6. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
+   the left, the map on the right). The page is phone-first, so this
+   comes last. Needs a quick design pass first.
 
 Design work: discovery questions with a recommendation, then a rough
 board checked by eye (`look.mjs`).
