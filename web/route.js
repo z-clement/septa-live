@@ -7,6 +7,8 @@ export const ROUTE_SOURCE = "route";
 
 /** The address's query parameter naming the route on view. */
 const PARAM = "route";
+/** The address's query parameter naming the direction on view, a `direction_id`. */
+const DIR_PARAM = "dir";
 
 /** The key of the route on view in a `location.search`, or null when there is none. */
 export function routeParam(search) {
@@ -14,13 +16,36 @@ export function routeParam(search) {
   return key === null || key === "" ? null : key;
 }
 
-/** A `location.search` with the route on view set to `key`, or removed for null; other parameters stay. */
+/** The `direction_id` on view in a `location.search`, or null when there is none or it isn't a whole number. */
+export function directionParam(search) {
+  const id = new URLSearchParams(search).get(DIR_PARAM);
+  return id !== null && /^\d+$/.test(id) ? Number(id) : null;
+}
+
+const query = (params) => {
+  const text = params.toString();
+  return text === "" ? "" : `?${text}`;
+};
+
+/**
+ * A `location.search` with the route on view set to `key`, or removed for
+ * null; other parameters stay, except the direction, which belongs to the
+ * route it was picked on.
+ */
 export function withRoute(search, key) {
   const params = new URLSearchParams(search);
+  params.delete(DIR_PARAM);
   if (key === null) params.delete(PARAM);
   else params.set(PARAM, key);
-  const query = params.toString();
-  return query === "" ? "" : `?${query}`;
+  return query(params);
+}
+
+/** A `location.search` with the direction on view set to `id`, or removed for null; other parameters stay. */
+export function withDirection(search, id) {
+  const params = new URLSearchParams(search);
+  if (id === null) params.delete(DIR_PARAM);
+  else params.set(DIR_PARAM, String(id));
+  return query(params);
 }
 
 /**

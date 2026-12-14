@@ -5,10 +5,12 @@ import { test } from "node:test";
 import {
   ROUTE_SOURCE,
   checkRouteDetail,
+  directionParam,
   routeBounds,
   routeLayers,
   routeLines,
   routeParam,
+  withDirection,
   withRoute,
 } from "../../web/route.js";
 import { SchemaError } from "../../web/status.js";
@@ -52,6 +54,25 @@ test("setting the route keeps the address's other parameters, and clearing it le
   assert.equal(withRoute("?route=bus-47", null), "");
   assert.equal(withRoute("", null), "");
   assert.equal(routeParam(withRoute("", "bus-L1_OWL")), "bus-L1_OWL");
+});
+
+test("the direction on view is read from the address's query, as a whole number", () => {
+  assert.equal(directionParam("?route=bus-47&dir=0"), 0);
+  assert.equal(directionParam("?route=bus-47&dir=1"), 1);
+  assert.equal(directionParam("?route=bus-47"), null);
+  assert.equal(directionParam("?dir="), null);
+  assert.equal(directionParam("?dir=-1"), null);
+  assert.equal(directionParam("?dir=1.5"), null);
+  assert.equal(directionParam("?dir=north"), null);
+});
+
+test("setting the direction keeps the route, and changing or clearing the route drops the direction", () => {
+  assert.equal(withDirection("?route=bus-47", 1), "?route=bus-47&dir=1");
+  assert.equal(withDirection("?route=bus-47&dir=1", 0), "?route=bus-47&dir=0");
+  assert.equal(withDirection("?route=bus-47&dir=1", null), "?route=bus-47");
+  assert.equal(withRoute("?route=bus-47&dir=1", "bus-G1"), "?route=bus-G1");
+  assert.equal(withRoute("?x=1&route=bus-47&dir=0", null), "?x=1");
+  assert.equal(directionParam(withDirection(withRoute("", "bus-47"), 0)), 0);
 });
 
 test("a real route's bounds are read as fitBounds takes them; a shuttle has none", () => {
