@@ -95,9 +95,11 @@ data belong to septa-live alone. Each app keeps its own name and logo.
   names a route, so it never takes a vehicle's shape.
 - **Destinations wrap** to a second line rather than being cut short.
 - **Stop names leave out SEPTA's suffix codes** (the letter codes FS,
-  NS, MBFS and MBNS), which riders don't know; a number that tells stops
-  apart ("- 1", "- 2") stays. Two stops can then share a name; their
-  keys tell them apart.
+  NS, MBFS and MBNS), which riders don't know. A midblock code becomes
+  "(midblock)" after the name, since a corner stop and a midblock one
+  often sit next to each other on a route. A number or place that tells
+  stops apart ("- 1", "- Rt 18") stays. Two stops can still share a
+  name; their keys tell them apart.
 - **Distances are in feet:** the straight-line distance is exact, where a
   walking time would be a guess.
 - **A station with no live times** (such as Erie on the B1) is listed
@@ -189,7 +191,13 @@ What the page shows without the rider's location.
   different compass direction on each route). Opened from a stop's row,
   it lists that row's direction; opened from search or the routes list,
   it starts with the two destinations to pick from, since nothing says
-  which way the rider is going.
+  which way the rider is going. A triangle points the way a direction
+  runs only when its name is one of the four compass ones (Northbound
+  and the rest); "Inbound" or "Loop" gets none. A route with one direction lists it
+  straight away. The direction is in the address with the route, so
+  Back returns to the choice. The routes list gives way to the route's
+  view while a route is open. A direction SEPTA lists no stops for says
+  so in place of the diagram.
 - **The sheet is a line diagram:** the direction's stops in order down a
   line in the route's colour, each a small square (places are square)
   with its name and its next time in this direction. Tapping a stop

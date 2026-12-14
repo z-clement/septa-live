@@ -243,7 +243,9 @@ its stops, its buses; DESIGN.md, "A route's view"; Sketch 5,
      (done: `web/route.js` reads `routes/<key>.json` and builds its
      lines; the routes list stays in the sheet until step 3);
   3. the direction switch and the direction's stops as a line diagram,
-     with no times;
+     with no times (done: `web/directions.js` reads the directions and
+     names the stops, `web/sheet.js` draws them, `?dir=` holds the
+     direction);
   4. the Worker endpoint for one route's trips, and the next time at
      each stop: the diagram needs about 100 stops a direction, and
      `/bus/arrivals` takes at most 20 (step 9);
@@ -255,27 +257,27 @@ its stops, its buses; DESIGN.md, "A route's view"; Sketch 5,
   and their stops, shapes, detours with `bypassed_stops`);
   `ingest/snapshot.js detours` saves routes 47, G1 and D1_BUS's.
 
-- **Start with step 3.** DESIGN.md ("A route's view", "The stop list")
-  and Sketch 5's first three phones settle most of it: opened from the
-  routes list, the sheet starts with the two directions named by
-  destination ("Pick a direction"); a picked direction shows the
-  two-plate switch and its stops down a line in the route's colour,
-  each a small square with its name, the diagram opening at the first
-  stop. Stop names leave out SEPTA's suffix codes (FS, NS, MBFS, MBNS)
-  but keep a "- 1" that tells stops apart: a small pure function with
-  fixture tests. What exists: `web/main.js` `loadRouteLines` fetches
-  and checks the file but keeps only `routeLines(detail)`, so step 3
-  keeps the directions too; `web/sheet.js` holds the sheet's DOM, and
-  the routes list stays shown while a route is open. First, ask the
-  user (with a recommendation) what the designs leave open: whether
-  the routes list goes while a route is open; whether the direction
-  picked goes in the address (`?route=bus-47&dir=0`), so Back returns
-  to "Pick a direction"; what a direction with no stops shows (D1_BUS's
-  directions list none; its note already explains); and whether the
-  "Updated … ago" label waits for step 4's times. Then a pure module
-  reading the directions and stops (`null` for what can't be read),
-  tested against the three route fixtures, then the DOM, checked by eye
-  in light and dark at phone and laptop sizes.
+- **Start with step 4.** The "Updated … ago" label over the stops comes
+  with it (settled: it waits for the times). Before writing, read the
+  Worker's `/bus/arrivals` and the trip updates decoder, and ask the
+  user (with a recommendation) the endpoint's shape: its path, what it
+  answers for one route (the next time at each stop of both directions,
+  or one direction's), and how it caches. `web/directions.js`'s stops
+  carry `stop_id`, to join the times on.
+- **Choices made in step 3, for the user's review:**
+  - A route with no shapes (D1_BUS) keeps only its note: its file isn't
+    loaded, so "Pick a direction" doesn't show. "No stops listed for
+    this direction." shows only on a route with a line but an empty
+    direction.
+  - A direction's stop list that can't be read says "This direction's
+    stops are unavailable right now."; a route listing no directions
+    says "SEPTA lists no directions for this route."; a direction with
+    no destination is titled by its name alone, else "Unnamed
+    direction"; a stop with no name is "Unnamed stop", in grey.
+  - Two stops differing only by FS and NS (`X - 1 FS`, `X - 1 NS`)
+    share a name; none were found in one direction.
+  - The diagram's line is plain, with no casing, so G1's yellow is
+    faint on the light sheet.
 - **Choices made in steps 1 and 2, for the user's review** (raised in
   the session, not yet answered):
   - Clearing the route pushes a history entry, so Back after clearing
