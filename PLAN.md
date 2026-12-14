@@ -226,46 +226,23 @@ and below).
 
 **Next: the fourth feature, the stop panel** (Features table, "Tap a
 stop"; DESIGN.md, "The stop panel" and "Live times"; Sketch 7,
-`tools/design-sketches/sketch7-stop.png`). Step (1) below is done.
-Start by asking the user to review step (1)'s choices below.
+`tools/design-sketches/sketch7-stop.png`). Steps (1) and (2) below are
+done.
 
-**Next: step (2), detours and closures under their rows** (DESIGN.md,
-"The stop panel", "Under its row"):
+**Next: step (3), the map** (DESIGN.md, "The stop panel", "The map"):
+the stop with its key and the vehicles with a live time there, framed
+to hold the stop and each row's next vehicle, drawn at any zoom; a stop
+with no vehicles bound for it at street scale. The sheet's fitted
+height ("never taller than half the screen") comes with it. Settle with
+the user what the map does when the panel closes (back to the route's
+framing, or stay).
 
-- A detour in effect that bypasses the stop names its streets under the
-  row, beside a magenta diamond ("Detour via Erie Av, 2nd St and
-  Glenwood Av"), and makes the row "Not served" even when the feed's
-  trips don't skip the stop. `web/detours.js` has `detourInEffect` and
-  the private `detourLabel(steps)` (the diagram's via text, which drops
-  the first `via` step and a last step back onto the route's street);
-  export or share it rather than writing it again. `stopRows` in
-  `web/stop.js` gets each route's detours from the same
-  `routes/<key>.json` it reads directions from (`loadRoute` in
-  `web/main.js` already returns `routeDetours`; the panel keeps only
-  `directions` in `stopDirections` for now). Check detours against the
-  clock every minute, as the diagram does.
-- A closure for the row's route and direction near the stop says "A
-  stop near here is closed", with SEPTA's name for the place under it
-  (`location_start`, e.g. "Germantown & Erie"), since the notice names
-  no stop (see Facts checked). Closures are entries of `kind`
-  `stop_closure` in a route file's `detours`, with `direction_id` and a
-  start point; settle with the user how near "near" is (the sketch
-  matched by place; Facts checked found closure points 12 to 26 m from
-  the nearest stops).
-- Fixtures: route 47's file (`20261214T041848Z`) has the southbound
-  detour bypassing `16260`, `16261` and `26045` (6th St & Venango St is
-  `16260`), in effect from 2026-11-28 to 2027-01-31. Route 23's three
-  and route 56's two detours don't bypass the panel fixtures' stops.
-  No fixture route file has a closure at a fixture stop: the closure at
-  Erie & Broad (`detours-starts/20261214T143904Z.geojson`, lon
-  -75.15127, lat 40.00926) is route 16's, whose file isn't saved. Ask
-  the user before adding `bus-16` to `ingest/snapshot.js detours` and
-  saving a new run (it must run outside the sandbox).
-- Screenshots: the session's script (not kept) answered the Worker's
-  `/bus/arrivals` and `/bus/routes/<id>` with `buildBody` from
-  `worker/api.js` over the trip updates fixture moved to the present,
-  and served route files and `stops.geojson` from the fixtures, via the
-  DevTools `Fetch` domain; see "Screenshots" below for the rest.
+- Screenshots: `tools/shoot-stop-panel.mjs` (local, gitignored) drives
+  headless Brave over `--remote-debugging-pipe` (Node 20 has no
+  WebSocket and the project has no library for one) and answers the
+  Worker's `/bus/arrivals` from the trip updates fixture moved to the
+  present; everything else is live. Its usage is in its head comment.
+  It runs outside the sandbox.
 
 - **The way in, for now:** a stop's name on a route's diagram (a button
   in `li.stop`, in `web/sheet.js`); the stop list and search come with
@@ -315,10 +292,23 @@ Start by asking the user to review step (1)'s choices below.
   with live times (done: `web/stop.js` builds the rows, `showStopPanel`
   in `web/sheet.js` draws them, `web/main.js` loads `stops.geojson`, the
   stop's route files and `/bus/arrivals` every 15 s); (2) detours and
-  closures under their rows; (3) the map: the stop with its key and the
+  closures under their rows (done: `stopDetourLabels` and
+  `stopClosurePlaces` in `web/detours.js`); (3) the map: the stop with its key and the
   vehicles with a time there, framed; (4) the stop's routes leading the
   map, the rest faint.
-- **Choices made in step (1), for the user's review:**
+- **Settled in step (2):**
+  - A detour counts at a stop as it does on the diagram (in effect,
+    its direction, its bypassed stops running once through the
+    direction's list); only the detours whose own stretch holds the stop
+    are named under the row.
+  - A bypassed row keeps any live times the feed gives, with the detour
+    under them; with none it says "Not served". A route with no live
+    data says so as soon as the panel opens, since no times can come.
+  - A closure is near a stop within 40 m (`CLOSURE_NEAR_METRES`), in
+    the row's direction only; one with no `start_point` is left off. A
+    closure leaves the row's state as it is.
+  - Detours and closures are checked on the panel's every-second redraw.
+- **Settled in step (1)** (reviewed by the user):
   - The star is left off the sign until Saved exists, and the distance
     until the rider's location is known. Tapping a time's dot does
     nothing until the vehicle panel exists.
@@ -496,8 +486,8 @@ outside Claude Code's sandbox: Node
 module and run its tests: `node tools/mutate-api.mjs .`. Add to them
 when the code changes.
 
-The page is checked by eye from screenshots: a local script (in the
-session scratchpad, not kept) serves `web/` with `python -m http.server`,
+The page is checked by eye from screenshots: a local script
+(`tools/shoot-stop-panel.mjs` for the stop panel) serves `web/` with `python -m http.server`,
 drives a throwaway headless Brave profile over the DevTools protocol and
 captures light and dark at phone size, at a view given as `#zoom/lat/lon`.
 Brave can't start inside Claude Code's sandbox (no Unix sockets), so
@@ -557,6 +547,10 @@ the sheet and `scrollIntoView` the row wanted.
        snapshot; check it against more.
    - **Stop panel, still open** (the rest is in `DESIGN.md`, "The stop
      panel"), from Sketch 7:
+     - A row's later times put countdowns first and times with no unit
+       after, meant for clock times ("5:31"); a later "Due" lands after
+       them too ("Due · 26 min · Due"). Seen at Broad St & Erie Av
+       southbound, route 16.
      - Vehicles sit on the street's centre, so where routes run side by
        side a vehicle is a few pixels off its own line; unnoticeable in
        the sketch's zooms.
