@@ -10,9 +10,22 @@ import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.j
 
 // Imported after TZ is set: times.js makes its clock format on load.
 const { stopEntries, stopRouteKeys, stopRows } = await import("../../web/stop.js");
-const { FRAME_MAX_ZOOM, STOP_SOURCE, STREET_ZOOM, parseStopKeyId, stopCollection, stopFrame, stopKeyId, stopLayers, stopVehicleIds } =
-  await import("../../web/stopmap.js");
+const {
+  FRAME_MAX_ZOOM,
+  STOP_LINES_SOURCE,
+  STOP_SOURCE,
+  STREET_ZOOM,
+  parseStopKeyId,
+  stopCollection,
+  stopFrame,
+  stopKeyId,
+  stopLayers,
+  stopLineLayers,
+  stopLines,
+  stopVehicleIds,
+} = await import("../../web/stopmap.js");
 const { THEMES } = await import("../../web/theme.js");
+const { routeLines } = await import("../../web/route.js");
 
 const fixture = (path) => new URL(`../fixtures/${path}`, import.meta.url);
 const json = (path) => JSON.parse(readFileSync(fixture(path), "utf8"));
@@ -120,6 +133,121 @@ test("the stop is one point for its key's layer, drawn at every zoom over the na
         "icon-ignore-placement": true,
         "icon-rotation-alignment": "viewport",
       },
+    },
+  ]);
+});
+
+const LINES = new Map([...FILES].map(([key, file]) => [key, routeLines(file)]));
+
+/** A route's pieces in one direction, as routeLines() gives them. */
+const pieces = (key, id) => LINES.get(key).features.filter((f) => f.properties.direction_id === id);
+
+/** The stop's lines in short: `[key, rare, top]` each, in order. */
+const summary = (collection) => collection.features.map((f) => [f.properties.key, f.properties.rare, f.properties.top]);
+
+test("Erie Av & Broad St from route 56: routes 56 and 53 in their rows' direction, 56's rare piece too, 56 on top", () => {
+  const drawn = stopLines(THEMES.light, rowsAt("21260"), LINES, "bus-56");
+  assert.deepEqual(summary(drawn), [
+    ["bus-56", false, 1],
+    ["bus-56", false, 1],
+    ["bus-56", true, 1],
+    ["bus-53", false, 0],
+  ]);
+  // Both rows are direction 1; direction 0's pieces are left off.
+  assert.deepEqual(
+    drawn.features.map((f) => f.geometry),
+    [...pieces("bus-56", 1), ...pieces("bus-53", 1)].map((f) => f.geometry),
+  );
+  assert.deepEqual(drawn.features[0].properties, {
+    key: "bus-56",
+    line: "#EF3340",
+    casing: "#F3EEE3",
+    rare_line: "#F19192",
+    top: 1,
+    rare: false,
+  });
+  assert.deepEqual(drawn.features[3].properties, {
+    key: "bus-53",
+    line: "#1A1818",
+    casing: "#F3EEE3",
+    rare_line: "#87837E",
+    top: 0,
+    rare: false,
+  });
+});
+
+test("the selected route is the one on top; with none, every line is level", () => {
+  const rows = rowsAt("21260");
+  assert.deepEqual(summary(stopLines(THEMES.light, rows, LINES, "bus-53")).map(([key, , top]) => [key, top]), [
+    ["bus-56", 0],
+    ["bus-56", 0],
+    ["bus-56", 0],
+    ["bus-53", 1],
+  ]);
+  assert.deepEqual(new Set(summary(stopLines(THEMES.light, rows, LINES, null)).map(([, , top]) => top)), new Set([0]));
+});
+
+test("Erie: B1, B2 and B3 are each drawn in one shared colour, so they read as one line", () => {
+  const drawn = stopLines(THEMES.light, rowsAt("140"), LINES, null);
+  assert.deepEqual(summary(drawn), [
+    ["bus-B1", false, 0],
+    ["bus-B2", false, 0],
+    ["bus-B3", false, 0],
+  ]);
+  assert.deepEqual(new Set(drawn.features.map((f) => f.properties.line)), new Set(["#F26100"]));
+});
+
+test("in dark mode the lines are cased in the dark land", () => {
+  const drawn = stopLines(THEMES.dark, rowsAt("21261"), LINES, "bus-56");
+  assert.deepEqual(new Set(drawn.features.map((f) => f.properties.casing)), new Set([THEMES.dark.land]));
+});
+
+test("a route whose file can't be read, a row with no direction and a repeated row draw nothing more", () => {
+  const rows = rowsAt("21260");
+  const unread = new Map([["bus-56", LINES.get("bus-56")], ["bus-53", null]]);
+  assert.deepEqual(summary(stopLines(THEMES.light, rows, unread, null)), [
+    ["bus-56", false, 0],
+    ["bus-56", false, 0],
+    ["bus-56", true, 0],
+  ]);
+  const missing = new Map([["bus-53", LINES.get("bus-53")]]);
+  assert.deepEqual(summary(stopLines(THEMES.light, rows, missing, null)), [["bus-53", false, 0]]);
+  const odd = [{ ...rows[1], direction_id: null }, rows[0], rows[0]];
+  assert.deepEqual(summary(stopLines(THEMES.light, odd, LINES, null)), [
+    ["bus-56", false, 0],
+    ["bus-56", false, 0],
+    ["bus-56", true, 0],
+  ]);
+});
+
+test("the stop's lines take their colours from each line, rare pieces under every casing, the selected route sorted on top", () => {
+  const round = { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "top"] };
+  const usual = ["!", ["get", "rare"]];
+  assert.equal(STOP_LINES_SOURCE, "stop-lines");
+  assert.deepEqual(stopLineLayers(), [
+    {
+      id: "stop-route-rare",
+      type: "line",
+      source: "stop-lines",
+      filter: ["get", "rare"],
+      layout: round,
+      paint: { "line-color": ["get", "rare_line"], "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.5, 15, 2.5, 18, 4] },
+    },
+    {
+      id: "stop-route-casing",
+      type: "line",
+      source: "stop-lines",
+      filter: usual,
+      layout: round,
+      paint: { "line-color": ["get", "casing"], "line-width": ["interpolate", ["linear"], ["zoom"], 11, 5.8, 15, 7.5, 18, 10] },
+    },
+    {
+      id: "stop-route-line",
+      type: "line",
+      source: "stop-lines",
+      filter: usual,
+      layout: round,
+      paint: { "line-color": ["get", "line"], "line-width": ["interpolate", ["linear"], ["zoom"], 11, 3.4, 15, 4.5, 18, 7] },
     },
   ]);
 });

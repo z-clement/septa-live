@@ -1,5 +1,7 @@
-// The stop panel's map: which vehicles it draws and how it is framed
+// The stop panel's map: the lines and vehicles it draws and how it is framed
 // (DESIGN.md, "The stop panel", "The map").
+
+import { lineLayers, routePaint } from "./route.js";
 
 /** The zoom a stop with no vehicle to frame is shown at: street scale. */
 export const STREET_ZOOM = 16.6;
@@ -19,6 +21,7 @@ export const KEY_OUTLINE = 1.5;
 export const KEY_INNER = 0.34;
 
 export const STOP_SOURCE = "stop-key";
+export const STOP_LINES_SOURCE = "stop-lines";
 
 const SEP = "|";
 
@@ -64,6 +67,44 @@ export function stopLayers(t) {
       },
     },
   ];
+}
+
+/**
+ * The lines the stop's map leads with: each row's route in the row's
+ * direction, rare pieces too.
+ *
+ * Where routes share a street they overlap at one width; the selected
+ * route sorts on top.
+ *
+ * @param rows stopRows()'s; a row with no `direction_id` draws nothing.
+ * @param lines a Map from route key to routeLines()'s, or null when the
+ *   route's file can't be read; a route missing or null draws nothing.
+ * @param selected the key of the route the panel was opened from, or null.
+ * @returns a FeatureCollection for STOP_LINES_SOURCE: LineStrings with
+ *   `key`, `rare`, the route's colours (`line`, `casing`, `rare_line`, as
+ *   routePaint() gives them) and `top` (1 for the selected route, else 0).
+ */
+export function stopLines(t, rows, lines, selected) {
+  const features = [];
+  const seen = new Set();
+  for (const row of rows) {
+    const pair = `${row.key}${SEP}${row.direction_id}`;
+    if (row.direction_id === null || seen.has(pair)) continue;
+    seen.add(pair);
+    const paint = routePaint(t, row.badge);
+    const properties = { key: row.key, line: paint.line, casing: paint.casing, rare_line: paint.rare, top: row.key === selected ? 1 : 0 };
+    for (const f of lines.get(row.key)?.features ?? []) {
+      if (f.properties.direction_id !== row.direction_id) continue;
+      features.push({ type: "Feature", geometry: f.geometry, properties: { ...properties, rare: f.properties.rare } });
+    }
+  }
+  return { type: "FeatureCollection", features };
+}
+
+/** The stop's lines' layers (lineLayers), each in its own route's colours, the selected route on top. */
+export function stopLineLayers() {
+  const paint = { line: ["get", "line"], casing: ["get", "casing"], rare: ["get", "rare_line"] };
+  return lineLayers("stop-route", STOP_LINES_SOURCE, paint, { "line-sort-key": ["get", "top"] });
 }
 
 /** The `vehicle_id`s with a live time at the stop: the vehicles its map draws. */

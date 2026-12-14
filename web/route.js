@@ -119,40 +119,59 @@ export function routeLines(detail) {
 }
 
 /**
- * The route's layers: its rare pieces thin and faint, then its usual
- * lines in its colour, cased like the network's coloured lines.
+ * A route's line colours: its colour, its casing like the network's
+ * coloured lines, and its rare pieces' faded colour.
  *
  * @param route the route's `routeBadge`; without a colour it is drawn in
  *   the grey of a vehicle with no trip.
+ * @returns `{line, casing, rare}`.
  */
-export function routeLayers(t, route) {
-  const color = route.color ?? t.noTrip;
-  const round = { "line-cap": "round", "line-join": "round" };
+export function routePaint(t, route) {
+  const line = route.color ?? t.noTrip;
+  return { line, casing: lineCasing(t, route.text_color), rare: fade(line, RARE_ALPHA, t.land) };
+}
+
+/**
+ * Layers for route lines from `source`, whose features carry `rare`: the
+ * rare pieces thin and faint, then the usual lines' casings, then the
+ * lines, so lines that overlap aren't parted by a casing.
+ *
+ * @param prefix the layers' ids start with it.
+ * @param paint routePaint()'s shape; each colour may be an expression.
+ * @param layout added to each layer's layout.
+ */
+export function lineLayers(prefix, source, paint, layout = {}) {
+  const round = { "line-cap": "round", "line-join": "round", ...layout };
   const usual = ["!", ["get", "rare"]];
   return [
     {
-      id: "route-rare",
+      id: `${prefix}-rare`,
       type: "line",
-      source: ROUTE_SOURCE,
+      source,
       filter: ["get", "rare"],
       layout: round,
-      paint: { "line-color": fade(color, RARE_ALPHA, t.land), "line-width": width([[11, 1.5], [15, 2.5], [18, 4]]) },
+      paint: { "line-color": paint.rare, "line-width": width([[11, 1.5], [15, 2.5], [18, 4]]) },
     },
     {
-      id: "route-casing",
+      id: `${prefix}-casing`,
       type: "line",
-      source: ROUTE_SOURCE,
+      source,
       filter: usual,
       layout: round,
-      paint: { "line-color": lineCasing(t, route.text_color), "line-width": CASING_WIDTH },
+      paint: { "line-color": paint.casing, "line-width": CASING_WIDTH },
     },
     {
-      id: "route-line",
+      id: `${prefix}-line`,
       type: "line",
-      source: ROUTE_SOURCE,
+      source,
       filter: usual,
       layout: round,
-      paint: { "line-color": color, "line-width": LINE_WIDTH },
+      paint: { "line-color": paint.line, "line-width": LINE_WIDTH },
     },
   ];
+}
+
+/** The route on view's layers (lineLayers) in its colours (routePaint). */
+export function routeLayers(t, route) {
+  return lineLayers("route", ROUTE_SOURCE, routePaint(t, route));
 }
