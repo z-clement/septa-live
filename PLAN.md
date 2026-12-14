@@ -223,9 +223,8 @@ Worker; stops need no step): see `git log`. The Worker is deployed; one
 check is left with the user (see step 6). Step 8 has settled what the
 first features need. Step 9's first feature is done (see step 9).
 
-**Next:** the second feature, detours underneath (see step 9). First, a
-fixture: `starts.geojson` and `paths.geojson` from phldetours.fyi,
-added to `ingest/snapshot.js detours`.
+**Next:** the second feature, detours underneath (see step 9): the
+module that decides whether a detour is in effect.
 
 `node ingest/snapshot.js` (SEPTA's feeds) and `node ingest/snapshot.js
 detours` (phldetours.fyi's `status.json` and `routes.json`) must run
@@ -438,15 +437,17 @@ the Worker shows the failure notices.
        design".
    - **The second feature, detours underneath,** is designed (DESIGN.md,
      "The network overview"); tapping a mark does nothing until a
-     route's view and the stop panel exist. The steps, one commit each:
-     the fixture (see Next); a pure module that decides whether a
+     route's view and the stop panel exist. The steps left, one commit
+     each: a pure module that decides whether a
      detour is in effect at a moment (dates, then `hours_days`,
      `hours_start` and `hours_end`, Monday = 0, an end before the start
      running overnight), tested with `TZ` set elsewhere; one that merges
      marks of one kind within about 30 m into one point; the layers,
      magenta paths from zoom 13.5 and the marks at every zoom, under
-     the vehicles; then the check by eye. The real data has 70 marks
-     (47 detours, 23 closures) at 52 places; 17 detours have no path.
+     the vehicles; then the check by eye. The fixture is described in
+     `tests/fixtures/README.md`. A path carries the same timing as its
+     start, and isn't always paired with one, so paths and marks are
+     each filtered on their own.
    - The Worker's endpoints are in `README.md` ("The Worker's API");
      `/bus/vehicles` serves `{feed_timestamp, vehicles}`.
 

@@ -25,6 +25,8 @@ export const SOURCE_SETS = {
   detours: [
     { name: "detours-status", url: `${DETOURS_DATA}/status.json`, ext: "json" },
     { name: "detours-routes", url: `${DETOURS_DATA}/routes.json`, ext: "json" },
+    { name: "detours-starts", url: `${DETOURS_DATA}/starts.geojson`, ext: "geojson" },
+    { name: "detours-paths", url: `${DETOURS_DATA}/paths.geojson`, ext: "geojson" },
   ],
 };
 

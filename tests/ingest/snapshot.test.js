@@ -45,6 +45,8 @@ test("parseArgs picks the named set and folder", () => {
     [
       ["detours-status", "https://phldetours.fyi/data/status.json", "json"],
       ["detours-routes", "https://phldetours.fyi/data/routes.json", "json"],
+      ["detours-starts", "https://phldetours.fyi/data/starts.geojson", "geojson"],
+      ["detours-paths", "https://phldetours.fyi/data/paths.geojson", "geojson"],
     ],
   );
 });

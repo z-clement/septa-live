@@ -1,0 +1,15 @@
+{
+  "source": "detours-paths",
+  "url": "https://phldetours.fyi/data/paths.geojson",
+  "fetched_at": "2026-12-14T03:41:12.804Z",
+  "status": 200,
+  "headers": {
+    "content-type": "application/geo+json",
+    "last-modified": "Mon, 14 Dec 2026 03:31:29 GMT",
+    "date": "Mon, 14 Dec 2026 03:41:13 GMT",
+    "etag": "W/\"6b1f6311-3d0b\"",
+    "cache-control": "max-age=600"
+  },
+  "bytes": 15627,
+  "sha256": "e42eea6e11fee7e10c3c37b82cbc9c0b5cfeab5c4866bee50775a9d4fdaf5ee3"
+}
