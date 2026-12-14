@@ -181,6 +181,13 @@ What the page shows without the rider's location.
   metro and trolley lines stay faint behind it, for the city's
   structure; other bus routes, and other routes' vehicles and detours,
   are left off.
+- **The direction on view leads:** once a direction is picked, the other
+  steps back to 60% over the land, stronger than a rare variant so it
+  doesn't read as one. Its line keeps its width but loses its casing and
+  goes under the direction on view, which covers it where both share a
+  street. Its vehicles are paler, opaque so no line shows through, and go
+  under the others where they overlap. A vehicle whose direction isn't
+  known stays at full strength: paler would say it runs the other way.
 - **A rare variant is thinner and faint:** a piece of the route with
   fewer than 5% of the trips of its direction's busiest (a depot run, a
   one-off branch) is drawn under the usual line, uncased, so it doesn't
