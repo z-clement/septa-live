@@ -11,12 +11,14 @@ data over HTTP, like any other client.
 
 ## Working rules
 
-- **Small, reviewable steps.** Before writing, say briefly what you're
-  about to change and why, including any design decision it settles; if a
-  decision is the user's to make, ask first. After each commit: show what
-  changed, explain the reasoning and edge cases, then stop for review.
-  When told to continue, make several tested commits, then give one
-  summary of them; still stop for any decision that is the user's.
+- **Small, reviewable steps, briefly reported.** Before writing, say in
+  a line or two what you'll change; ask first about any decision that is
+  the user's. After each commit, a short note (what changed, any edge
+  case or choice worth review), then stop. When told to continue, make
+  several tested commits, then one short summary.
+- **Spend tokens on the work, not on reading:** PLAN.md and DESIGN.md
+  are long, so grep for the section needed rather than reading them
+  whole.
 - **Commits**: Claude may commit each tested step; never push. Check
   `git log` first (the user sometimes commits first). One focused change
   per commit, subject `area: summary` with a lowercase area (`worker`,
