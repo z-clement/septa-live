@@ -14,7 +14,8 @@ export const MAX_STOPS = 20;
  *   `{kind: "vehicles", feed: "vehicles"}`,
  *   `{kind: "arrivals", feed: "trips", stopIds: string[]}` (distinct, in
  *   the request's order),
- *   `{kind: "trip", feed: "trips", tripId: string}`, or
+ *   `{kind: "trip", feed: "trips", tripId: string}`,
+ *   `{kind: "route", feed: "trips", routeId: string}`, or
  *   `{status: number, error: string}` for a request that can't be served.
  */
 export function parseRequest(method, url) {
@@ -23,14 +24,19 @@ export function parseRequest(method, url) {
   if (path === "/bus/vehicles") return { kind: "vehicles", feed: "vehicles" };
   if (path === "/bus/arrivals") return parseArrivals(url.searchParams.get("stops"));
   const trip = /^\/bus\/trips\/([^/]+)$/.exec(path);
-  if (trip) {
-    try {
-      return { kind: "trip", feed: "trips", tripId: decodeURIComponent(trip[1]) };
-    } catch {
-      return { status: 400, error: "the trip id is not valid percent-encoding" };
-    }
-  }
+  if (trip) return withId(trip[1], "trip", (tripId) => ({ kind: "trip", feed: "trips", tripId }));
+  const route = /^\/bus\/routes\/([^/]+)$/.exec(path);
+  if (route) return withId(route[1], "route", (routeId) => ({ kind: "route", feed: "trips", routeId }));
   return { status: 404, error: `no such path: ${path}` };
+}
+
+/** `make` applied to a path segment, decoded, or a 400 naming `what` when it isn't valid percent-encoding. */
+function withId(segment, what, make) {
+  try {
+    return make(decodeURIComponent(segment));
+  } catch {
+    return { status: 400, error: `the ${what} id is not valid percent-encoding` };
+  }
 }
 
 function parseArrivals(stops) {
@@ -57,6 +63,9 @@ function parseArrivals(stops) {
  *     skipped stops) come last, since their place in the order is unknown.
  *   - trip: `{feed_timestamp, trip}`, or status 404 with `{feed_timestamp,
  *     error}` when the feed has no update for that trip.
+ *   - route: `{feed_timestamp, trips}`, every trip update of the route in
+ *     the feed's order; empty when it has none, since the feed can't tell
+ *     a route that isn't running from one that doesn't exist.
  */
 export function buildBody(request, feed) {
   const feed_timestamp = feed.header.timestamp;
@@ -70,6 +79,8 @@ export function buildBody(request, feed) {
       if (!trip) return { status: 404, body: { feed_timestamp, error: `no trip update for trip ${request.tripId}` } };
       return { status: 200, body: { feed_timestamp, trip } };
     }
+    case "route":
+      return { status: 200, body: { feed_timestamp, trips: feed.trips.filter((t) => t.route_id === request.routeId) } };
     default:
       throw new Error(`unknown request kind: ${request.kind}`);
   }

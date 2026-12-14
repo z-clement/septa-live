@@ -22,6 +22,8 @@ test("parseRequest names the feed each path needs", () => {
   });
   assert.deepEqual(parse("/bus/trips/869397"), { kind: "trip", feed: "trips", tripId: "869397" });
   assert.deepEqual(parse("/bus/trips/a%2Fb"), { kind: "trip", feed: "trips", tripId: "a/b" });
+  assert.deepEqual(parse("/bus/routes/47"), { kind: "route", feed: "trips", routeId: "47" });
+  assert.deepEqual(parse("/bus/routes/M1_BUS", "HEAD"), { kind: "route", feed: "trips", routeId: "M1_BUS" });
 });
 
 test("parseRequest refuses what it can't serve", () => {
@@ -31,6 +33,9 @@ test("parseRequest refuses what it can't serve", () => {
   assert.deepEqual(parse("/bus/trips/"), { status: 404, error: "no such path: /bus/trips/" });
   assert.deepEqual(parse("/bus/trips/1/2"), { status: 404, error: "no such path: /bus/trips/1/2" });
   assert.deepEqual(parse("/bus/trips/%E0%A4%A"), { status: 400, error: "the trip id is not valid percent-encoding" });
+  assert.deepEqual(parse("/bus/routes/"), { status: 404, error: "no such path: /bus/routes/" });
+  assert.deepEqual(parse("/bus/routes/47/2"), { status: 404, error: "no such path: /bus/routes/47/2" });
+  assert.deepEqual(parse("/bus/routes/%E0%A4%A"), { status: 400, error: "the route id is not valid percent-encoding" });
   const required = { status: 400, error: "stops is required: ?stops=<id>,<id>" };
   assert.deepEqual(parse("/bus/arrivals"), required);
   assert.deepEqual(parse("/bus/arrivals?stops="), required);
@@ -144,4 +149,23 @@ test("a trip is served whole, and an unknown one is a 404", () => {
     status: 404,
     body: { feed_timestamp: 1797110990, error: "no trip update for trip no-such-trip" },
   });
+});
+
+test("a route's trips are served whole, in the feed's order", () => {
+  const { status, body } = buildBody(parse("/bus/routes/G1"), trips);
+  assert.equal(status, 200);
+  assert.equal(body.feed_timestamp, 1797110990);
+  assert.deepEqual(
+    body.trips.map((t) => t.trip_id),
+    ["967429", "967507", "967404", "967480", "967430", "967508", "967405", "967481", "967431", "967509", "967406", "967482", "967432", "967511", "967436"],
+  );
+  assert.deepEqual(body.trips[0], trips.trips.find((t) => t.trip_id === "967429"));
+  assert.equal(buildBody(parse("/bus/routes/47"), trips).body.trips.length, 82);
+});
+
+test("a route with no trips in the feed is empty, not an error", () => {
+  assert.deepEqual(buildBody(parse("/bus/routes/L1"), trips), { status: 200, body: { feed_timestamp: 1797110990, trips: [] } });
+  // Route ids are matched whole, not as prefixes.
+  assert.deepEqual(buildBody(parse("/bus/routes/M1"), trips).body.trips.every((t) => t.route_id === "M1"), true);
+  assert.notEqual(buildBody(parse("/bus/routes/M1"), trips).body.trips.length, 0);
 });

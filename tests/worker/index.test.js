@@ -51,6 +51,15 @@ test("each path asks only for the feed it needs", async () => {
   assert.deepEqual(asked, ["vehicles"]);
 });
 
+test("a route's trips come from the trip feed, and may be cached like it", async () => {
+  const { asked, getFeed } = fixtureFeeds();
+  const response = await handle(request("/bus/routes/G1"), getFeed);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), CACHEABLE);
+  assert.equal((await response.json()).trips.length, 15);
+  assert.deepEqual(asked, ["trips"]);
+});
+
 test("a trip the feed lacks is a 404 that may be cached like the feed", async () => {
   const { getFeed } = fixtureFeeds();
   await expectResponse(await handle(request("/bus/trips/no-such-trip"), getFeed), 404, CACHEABLE, {
