@@ -252,46 +252,33 @@ its stops, its buses; DESIGN.md, "A route's view"; Sketch 5,
      `/bus/routes/<route_id>`, and `web/times.js`; the page fetches it
      every 15 s while a route is open);
   5. a detour on the diagram: its branch, and the bypassed stops faded
-     and hollow;
+     and hollow (done: `diagramSpans` in `web/detours.js`, drawn by
+     `showDetours` in `web/sheet.js`, rechecked every minute);
   6. the vehicles placed on the diagram.
 
-  Steps 2 to 5 read `routes/<key>.json` from phldetours.fyi (directions
+  Steps 2 to 6 read `routes/<key>.json` from phldetours.fyi (directions
   and their stops, shapes, detours with `bypassed_stops`);
   `ingest/snapshot.js detours` saves routes 47, G1 and D1_BUS's.
 
-- **Start with step 5, a detour on the diagram.** DESIGN.md ("A
-  detour on the diagram") and Sketch 5's third phone settle the look:
-  a magenta branch beside the stretch the detour skips, that stretch
-  faded and dashed with its stops hollow and faded, and a row where the
-  branch leaves naming the streets it takes ("Detour via Erie Av, 2nd
-  St and Glenwood Av"). What exists:
-  - `routes/<key>.json`'s `detours` (contract `DetourObject`): `kind`,
-    `direction_id` (null when its shapes disagree), `bypassed_stops`
-    (`stop_id`s in the direction's stop order, null when unknown),
-    `route_steps` (`{turn, street}`, `via` first), `start`, `end` and
-    `hours`. `web/main.js` `loadRoute` checks the file and keeps only
-    `routeLines` and `routeDirections`, so step 5 keeps the detours too.
-  - `inEffect(properties, now)` in `web/detours.js` decides whether a
-    detour is in effect, but takes `starts.geojson`'s flat properties
-    (`start`, `end`, `hours_days`, `hours_start`, `hours_end`), not the
-    route file's `hours` object: read the contract's `HoursObject` in
-    `~/Projects/septa-detours/src/septa_detours/export/contract.py`
-    before reusing it.
-  - The diagram is `stopDiagram` in `web/sheet.js` (an `ol.stops` of
-    `li.stop` rows with `data-stop`); its line and squares are
-    `.stop::before` and `.stop::after` in `web/page.css`. The times
-    already say "Not served" for every stop the feed skips
-    (`web/times.js`).
-  - Fixture: route 47's detour (southbound, construction, in effect
-    2026-11-28 to 2027-01-31) bypasses `16260`, `16261`, `26045`.
-  First, ask the user (with a recommendation): the feed also skips the
-  rejoin corner, 6th St & Glenwood Av (`16262`), which `bypassed_stops`
-  leaves out; is it drawn on the branch or on the line? Also whether a
-  detour not in effect now, or one whose `direction_id` is null, is
-  drawn at all. Then a pure module (which stops a detour in effect
-  bypasses in a direction, where its branch leaves and rejoins, its
-  "via" text from `route_steps`) tested against the route 47 fixture,
-  then the DOM, checked by eye.
+- **Next is step 6, the vehicles placed on the diagram** (DESIGN.md, "A
+  vehicle on the diagram is where the map shows it"; Sketch 5).
+- **Choices made in step 5, for the user's review** (the first three
+  settled with the user):
+  - A stop that `bypassed_stops` leaves out stays on the line, even
+    where the feed skips it (route 47's rejoin corner): the times say
+    "Not served" there.
+  - Only detours in effect now are drawn, and none whose `direction_id`
+    is null.
+  - A detour whose `bypassed_stops` is empty, null, or doesn't run
+    unbroken through the direction's stops exactly once is left off the
+    diagram (still on the map).
+  - Detours whose stretches overlap or touch draw as one branch, with a
+    row for each.
+  - The row's text drops a first `via` step (the route's own street)
+    and a last step back onto it, and shortens "Ave" to "Av" as SEPTA's
+    stop names do; with no street left it says "Detour".
+  - Live route 47 data now differs from the fixture: the detour runs via
+    Allegheny Av and bypasses 6th St & Glenwood Av too.
 - **Screenshots:** the Worker serves `/bus/routes/<route_id>`, so the
   times are live. For repeatable times, the screenshot script can
   answer that path from the trip updates fixture, its times moved to
