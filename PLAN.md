@@ -19,12 +19,14 @@ In order:
    remembered permission on a later visit, a tap on the rider's ring;
    not yet seen with the live Worker: the refit as a followed vehicle
    moves. `tools/shoot-nearby.mjs` shoots the rest.
-2. **Search, next** (DESIGN.md, "Search"): routes, then places. The
+2. **Live at `live.phldetours.fyi`, next** (with the user): the DNS
+   record, and a look at the Worker's logs for warnings about promises
+   shared between requests.
+3. **Search** (DESIGN.md, "Search"): routes, then places. The
    matching is in `web/search.js` (`matchRoutes`, `places`,
    `matchPlaces`): "23" lists 23, then 33 and 56 by their "23rd". Next:
-   the field and the results in the sheet. Ask the user first: where
-   the field sits when not typing (DESIGN.md says only that the sheet
-   rises with the field at its head while typing). `places()` takes
+   the search button, then the field and the results in the sheet.
+   Where the button sits needs a quick sketch first. `places()` takes
    about 70 ms on the full stops file: build it once, when the stops
    load. Decide while building: a metro station named after its cross
    street alone ("Erie" on the B1, listed apart from Erie Av & Broad
@@ -32,11 +34,8 @@ In order:
    corner's signs repeat names (do the keys suffice?); two same-named
    places with no location to tell them apart (State Rd & Rhawn St);
    leaving search (a back chevron beside the field, × clears the text).
-3. **Installable:** a manifest and a home-screen icon. The name, logo
+4. **Installable:** a manifest and a home-screen icon. The name, logo
    and icon need a design pass; a placeholder will do for the draft.
-4. **Live at `live.phldetours.fyi`** (with the user): the DNS record,
-   and a look at the Worker's logs for warnings about promises shared
-   between requests.
 5. **Saved stops:** listed first in the stop list and in search before
    anything is typed, keyed with a star. Open: how a stop is saved and
    unsaved. Waits until the page is live and tried on a phone.

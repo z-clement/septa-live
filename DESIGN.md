@@ -258,6 +258,9 @@ What the page shows without the rider's location.
 
 ## Search
 
+- **Search waits behind a button,** not a field always on view, to save
+  the phone's space for the map and the sheet. A tap opens the field
+  with the keyboard up.
 - **While the rider types, the sheet rises to the top,** with the field
   at its head and the results under it. The map is hidden: the keyboard
   leaves too little of it to use.
