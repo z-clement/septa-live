@@ -20,6 +20,11 @@ DESIGN.md's other two ways in come before the rest of step (4) below:
   (`data-vehicle`, `onFollow` in `setUpSheet`).
 - A bus with no trip opens the panel's "No trip listed" note until step
   (4) designs its short panel.
+- **Following looks unlike a route's view** (DESIGN.md, "The vehicle
+  panel", from Sketch 10, option A): the ringed capsule on the map and
+  leading the sign, the route's other vehicles as dots, and the
+  250 ms take-over on opening. Open: whether the diagram's top capsule
+  wears the ring too, and a vehicle with no trip's ring (grey capsule).
 
 ## The vehicle panel: what is left
 
@@ -180,4 +185,6 @@ order, shapes as pieces with `trip_count`, detours with
   `boardN.mjs`, drawn by `render-boardN.sh` to `sketchN-*.png`, with its
   data from `prepare-*.mjs` and the `get-*.sh` downloads. New boards
   build on `look.mjs` (the settled look) and `mvt.mjs` (tile decoder).
-  Sketches 5-8 predate the capsule.
+  Sketches 5-8 predate the capsule. Sketch 10 is board8's pieces with
+  its own board on the end (`board10-tail.mjs`, joined by
+  `render-board10.sh assemble`).

@@ -325,7 +325,13 @@ What the page shows without the rider's location.
 - **The way in** is a time with a dot in the stop panel, a vehicle on
   the map, or a vehicle on a route's diagram. A back chevron returns to
   where it was opened.
-- **Its head is the vehicle's sign:** the route's badge, "To" its
+- **Following one vehicle looks unlike a route's view,** on the map and
+  in the sheet: the vehicle followed is the only mark in an ink ring,
+  and it leads the panel's sign as it leads the map. Opening it, the
+  tapped capsule grows into its ring while the route's other vehicles
+  shrink to dots, in about 250 ms; closing reverses it.
+- **Its head is the vehicle's sign:** the vehicle's capsule in its ink
+  ring (where a route's view leads with the badge), "To" its
   destination and the direction under it, on a neutral plate keyed in
   the route's colour (the tinted plate belongs to the rider's stop).
   Under the sign: the vehicle's mode and fleet number, which match it
@@ -360,7 +366,9 @@ What the page shows without the rider's location.
   goes on ("Later stops: no live times yet"), and is faded when the trip
   ends short, since it may turn back there. The next trip isn't drawn:
   it mostly runs back over the way behind, and the diagram shows it. The
-  route's other vehicles are paler.
+  vehicle is a capsule 1.3 times its usual size inside an ink ring; the
+  route's other vehicles are small dots in its colour, without numbers,
+  there for gaps and bunching rather than to be read.
   The map glides only when the vehicle nears the frame's edge. A pan by
   the rider stops following; a button on the map resumes it.
 - **An old position** (2 minutes or more) is hollow on the map and the
