@@ -29,9 +29,10 @@ import {
 } from "./route.js";
 import { directionOnView, routeDirections } from "./directions.js";
 import { listedOnce, routeBadge, routeGroups } from "./routes.js";
-import { setUpSheet, showDirections, showRoute, showRoutes } from "./sheet.js";
+import { setUpSheet, showDirections, showRoute, showRoutes, showStopTimes } from "./sheet.js";
 import { checkStatus } from "./status.js";
 import { THEMES } from "./theme.js";
+import { ageLabel, nextTimes, stopLabel } from "./times.js";
 import { joinVehicles } from "./vehicles.js";
 
 const DETOURS_DATA = "https://phldetours.fyi/data";
@@ -68,6 +69,8 @@ let direction = directionParam(location.search);
 let lines = null;
 /** The route on view's directions (routeDirections); null until its file is loaded, or if it can't be. */
 let directions = null;
+/** The Worker's last trips for the route on view (`{key, feed_timestamp, trips}`); null until they come, or after a failed fetch. */
+let routeTrips = null;
 
 /** The route on view's routes.json entry and badge, or null while routes.json isn't loaded or doesn't list it. */
 function focusRoute() {
@@ -159,9 +162,17 @@ async function loadVehicles() {
   return body.vehicles;
 }
 
+async function loadRouteTrips(routeId) {
+  const path = `/bus/routes/${encodeURIComponent(routeId)}`;
+  const body = await getJson(`${WORKER}${path}`);
+  if (!Array.isArray(body?.trips)) throw new Error(`${path} has no trip list`);
+  return body;
+}
+
 const ROUTE_DATA_UNAVAILABLE = "Route data is unavailable right now.";
 const ROUTE_LINE_UNAVAILABLE = "This route's line is unavailable right now.";
 const VEHICLES_UNAVAILABLE = "Live vehicles are unavailable right now.";
+const TIMES_UNAVAILABLE = "Live times are unavailable right now.";
 const notices = new Set();
 
 function setNotice(text, shown) {
@@ -221,7 +232,9 @@ const address = (search) => `${location.pathname}${search}${location.hash}`;
 function showFocus() {
   lines = null;
   directions = null;
+  routeTrips = null;
   setNotice(ROUTE_LINE_UNAVAILABLE, false);
+  setNotice(TIMES_UNAVAILABLE, false);
   const route = focusRoute();
   showRoute(route === null ? null : { ...route.badge, name: route.entry.long_name ?? null });
   showDirection();
@@ -230,6 +243,7 @@ function showFocus() {
   const bounds = routeBounds(route.entry);
   if (bounds !== null) map.fitBounds(bounds, { padding: fitPadding() });
   if (route.badge.faded) return;
+  refreshTimes();
   const key = focus;
   loadRoute(key).then(
     (loaded) => {
@@ -259,6 +273,41 @@ function showDirection() {
     history.replaceState(null, "", address(withDirection(location.search, null)));
   }
   showDirections({ directions, onView: directionOnView(directions, direction), color: route.badge.color });
+  showTimes();
+}
+
+/** Fetch the route on view's trips from the Worker, when it has a line and is in the bus feed, and show its times. */
+async function refreshTimes() {
+  const route = focusRoute();
+  if (route === null || route.badge.faded || route.entry.feed !== "bus") return;
+  const key = focus;
+  try {
+    const body = await loadRouteTrips(route.entry.route_id);
+    // The rider may have moved on to another route meanwhile.
+    if (focus !== key) return;
+    routeTrips = { key, feed_timestamp: body.feed_timestamp, trips: body.trips };
+    setNotice(TIMES_UNAVAILABLE, false);
+  } catch (error) {
+    console.error(error);
+    if (focus !== key) return;
+    // An old time is a wrong one, so the times go rather than stay.
+    routeTrips = null;
+    setNotice(TIMES_UNAVAILABLE, true);
+  }
+  showTimes();
+}
+
+/** The times of the direction on view's stops, counted against the clock now. */
+function showTimes() {
+  if (routeTrips === null || routeTrips.key !== focus || directions === null) {
+    showStopTimes(null, null);
+    return;
+  }
+  const onView = directionOnView(directions, direction);
+  if (onView === null) return;
+  const next = nextTimes(routeTrips.trips, onView.direction_id);
+  const now = Date.now() / 1000;
+  showStopTimes((id) => stopLabel(next, id, now), ageLabel(routeTrips.feed_timestamp, now));
 }
 
 /** Put the route `key` (or null, for the overview) in the address, and show it. */
@@ -340,6 +389,12 @@ async function poll() {
   }
   refreshVehicles();
 }
+
+setInterval(() => {
+  if (focus !== null) refreshTimes();
+}, POLL_MS);
+// Every second, so the data's age and each countdown are never a step behind the clock.
+setInterval(showTimes, 1000);
 
 document.fonts.load(CAPSULE_FONT).then(
   () => {

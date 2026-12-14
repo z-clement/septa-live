@@ -65,6 +65,20 @@ export function timeLabel(at, now) {
 }
 
 /**
+ * What a stop's row says.
+ *
+ * @param next nextTimes()'s Map.
+ * @returns timeLabel()'s `{value, unit}` with `quiet: false`, or "Not
+ *   served" or "No live time" with `unit: null, quiet: true`.
+ */
+export function stopLabel(next, stopId, now) {
+  const at = next.get(stopId);
+  if (at === undefined) return { value: "No live time", unit: null, quiet: true };
+  if (at === NOT_SERVED) return { value: "Not served", unit: null, quiet: true };
+  return { ...timeLabel(at, now), quiet: false };
+}
+
+/**
  * How old the live data is: "Updated 8 s ago", "Updated 3 min ago".
  *
  * @param timestamp the feed's time, POSIX seconds, or null.

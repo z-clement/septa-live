@@ -8,7 +8,7 @@ import { routeDirections } from "../../web/directions.js";
 import { decodeTripUpdates } from "../../worker/gtfsrt.js";
 
 // Imported after TZ is set: the module makes its clock format on load.
-const { NOT_SERVED, ageLabel, nextTimes, timeLabel } = await import("../../web/times.js");
+const { NOT_SERVED, ageLabel, nextTimes, stopLabel, timeLabel } = await import("../../web/times.js");
 
 const feed = decodeTripUpdates(new Uint8Array(readFileSync(new URL("../fixtures/trip-updates/20261212T213011Z.pb", import.meta.url))));
 const NOW = feed.header.timestamp;
@@ -136,6 +136,20 @@ test("a time an hour or more away is Philadelphia's clock time, in winter and su
   assert.deepEqual(timeLabel(utc(2026, 11, 13, 5, 5), utc(2026, 11, 13, 3, 0)), { value: "12:05", unit: null });
   assert.deepEqual(timeLabel(utc(2026, 11, 13, 17, 0), utc(2026, 11, 13, 15, 0)), { value: "12:00", unit: null });
   assert.deepEqual(timeLabel(utc(2027, 6, 1, 16, 42), utc(2027, 6, 1, 15, 0)), { value: "12:42", unit: null });
+});
+
+test("route 47 southbound's rows say a time, Not served or No live time", () => {
+  const next = nextTimes(R47_TRIPS, 0);
+  assert.deepEqual(
+    ["16236", "16239", "16260", "721", "99"].map((id) => stopLabel(next, id, NOW)),
+    [
+      { value: "Due", unit: null, quiet: false },
+      { value: "2", unit: "min", quiet: false },
+      { value: "Not served", unit: null, quiet: true },
+      { value: "No live time", unit: null, quiet: true },
+      { value: "11", unit: "min", quiet: false },
+    ],
+  );
 });
 
 test("the data's age reads in seconds, then whole minutes", () => {

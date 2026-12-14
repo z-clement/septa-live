@@ -149,11 +149,49 @@ function stopDiagram(stops) {
   const list = element("ol", "stops");
   list.setAttribute("aria-labelledby", "stops-label");
   for (const stop of stops) {
-    const row = element("li", stop.name === null ? "stop unnamed" : "stop", stop.name ?? "Unnamed stop");
+    const row = element("li", stop.name === null ? "stop unnamed" : "stop");
     row.dataset.stop = stop.stop_id;
+    row.append(element("span", "stop-name", stop.name ?? "Unnamed stop"), element("span", "stop-time"));
     list.append(row);
   }
   return list;
+}
+
+function stopsHead() {
+  const head = element("div", "stops-head");
+  const label = element("h2", "section-label", "Stops");
+  label.id = "stops-label";
+  head.append(label, element("span", "stops-age"));
+  return head;
+}
+
+/** Write `text` into `node` only when it differs, so a tick that changes nothing touches nothing. */
+function setText(node, text) {
+  if (node.textContent !== text) node.textContent = text;
+}
+
+/**
+ * Show each listed stop's time and the data's age, or clear them.
+ *
+ * @param labelFor called with a `stop_id`, returning stopLabel()'s
+ *   `{value, unit, quiet}`; or null to clear the times.
+ * @param age ageLabel()'s text, or null to leave it out.
+ */
+export function showStopTimes(labelFor, age) {
+  const ageNode = document.querySelector("#direction .stops-age");
+  if (ageNode !== null) setText(ageNode, age ?? "");
+  for (const row of document.querySelectorAll("#direction .stop")) {
+    const cell = row.querySelector(".stop-time");
+    const label = labelFor === null ? null : labelFor(row.dataset.stop);
+    cell.classList.toggle("quiet", label?.quiet ?? false);
+    const key = label === null ? "" : `${label.value}|${label.unit ?? ""}`;
+    if (cell.dataset.shown === key) continue;
+    cell.dataset.shown = key;
+    cell.replaceChildren();
+    if (label === null) continue;
+    cell.append(element("span", "time-value", label.value));
+    if (label.unit !== null) cell.append(element("span", "time-unit", label.unit));
+  }
 }
 
 /**
@@ -175,9 +213,7 @@ export function showDirections(view) {
   if (onView === null) {
     section.append(...pickList(directions));
   } else {
-    const label = element("h2", "section-label", "Stops");
-    label.id = "stops-label";
-    section.append(directionSwitch(directions, onView), label, stopDiagram(onView.stops));
+    section.append(directionSwitch(directions, onView), stopsHead(), stopDiagram(onView.stops));
   }
   // A new list opens at its head, not where the last one was scrolled to.
   document.getElementById("sheet-body").scrollTop = 0;
