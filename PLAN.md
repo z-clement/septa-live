@@ -104,13 +104,20 @@ route's other direction (faded), and the 250 ms take-over
 
 ### Near you
 
+- **To change: Near you lists routes, not stops** (the user's call).
+  One item per nearby route, its two directions (northbound and
+  southbound, or the route's own pair) folded into it; the item expands
+  or is picked to show the details: each direction's times and where
+  its nearest stop is. Needs a design pass (discovery questions, a
+  rough board) before code, and then DESIGN.md's "The stop list"
+  rewritten to match. It replaces the nearest-8-stops rule and may
+  settle the two items below.
 - **Keys collide at a busy corner:** at Erie & Broad the 8 keys share
   one intersection, so keys overlap (C over B, H beside G) and the
   rider's ring can sit on a key. Place leaders in more than one
   direction, or group a corner's stops.
 - **Which 8:** the nearest 8 at Erie & Broad are all one corner's (36
-  stops are within 400 m). Perhaps the nearest stop for each route and
-  direction instead.
+  stops are within 400 m).
 - **The sheet's resting height** shows about one and a half signs over
   a map framed on the stops; the map could take less.
 - **A row on a sign** opens the stop panel like the rest of the sign;
