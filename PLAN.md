@@ -244,13 +244,25 @@ leaving the feed, a vehicle with no trip, then the other ways in.
   the fixture have another trip listed first that starts earlier. The
   panel's map is still the stop's, and a direct link keeps the map
   where it was.
-- **Next: step (2),** the next trip joined on: a turn row ("Then to
-  ...", the direction, when it leaves which stop), a dotted layover,
-  then its stops; a next trip on another route (3380: 63, then 64).
-  Which trip is "next" when several follow (4 vehicles have three) is
-  the earliest after the current one; check the 7 above against it.
-  "Later stops: no live times yet" compares the trip's last listed
-  stop with the direction's last in `routes/<key>.json`.
+- **Step (2) is done,** checked by eye. The next trip is the running
+  one that starts soonest at or after the current trip's last time
+  (`nextTrip`); the 7 trips above end as the current one begins, so
+  they are the trips before, not next. Only one next trip is joined
+  (4 vehicles have three; the third starts about 43 minutes out). The
+  "Later stops" rule (DESIGN.md) is the user's: short of the
+  direction's last stop and 40 minutes or more ahead. Route files hold
+  one stop list per direction, so a short trip can't be told from one
+  cut off except by time; in the fixture, cut-off trips end 43.5 to 45
+  minutes out (a few at 49 and 60), and two G1 trips turn back at
+  Frankford Av & Delaware Av at 26 and 35 minutes. A T1 trip ending at
+  37 minutes says nothing; check more snapshots if that matters.
+- **Next: step (3),** the map: framed on the vehicle and the rider's
+  stop when opened from one, else on the vehicle at street scale; the
+  trip's way ahead in the route's colour and cased, the way behind
+  faded; it glides only when the vehicle nears the frame's edge, a pan
+  by the rider stops following, and a button resumes it. Sketch 8's
+  `prepare-vehicle.mjs` splits a direction's shapes into ahead and
+  behind by the nearest stop, the worked reference.
 - **Left for later steps:** the detour branch beside skipped stops
   (the diagram shows them hollow on a dashed line, without the magenta
   branch); a vehicle with no trip or out of the feed says so in a note

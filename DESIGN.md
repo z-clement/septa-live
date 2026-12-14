@@ -332,10 +332,16 @@ What the page shows without the rider's location.
   terminus, a turn row ("Then to Torresdale-Cottman", the direction,
   and when it leaves which stop), a dotted line for the layover, then
   that trip's stops. A time in the stop panel can belong to the
-  vehicle's next trip, and this shows why it is so far off.
+  vehicle's next trip, and this shows why it is so far off. A next
+  trip on another route leads its turn row with that route's badge,
+  and its stops' line takes that route's colour. A next trip that
+  leaves from the stop where this one ends doesn't list it again: the
+  turn row says when it leaves.
 - **The diagram ends where live times end,** about 45 minutes ahead,
   with "Later stops: no live times yet" when the trip goes on past
-  them.
+  them: when its last listed stop is short of its direction's last
+  and 40 minutes or more ahead. A trip that ends sooner, short of its
+  direction's last stop, may turn back there, so nothing is said.
 - **Opened from a stop,** the diagram opens at the vehicle; the rider's
   stop is on its tinted plate with its key, and the stops after it are
   faded. Nothing is collapsed, however far down the stop is: the map's
