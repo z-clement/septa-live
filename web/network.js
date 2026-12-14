@@ -2,16 +2,26 @@
 
 export const NETWORK_SOURCE = "network";
 
+import { listedOnce } from "./routes.js";
+import { HEX_COLOR } from "./vehicles.js";
+
 const COLOURED = ["metro", "trolley"];
 const WEB = ["bus", "trackless"];
 const WHITE = "#FFFFFF";
-const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
 
 /** Only the bus feed's routes: septa-live has no live data for Regional Rail. */
 const BUS_FEED = ["==", ["slice", ["get", "key"], 0, 4], "bus-"];
 const modeIn = (modes) => ["in", ["get", "mode"], ["literal", modes]];
 
-const width = (stops) => ["interpolate", ["linear"], ["zoom"], ...stops.flat()];
+/** A line width that grows with the zoom, through `[zoom, width]` stops. */
+export const width = (stops) => ["interpolate", ["linear"], ["zoom"], ...stops.flat()];
+
+/** A coloured line's width and its casing's, shared by the network and a route on view. */
+export const LINE_WIDTH = width([[11, 3.4], [15, 4.5], [18, 7]]);
+export const CASING_WIDTH = width([[11, 5.8], [15, 7.5], [18, 10]]);
+
+/** How strongly the other metro and trolley lines show behind a route on view. */
+const FAINT = 0.35;
 
 /**
  * An `rgba(r,g,b,a)` colour laid over an opaque `#RRGGBB` one, as an
@@ -32,20 +42,56 @@ export function over(rgba, under) {
 }
 
 /**
- * The casing colour of each coloured line: in light mode a light line
- * (one whose text colour isn't white) is cased in its text colour, so it
- * doesn't fade into the cream; every other line, and every line in dark
- * mode, in the land colour.
+ * A `#RRGGBB` colour at `alpha` over an opaque `#RRGGBB` one, as an opaque
+ * `#RRGGBB`: MapLibre draws each line on its own, so a translucent line
+ * would darken where two overlap.
+ *
+ * @throws {Error} when either colour isn't in that form.
+ */
+export function fade(color, alpha, under) {
+  if (!HEX_COLOR.test(color)) throw new Error(`can't fade ${color}`);
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  return over(`rgba(${r},${g},${b},${alpha})`, under);
+}
+
+/**
+ * The casing colour of one line: in light mode a light line (one whose
+ * text colour isn't white) is cased in its text colour, so it doesn't fade
+ * into the cream; every other line, and every line in dark mode, in the
+ * land colour.
+ *
+ * @param textColor the route's `text_color`; one that can't be read counts as white.
+ */
+export function lineCasing(t, textColor) {
+  const light = !t.dark && HEX_COLOR.test(textColor) && textColor.toUpperCase() !== WHITE;
+  return light ? textColor : t.land;
+}
+
+/**
+ * The casing colour of each coloured line, as `lineCasing` gives it.
  *
  * @param routes phldetours.fyi's `routes.json`.
  */
 export function casingColor(t, routes) {
-  if (t.dark) return t.land;
-  const light = routes.filter(
-    (r) => r.feed === "bus" && COLOURED.includes(r.mode) && HEX_COLOR.test(r.text_color) && r.text_color.toUpperCase() !== WHITE,
+  const light = listedOnce(routes).filter(
+    (r) => r.feed === "bus" && COLOURED.includes(r.mode) && lineCasing(t, r.text_color) !== t.land,
   );
   if (light.length === 0) return t.land;
   return ["match", ["get", "key"], ...light.flatMap((r) => [r.key, r.text_color]), t.land];
+}
+
+/**
+ * Each coloured line's colour faded over the land, for the lines behind a
+ * route on view.
+ *
+ * @param routes phldetours.fyi's `routes.json`; a line whose colour can't
+ *   be read takes the web's colour.
+ */
+export function faintColor(t, routes) {
+  const web = over(t.network, t.land);
+  const coloured = listedOnce(routes).filter((r) => r.feed === "bus" && COLOURED.includes(r.mode) && HEX_COLOR.test(r.color));
+  if (coloured.length === 0) return web;
+  return ["match", ["get", "key"], ...coloured.flatMap((r) => [r.key, fade(r.color, FAINT, t.land)]), web];
 }
 
 /** The GeoJSON source for `network.geojson` at `url`, keyed by its id. */
@@ -60,11 +106,28 @@ export function networkSource(url) {
  * A feature of any other mode is left off, and a coloured line without a
  * colour too, rather than drawn as something it may not be.
  *
+ * With a route on view, only the other metro and trolley lines are drawn,
+ * faint and uncased, for the city's structure; the route draws its own
+ * lines (route.js), and other bus routes are left off.
+ *
  * @param routes phldetours.fyi's `routes.json`, for the casings.
+ * @param focus the key of the route on view, or null.
  */
-export function networkLayers(t, routes) {
+export function networkLayers(t, routes, focus = null) {
   const coloured = ["all", BUS_FEED, modeIn(COLOURED), ["has", "color"]];
   const round = { "line-cap": "round", "line-join": "round" };
+  if (focus !== null) {
+    return [
+      {
+        id: "network-faint",
+        type: "line",
+        source: NETWORK_SOURCE,
+        filter: [...coloured, ["!=", ["get", "key"], focus]],
+        layout: round,
+        paint: { "line-color": faintColor(t, routes), "line-width": width([[11, 2], [15, 3], [18, 4]]) },
+      },
+    ];
+  }
   return [
     {
       id: "network-web",
@@ -81,7 +144,7 @@ export function networkLayers(t, routes) {
       source: NETWORK_SOURCE,
       filter: coloured,
       layout: round,
-      paint: { "line-color": casingColor(t, routes), "line-width": width([[11, 5.8], [15, 7.5], [18, 10]]) },
+      paint: { "line-color": casingColor(t, routes), "line-width": CASING_WIDTH },
     },
     {
       id: "network-lines",
@@ -89,7 +152,7 @@ export function networkLayers(t, routes) {
       source: NETWORK_SOURCE,
       filter: coloured,
       layout: round,
-      paint: { "line-color": ["get", "color"], "line-width": width([[11, 3.4], [15, 4.5], [18, 7]]) },
+      paint: { "line-color": ["get", "color"], "line-width": LINE_WIDTH },
     },
   ];
 }

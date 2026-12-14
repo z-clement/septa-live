@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { routeGroups } from "../../web/routes.js";
+import { listedOnce, routeBadge, routeGroups } from "../../web/routes.js";
 
 const ROUTES = JSON.parse(
   readFileSync(new URL("../fixtures/detours-routes/20261214T034112Z.json", import.meta.url), "utf8"),
@@ -39,14 +39,29 @@ test("the real routes group by mode, in number order, with Regional Rail left of
       "K", "L1 OWL", "LUCYGO", "LUCYGR", "M1 Bus", "MANN", "NOR Bus", "T Bus", "WTR Bus",
     ]],
   ]);
-  assert.deepEqual(groups[1].routes[2], { key: "bus-G1", label: "G1", color: "#FFD700", text_color: "#1A1818" });
-  // A shuttle bus keeps its rail line's colour, among the buses.
+  assert.deepEqual(groups[1].routes[2], { key: "bus-G1", label: "G1", color: "#FFD700", text_color: "#1A1818", faded: false });
+  // A shuttle bus keeps its rail line's colour, among the buses, faded since it has no line to draw.
   assert.deepEqual(groups[3].routes.find((r) => r.key === "bus-D1_BUS"), {
     key: "bus-D1_BUS",
     label: "D1 Bus",
     color: "#DC2E6B",
     text_color: "#FFFFFF",
+    faded: true,
   });
+  assert.deepEqual(
+    groups.flatMap((g) => g.routes).filter((r) => r.faded).map((r) => r.label),
+    ["D1 Bus", "D2 Bus", "MANN", "NOR Bus", "T Bus", "WTR Bus"],
+  );
+});
+
+test("only a route that says it has no shapes is faded", () => {
+  const groups = routeGroups([
+    { ...route("bus-1", "bus", "1"), has_shapes: true },
+    { ...route("bus-2", "bus", "2"), has_shapes: false },
+    route("bus-3", "bus", "3"),
+    { ...route("bus-4", "bus", "4"), has_shapes: "false" },
+  ]);
+  assert.deepEqual(groups[0].routes.map((r) => [r.label, r.faded]), [["1", false], ["2", true], ["3", false], ["4", false]]);
 });
 
 test("numbers sort by value, before names, and a group with no routes is left out", () => {
@@ -86,8 +101,21 @@ test("a route whose colours can't be read keeps its label, with neither colour",
     route("bus-5", "bus", "5", "#EF3340", "#FFFFFF"),
   ]);
   assert.deepEqual(groups[0].routes, [
-    { key: "bus-3", label: "3", color: null, text_color: null },
-    { key: "bus-4", label: "4", color: null, text_color: null },
-    { key: "bus-5", label: "5", color: "#EF3340", text_color: "#FFFFFF" },
+    { key: "bus-3", label: "3", color: null, text_color: null, faded: false },
+    { key: "bus-4", label: "4", color: null, text_color: null, faded: false },
+    { key: "bus-5", label: "5", color: "#EF3340", text_color: "#FFFFFF", faded: false },
   ]);
+});
+
+test("routeBadge reads one entry, and has nothing for one with no label", () => {
+  const entry = ROUTES.find((r) => r.key === "bus-47");
+  assert.deepEqual(routeBadge(entry), { key: "bus-47", label: "47", color: "#EF3340", text_color: "#FFFFFF", faded: false });
+  assert.equal(routeBadge({ ...entry, short_name: " " }), null);
+});
+
+test("listedOnce keeps the routes whose key is a string listed once, in order", () => {
+  const a = route("bus-1", "bus", "1");
+  const b = route("bus-2", "bus", "2");
+  const c = route("bus-3", "bus", "3");
+  assert.deepEqual(listedOnce([c, a, b, a, { ...b, key: 7 }]), [c, b]);
 });

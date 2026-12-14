@@ -13,10 +13,32 @@ export const MODES = [
 // Numeric, so 9 comes before 12 and B2 before B10.
 const byLabel = new Intl.Collator("en", { numeric: true }).compare;
 
-function badgeOf(entry) {
+/** The routes.json entries whose key is a string listed once: two entries for one key can't both be right. */
+export function listedOnce(routes) {
+  const counts = new Map();
+  for (const { key } of routes) counts.set(key, (counts.get(key) ?? 0) + 1);
+  return routes.filter((r) => typeof r.key === "string" && counts.get(r.key) === 1);
+}
+
+/**
+ * A routes.json entry as the page shows it.
+ *
+ * @returns `{key, label, color, text_color, faded}`, or null when it has
+ *   no label. `color` and `text_color` are both null when either can't be
+ *   read; `faded` is true only when the entry says the route has no
+ *   shapes, since there is then no line to draw.
+ */
+export function routeBadge(entry) {
   const { key, short_name: label, color, text_color } = entry;
+  if (typeof label !== "string" || label.trim() === "") return null;
   const colored = HEX_COLOR.test(color) && HEX_COLOR.test(text_color);
-  return { key, label, color: colored ? color : null, text_color: colored ? text_color : null };
+  return {
+    key,
+    label,
+    color: colored ? color : null,
+    text_color: colored ? text_color : null,
+    faded: entry.has_shapes === false,
+  };
 }
 
 /**
@@ -24,22 +46,18 @@ function badgeOf(entry) {
  *
  * @param routes phldetours.fyi's `routes.json`.
  * @returns `[{mode, name, routes}]` in MODES order, leaving out empty
- *   groups; `routes` are `{key, label, color, text_color}` in number
- *   order. A route with no label, or whose key is listed twice, is left
- *   off; one whose colours can't be read has null for both.
+ *   groups; `routes` are `routeBadge`s in number order. A route with no
+ *   label, or whose key is listed twice, is left off.
  */
 export function routeGroups(routes) {
-  const counts = new Map();
-  for (const { key } of routes) counts.set(key, (counts.get(key) ?? 0) + 1);
-  const listed = routes.filter(
-    (r) => typeof r.key === "string" && counts.get(r.key) === 1 && typeof r.short_name === "string" && r.short_name.trim() !== "",
-  );
+  const listed = listedOnce(routes);
   return MODES.map(([mode, name]) => ({
     mode,
     name,
     routes: listed
       .filter((r) => r.mode === mode)
-      .map(badgeOf)
+      .map(routeBadge)
+      .filter((badge) => badge !== null)
       .sort((a, b) => byLabel(a.label, b.label)),
   })).filter((group) => group.routes.length > 0);
 }
