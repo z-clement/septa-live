@@ -19,24 +19,19 @@ In order:
    remembered permission on a later visit, a tap on the rider's ring;
    not yet seen with the live Worker: the refit as a followed vehicle
    moves. `tools/shoot-nearby.mjs` shoots the rest.
-2. **Search, next** (DESIGN.md, "Search"): routes, then places. First
-   step: a pure `web/search.js` with route matching (exact number, then
-   a number that starts with what was typed, then the words of the
-   name) and place matching (each typed word starts a word of the name,
-   in any order; Ave, Avenue, Street, Road, Pike, Boulevard match Av,
-   St, Rd, Pk, Blvd; "and" and "at" ignored; stops naming the same
-   streets within 150 m grouped as one place), tested against
-   `detours-routes` and `detours-stops` fixtures. Then the field and the
-   results in the sheet. Ask the user first: where the field sits when
-   not typing (DESIGN.md says only that the sheet rises with the field
-   at its head while typing). Decide while building: a metro station
-   named after its cross street alone ("Erie" on the B1): join a
-   station within 150 m of a corner to that place?; a corner's signs
-   repeat names (do the keys suffice?); "23" also matches 33 and 56
-   ("23rd"), kept below the exact match?; leaving search (a back
-   chevron beside the field, × clears the text). Code stripping must
-   allow loose spacing ("Erie Av & Broad St -  FS"); `stopName`
-   (`web/directions.js`) strips the codes today.
+2. **Search, next** (DESIGN.md, "Search"): routes, then places. The
+   matching is in `web/search.js` (`matchRoutes`, `places`,
+   `matchPlaces`): "23" lists 23, then 33 and 56 by their "23rd". Next:
+   the field and the results in the sheet. Ask the user first: where
+   the field sits when not typing (DESIGN.md says only that the sheet
+   rises with the field at its head while typing). `places()` takes
+   about 70 ms on the full stops file: build it once, when the stops
+   load. Decide while building: a metro station named after its cross
+   street alone ("Erie" on the B1, listed apart from Erie Av & Broad
+   St): join a station within 150 m of a corner to that place?; a
+   corner's signs repeat names (do the keys suffice?); two same-named
+   places with no location to tell them apart (State Rd & Rhawn St);
+   leaving search (a back chevron beside the field, × clears the text).
 3. **Installable:** a manifest and a home-screen icon. The name, logo
    and icon need a design pass; a placeholder will do for the draft.
 4. **Live at `live.phldetours.fyi`** (with the user): the DNS record,

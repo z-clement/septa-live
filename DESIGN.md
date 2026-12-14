@@ -271,7 +271,8 @@ What the page shows without the rider's location.
   either order ("Broad St & Erie Av", "Erie Av & Broad St"), within 150 m
   of each other. Most shared names are the two sides of a street, which
   serve the same routes, so one row per stop would list near-identical
-  pairs. A place shows a square, its name with the streets in the order
+  pairs. What follows the streets ("- 2", "(midblock)") doesn't part a
+  place: its sign keeps the full name. A place shows a square, its name with the streets in the order
   the rider typed them, its distance and the routes that stop there.
   Same-named places further apart stay separate rows.
 - **Matching forgives spelling, not typos:** each typed word starts a
