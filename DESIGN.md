@@ -287,8 +287,11 @@ What the page shows without the rider's location.
 ## The stop panel
 
 - **The way in** is a sign (in the stop list, or after picking a place
-  in search) or a stop on a route's diagram. The panel is the same from
-  each; a back chevron beside its sign returns to where it was opened.
+  in search), its key on the map, or a stop on a route's diagram. The
+  panel is the same from each; a back chevron beside its sign returns
+  to where it was opened, and a × at the head's right returns to the
+  overview, however many panels deep, since a chain of backs can lead
+  through panels the rider has already left.
 - **A sheet over the map** that fits its rows, never taller than half
   the screen. The map keeps the rest.
 - **Its head is the stop's sign:** the key it had where it was opened
@@ -338,9 +341,10 @@ What the page shows without the rider's location.
 
 ## The vehicle panel
 
-- **The way in** is a time with a dot in the stop panel, a vehicle on
-  the map, or a vehicle on a route's diagram. A back chevron returns to
-  where it was opened.
+- **The way in** is a time with a dot in the stop panel or on a stop's
+  sign (which opens the stop under the vehicle), a vehicle on the map,
+  or a vehicle on a route's diagram. A back chevron returns to where it
+  was opened; a × at the head's right returns to the overview.
 - **Following one vehicle looks unlike a route's view,** on the map and
   in the sheet: the vehicle followed is the only mark in an ink ring,
   and it leads the panel's sign as it leads the map. Opening it, the
@@ -388,7 +392,9 @@ What the page shows without the rider's location.
   are small dots in its colour, without numbers, there for gaps and
   bunching rather than to be read, each with a small nose for its
   heading.
-  The map glides only when the vehicle nears the frame's edge. A pan by
+  The map glides only when the vehicle nears the frame's edge: with the
+  rider's stop open under it, to frame the vehicle and the stop
+  together, so the rider sees it coming; else to centre it. A pan by
   the rider stops following; a button on the map resumes it.
 - **An old position** (2 minutes or more) is hollow on the map and the
   diagram, and the line under the sign reads "Last position 6 min
