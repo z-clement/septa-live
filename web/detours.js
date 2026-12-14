@@ -238,6 +238,39 @@ function pointOf(geometry) {
   return [lon, lat];
 }
 
+/** A closure this close to a stop, in metres, is said to be near it. */
+export const CLOSURE_NEAR_METRES = 40;
+
+/**
+ * SEPTA's names for the places of closures in effect near a stop, for one
+ * direction, each name once.
+ *
+ * A closure counts when its `kind` is "stop_closure", its `direction_id`
+ * is the given one, it is in effect (detourInEffect), and its
+ * `start_point` is within CLOSURE_NEAR_METRES of the stop. The notice
+ * names no stop, so nearness is all that ties it to one.
+ *
+ * @param detours a route file's `detours`.
+ * @param directionId the row's `direction_id`.
+ * @param position the stop's `[lon, lat]`, or null, which matches none.
+ * @param {Date} now
+ * @returns `location_start` of each, trimmed, or null where it is missing
+ *   or blank.
+ */
+export function stopClosurePlaces(detours, directionId, position, now) {
+  if (!Array.isArray(detours) || !isPosition(position)) return [];
+  const places = new Set();
+  for (const closure of detours) {
+    if (closure?.kind !== "stop_closure" || !Number.isInteger(directionId) || closure.direction_id !== directionId) continue;
+    const point = [closure.start_point?.lon, closure.start_point?.lat];
+    if (!isPosition(point) || metresApart(point, position) > CLOSURE_NEAR_METRES) continue;
+    if (!detourInEffect(closure, now)) continue;
+    const place = typeof closure.location_start === "string" ? closure.location_start.trim() : "";
+    places.add(place === "" ? null : place);
+  }
+  return [...places];
+}
+
 /** Metres between two nearby `[lon, lat]` points, on a flat approximation. */
 function metresApart([lon1, lat1], [lon2, lat2]) {
   const dx = (lon2 - lon1) * METRES_PER_DEGREE_LON_AT_EQUATOR * Math.cos((((lat1 + lat2) / 2) * Math.PI) / 180);

@@ -8,6 +8,8 @@ import {
   CLOSURE_SIDE,
   DIAMOND_SPAN,
   MARKS_SOURCE,
+  METRES_PER_DEGREE_LAT,
+  METRES_PER_DEGREE_LON_AT_EQUATOR,
   PATHS_SOURCE,
   SAME_PLACE_METRES,
   detourInEffect,
@@ -18,6 +20,7 @@ import {
   parseMarkId,
   pathCollection,
   pathLayers,
+  stopClosurePlaces,
   stopDetourLabels,
 } from "../../web/detours.js";
 import { routeDirections } from "../../web/directions.js";
@@ -536,6 +539,56 @@ test("detours whose stretches overlap or touch join, in stop order, and others s
     { first: 1, last: 5, labels: ["Detour via A St", "Detour via B St", "Detour via C St"], paths: [] },
     { first: 7, last: 7, labels: ["Detour via D St"], paths: [] },
   ]);
+});
+
+const ROUTE_16 = JSON.parse(
+  readFileSync(new URL("../fixtures/detours-route-bus-16/20261214T151158Z.json", import.meta.url), "utf8"),
+);
+const ROUTE_16_TAKEN = new Date("2026-12-14T15:11:58Z");
+const positionIn = (detail, directionId, stopId) =>
+  routeDirections(detail).find((d) => d.direction_id === directionId).stops.find((s) => s.stop_id === stopId).position;
+
+test("the real route 16 closure at Broad & Erie is near the northbound stop there, and only for northbound", () => {
+  const northbound = positionIn(ROUTE_16, 1, "30285");
+  const southbound = positionIn(ROUTE_16, 0, "29964");
+  assert.deepEqual(stopClosurePlaces(ROUTE_16.detours, 1, northbound, ROUTE_16_TAKEN), ["Broad & Erie"]);
+  // 12 m from the closure, but the closure is northbound's.
+  assert.deepEqual(stopClosurePlaces(ROUTE_16.detours, 0, southbound, ROUTE_16_TAKEN), []);
+  assert.deepEqual(stopClosurePlaces(ROUTE_16.detours, 1, northbound, new Date("2027-05-01T12:00:00Z")), []);
+  assert.deepEqual(stopClosurePlaces(ROUTE_16.detours, 1, null, ROUTE_16_TAKEN), []);
+});
+
+test("a closure is near a stop within 40 m, in its own direction, in effect, at a readable point", () => {
+  const now = new Date("2026-12-14T17:00:00Z");
+  const stop = [-75.16, 40.0];
+  // Metres north of the stop, as a closure's start_point.
+  const north = (m) => ({ lon: -75.16, lat: 40.0 + m / METRES_PER_DEGREE_LAT });
+  const closure = (changes = {}) => routeDetour(null, { kind: "stop_closure", location_start: "Broad & Erie", start_point: north(30), ...changes });
+  const places = (detours, directionId = 0) => stopClosurePlaces(detours, directionId, stop, now);
+  assert.deepEqual(places([closure()]), ["Broad & Erie"]);
+  assert.deepEqual(places([closure({ start_point: north(39.5) })]), ["Broad & Erie"]);
+  assert.deepEqual(places([closure({ start_point: north(40.5) })]), []);
+  // East, where a degree of longitude is shorter.
+  assert.deepEqual(places([closure({ start_point: { lon: -75.16 + 39.5 / (METRES_PER_DEGREE_LON_AT_EQUATOR * Math.cos((40 * Math.PI) / 180)), lat: 40 } })]), ["Broad & Erie"]);
+  const leftOff = [
+    { kind: "detour" },
+    { direction_id: 1 },
+    { direction_id: null },
+    { start_point: null },
+    { start_point: { lon: -75.16, lat: null } },
+    { start_point: { lon: "-75.16", lat: 40 } },
+    { end: "2026-12-01T00:00:00-05:00" },
+    { hours: { days: [5], start: "07:00", end: "09:00" } },
+  ];
+  for (const changes of leftOff) assert.deepEqual(places([closure(changes)]), [], JSON.stringify(changes));
+  assert.deepEqual(places([closure()], null), []);
+  // A closure with no direction says nothing of a row with none.
+  assert.deepEqual(places([closure({ direction_id: null })], null), []);
+  assert.deepEqual(
+    places([closure(), closure({ location_start: " Broad & Erie " }), closure({ location_start: "Germantown & Erie" }), closure({ location_start: " " }), closure({ location_start: null })]),
+    ["Broad & Erie", "Germantown & Erie", null],
+  );
+  assert.deepEqual(places(null), []);
 });
 
 test("a stop's detours are those whose own stretch skips it, each label once", () => {

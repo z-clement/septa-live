@@ -467,6 +467,7 @@ function showStopLive() {
   // Redrawn every second, so a detour starting or ending shows within one.
   const rows = stopRows({
     stopId,
+    position: entry?.position ?? null,
     keys,
     routes,
     directions: stopDirections,

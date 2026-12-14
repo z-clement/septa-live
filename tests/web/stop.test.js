@@ -24,6 +24,7 @@ const ENTRIES = stopEntries(json(`detours-stops/${RUN}.geojson`));
 const FILES = new Map([
   ...["bus-23", "bus-53", "bus-56", "bus-B1", "bus-B2", "bus-B3"].map((key) => [key, json(`detours-route-${key}/${RUN}.json`)]),
   ["bus-47", json("detours-route-bus-47/20261214T041848Z.json")],
+  ["bus-16", json("detours-route-bus-16/20261214T151158Z.json")],
 ]);
 const DIRECTIONS = new Map([...FILES].map(([key, file]) => [key, routeDirections(file)]));
 const DETOURS = new Map([...FILES].map(([key, file]) => [key, file.detours]));
@@ -34,8 +35,17 @@ const AFTER = new Date("2027-02-01T12:00:00-05:00");
 
 const arrivalsAt = (stopId) => buildBody({ kind: "arrivals", feed: "trips", stopIds: [stopId] }, tripFeed).body.arrivals;
 
-/** stopRows() over the fixtures, with any argument replaced. */
-const rowsWith = (args) => stopRows({ routes: ROUTES, directions: DIRECTIONS, detours: DETOURS, positioned: POSITIONED, now: AT, ...args });
+/** stopRows() over the fixtures, the stop placed as stops.geojson has it, with any argument replaced. */
+const rowsWith = (args) =>
+  stopRows({
+    position: ENTRIES.get(args.stopId)?.position ?? null,
+    routes: ROUTES,
+    directions: DIRECTIONS,
+    detours: DETOURS,
+    positioned: POSITIONED,
+    now: AT,
+    ...args,
+  });
 
 /** The panel's rows at a fixture stop, each as [key, direction_id, name, destination, state, times as "<seconds ahead>/<vehicle>" with "*" for a dot]. */
 function rowsAt(stopId, { directions = DIRECTIONS, arrivals = arrivalsAt(stopId) } = {}) {
@@ -298,8 +308,21 @@ test("a row carries its route's badge and its direction's compass", () => {
     compass: "south",
     times: [],
     detours: [],
+    closures: [],
     state: "no-live-data",
   });
+});
+
+test("Broad St & Erie Av northbound: route 16's closure there is named under its row, which keeps its state", () => {
+  const summary = (stopId, args = {}) =>
+    rowsWith({ stopId, keys: ["bus-16"], arrivals: [], ...args }).map((r) => [r.direction_id, r.name, r.state, r.closures]);
+  assert.deepEqual(summary("30285"), [[1, "Northbound", "no-live-time", ["Broad & Erie"]]]);
+  // The southbound stop is nearer the closure, but the closure is northbound's.
+  assert.deepEqual(summary("29964"), [[0, "Southbound", "no-live-time", []]]);
+  // A stop with no known position matches no closure.
+  assert.deepEqual(summary("30285", { position: null }), [[1, "Northbound", "no-live-time", []]]);
+  // A row with no direction has no closures.
+  assert.deepEqual(summary("30285", { directions: new Map([["bus-16", null]]) }), [[null, null, "no-live-time", []]]);
 });
 
 const rowsOf = (stopId, arrivals = arrivalsAt(stopId), now = AT) =>

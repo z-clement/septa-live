@@ -437,6 +437,17 @@ function panelRow({ row, display }) {
     line.append(diamond, element("span", null, label));
     text.append(line);
   }
+  // The notice names no stop, so the rider is given SEPTA's name for the place to judge by.
+  for (const place of row.closures) {
+    const line = element("span", "row-closure");
+    const mark = element("span", "closure-mark");
+    mark.setAttribute("aria-hidden", "true");
+    const words = element("span", "closure-text");
+    words.append(element("span", null, "A stop near here is closed"));
+    if (place !== null) words.append(element("span", "closure-place", `SEPTA names it “${place}”`));
+    line.append(mark, words);
+    text.append(line);
+  }
   open.append(badge, text);
   item.append(open, rowTimes(display));
   return item;

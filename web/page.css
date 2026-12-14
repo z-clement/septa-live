@@ -44,6 +44,7 @@
   --no-trip: #A9A397;
   /* DETOUR, the same in both modes. */
   --detour: #D500F9;
+  --closure-ink: #221F1A;
   --field: #FFFDF8;
   --field-stroke: #DED5C3;
   /* Dark mode edges the badges, so a near-black one doesn't sink into the sheet. */
@@ -64,6 +65,7 @@
     --accent: #2F8571;
     --tint: #1A2824;
     --no-trip: #5E5A52;
+    --closure-ink: #11100E;
     --field: #1F1E1B;
     --field-stroke: #2E2C28;
     --badge-edge: rgb(241 236 226 / 0.3);
@@ -869,6 +871,42 @@ body {
 /* Centred on the first line, should the streets wrap. */
 .row-detour .detour-diamond {
   translate: 0 -1px;
+}
+
+.row-closure {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-top: 6px;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.closure-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.closure-place {
+  color: var(--secondary);
+}
+
+/* The map's closed stop, small: magenta and ink barricade stripes. */
+.closure-mark {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  translate: 0 -1px;
+  background: repeating-linear-gradient(-45deg, var(--detour) 0 1.5px, var(--closure-ink) 1.5px 3px);
+  box-shadow: 0 0 0 1px var(--closure-ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  /* Edged in cream, as on the map, so the ink doesn't sink into the sheet. */
+  .closure-mark {
+    box-shadow: 0 0 0 1px var(--ink);
+  }
 }
 
 .row-times {

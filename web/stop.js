@@ -1,7 +1,7 @@
 // The stop panel's stop and rows: one per route and direction serving it, with its live times
 // (DESIGN.md, "The stop panel").
 
-import { stopDetourLabels } from "./detours.js";
+import { stopClosurePlaces, stopDetourLabels } from "./detours.js";
 import { positionOf, stopName } from "./directions.js";
 import { listedOnce, routeBadge } from "./routes.js";
 import { hasVehicle, isRunning, timeLabel, visitTime } from "./times.js";
@@ -108,6 +108,7 @@ const byLabel = new Intl.Collator("en", { numeric: true }).compare;
  * The stop panel's rows.
  *
  * @param stopId the stop's `stop_id`.
+ * @param position the stop's `[lon, lat]`, or null when unknown.
  * @param keys stopRouteKeys()'s.
  * @param routes phldetours.fyi's `routes.json`.
  * @param directions a Map from route key to routeDirections()'s, or null
@@ -118,21 +119,22 @@ const byLabel = new Intl.Collator("en", { numeric: true }).compare;
  * @param positioned the `vehicle_id`s with a position on the map.
  * @param {Date} now the moment detours are checked against.
  * @returns `[{key, badge, direction_id, name, destination, compass, times,
- *   detours, state}]` (`name`, `destination` and `compass` as
+ *   detours, closures, state}]` (`name`, `destination` and `compass` as
  *   routeDirections() gives them): a row for each direction that lists the
  *   stop or has a running trip's visit there; for a route whose file can't
  *   be read and that has no visits, one row with `direction_id`, `name` and
  *   `destination` null. `badge` is routeBadge()'s; a route routes.json
  *   doesn't list once is left out. `times` are the live times, soonest
  *   first, as `{at, trip_id, vehicle_id, dot}` (`dot`: the vehicle has a
- *   position). `detours` is stopDetourLabels()'s for the row's direction.
- *   `state` is "times" when there are any, else "not-served" when a detour
+ *   position). `detours` is stopDetourLabels()'s and `closures`
+ *   stopClosurePlaces()'s, for the row's direction; a closure leaves the
+ *   state as it is, since it may be another stop's. `state` is "times" when there are any, else "not-served" when a detour
  *   bypasses the stop, "no-live-data" for a route in NO_LIVE_DATA,
  *   "not-served" when every running trip's visit skips the stop, or
  *   "no-live-time". Rows with times come first, by their first time; the
  *   rest in route-number order, then by direction.
  */
-export function stopRows({ stopId, keys, routes, directions, detours, arrivals, positioned, now }) {
+export function stopRows({ stopId, position, keys, routes, directions, detours, arrivals, positioned, now }) {
   const byRouteId = keysByRouteId(routes);
   const badges = new Map(listedOnce(routes).map((r) => [r.key, routeBadge(r)]));
   const visits = visitsAt(stopId, arrivals);
@@ -173,6 +175,7 @@ export function stopRows({ stopId, keys, routes, directions, detours, arrivals, 
         compass: direction?.compass ?? null,
         times,
         detours: bypassing,
+        closures: stopClosurePlaces(detours.get(key), id, position, now),
         state,
       });
     }
