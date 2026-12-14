@@ -221,19 +221,11 @@ Steps 1-7 are done (repo setup, the snapshot script, the vehicle
 decoder, the trip updates snapshot, the trip updates decoder, the
 Worker; stops need no step): see `git log`. The Worker is deployed; one
 check is left with the user (see step 6). Step 8 has settled what the
-first features need. Step 9's first feature is built, its open points
-settled; one check by eye is left (see step 9).
+first features need. Step 9's first feature is done (see step 9).
 
-**Next:** the user checks the hollow capsule by eye (start `python -m
-http.server 8765 -d web` outside the sandbox, open
-`http://localhost:8765/` at zoom 13.5 or closer, light and dark): is the
-dashed rim clear at 17 px, and does the number read on the sheet,
-especially G1's yellow? Old positions are rare (16 of 906 in the
-fixture, mostly vehicles with no trip, drawn as grey dashed rings). Fix
-what that turns up; then the first feature is done. Then the second
-feature, detours underneath: start with discovery questions on how
-detours are drawn (Sketch 4 and Sketch 5 draw them), then a module in
-`web/` tested against a real phldetours.fyi fixture.
+**Next:** the second feature, detours underneath: start with discovery
+questions on how detours are drawn (Sketch 4 and Sketch 5 draw them),
+then a module in `web/` tested against a real phldetours.fyi fixture.
 
 `node ingest/snapshot.js` (SEPTA's feeds) and `node ingest/snapshot.js
 detours` (phldetours.fyi's `status.json` and `routes.json`) must run
@@ -392,8 +384,8 @@ the Worker shows the failure notices.
    table. A route's view needs a Worker endpoint for one route's trips:
    its diagram shows the next time at every stop (about 100 a
    direction), and `/bus/arrivals` takes at most 20 stops.
-   - **The first feature, live vehicles on the map, is built** and
-     reviewed, bar the hollow capsule's look (see Next): the base map
+   - **The first feature, live vehicles on the map, is done**, the
+     hollow capsule's look included: the base map
      (`web/basemap.js`), the network lines (`web/network.js`) and the
      vehicles as level capsules (`web/capsule.js`, painted by
      `web/draw.js`), put together in `web/main.js`. The page lives in
