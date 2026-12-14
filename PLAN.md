@@ -259,16 +259,22 @@ user, starting from the questions below.
     prepare-stop.mjs` builds each stop's rows from the fixtures (every
     route and direction listing the stop, live times, skips, detours,
     closures, main shapes) and is a worked reference.
-- **Ask the user first (with a recommendation):**
-  - Load `stops.geojson` (2.7 MB, 305 KB gzipped) to list a stop's
-    routes, which nearby and search will need too, or take the routes
-    from the stop's arrivals and the route it was opened from only.
-  - The panel's address (`?stop=<stop_id>` beside `?route=`?) and what
-    Back does from it.
-  - The open points under step 8, "Stop panel, still open": wording
-    for trips that skip the stop while others serve it; a time whose
-    vehicle is still on an earlier trip; placeholder times (Worker or
-    page); how "No live data" routes are known.
+- **Settled with the user:**
+  - `stops.geojson` is loaded the first time a panel opens, and kept: a
+    stop's rows are its `routes` plus any route in its arrivals.
+  - The panel is `?stop=<stop_id>` added to the address it was opened
+    from (`?route=bus-47&dir=1&stop=<id>`), with `history.pushState`;
+    Back drops `stop`, and a reload keeps the back chevron's target.
+  - Placeholder vehicles (`block_<n>_schedBasedVehicle`) count as no
+    vehicle, in the page: their times are left out of the panel. The
+    Worker passes them through unchanged. Whether a route's diagram
+    drops them too is still to ask.
+  - A time whose vehicle is still on an earlier trip is shown like any
+    other.
+  - Trips that skip the stop while others serve it aren't mentioned.
+  - The routes with "No live data" are a fixed list in the page, tested
+    against the fixtures: a quiet route at night looks the same in the
+    feeds as one never in them.
 - **Suggested steps,** each visible in the page and checked by eye: (1)
   the panel from a diagram stop: sign, back chevron, a row per route
   and direction with live times (a pure module building the rows,
@@ -493,19 +499,6 @@ the sheet and `scrollIntoView` the row wanted.
        snapshot; check it against more.
    - **Stop panel, still open** (the rest is in `DESIGN.md`, "The stop
      panel"), from Sketch 7:
-     - Trips that skip the stop while others serve it: the feed also
-       lists skipped visits, with no time, for trips far ahead (73 at
-       6th St & Venango), so a count says little. Word it, or leave it
-       off.
-     - A time whose vehicle is still on an earlier trip (the 56 due at
-       Erie & Broad in 24 minutes is running westbound): followed like
-       any other, or noted?
-     - Placeholder times (see Facts checked): the Worker passes them
-       through. Drop them in the Worker's `/bus/arrivals` or in the page
-       (step 9).
-     - "No live data" needs the routes in neither feed (L1, B1, B2, B3,
-       D1, D2 in the fixtures): a fixed list, or learned from the feeds
-       (step 9).
      - Vehicles sit on the street's centre, so where routes run side by
        side a vehicle is a few pixels off its own line; unnoticeable in
        the sketch's zooms.

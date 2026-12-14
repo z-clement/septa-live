@@ -280,10 +280,15 @@ What the page shows without the rider's location.
   first; the rest follow, saying why they have none: "No live time"
   when the feed has none for this stop, "No live data" for a route in
   neither feed, and "Not served" when every trip skips the stop or a
-  detour bypasses it.
+  detour bypasses it. Trips that skip the stop while others serve it
+  aren't mentioned: the feed lists skipped visits for trips far ahead
+  too, so a count would say little.
 - **Only live times:** a time from a trip with no vehicle behind it is
-  the schedule, so it is left out. Live predictions reach about 45
-  minutes ahead, so the panel adds only a time or two to the sign.
+  the schedule, so it is left out, as is one whose vehicle is a
+  placeholder. A time whose vehicle is still on an earlier trip is
+  shown like any other; the vehicle panel shows why it is far off.
+  Live predictions reach about 45 minutes ahead, so the panel adds only
+  a time or two to the sign.
   Times read as in Live times.
 - **A time whose vehicle is on the map has a dot** in the route's
   colour: tapping it follows that vehicle. A time whose vehicle has no
