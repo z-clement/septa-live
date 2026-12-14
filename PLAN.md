@@ -225,10 +225,44 @@ first features need. Step 9's first four features are done (see step 9
 and below).
 
 **Next: the fifth feature, the vehicle panel** (Features table, "Tap a
-bus"; DESIGN.md, "The vehicle panel"). Its ways in are a time's dot in
-the stop panel, a vehicle on the map and a vehicle on a route's diagram;
-none does anything yet. To work out with the user before building: its
-steps, as for the stop panel below.
+bus"; DESIGN.md, "The vehicle panel"; Sketch 8,
+`tools/design-sketches/sketch8-vehicle.png`, made by the local
+`prepare-vehicle.mjs` and `board8.mjs`, the worked reference for its
+data path). Nothing of it is built yet.
+
+- **First step:** agree its steps with the user before writing code,
+  as the stop panel's (1) to (4) below were. A likely split: (1) the
+  panel from a way in: sign, the line under it, back chevron, the
+  trip's stops ahead with times; (2) the next trip joined on, and
+  "Later stops: no live times yet"; (3) the map, framed and following;
+  (4) old positions, a vehicle leaving the feed, a vehicle with no trip.
+- **Ways in,** none of which does anything yet: a time's dot in the
+  stop panel (`timeNode` in `web/sheet.js`), a vehicle on the map (the
+  `VEHICLES_SOURCE` layers in `web/main.js`), a vehicle on a route's
+  diagram (`showDiagramVehicles` in `web/sheet.js`). Its address would
+  follow the stop panel's (`?stop=` with `history.pushState`, the back
+  chevron going back when the page opened it): settle with the user.
+- **To settle with the user** (also under step 8, "Vehicle panel, still
+  open"):
+  - The panel needs every trip naming the vehicle, to join its next
+    trip on (Facts checked: 257 of 561 vehicles are on two trips).
+    `/bus/trips/<trip_id>` returns one trip; the choice is a Worker
+    endpoint such as `/bus/vehicles/<vehicle_id>/trips`, or the page
+    filtering `/bus/routes/<route_id>` (which misses a next trip on
+    another route).
+  - "Later stops: no live times yet" needs to know the trip goes on
+    past its last listed stop: compare it with the direction's last stop
+    in `routes/<key>.json`.
+- **What exists to build on:** the line diagram of a route's view
+  (`showDirections`, `showStopTimes`, `placeVehicle` and
+  `diagramSpans`, for the detour branch); `capsuleSpec` and `paintCanvas`
+  for the capsule; `isRunning`, `timeLabel` and `ageLabel` in
+  `web/times.js`; `hasVehicle` for placeholder vehicles; the stop panel's
+  map pieces in `web/stopmap.js` (`stopLines`, the key, `stopFrame`) and
+  the sheet fitting in `fitStopSheet`.
+- Also waiting on this panel: the age in minutes of a position (step
+  9), capsules' words for screen readers, and tapping a vehicle on a
+  route's diagram (below).
 
 **The fourth feature, the stop panel, is done** (Features table, "Tap a
 stop"; DESIGN.md, "The stop panel" and "Live times"; Sketch 7,
