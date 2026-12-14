@@ -643,7 +643,9 @@ function showVehiclesOnDiagram() {
   const placed = [];
   for (const vehicle of shownVehicles()) {
     const place = placeVehicle(vehicle, routeTrips.trips, onView, spans);
-    if (place !== null) placed.push({ place, capsule: capsuleSpec(vehicle, t, { page: t.sheet, edge: t.sheet }, now) });
+    if (place !== null) {
+      placed.push({ place, vehicle_id: vehicle.vehicle_id, capsule: capsuleSpec(vehicle, t, { page: t.sheet, edge: t.sheet }, now) });
+    }
   }
   showDiagramVehicles(placed, spans);
 }

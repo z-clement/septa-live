@@ -15,7 +15,8 @@ import { paintCanvas } from "./draw.js";
  * @param onStopBack called when the stop panel's back chevron is picked.
  * @param onStopRow called with a route key and `direction_id` (or null) when
  *   a row of the stop panel is picked.
- * @param onFollow called with a `vehicle_id` when a time with a dot is picked.
+ * @param onFollow called with a `vehicle_id` when a time with a dot, or a
+ *   vehicle on a route's diagram, is picked.
  * @param onVehicleBack called when the vehicle panel's back chevron is picked.
  */
 export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, onStopRow, onFollow, onVehicleBack }) {
@@ -32,6 +33,11 @@ export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, o
   });
   document.getElementById("route-clear").addEventListener("click", onClear);
   document.getElementById("direction").addEventListener("click", (e) => {
+    const vehicle = e.target.closest("[data-vehicle]");
+    if (vehicle !== null) {
+      onFollow(vehicle.dataset.vehicle);
+      return;
+    }
     const button = e.target.closest("[data-direction]");
     if (button !== null) onDirection(Number(button.dataset.direction));
     const stop = e.target.closest(".stop-name");
@@ -255,10 +261,11 @@ function anchorOf(place, rows, spans) {
 /**
  * Draw vehicles on the direction on view's diagram, replacing those drawn
  * before; the same vehicles in the same places change nothing. Vehicles
- * in one place sit side by side, the first centred on the line.
+ * in one place sit side by side, the first centred on the line. Each is
+ * a button that follows the vehicle.
  *
- * @param placed `[{place, capsule}]`: placeVehicle()'s place and
- *   capsuleSpec()'s look.
+ * @param placed `[{place, vehicle_id, capsule}]`: placeVehicle()'s place,
+ *   the vehicle, and capsuleSpec()'s look.
  * @param spans the diagramSpans() the places were worked out with.
  */
 export function showDiagramVehicles(placed, spans) {
@@ -271,19 +278,23 @@ export function showDiagramVehicles(placed, spans) {
   list.querySelectorAll(".diagram-vehicles").forEach((node) => node.remove());
   const rows = [...list.querySelectorAll(".stop")];
   const groups = new Map();
-  for (const { place, capsule } of placed) {
+  for (const { place, vehicle_id, capsule } of placed) {
     const anchor = anchorOf(place, rows, spans);
     if (anchor.row === undefined) continue;
     const id = `${rows.indexOf(anchor.row)}|${anchor.at}|${anchor.branch}`;
     if (!groups.has(id)) {
       const group = element("span", `diagram-vehicles at-${anchor.at}${anchor.branch ? " on-branch" : ""}`);
-      group.setAttribute("aria-hidden", "true");
       anchor.row.append(group);
       groups.set(id, group);
     }
+    const button = element("button", "diagram-vehicle");
+    button.type = "button";
+    button.dataset.vehicle = vehicle_id;
+    button.setAttribute("aria-label", `Follow vehicle ${vehicle_id}`);
     const canvas = paintCanvas(capsule, ratio);
-    canvas.style.setProperty("--half", `${canvas.width / ratio / 2}px`);
-    groups.get(id).append(canvas);
+    button.style.setProperty("--half", `${canvas.width / ratio / 2}px`);
+    button.append(canvas);
+    groups.get(id).append(button);
   }
 }
 

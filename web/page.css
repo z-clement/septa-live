@@ -629,9 +629,26 @@ body {
   left: -3px;
 }
 
-.diagram-vehicles > canvas {
+/* A vehicle on the diagram follows it; its touch area reaches past the capsule, for a finger. */
+.diagram-vehicle {
+  position: relative;
   display: block;
   flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.diagram-vehicle::after {
+  content: "";
+  position: absolute;
+  inset: -12px -4px;
+}
+
+.diagram-vehicle > canvas {
+  display: block;
 }
 
 .diagram-vehicles > :first-child {
