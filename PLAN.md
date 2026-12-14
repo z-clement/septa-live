@@ -547,10 +547,6 @@ the sheet and `scrollIntoView` the row wanted.
        snapshot; check it against more.
    - **Stop panel, still open** (the rest is in `DESIGN.md`, "The stop
      panel"), from Sketch 7:
-     - A row's later times put countdowns first and times with no unit
-       after, meant for clock times ("5:31"); a later "Due" lands after
-       them too ("Due · 26 min · Due"). Seen at Broad St & Erie Av
-       southbound, route 16.
      - Vehicles sit on the street's centre, so where routes run side by
        side a vehicle is a few pixels off its own line; unnoticeable in
        the sketch's zooms.

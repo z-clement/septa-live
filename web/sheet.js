@@ -383,7 +383,11 @@ function timeNode(className, { value, unit, dot }) {
   return node;
 }
 
-/** A row's times: the next large, the rest under it with "min" once after the countdowns. */
+/**
+ * A row's times: the next large, the rest under it in time order, with
+ * "min" once after the last countdown. Time order puts any "Due" before
+ * the countdowns and clock times after them.
+ */
 function rowTimes({ next, later, reason }) {
   const box = element("div", "row-times");
   if (reason !== null) {
@@ -394,10 +398,11 @@ function rowTimes({ next, later, reason }) {
   box.append(timeNode("row-next", next));
   if (later.length > 0) {
     const line = element("span", "row-later");
-    const minutes = later.filter((t) => t.unit !== null);
-    for (const t of minutes) line.append(timeNode("later-time", { ...t, unit: null }));
-    if (minutes.length > 0) line.append(element("span", "time-unit", "min"));
-    for (const t of later.filter((t) => t.unit === null)) line.append(timeNode("later-time", t));
+    const lastCountdown = later.findLastIndex((t) => t.unit !== null);
+    later.forEach((t, i) => {
+      line.append(timeNode("later-time", { ...t, unit: null }));
+      if (i === lastCountdown) line.append(element("span", "time-unit", t.unit));
+    });
     box.append(line);
   }
   return box;
