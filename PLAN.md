@@ -224,6 +224,14 @@ check is left with the user (see step 6). Step 8 has settled what the
 first features need. Step 9's first feature is built and awaits
 review (see step 9).
 
+**Next:** the user reviews the first feature in a real browser (start
+`python -m http.server 8765 -d web` outside the sandbox, open
+`http://localhost:8765/`) and answers its open points under step 9;
+fix what the review turns up. Then the second feature, detours
+underneath: start with discovery questions on how detours are drawn
+(Sketch 4 and Sketch 5 draw them), then a module in `web/` tested
+against a real phldetours.fyi fixture.
+
 `node ingest/snapshot.js` (SEPTA's feeds) and `node ingest/snapshot.js
 detours` (phldetours.fyi's `status.json` and `routes.json`) must run
 outside Claude Code's sandbox: Node
@@ -430,7 +438,10 @@ the Worker shows the failure notices.
      - Long labels (`L1 OWL`, `D1 Bus`) widen the capsule; none were on
        the map when it was checked.
      - The age of the feed (`feed_timestamp`) isn't shown yet (see
-       "Still to design").
+       "Still to design"), nor the age of each position, which the
+       Features table lists for this feature: the capsule draws none.
+       Settle where it shows (on the map, or only in the vehicle panel)
+       before the feature counts as done.
    - The Worker's endpoints are in `README.md` ("The Worker's API");
      `/bus/vehicles` serves `{feed_timestamp, vehicles}`.
 
