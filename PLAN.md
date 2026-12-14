@@ -256,35 +256,27 @@ leaving the feed, a vehicle with no trip, then the other ways in.
   minutes out (a few at 49 and 60), and two G1 trips turn back at
   Frankford Av & Delaware Av at 26 and 35 minutes. A T1 trip ending at
   37 minutes says nothing; check more snapshots if that matters.
-- **Next: debugging steps (1) and (2) with the user, before step (3).**
-  The panel has been checked only in headless Brave by
-  `tools/shoot-vehicle-panel.mjs`, which answers the Worker from the
-  fixtures moved to the present; it hasn't been used in a real browser
-  against the live Worker (`/bus/vehicles/<vehicle_id>/trips` is
-  deployed). Start by asking the user what they saw; worth looking at:
-  - The way in: a time's dot in the stop panel (`timeNode` in
-    `web/sheet.js`, a `button.time-follow` with `data-vehicle`); the
-    address (`?vehicle=` beside `?stop=`), back, and the browser's own
-    back and forward (`popstate` in `web/main.js`).
-  - `showVehicleLive` in `web/main.js`: it waits for the vehicles'
-    first poll, routes.json, and the route file of every trip naming
-    the vehicle before it draws the diagram; a failed route file
-    settles as null, so the panel still draws.
-  - Cases drawn only from the code, not seen: a turn row with no
-    destination ("Then northbound"), a next trip whose route file
-    can't be read ("Then on its next trip"), a vehicle that leaves the
-    feed while open, a vehicle with no trip (notes for now, step (4)
-    designs them), and the sheet's fit on a wide screen.
-  - `tools/shoot-stop-panel.mjs` kills its static server only when a
-    run succeeds, so a failed run leaves `http.server` on port 8765;
-    `shoot-vehicle-panel.mjs` (port 8766) kills it on every exit.
-- **Then step (3),** the map: framed on the vehicle and the rider's
+- **Next: step (3),** the map: framed on the vehicle and the rider's
   stop when opened from one, else on the vehicle at street scale; the
   trip's way ahead in the route's colour and cased, the way behind
   faded; it glides only when the vehicle nears the frame's edge, a pan
-  by the rider stops following, and a button resumes it. Sketch 8's
+  by the rider stops following, and a button resumes it. Today the
+  panel's map is still the stop's (`showStopMap` in `web/main.js`), and
+  a direct link keeps the map where it was. Sketch 8's
   `prepare-vehicle.mjs` splits a direction's shapes into ahead and
-  behind by the nearest stop, the worked reference.
+  behind by the nearest stop, the worked reference. Start by proposing
+  how the way ahead and behind are cut and drawn (a pure module beside
+  `web/stopmap.js`, tested on the route fixtures), and ask the user
+  about anything DESIGN.md leaves open.
+- **Steps (1) and (2) have been used in a real browser** against the
+  live Worker with no problems found. Still seen only in the code: a
+  turn row with no destination ("Then northbound"), a next trip whose
+  route file can't be read ("Then on its next trip"), a vehicle that
+  leaves the feed while open, a vehicle with no trip (notes for now,
+  step (4) designs them), and the sheet's fit on a wide screen.
+- `tools/shoot-stop-panel.mjs` kills its static server only when a run
+  succeeds, so a failed run leaves `http.server` on port 8765;
+  `shoot-vehicle-panel.mjs` (port 8766) kills it on every exit.
 - **Left for later steps:** the detour branch beside skipped stops
   (the diagram shows them hollow on a dashed line, without the magenta
   branch); a vehicle with no trip or out of the feed says so in a note

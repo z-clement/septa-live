@@ -30,6 +30,12 @@ address (`#zoom/lat/lon`), so a view can be reopened or shared. Its
 third-party files are vendored under `web/vendor/` and its map glyphs are
 in `web/glyphs/`; each folder's README says where they came from.
 
+`http.server` sends no `Cache-Control`, so after a change the browser
+may keep an old copy of one module beside a new copy of another, and the
+page fails in ways the code can't (a MapLibre validation error, say).
+Reload with the cache bypassed, or tick DevTools' "Disable cache", before
+debugging.
+
 Tests: `node --test`.
 
 ## The Worker's API
