@@ -4,11 +4,25 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { SAME_PLACE_METRES, inEffect, markCollection } from "../../web/detours.js";
+import {
+  CLOSURE_SIDE,
+  DIAMOND_SPAN,
+  MARKS_SOURCE,
+  PATHS_SOURCE,
+  SAME_PLACE_METRES,
+  inEffect,
+  markCollection,
+  markLayers,
+  parseMarkId,
+  pathCollection,
+  pathLayers,
+} from "../../web/detours.js";
+import { DETOUR, THEMES } from "../../web/theme.js";
 
-const STARTS = JSON.parse(
-  readFileSync(new URL("../fixtures/detours-starts/20261214T034112Z.geojson", import.meta.url), "utf8"),
-).features;
+const fixture = (name) =>
+  JSON.parse(readFileSync(new URL(`../fixtures/${name}/20261214T034112Z.geojson`, import.meta.url), "utf8")).features;
+const STARTS = fixture("detours-starts");
+const PATHS = fixture("detours-paths");
 
 /** The fixture's marks not in effect at `now`, as "key kind start". */
 function leftOff(now) {
@@ -276,6 +290,8 @@ test("a mark not in effect, of another kind, or without a readable point is left
     { ...mark("detour", null), geometry: point([-75.16]) },
     { ...mark("detour", null), geometry: point([-75.16, NaN]) },
     { ...mark("detour", null), geometry: point(["-75.16", "40"]) },
+    { ...mark("detour", null), geometry: point([-75.16, "40"]) },
+    { ...mark("detour", null), geometry: { type: "MultiPoint", coordinates: [-75.16, 40] } },
     { ...mark("detour", null), geometry: point([-181, 40]) },
     { ...mark("detour", null), geometry: point([-75.16, 91]) },
     { ...mark("detour", null), geometry: point(null) },
@@ -285,5 +301,110 @@ test("a mark not in effect, of another kind, or without a readable point is left
     // Left off entirely: it doesn't pull a later mark into its place either.
     const near = mark("detour", [-75.16, 40.0001]);
     assert.deepEqual(drawn(markCollection([left, near, kept], MONDAY_NOON)), ["detour -75.16 40.0001", "detour -75.1 40.05"], JSON.stringify(left));
+  }
+});
+
+test("on a Sunday night the real paths of weekday-only detours, and of those not begun, are left off", () => {
+  const leftOff = new Set([
+    "bus-2 2026-12-02T06:55:00-05:00",
+    "bus-4 2026-11-30T08:17:00-05:00",
+    "bus-25 2026-12-09T15:49:00-05:00",
+    "bus-30 2026-11-23T11:06:00-05:00",
+    "bus-38 2026-12-14T09:00:00-05:00",
+    "bus-40 2026-12-14T07:00:00-05:00",
+    "bus-65 2026-11-20T16:00:00-05:00", // both, one of them with no start
+    "bus-97 2026-09-04T09:41:00-04:00",
+    "bus-97 2026-09-04T09:42:00-04:00",
+    "bus-108 2026-12-14T07:00:00-05:00", // both
+  ]);
+  const expected = PATHS.filter(({ properties: p }) => !leftOff.has(`${p.key} ${p.start}`));
+  assert.equal(expected.length, 24);
+  assert.deepEqual(pathCollection(PATHS, new Date("2026-12-14T03:41:12Z")), {
+    type: "FeatureCollection",
+    features: expected.map(({ geometry }) => ({ type: "Feature", geometry, properties: {} })),
+  });
+});
+
+test("a path not in effect, of a closure, or without a readable line is left off", () => {
+  const line = (coordinates) => ({ type: "LineString", coordinates });
+  const path = (geometry, changes = {}) => ({ type: "Feature", geometry, properties: detour(changes) });
+  const good = line([[-75.16, 40], [-75.159, 40.001], [-75.158, 40]]);
+  const cases = [
+    path(good, { hours_days: "56", hours_start: "07:00", hours_end: "16:00" }),
+    path(good, { kind: "stop_closure" }),
+    path(null),
+    path({ type: "Point", coordinates: [-75.16, 40] }),
+    path({ type: "MultiLineString", coordinates: [good.coordinates] }),
+    path(line([[-75.16, 40]])),
+    path(line([])),
+    path(line(null)),
+    path(line([[-75.16, 40], [-75.159, NaN]])),
+    path(line([[-75.16, 40], [-75.159, 91]])),
+    path(line([[-75.16, 40], [-181, 40]])),
+    path(line([[-75.16, 40], "-75.159,40.001"])),
+  ];
+  const kept = path(good);
+  assert.deepEqual(pathCollection([...cases, kept], MONDAY_NOON), {
+    type: "FeatureCollection",
+    features: [{ type: "Feature", geometry: good, properties: {} }],
+  });
+});
+
+test("paths draw from the given zoom, magenta over a land casing", () => {
+  const t = THEMES.light;
+  const layout = { "line-cap": "round", "line-join": "round" };
+  const byZoom = (...stops) => ["interpolate", ["linear"], ["zoom"], ...stops.flat()];
+  assert.deepEqual(pathLayers(t, 13.5), [
+    {
+      id: "detour-path-casings", type: "line", source: PATHS_SOURCE, minzoom: 13.5, layout,
+      paint: { "line-color": "#F3EEE3", "line-width": byZoom([13.5, 5], [18, 7]) },
+    },
+    {
+      id: "detour-paths", type: "line", source: PATHS_SOURCE, minzoom: 13.5, layout,
+      paint: { "line-color": "#D500F9", "line-width": byZoom([13.5, 3], [18, 5]) },
+    },
+  ]);
+  assert.equal(pathLayers(THEMES.dark, 14)[0].paint["line-color"], THEMES.dark.land);
+  assert.equal(pathLayers(THEMES.dark, 14)[1].minzoom, 14);
+});
+
+test("marks draw a diamond per detour and stripes per closure, growing from 8 px to street scale, over the names", () => {
+  assert.equal(DETOUR, "#D500F9");
+  assert.deepEqual([DIAMOND_SPAN, CLOSURE_SIDE], [12, 11]);
+  assert.deepEqual(markLayers(THEMES.light), [
+    {
+      id: "detour-marks",
+      type: "symbol",
+      source: MARKS_SOURCE,
+      layout: {
+        "icon-image": ["match", ["get", "kind"], "detour", "diamond|#D500F9|#F3EEE3", "closure|#D500F9|#221F1A|#221F1A"],
+        "icon-size": ["interpolate", ["linear"], ["zoom"], 11, 8 / 12, 15, 1],
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": false,
+        "icon-rotation-alignment": "viewport",
+      },
+    },
+  ]);
+});
+
+test("in dark mode the marks are edged in cream, the closure's stripes still in ink", () => {
+  const [layer] = markLayers(THEMES.dark);
+  assert.deepEqual(layer.layout["icon-image"], [
+    "match", ["get", "kind"], "detour", "diamond|#D500F9|#E9E3D8", "closure|#D500F9|#11100E|#E9E3D8",
+  ]);
+  const { "icon-image": _, ...rest } = layer.layout;
+  const { "icon-image": __, ...light } = markLayers(THEMES.light)[0].layout;
+  assert.deepEqual(rest, light);
+});
+
+test("mark image ids read back, and any other id is not a mark", () => {
+  const [, , , diamond, closure] = markLayers(THEMES.light)[0].layout["icon-image"];
+  assert.deepEqual(parseMarkId(diamond), { kind: "diamond", fill: "#D500F9", edge: "#F3EEE3" });
+  assert.deepEqual(parseMarkId(closure), { kind: "closure", fill: "#D500F9", ink: "#221F1A", edge: "#221F1A" });
+  const [, , , darkDiamond, darkClosure] = markLayers(THEMES.dark)[0].layout["icon-image"];
+  assert.deepEqual(parseMarkId(darkDiamond), { kind: "diamond", fill: "#D500F9", edge: "#E9E3D8" });
+  assert.deepEqual(parseMarkId(darkClosure), { kind: "closure", fill: "#D500F9", ink: "#11100E", edge: "#E9E3D8" });
+  for (const id of ["diamond|#D500F9", "diamond|a|b|c", "closure|a|b", "closure|a|b|c|d", "capsule|47|a|b|c", "nose|a|b|9", ""]) {
+    assert.equal(parseMarkId(id), null, id);
   }
 });

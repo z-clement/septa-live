@@ -1,6 +1,7 @@
-// Painting capsule and nose images on a canvas, for MapLibre's addImage.
+// Painting the vehicles' and the detours' images on a canvas, for MapLibre's addImage.
 
 import { CAPSULE_FONT, CAPSULE_HEIGHT, NOSE_BACK, NOSE_TIP, capsuleWidth } from "./capsule.js";
+import { CLOSURE_SIDE, DIAMOND_SPAN } from "./detours.js";
 
 const EDGE_WIDTH = 2;
 const KEYLINE_INSET = 2.5;
@@ -107,14 +108,69 @@ function nose({ fill, edge, distance }, ratio) {
   return ctx;
 }
 
+/** Room around a mark for its edge, whose mitred corners reach past the stroke's half width. */
+const MARK_MARGIN = EDGE_WIDTH;
+
+/** A detour's start: a square turned like a warning sign, DIAMOND_SPAN from corner to corner. */
+function diamond({ fill, edge }, ratio) {
+  const size = DIAMOND_SPAN + 2 * MARK_MARGIN;
+  const ctx = canvas(size, size, ratio);
+  const c = size / 2;
+  const r = DIAMOND_SPAN / 2;
+  ctx.beginPath();
+  ctx.moveTo(c, c - r);
+  ctx.lineTo(c + r, c);
+  ctx.lineTo(c, c + r);
+  ctx.lineTo(c - r, c);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = EDGE_WIDTH;
+  ctx.lineJoin = "miter";
+  ctx.strokeStyle = edge;
+  ctx.stroke();
+  return ctx;
+}
+
+const STRIPE_PERIOD = 6;
+const CLOSURE_EDGE_WIDTH = 1.2;
+
+/** A closed stop: a square in magenta and ink barricade stripes. */
+function closure({ fill, ink, edge }, ratio) {
+  const size = CLOSURE_SIDE + 2 * MARK_MARGIN;
+  const ctx = canvas(size, size, ratio);
+  const x = MARK_MARGIN;
+  ctx.fillStyle = fill;
+  ctx.fillRect(x, x, CLOSURE_SIDE, CLOSURE_SIDE);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, x, CLOSURE_SIDE, CLOSURE_SIDE);
+  ctx.clip();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = STRIPE_PERIOD / 2;
+  // Stripes at 45 degrees, half ink, half magenta: STRIPE_PERIOD apart across
+  // the stripes is that times √2 along an edge.
+  for (let d = -CLOSURE_SIDE; d < 2 * CLOSURE_SIDE; d += STRIPE_PERIOD * Math.SQRT2) {
+    ctx.beginPath();
+    ctx.moveTo(x + d, x);
+    ctx.lineTo(x + d - CLOSURE_SIDE, x + CLOSURE_SIDE);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.lineWidth = CLOSURE_EDGE_WIDTH;
+  ctx.strokeStyle = edge;
+  ctx.strokeRect(x, x, CLOSURE_SIDE, CLOSURE_SIDE);
+  return ctx;
+}
+
 /**
  * Paint the image an id describes.
  *
- * @param spec the output of `parseImageId`.
+ * @param spec the output of `parseImageId` or `parseMarkId`.
  * @returns ImageData at `ratio` device pixels per CSS pixel.
  */
 export function paint(spec, ratio) {
-  const painters = { capsule, hollow, nose };
+  const painters = { capsule, hollow, nose, diamond, closure };
   const ctx = painters[spec.kind](spec, ratio);
   return ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
 }

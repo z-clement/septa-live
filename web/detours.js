@@ -1,6 +1,8 @@
 // Which of phldetours.fyi's detours are in effect at a moment, and the
 // marks the map draws for them.
 
+import { DETOUR } from "./theme.js";
+
 /** Daily hours are SEPTA's local times. */
 const SEPTA_TIME_ZONE = "America/New_York";
 
@@ -92,11 +94,17 @@ const KINDS = new Set(["detour", "stop_closure"]);
 const METRES_PER_DEGREE_LAT = 110_574;
 const METRES_PER_DEGREE_LON_AT_EQUATOR = 111_320;
 
+/** Whether `position` is a `[lon, lat]` in range. */
+function isPosition(position) {
+  if (!Array.isArray(position)) return false;
+  const [lon, lat] = position;
+  return Number.isFinite(lon) && Number.isFinite(lat) && Math.abs(lon) <= 180 && Math.abs(lat) <= 90;
+}
+
 /** `[lon, lat]` if `geometry` is a Point in range, else null. */
 function pointOf(geometry) {
-  if (geometry?.type !== "Point" || !Array.isArray(geometry.coordinates)) return null;
+  if (geometry?.type !== "Point" || !isPosition(geometry.coordinates)) return null;
   const [lon, lat] = geometry.coordinates;
-  if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lon) > 180 || Math.abs(lat) > 90) return null;
   return [lon, lat];
 }
 
@@ -146,4 +154,100 @@ export function markCollection(features, now) {
       properties: { kind },
     })),
   };
+}
+
+/**
+ * The detour paths to draw at `now`.
+ *
+ * @param features `paths.geojson`'s features.
+ * @param {Date} now
+ * @returns a FeatureCollection of the LineStrings of detours in effect (see
+ *   `inEffect`), with no properties, in their order. A path whose line has
+ *   fewer than two points, or a point out of range, is left off.
+ */
+export function pathCollection(features, now) {
+  const kept = features.filter(
+    ({ geometry, properties }) =>
+      geometry?.type === "LineString" &&
+      Array.isArray(geometry.coordinates) &&
+      geometry.coordinates.length >= 2 &&
+      geometry.coordinates.every(isPosition) &&
+      properties.kind === "detour" &&
+      inEffect(properties, now),
+  );
+  return {
+    type: "FeatureCollection",
+    features: kept.map(({ geometry }) => ({ type: "Feature", geometry, properties: {} })),
+  };
+}
+
+const SEP = "|";
+
+/** The image id of a detour's diamond: its fill and edge colours. */
+const diamondId = ({ fill, edge }) => ["diamond", fill, edge].join(SEP);
+
+/** The image id of a closed stop's square: its fill, stripe ink and edge colours. */
+const closureId = ({ fill, ink, edge }) => ["closure", fill, ink, edge].join(SEP);
+
+/**
+ * Read a mark's image id back.
+ *
+ * @returns `{kind: "diamond", fill, edge}`, `{kind: "closure", fill, ink,
+ *   edge}`, or null for any other id.
+ */
+export function parseMarkId(id) {
+  const [kind, ...parts] = id.split(SEP);
+  if (kind === "diamond" && parts.length === 2) return { kind, fill: parts[0], edge: parts[1] };
+  if (kind === "closure" && parts.length === 3) return { kind, fill: parts[0], ink: parts[1], edge: parts[2] };
+  return null;
+}
+
+/** A mark's size at street scale, from zoom 15: the diamond's span corner to corner, the closure's side. */
+export const DIAMOND_SPAN = 12;
+export const CLOSURE_SIDE = 11;
+/** The marks' scale at the city view, zoom 11 and out: an 8 px diamond. */
+const CITY_SCALE = 8 / DIAMOND_SPAN;
+
+export const MARKS_SOURCE = "detour-marks";
+export const PATHS_SOURCE = "detour-paths";
+
+/** A value interpolated linearly by zoom between `[zoom, value]` stops. */
+const byZoom = (stops) => ["interpolate", ["linear"], ["zoom"], ...stops.flat()];
+
+/**
+ * The detour paths' layers: a land casing, then the magenta line over it.
+ *
+ * @param minzoom the zoom below which paths are left off.
+ */
+export function pathLayers(t, minzoom) {
+  const line = { type: "line", source: PATHS_SOURCE, minzoom, layout: { "line-cap": "round", "line-join": "round" } };
+  return [
+    { ...line, id: "detour-path-casings", paint: { "line-color": t.land, "line-width": byZoom([[13.5, 5], [18, 7]]) } },
+    { ...line, id: "detour-paths", paint: { "line-color": DETOUR, "line-width": byZoom([[13.5, 3], [18, 5]]) } },
+  ];
+}
+
+/**
+ * The marks' layer: a magenta diamond per detour place, a striped square
+ * per closure place. Every mark is drawn, and names that would cover one
+ * are left out: the marks are data, the names only orientation.
+ */
+export function markLayers(t) {
+  // Edged like the land in light mode, in cream in dark, as the capsules are.
+  const diamond = diamondId({ fill: DETOUR, edge: t.dark ? t.mapKeyStroke : t.land });
+  const closure = closureId({ fill: DETOUR, ink: t.closureInk, edge: t.dark ? t.mapKeyStroke : t.closureInk });
+  return [
+    {
+      id: "detour-marks",
+      type: "symbol",
+      source: MARKS_SOURCE,
+      layout: {
+        "icon-image": ["match", ["get", "kind"], "detour", diamond, closure],
+        "icon-size": byZoom([[11, CITY_SCALE], [15, 1]]),
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": false,
+        "icon-rotation-alignment": "viewport",
+      },
+    },
+  ];
 }

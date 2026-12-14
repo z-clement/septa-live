@@ -221,10 +221,11 @@ Steps 1-7 are done (repo setup, the snapshot script, the vehicle
 decoder, the trip updates snapshot, the trip updates decoder, the
 Worker; stops need no step): see `git log`. The Worker is deployed; one
 check is left with the user (see step 6). Step 8 has settled what the
-first features need. Step 9's first feature is done (see step 9).
+first features need. Step 9's first two features are done (see step 9).
 
-**Next:** the second feature, detours underneath (see step 9): the
-map layers.
+**Next:** the third feature, picking a route: start with discovery
+questions on what DESIGN.md ("A route's view") leaves open, then the
+Worker endpoint for one route's trips (see step 9).
 
 `node ingest/snapshot.js` (SEPTA's feeds) and `node ingest/snapshot.js
 detours` (phldetours.fyi's `status.json` and `routes.json`) must run
@@ -435,16 +436,30 @@ the Worker shows the failure notices.
        feed turns hollow too. The age in minutes waits for the vehicle
        panel; the feed's age (`feed_timestamp`) waits for "Still to
        design".
-   - **The second feature, detours underneath,** is designed (DESIGN.md,
-     "The network overview"); tapping a mark does nothing until a
-     route's view and the stop panel exist. The steps left, one commit
-     each (`web/detours.js` holds `inEffect`, and `markCollection`,
-     which merges marks of one kind within 30 m into one point): the layers,
-     magenta paths from zoom 13.5 and the marks at every zoom, under
-     the vehicles; then the check by eye. The fixture is described in
-     `tests/fixtures/README.md`. A path carries the same timing as its
-     start, and isn't always paired with one, so paths and marks are
-     each filtered on their own.
+   - **The second feature, detours underneath, is done** (DESIGN.md,
+     "The network overview"), checked by eye; tapping a mark does
+     nothing until a route's view and the stop panel exist.
+     `web/detours.js` decides what is in effect, merges the marks and
+     builds the layers; `web/draw.js` paints the marks. A path carries
+     the same timing as its start, and isn't always paired with one, so
+     paths and marks are each filtered on their own. Settled with the
+     user:
+     - The diamond spans 8 px at zoom 11, growing to 12 px at zoom 15;
+       the closure square is 11 px at street scale. Edges are the land
+       colour (diamond) and ink (closure) in light mode, cream in dark.
+     - The path is magenta, 3 to 5 px, on a land casing 2 px wider,
+       above every line, from zoom 13.5.
+     - The marks draw over the names, which step aside for them.
+   - **Choices made while building it, for the user's review:**
+     - When `starts.geojson` or `paths.geojson` can't be read, the page
+       shows the same notice as for the routes ("Route data is
+       unavailable right now."), since a map without its detours would
+       read as having none.
+     - The page checks the detours against the clock every minute, so
+       daily hours start and end while it is open.
+     - `python -m http.server` sends no cache headers, so after a change
+       the browser may run new modules against cached old ones and
+       draw no map: reload with Ctrl+Shift+R.
    - The Worker's endpoints are in `README.md` ("The Worker's API");
      `/bus/vehicles` serves `{feed_timestamp, vehicles}`.
 
