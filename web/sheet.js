@@ -525,10 +525,20 @@ export function showStopPanel(view) {
 }
 
 /** The vehicle panel's head: the back chevron and the vehicle's sign, on a neutral plate keyed in the route's colour. */
-function vehicleHead({ badge, direction }) {
+function vehicleHead({ badge, direction, ringed }) {
   const head = element("div", "panel-head");
   const sign = element("div", "panel-sign vehicle-sign");
-  if (badge === null) {
+  if (ringed !== null) {
+    // The map's mark for the followed vehicle leads its sign, where a route's view leads with the badge.
+    const canvas = paintCanvas(ringed, window.devicePixelRatio || 1);
+    canvas.classList.add("vehicle-ringed");
+    if (badge === null) canvas.setAttribute("aria-hidden", "true");
+    else {
+      canvas.setAttribute("role", "img");
+      canvas.setAttribute("aria-label", badge.label);
+    }
+    sign.append(canvas);
+  } else if (badge === null) {
     const mark = element("span", "vehicle-no-route");
     mark.setAttribute("aria-hidden", "true");
     sign.append(mark);
@@ -638,7 +648,9 @@ function tripDiagram({ rows, next, later }, capsule) {
  * rebuilt only when it changes.
  *
  * @param view `{sign, fleet, age, capsule, diagram, note}`: `sign`
- *   vehicleSign()'s `{badge, direction}`, or null while unknown; the
+ *   vehicleSign()'s `{badge, direction}` with `ringed`, ringedSpec()'s
+ *   look to lead it (the badge leads while it is null), or null while
+ *   unknown; the
  *   vehicle's mode and number; the position's age (positionLabel()'s
  *   text), or null; capsuleSpec()'s look for the top of the diagram, or
  *   null; `diagram` vehicleDiagram()'s `{rows, next, later}`, each row

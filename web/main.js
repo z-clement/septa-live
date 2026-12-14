@@ -11,6 +11,7 @@ import {
   VEHICLES_SOURCE,
   capsuleSpec,
   parseImageId,
+  ringedSpec,
   tappedVehicle,
   vehicleCollection,
   vehicleLayers,
@@ -922,11 +923,13 @@ function showVehicleLive() {
   const now = Date.now() / 1000;
   const t = theme();
   const [joined] = joinVehicles([vehicle], routes);
+  const capsule = fontReady ? capsuleSpec(joined, t, { page: t.sheet, edge: t.sheet }, now) : null;
   const view = {
-    sign: { badge, direction },
+    // The sign's plate shows through the ring's disc.
+    sign: { badge, direction, ringed: capsule === null ? null : ringedSpec(capsule, t.ink, "transparent") },
     fleet,
     age: positionLabel(vehicle.timestamp, now).text,
-    capsule: fontReady ? capsuleSpec(joined, t, { page: t.sheet, edge: t.sheet }, now) : null,
+    capsule,
     diagram: null,
     note: null,
   };

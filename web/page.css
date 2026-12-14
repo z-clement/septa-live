@@ -1025,6 +1025,12 @@ body {
   font-weight: 500;
 }
 
+/* The followed vehicle's ringed capsule, as on the map; its width follows the number. */
+.vehicle-ringed {
+  flex: none;
+  margin: -4px 0;
+}
+
 /* A vehicle with no route: its grey capsule, as on the map. */
 .vehicle-no-route {
   flex: none;

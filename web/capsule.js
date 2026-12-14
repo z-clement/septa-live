@@ -60,6 +60,9 @@ export const noseId = ({ fill, edge, distance }) => encode("nose", [fill, edge, 
  */
 export const ringedId = ({ inner, label, fill, ink, edge, ring, disc }) => encode("ringed", [inner, label, fill, ink, edge, ring, disc]);
 
+/** The followed vehicle's look, for `paint` and `ringedId`: its capsule's look (capsuleSpec()'s) inside a ring of `ring` on `disc`. */
+export const ringedSpec = ({ kind, label, fill, ink, edge }, ring, disc) => ({ kind: "ringed", inner: kind, label, fill, ink, edge, ring, disc });
+
 /** The image id of a dot for a vehicle drawn back: its fill, the rim inside its edge, and its edge. */
 export const dotId = ({ fill, rim, edge }) => encode("dot", [fill, rim, edge]);
 
@@ -189,7 +192,7 @@ export function vehicleCollection(vehicles, t, measure, now, directionId = null,
     const leads = v.vehicle_id === lead;
     if (leads) {
       // In dark mode the ink is as light as the capsule's edge, so the ring sits on the land's colour.
-      properties.capsule = ringedId({ ...spec, inner: spec.kind, ring: t.ink, disc: t.dark ? t.land : t.mapKeyStroke });
+      properties.capsule = ringedId(ringedSpec(spec, t.ink, t.dark ? t.land : t.mapKeyStroke));
     } else {
       properties.capsule = old ? hollowId(spec) : capsuleId(spec);
     }
