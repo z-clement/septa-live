@@ -10,7 +10,9 @@ import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.j
 
 // Imported after TZ is set: times.js makes its clock format on load.
 const { stopEntries, stopRouteKeys, stopRows } = await import("../../web/stop.js");
-const { FRAME_MAX_ZOOM, STREET_ZOOM, stopFrame, stopVehicleIds } = await import("../../web/stopmap.js");
+const { FRAME_MAX_ZOOM, STOP_SOURCE, STREET_ZOOM, parseStopKeyId, stopCollection, stopFrame, stopKeyId, stopLayers, stopVehicleIds } =
+  await import("../../web/stopmap.js");
+const { THEMES } = await import("../../web/theme.js");
 
 const fixture = (path) => new URL(`../fixtures/${path}`, import.meta.url);
 const json = (path) => JSON.parse(readFileSync(fixture(path), "utf8"));
@@ -75,4 +77,49 @@ test("a stop with no vehicle to frame is shown at street scale; one with no posi
   assert.deepEqual(frameAt("140"), { center: [-75.15125, 40.009234], zoom: STREET_ZOOM });
   assert.deepEqual(stopFrame([-75.150671, 40.009233], rowsAt("21261"), new Map()), { center: [-75.150671, 40.009233], zoom: STREET_ZOOM });
   assert.equal(stopFrame(null, rowsAt("21260"), POSITIONS), null);
+});
+
+test("the stop's key is drawn in the theme's stop, ink, accent and key colours, and its id reads back", () => {
+  const light = THEMES.light;
+  assert.deepEqual(parseStopKeyId(stopKeyId(light)), {
+    kind: "stopkey",
+    fill: light.stopFill,
+    stroke: light.stopStroke,
+    leader: light.ink,
+    accent: light.accent,
+    onAccent: light.onAccent,
+    edge: light.mapKeyStroke,
+  });
+  const dark = THEMES.dark;
+  assert.deepEqual(parseStopKeyId(stopKeyId(dark)), {
+    kind: "stopkey",
+    fill: dark.stopFill,
+    stroke: dark.stopStroke,
+    leader: dark.ink,
+    accent: dark.accent,
+    onAccent: dark.onAccent,
+    edge: dark.mapKeyStroke,
+  });
+  for (const id of ["stopkey|a|b|c|d|e", "stopkey|a|b|c|d|e|f|g", "diamond|a|b", "capsule"]) assert.equal(parseStopKeyId(id), null, id);
+});
+
+test("the stop is one point for its key's layer, drawn at every zoom over the names", () => {
+  assert.deepEqual(stopCollection([-75.151439, 40.009208]), {
+    type: "FeatureCollection",
+    features: [{ type: "Feature", geometry: { type: "Point", coordinates: [-75.151439, 40.009208] }, properties: {} }],
+  });
+  assert.deepEqual(stopCollection(null), { type: "FeatureCollection", features: [] });
+  assert.deepEqual(stopLayers(THEMES.light), [
+    {
+      id: "stop-key",
+      type: "symbol",
+      source: STOP_SOURCE,
+      layout: {
+        "icon-image": stopKeyId(THEMES.light),
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
+        "icon-rotation-alignment": "viewport",
+      },
+    },
+  ]);
 });

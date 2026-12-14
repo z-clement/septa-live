@@ -1,7 +1,8 @@
-// Painting the vehicles' and the detours' images on a canvas, for MapLibre's addImage.
+// Painting the vehicles', the detours' and the open stop's images on a canvas, for MapLibre's addImage.
 
 import { CAPSULE_FONT, CAPSULE_HEIGHT, NOSE_BACK, NOSE_TIP, capsuleWidth } from "./capsule.js";
 import { CLOSURE_SIDE, DIAMOND_SPAN } from "./detours.js";
+import { KEY_INNER, KEY_OFFSET, KEY_OUTLINE, KEY_RADIUS, KEY_SIDE, LEADER_WIDTH, STOP_EDGE, STOP_SIDE } from "./stopmap.js";
 
 const EDGE_WIDTH = 2;
 const KEYLINE_INSET = 2.5;
@@ -174,8 +175,44 @@ export function paint(spec, ratio) {
   return ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
 }
 
+/**
+ * The stop panel's stop: its square, centred in the image, a leader up and
+ * to the right, and the key at the leader's end, a stop's square on the
+ * accent, outlined like the map's other keys.
+ */
+function stopKey({ fill, stroke, leader, accent, onAccent, edge }, ratio) {
+  const reach = KEY_OFFSET + KEY_SIDE / 2 + KEY_OUTLINE + MARK_MARGIN;
+  const ctx = canvas(2 * reach, 2 * reach, ratio);
+  const c = reach;
+  const [kx, ky] = [c + KEY_OFFSET, c - KEY_OFFSET];
+  ctx.beginPath();
+  ctx.moveTo(c, c);
+  ctx.lineTo(kx, ky);
+  ctx.lineWidth = LEADER_WIDTH;
+  ctx.strokeStyle = leader;
+  ctx.stroke();
+  ctx.fillStyle = fill;
+  ctx.fillRect(c - STOP_SIDE / 2, c - STOP_SIDE / 2, STOP_SIDE, STOP_SIDE);
+  ctx.lineWidth = STOP_EDGE;
+  ctx.strokeStyle = stroke;
+  ctx.strokeRect(c - STOP_SIDE / 2, c - STOP_SIDE / 2, STOP_SIDE, STOP_SIDE);
+  const outer = KEY_SIDE + 2 * KEY_OUTLINE;
+  ctx.beginPath();
+  ctx.roundRect(kx - outer / 2, ky - outer / 2, outer, outer, KEY_RADIUS + KEY_OUTLINE);
+  ctx.fillStyle = edge;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.roundRect(kx - KEY_SIDE / 2, ky - KEY_SIDE / 2, KEY_SIDE, KEY_SIDE, KEY_RADIUS);
+  ctx.fillStyle = accent;
+  ctx.fill();
+  const inner = KEY_SIDE * KEY_INNER;
+  ctx.fillStyle = onAccent;
+  ctx.fillRect(kx - inner / 2, ky - inner / 2, inner, inner);
+  return ctx;
+}
+
 function painted(spec, ratio) {
-  const painters = { capsule, hollow, nose, diamond, closure };
+  const painters = { capsule, hollow, nose, diamond, closure, stopkey: stopKey };
   return painters[spec.kind](spec, ratio);
 }
 

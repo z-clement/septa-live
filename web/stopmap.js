@@ -6,6 +6,66 @@ export const STREET_ZOOM = 16.6;
 /** The closest a framing of the stop and its vehicles comes, so a vehicle at the stop doesn't zoom in past the streets. */
 export const FRAME_MAX_ZOOM = 16;
 
+/** The stop's mark, in CSS pixels: a small square, a leader up and to the right, and the key at its end. */
+export const STOP_SIDE = 8;
+export const STOP_EDGE = 1.6;
+/** How far the key's centre sits right of and above the stop's, so the leader runs at 45 degrees, 34 px long. */
+export const KEY_OFFSET = 24;
+export const LEADER_WIDTH = 1.3;
+export const KEY_SIDE = 22;
+export const KEY_RADIUS = 5;
+export const KEY_OUTLINE = 1.5;
+/** The white square inside the key, as a share of its side: a stop's square on the accent. */
+export const KEY_INNER = 0.34;
+
+export const STOP_SOURCE = "stop-key";
+
+const SEP = "|";
+
+/** The image id of the stop's mark and key: its colours. */
+export function stopKeyId(t) {
+  return ["stopkey", t.stopFill, t.stopStroke, t.ink, t.accent, t.onAccent, t.mapKeyStroke].join(SEP);
+}
+
+/**
+ * Read a stop key's image id back.
+ *
+ * @returns `{kind: "stopkey", fill, stroke, leader, accent, onAccent,
+ *   edge}`, or null for any other id.
+ */
+export function parseStopKeyId(id) {
+  const [kind, ...parts] = id.split(SEP);
+  if (kind !== "stopkey" || parts.length !== 6) return null;
+  const [fill, stroke, leader, accent, onAccent, edge] = parts;
+  return { kind, fill, stroke, leader, accent, onAccent, edge };
+}
+
+/** The stop at `position` (`[lon, lat]`) as a FeatureCollection for the key's layer; empty for null. */
+export function stopCollection(position) {
+  const features = position === null ? [] : [{ type: "Feature", geometry: { type: "Point", coordinates: position }, properties: {} }];
+  return { type: "FeatureCollection", features };
+}
+
+/**
+ * The stop's layer: its mark and key, at every zoom, never hidden by a
+ * name. The image is centred on the stop, so the key rides its leader.
+ */
+export function stopLayers(t) {
+  return [
+    {
+      id: "stop-key",
+      type: "symbol",
+      source: STOP_SOURCE,
+      layout: {
+        "icon-image": stopKeyId(t),
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
+        "icon-rotation-alignment": "viewport",
+      },
+    },
+  ];
+}
+
 /** The `vehicle_id`s with a live time at the stop: the vehicles its map draws. */
 export function stopVehicleIds(rows) {
   return new Set(rows.flatMap((row) => row.times.map((t) => t.vehicle_id)));

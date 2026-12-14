@@ -44,6 +44,16 @@ import {
 } from "./sheet.js";
 import { checkStatus } from "./status.js";
 import { NO_LIVE_DATA, rowDisplay, stopEntries, stopParam, stopRouteKeys, stopRows, withStop } from "./stop.js";
+import {
+  KEY_OFFSET,
+  KEY_SIDE,
+  STOP_SOURCE,
+  parseStopKeyId,
+  stopCollection,
+  stopFrame,
+  stopLayers,
+  stopVehicleIds,
+} from "./stopmap.js";
 import { THEMES } from "./theme.js";
 import { ageLabel, nextTimes, stopLabel } from "./times.js";
 import { joinVehicles } from "./vehicles.js";
@@ -73,6 +83,8 @@ let routes = null;
 let detours = null;
 /** The Worker's last vehicles; empty until the first answer, or after a failed one. */
 let vehicles = [];
+/** Whether the Worker has answered for the vehicles, or failed to, at least once. */
+let vehiclesPolled = false;
 let fontReady = false;
 /** The key of the route on view, from the address; null for the overview. */
 let focus = routeParam(location.search);
@@ -105,6 +117,15 @@ const stopDirections = new globalThis.Map();
 const stopDetours = new globalThis.Map();
 /** A stop to scroll the diagram to, once its direction is listed: the stop a panel row was opened from. */
 let scrollTarget = null;
+/** The vehicles with a live time at the open stop (stopVehicleIds); null until its rows are ready. */
+let stopVehicles = null;
+/** The map's view when the panel opened (`{center, zoom}`), to return to when it closes; null while it is closed. */
+let viewBeforeStop = null;
+/** Whether the open stop's map has been framed, or the rider moved it first: either way it isn't framed again. */
+let stopFramed = false;
+
+/** The open stop's `[lon, lat]`, once stops.geojson gives it; else null. */
+const stopPosition = () => (stopId === null ? null : stops?.get(stopId)?.position ?? null);
 
 /** The route on view's routes.json entry and badge, or null while routes.json isn't loaded or doesn't list it. */
 function focusRoute() {
@@ -117,9 +138,14 @@ function focusRoute() {
 /** Only the route on view's features, when there is one. */
 const ofFocus = (features) => (focus === null ? features : features.filter((f) => f.properties?.key === focus));
 
-/** The vehicles to draw, joined to their routes: only the route on view's, when there is one. */
+/**
+ * The vehicles to draw, joined to their routes: with a stop open, only
+ * those with a live time there (none until its rows are ready); else only
+ * the route on view's, when there is one.
+ */
 function shownVehicles() {
   const joined = joinVehicles(vehicles, routes ?? []);
+  if (stopId !== null) return stopVehicles === null ? [] : joined.filter((v) => stopVehicles.has(v.vehicle_id));
   return focus === null ? joined : joined.filter((v) => v.route?.key === focus);
 }
 
@@ -150,12 +176,20 @@ function styleFor(t) {
   const style = insertBelowLabels(baseStyle(t, GLYPHS), sources, lineLayers);
   // The marks go over the names, so a name that would cover one is left out.
   const marks = detours === null ? {} : { [MARKS_SOURCE]: { type: "geojson", data: markData() } };
-  // A route has a handful of vehicles, so they show at every zoom.
-  const vehicleZoom = focus === null ? VEHICLE_ZOOM : 0;
+  const position = stopPosition();
+  const stop = position === null ? {} : { [STOP_SOURCE]: { type: "geojson", data: stopCollection(position) } };
+  // A route, or a stop, has a handful of vehicles, so they show at every zoom.
+  const vehicleZoom = focus === null && stopId === null ? VEHICLE_ZOOM : 0;
   return {
     ...style,
-    sources: { ...style.sources, ...marks, [VEHICLES_SOURCE]: { type: "geojson", data: vehicleData(t) } },
-    layers: [...style.layers, ...(detours === null ? [] : markLayers(t)), ...vehicleLayers(vehicleZoom)],
+    sources: { ...style.sources, ...marks, ...stop, [VEHICLES_SOURCE]: { type: "geojson", data: vehicleData(t) } },
+    // Under the vehicles, so a vehicle at the stop isn't hidden by its key.
+    layers: [
+      ...style.layers,
+      ...(detours === null ? [] : markLayers(t)),
+      ...(position === null ? [] : stopLayers(t)),
+      ...vehicleLayers(vehicleZoom),
+    ],
   };
 }
 
@@ -265,7 +299,7 @@ const refreshVehicles = () => map.getSource(VEHICLES_SOURCE)?.setData(vehicleDat
 darkScheme.addEventListener("change", redraw);
 
 map.setMissingStyleImageResolver((id) => {
-  const spec = parseImageId(id) ?? parseMarkId(id);
+  const spec = parseImageId(id) ?? parseMarkId(id) ?? parseStopKeyId(id);
   if (spec === null || map.hasImage(id)) return;
   const ratio = window.devicePixelRatio || 1;
   map.addImage(id, paint(spec, ratio), { pixelRatio: ratio });
@@ -276,12 +310,38 @@ map.on("error", (e) => {
   console.error(e.error ?? e);
 });
 
-/** Room for fitting a route, clear of the route's field where it lies over the map (on a phone). */
+/** Room for fitting a route, clear of the route's field where it lies over the map (on a phone) and of the attribution. */
 function fitPadding() {
   const field = document.getElementById("route-field").getBoundingClientRect();
   const box = map.getContainer().getBoundingClientRect();
   const overMap = field.height > 0 && field.right > box.left && field.bottom > box.top;
-  return { top: overMap ? field.bottom - box.top + FIT_PADDING / 2 : FIT_PADDING, right: FIT_PADDING, bottom: FIT_PADDING, left: FIT_PADDING };
+  const credit = map.getContainer().querySelector(".maplibregl-ctrl-bottom-right")?.getBoundingClientRect().height ?? 0;
+  return {
+    top: overMap ? field.bottom - box.top + FIT_PADDING / 2 : FIT_PADDING,
+    right: FIT_PADDING,
+    bottom: credit + FIT_PADDING / 2,
+    left: FIT_PADDING,
+  };
+}
+
+// A map the rider has moved stays where they put it: the stop's framing would undo their move.
+map.on("movestart", (e) => {
+  if (e.originalEvent !== undefined && stopId !== null) stopFramed = true;
+});
+
+/** Frame the map on the open stop and each row's next vehicle, once (stopFrame). */
+function frameStop(rows) {
+  const frame = stopFrame(stopPosition(), rows, new globalThis.Map(vehicles.map((v) => [v.vehicle_id, positionOf(v)]).filter(([, p]) => p !== null)));
+  if (frame === null) return;
+  stopFramed = true;
+  if (frame.bounds === undefined) {
+    map.easeTo({ center: frame.center, zoom: frame.zoom });
+    return;
+  }
+  // Room up and to the right for the key on its leader.
+  const padding = fitPadding();
+  const key = KEY_OFFSET + KEY_SIDE / 2;
+  map.fitBounds(frame.bounds, { padding: { ...padding, top: padding.top + key, right: padding.right + key }, maxZoom: frame.maxZoom });
 }
 
 /** This page's address with the query `search`, keeping the map's hash. */
@@ -304,7 +364,9 @@ function showFocus() {
   redraw();
   if (route === null) return;
   const bounds = routeBounds(route.entry);
-  if (bounds !== null) map.fitBounds(bounds, { padding: fitPadding() });
+  // Under an open stop, the route's view is where closing the stop returns to.
+  if (bounds !== null && stopId !== null) viewBeforeStop = map.cameraForBounds(bounds, { padding: fitPadding() }) ?? viewBeforeStop;
+  else if (bounds !== null) map.fitBounds(bounds, { padding: fitPadding() });
   if (route.badge.faded) return;
   refreshTimes();
   const key = focus;
@@ -484,6 +546,22 @@ function showStopLive() {
     rows: rows.map((row) => ({ row, display: rowDisplay(row, now, known) })),
     note: rows.length === 0 ? "No routes are listed for this stop." : null,
   });
+  showStopMap(rows, known || timesFailed.has("stop"));
+}
+
+/**
+ * The open stop's vehicles on the map, and its framing once the times and
+ * positions it needs are in.
+ *
+ * @param settled whether the stop's arrivals have come or failed.
+ */
+function showStopMap(rows, settled) {
+  const ids = stopVehicleIds(rows);
+  if (stopVehicles === null || ids.size !== stopVehicles.size || [...ids].some((id) => !stopVehicles.has(id))) {
+    stopVehicles = ids;
+    refreshVehicles();
+  }
+  if (!stopFramed && settled && vehiclesPolled && stopPosition() !== null) frameStop(rows);
 }
 
 /** Fetch the open stop's arrivals from the Worker, then load any route they add and draw the panel. */
@@ -510,18 +588,30 @@ async function refreshArrivals() {
 /** Open the stop named in the address, or close the panel: load what it needs and draw it. */
 function showStop() {
   stopArrivals = null;
+  stopVehicles = null;
+  stopFramed = false;
   if (stopId === null) {
     setTimesFailed("stop", false);
     showStopLive();
+    if (viewBeforeStop !== null) {
+      redraw();
+      map.easeTo(viewBeforeStop);
+      viewBeforeStop = null;
+    }
     return;
   }
+  // Another stop opened over this one keeps the view from before the first.
+  viewBeforeStop ??= { center: map.getCenter(), zoom: map.getZoom() };
   showStopLive();
+  redraw();
   refreshArrivals();
   const id = stopId;
   loadStops().then(
     (loaded) => {
       stops = loaded;
       if (stopId !== id) return;
+      // The stop's mark, now its position is known.
+      redraw();
       if (!stops.has(id)) {
         // A stop stops.geojson doesn't list closes the panel, rather than showing a stop that may not exist.
         closeStopInPlace();
@@ -669,6 +759,7 @@ async function poll() {
     vehicles = [];
     setNotice(VEHICLES_UNAVAILABLE, true);
   }
+  vehiclesPolled = true;
   refreshVehicles();
   showVehiclesOnDiagram();
   showStopLive();
