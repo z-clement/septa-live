@@ -15,8 +15,10 @@ import { paintCanvas } from "./draw.js";
  * @param onStopBack called when the stop panel's back chevron is picked.
  * @param onStopRow called with a route key and `direction_id` (or null) when
  *   a row of the stop panel is picked.
+ * @param onFollow called with a `vehicle_id` when a time with a dot is picked.
+ * @param onVehicleBack called when the vehicle panel's back chevron is picked.
  */
-export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, onStopRow }) {
+export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, onStopRow, onFollow, onVehicleBack }) {
   const sheet = document.getElementById("sheet");
   const handle = document.getElementById("sheet-handle");
   handle.addEventListener("click", () => {
@@ -40,9 +42,17 @@ export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, o
       onStopBack();
       return;
     }
+    const time = e.target.closest("[data-vehicle]");
+    if (time !== null) {
+      onFollow(time.dataset.vehicle);
+      return;
+    }
     // The whole row opens the route; its button is the way in for a keyboard or screen reader.
     const row = e.target.closest(".panel-row");
     if (row !== null) onStopRow(row.dataset.route, row.dataset.direction === "" ? null : Number(row.dataset.direction));
+  });
+  document.getElementById("vehicle-panel").addEventListener("click", (e) => {
+    if (e.target.closest(".panel-back") !== null) onVehicleBack();
   });
 }
 
@@ -340,19 +350,28 @@ function noAccessSymbol() {
   return node;
 }
 
-/** The panel's head: the back chevron and the stop's sign, its key the square of a stop on a route's diagram. */
-function panelHead(name) {
-  const head = element("div", "panel-head");
+function backButton() {
   const back = element("button", "panel-back");
   back.type = "button";
   back.setAttribute("aria-label", "Back");
   back.append(svg("0 0 12 20", ["M9 2L2 10l7 8"]));
-  const sign = element("div", "panel-sign");
+  return back;
+}
+
+/** The key of a stop opened from a route's diagram, which has no letter: a stop's square on the accent. */
+function stopKey() {
   const key = element("span", "panel-key");
   key.setAttribute("aria-hidden", "true");
+  return key;
+}
+
+/** The panel's head: the back chevron and the stop's sign. */
+function panelHead(name) {
+  const head = element("div", "panel-head");
+  const sign = element("div", "panel-sign");
   const title = element("h2", name === null ? "panel-name unnamed" : "panel-name", name ?? "Unnamed stop");
-  sign.append(key, title);
-  head.append(back, sign);
+  sign.append(stopKey(), title);
+  head.append(backButton(), sign);
   return head;
 }
 
@@ -370,18 +389,33 @@ function panelFacts(age, wheelchair) {
   return facts;
 }
 
-/** A time: its value, its unit, and a dot in the route's colour when its vehicle is on the map. */
-function timeNode(className, { value, unit, dot }) {
-  const node = element("span", className);
-  if (dot) {
-    const mark = element("span", "time-dot");
-    mark.setAttribute("aria-hidden", "true");
-    node.append(mark);
+/**
+ * A time: its value, its unit, and a dot in the route's colour when its
+ * vehicle is on the map. A time with a dot is a button that follows the
+ * vehicle.
+ *
+ * @param spoken the time as said aloud, for a time with a dot: a later
+ *   time shows its unit only once, after the last.
+ */
+function timeNode(className, { value, unit, follow }, spoken) {
+  if (follow === null) {
+    const node = element("span", className);
+    node.append(element("span", "time-value", value));
+    if (unit !== null) node.append(element("span", "time-unit", unit));
+    return node;
   }
-  node.append(element("span", "time-value", value));
+  const node = element("button", `${className} time-follow`);
+  node.type = "button";
+  node.dataset.vehicle = follow;
+  node.setAttribute("aria-label", `${spoken}, follow the vehicle`);
+  const mark = element("span", "time-dot");
+  mark.setAttribute("aria-hidden", "true");
+  node.append(mark, element("span", "time-value", value));
   if (unit !== null) node.append(element("span", "time-unit", unit));
   return node;
 }
+
+const spokenTime = ({ value, unit }) => (unit === null ? value : `${value} ${unit}`);
 
 /**
  * A row's times: the next large, the rest under it in time order, with
@@ -395,12 +429,12 @@ function rowTimes({ next, later, reason }) {
     return box;
   }
   if (next === null) return box;
-  box.append(timeNode("row-next", next));
+  box.append(timeNode("row-next", next, spokenTime(next)));
   if (later.length > 0) {
     const line = element("span", "row-later");
     const lastCountdown = later.findLastIndex((t) => t.unit !== null);
     later.forEach((t, i) => {
-      line.append(timeNode("later-time", { ...t, unit: null }));
+      line.append(timeNode("later-time", { ...t, unit: null }, spokenTime(t)));
       if (i === lastCountdown) line.append(element("span", "time-unit", t.unit));
     });
     box.append(line);
@@ -490,20 +524,126 @@ export function showStopPanel(view) {
   if (opening) document.getElementById("sheet-body").scrollTop = 0;
 }
 
+/** The vehicle panel's head: the back chevron and the vehicle's sign, on a neutral plate keyed in the route's colour. */
+function vehicleHead({ badge, direction }) {
+  const head = element("div", "panel-head");
+  const sign = element("div", "panel-sign vehicle-sign");
+  if (badge === null) {
+    const mark = element("span", "vehicle-no-route");
+    mark.setAttribute("aria-hidden", "true");
+    sign.append(mark);
+  } else {
+    const plate = element("span");
+    paintBadge(plate, { ...badge, faded: false });
+    sign.append(plate);
+  }
+  const text = element("div", "direction-text");
+  if (direction === null) {
+    text.append(element("h2", "vehicle-title quiet", badge === null ? "No route listed" : "Direction unavailable right now"));
+  } else {
+    const { title, under } = directionLabel(direction);
+    text.append(element("h2", "vehicle-title", title));
+    if (under !== null) {
+      const line = element("span", "row-under");
+      const arrow = element("span", "compass");
+      arrow.setAttribute("aria-hidden", "true");
+      if (direction.compass !== null) arrow.dataset.compass = direction.compass;
+      line.append(arrow, document.createTextNode(under));
+      text.append(line);
+    }
+  }
+  sign.append(text);
+  head.append(backButton(), sign);
+  return head;
+}
+
+/** The trip's stops ahead down a line, the vehicle at its top. */
+function tripDiagram(rows, capsule) {
+  const list = element("ol", "stops trip-stops");
+  list.setAttribute("aria-label", "Stops ahead");
+  const top = element("li", "trip-vehicle");
+  top.setAttribute("aria-hidden", "true");
+  if (capsule !== null) {
+    const ratio = window.devicePixelRatio || 1;
+    top.append(paintCanvas(capsule, ratio));
+  }
+  list.append(top);
+  for (const row of rows) {
+    const classes = ["stop"];
+    if (row.name === null) classes.push("unnamed");
+    if (row.skipped) classes.push("bypassed");
+    if (row.rider) classes.push("rider");
+    if (row.after) classes.push("after");
+    const item = element("li", classes.join(" "));
+    item.dataset.stop = row.stop_id;
+    if (row.rider) item.append(stopKey());
+    item.append(element("span", "stop-name", row.name ?? "Unnamed stop"));
+    const cell = element("span", row.label.quiet ? "stop-time quiet" : "stop-time");
+    cell.append(element("span", "time-value", row.label.value));
+    if (row.label.unit !== null) cell.append(element("span", "time-unit", row.label.unit));
+    item.append(cell);
+    list.append(item);
+  }
+  return list;
+}
+
 /**
- * Fit the sheet's resting height to the stop panel on a phone, never
+ * Show the vehicle panel in the sheet, in place of what it holds, or hide
+ * it. The position's age is written in place each second; the rest is
+ * rebuilt only when it changes.
+ *
+ * @param view `{sign, fleet, age, capsule, rows, note}`: `sign`
+ *   vehicleSign()'s `{badge, direction}`, or null while unknown; the
+ *   vehicle's mode and number; the position's age (positionLabel()'s
+ *   text), or null; capsuleSpec()'s look for the top of the diagram, or
+ *   null; `rows` tripStops()'s, each with tripStopLabel()'s `label`, or
+ *   null while they load; `note` text in place of rows, or null. Or null
+ *   to hide the panel.
+ */
+export function showVehiclePanel(view) {
+  const panel = document.getElementById("vehicle-panel");
+  document.body.classList.toggle("has-vehicle", view !== null);
+  panel.hidden = view === null;
+  const key = JSON.stringify(view === null ? null : { ...view, age: undefined, ratio: window.devicePixelRatio || 1 });
+  if (panel.dataset.shown !== key) {
+    const opening = panel.dataset.shown === undefined || panel.dataset.shown === "null";
+    panel.dataset.shown = key;
+    panel.replaceChildren();
+    if (view === null) return;
+    if (view.sign !== null && view.sign.badge?.color) panel.style.setProperty("--route", view.sign.badge.color);
+    else panel.style.removeProperty("--route");
+    if (view.sign !== null) panel.append(vehicleHead(view.sign));
+    else {
+      const head = element("div", "panel-head");
+      head.append(backButton());
+      panel.append(head);
+    }
+    const facts = element("div", "panel-facts");
+    facts.append(element("p", "panel-age"));
+    panel.append(facts);
+    if (view.note !== null) panel.append(element("p", "direction-empty", view.note));
+    if (view.rows !== null) panel.append(tripDiagram(view.rows, view.capsule));
+    // A vehicle opens at its place on the diagram, the head of the panel.
+    if (opening) document.getElementById("sheet-body").scrollTop = 0;
+  }
+  if (view === null) return;
+  setText(panel.querySelector(".panel-age"), view.age === null ? view.fleet : `${view.fleet} · ${view.age}`);
+}
+
+/**
+ * Fit the sheet's resting height to an open panel on a phone, never
  * taller than half the screen, or return it to its usual height. The map
  * keeps the rest.
  *
- * @param fit whether the panel is open with its rows (or a note in their
- *   place): until then it keeps the usual height, so the sheet doesn't
- *   shrink to the panel's head and grow again.
+ * @param panelId the id of the panel to fit, once it holds its rows (or
+ *   a note in their place); else null for the usual height, so the sheet
+ *   doesn't shrink to the panel's head and grow again.
  * @returns whether the height changed, so the map can be resized.
  */
-export function fitStopSheet(fit) {
+export function fitSheet(panelId) {
   const root = document.documentElement;
   const before = root.style.getPropertyValue("--sheet-rest");
-  if (!fit || matchMedia("(min-width: 768px)").matches) {
+  if (panelId === null || matchMedia("(min-width: 768px)").matches) {
     root.style.removeProperty("--sheet-rest");
   } else {
     const body = document.getElementById("sheet-body");
@@ -511,7 +651,7 @@ export function fitStopSheet(fit) {
     const content =
       document.getElementById("sheet-handle").offsetHeight +
       parseFloat(paddingTop) +
-      document.getElementById("stop-panel").offsetHeight +
+      document.getElementById(panelId).offsetHeight +
       parseFloat(paddingBottom);
     root.style.setProperty("--sheet-rest", `${Math.min(Math.ceil(content), Math.floor(innerHeight / 2))}px`);
   }

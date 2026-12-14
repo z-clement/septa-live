@@ -62,7 +62,7 @@ export function stopEntries(geojson) {
 }
 
 /** The bus feed's route keys by `route_id`; a `route_id` or key listed twice gives no key, since it can't be told apart. */
-function keysByRouteId(routes) {
+export function keysByRouteId(routes) {
   const once = new Set(listedOnce(routes).map((r) => r.key));
   const keys = new Map();
   for (const r of routes) {
@@ -198,12 +198,14 @@ export function stopRows({ stopId, position, keys, routes, directions, detours, 
  *   a claim the page can't make. A route with no live data can gain no
  *   times, so its reason shows either way.
  * @returns `{next, later, reason}`: `next` the first time as timeLabel()'s
- *   `{value, unit}` with `dot`, or null; `later` the rest the same way;
+ *   `{value, unit}` with `follow`, the `vehicle_id` its dot opens when
+ *   the vehicle is on the map, else null; or null for no time; `later`
+ *   the rest the same way;
  *   `reason` `{text, quiet}` when there are no times and it is known, else
  *   null.
  */
 export function rowDisplay(row, now, timesKnown) {
-  const [next = null, ...later] = row.times.map((t) => ({ ...timeLabel(t.at, now), dot: t.dot }));
+  const [next = null, ...later] = row.times.map((t) => ({ ...timeLabel(t.at, now), follow: t.dot ? t.vehicle_id : null }));
   if (next !== null) return { next, later, reason: null };
   if (row.state === "no-live-data") return { next, later, reason: { text: "No live data", quiet: true } };
   if (!timesKnown && !NO_LIVE_DATA.has(row.key)) return { next, later, reason: null };

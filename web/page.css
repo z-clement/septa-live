@@ -656,7 +656,17 @@ body {
   display: none;
 }
 
-#stop-panel button {
+/* The vehicle panel takes the sheet in turn, over a stop panel it was opened from. */
+#vehicle-panel[hidden],
+.has-vehicle #stop-panel,
+.has-vehicle #direction,
+.has-vehicle #routes,
+.has-vehicle #route-note {
+  display: none;
+}
+
+#stop-panel button,
+#vehicle-panel button {
   padding: 0;
   border: 0;
   background: none;
@@ -672,7 +682,8 @@ body {
   gap: 8px;
 }
 
-#stop-panel .panel-back {
+#stop-panel .panel-back,
+#vehicle-panel .panel-back {
   flex: none;
   width: 22px;
   height: 44px;
@@ -971,6 +982,102 @@ body {
   width: 5.5px;
   height: 5.5px;
   margin-right: 3px;
+}
+
+/* A time with a dot follows its vehicle; the button keeps the time's own layout. */
+#stop-panel .time-follow {
+  display: inline-flex;
+  align-items: baseline;
+  color: inherit;
+}
+
+/* The vehicle's sign: a neutral plate keyed in the route's colour; the tinted plate is the rider's stop. */
+.vehicle-sign {
+  background: color-mix(in srgb, var(--route, var(--no-trip)) 6%, var(--sheet));
+}
+
+.vehicle-sign::after {
+  border-color: color-mix(in srgb, var(--route, var(--no-trip)) 45%, transparent);
+}
+
+.vehicle-sign .badge {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 40px;
+  height: 30px;
+  font-size: 17px;
+  line-height: 30px;
+  text-align: center;
+}
+
+.vehicle-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.vehicle-title.quiet {
+  color: var(--secondary);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* A vehicle with no route: its grey capsule, as on the map. */
+.vehicle-no-route {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--no-trip);
+}
+
+/* The vehicle at the top of its trip's line, which runs down from it. */
+.trip-vehicle {
+  position: relative;
+  height: 24px;
+}
+
+.trip-vehicle::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  bottom: 0;
+  left: 9px;
+  width: 4px;
+  background: var(--line);
+}
+
+.trip-vehicle > canvas {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 11px;
+  translate: -50% -50%;
+}
+
+/* The rider's stop on its tinted plate with its key; the stops after it fade. */
+.trip-stops .stop.rider {
+  background: var(--tint);
+  box-shadow: -10px 0 0 var(--tint), 10px 0 0 var(--tint);
+  font-weight: 700;
+}
+
+.trip-stops .stop.rider::after {
+  display: none;
+}
+
+.trip-stops .stop.rider .panel-key {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: -1px;
+  translate: 0 -50%;
+}
+
+.trip-stops .stop.after .stop-name,
+.trip-stops .stop.after .stop-time {
+  opacity: 0.5;
 }
 
 .row-reason {

@@ -328,25 +328,26 @@ test("Broad St & Erie Av northbound: route 16's closure there is named under its
 const rowsOf = (stopId, arrivals = arrivalsAt(stopId), now = AT) =>
   rowsWith({ stopId, keys: stopRouteKeys({ stopId, entry: ENTRIES.get(stopId), arrivals, routes: ROUTES }), arrivals, now });
 
-test("a row shows its next time large and the rest after it, each with its dot", () => {
+test("a row shows its next time large and the rest after it, each dot following its vehicle", () => {
   assert.deepEqual(
     rowsOf("21261").map((row) => rowDisplay(row, NOW, true)),
     [
       {
-        next: { value: "Due", unit: null, dot: true },
-        later: [{ value: "28", unit: "min", dot: true }],
+        next: { value: "Due", unit: null, follow: "3336" },
+        later: [{ value: "28", unit: "min", follow: "3796" }],
         reason: null,
       },
       {
-        next: { value: "5", unit: "min", dot: false },
-        later: [{ value: "32", unit: "min", dot: true }],
+        // 3819 has no position, so no dot to follow.
+        next: { value: "5", unit: "min", follow: null },
+        later: [{ value: "32", unit: "min", follow: "3311" }],
         reason: null,
       },
     ],
   );
   // 4:30 pm in Philadelphia, plus an hour and a minute.
   const [late] = rowsOf("21260", [arrival("53", 1, { arrival: NOW + 3700 })]);
-  assert.deepEqual(rowDisplay(late, NOW, true).next, { value: "5:31", unit: null, dot: true });
+  assert.deepEqual(rowDisplay(late, NOW, true).next, { value: "5:31", unit: null, follow: "3237" });
 });
 
 test("a row with no times says why only once the arrivals are known, except for no live data", () => {
