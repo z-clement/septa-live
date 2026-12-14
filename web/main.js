@@ -62,7 +62,7 @@ import {
 import { THEMES } from "./theme.js";
 import { ageLabel, clockTime, nextTimes, stopLabel } from "./times.js";
 import { positionLabel, tripKey, tripStopLabel, vehicleDiagram, vehicleParam, vehicleSign, withVehicle } from "./vehicle.js";
-import { VEHICLE_LINES_SOURCE, vehicleFrame, vehicleLineLayers, vehicleLines } from "./vehiclemap.js";
+import { VEHICLE_LINES_SOURCE, nearEdge, vehicleFrame, vehicleLineLayers, vehicleLines } from "./vehiclemap.js";
 import { joinVehicles } from "./vehicles.js";
 
 const DETOURS_DATA = "https://phldetours.fyi/data";
@@ -154,6 +154,8 @@ let vehicleDrawnFrom = null;
 let viewBeforeVehicle = null;
 /** Whether the open vehicle's map has been framed, or the rider moved it first: either way it isn't framed again. */
 let vehicleFramed = false;
+/** Whether the map follows the open vehicle: until the rider pans it, and again from the follow button. */
+let following = true;
 
 /** The open stop's `[lon, lat]`, once stops.geojson gives it; else null. */
 const stopPosition = () => (stopId === null ? null : stops?.get(stopId)?.position ?? null);
@@ -401,6 +403,54 @@ map.on("movestart", (e) => {
   if (stopId !== null) stopFramed = true;
   if (vehicleId !== null) vehicleFramed = true;
 });
+
+// A pan by the rider stops following; a zoom keeps it.
+map.on("dragstart", () => {
+  if (vehicleId === null || !following) return;
+  following = false;
+  showVehicleLive();
+});
+
+/** The open vehicle's `[lon, lat]`, while it is in the feed with a position; else null. */
+function openVehiclePosition() {
+  const vehicle = vehicleId === null ? undefined : vehicles.find((v) => v.vehicle_id === vehicleId);
+  return vehicle === undefined ? null : positionOf(vehicle);
+}
+
+/** Glide the map to the followed vehicle when it nears the edge of the map's clear area (nearEdge), once it has been framed. */
+function followVehicle() {
+  const position = openVehiclePosition();
+  if (position === null || !following || !vehicleFramed || map.isMoving()) return;
+  const box = map.getContainer();
+  if (nearEdge(map.project(position), { width: box.clientWidth, height: box.clientHeight }, fitPadding())) map.easeTo({ center: position });
+}
+
+/** The button that resumes following the open vehicle, on the map above the attribution. */
+const followBox = document.createElement("div");
+followBox.className = "maplibregl-ctrl follow";
+followBox.hidden = true;
+const followButton = document.createElement("button");
+followButton.type = "button";
+followBox.append(followButton);
+followButton.addEventListener("click", () => {
+  const position = openVehiclePosition();
+  following = true;
+  showVehicleLive();
+  if (position !== null) map.easeTo({ center: position });
+});
+map.addControl({ onAdd: () => followBox, onRemove: () => followBox.remove() }, "bottom-right");
+
+/**
+ * Show the follow button while the open vehicle is in the feed and not
+ * followed, naming it as the panel does.
+ *
+ * @param fleet the panel's "Bus 3237", or null when the panel is closed.
+ */
+function showFollow(fleet) {
+  const shown = fleet !== null && !following && openVehiclePosition() !== null;
+  if (shown) followButton.textContent = `Follow ${fleet.charAt(0).toLowerCase()}${fleet.slice(1)}`;
+  if (followBox.hidden === shown) followBox.hidden = !shown;
+}
 
 /** Frame the map on the open stop and each row's next vehicle, once (stopFrame). */
 function frameStop(rows) {
@@ -808,6 +858,7 @@ function openDirection(id) {
 /** Show the vehicle panel (showVehiclePanel's `view`) in a sheet fitted to it, and the map in the rest. */
 function showVehicleView(view) {
   showVehiclePanel(view);
+  showFollow(view?.fleet ?? null);
   vehicleFits = view !== null && (view.diagram !== null || view.note !== null);
   fitPanels();
   // Once the sheet fits the panel, so the map doesn't change size under the frame.
@@ -958,6 +1009,7 @@ function showVehicle() {
   vehicleDrawn = null;
   vehicleDrawnFrom = null;
   vehicleFramed = false;
+  following = true;
   // The vehicles shown and the lines leading change with the panel.
   redraw();
   if (vehicleId === null) {
@@ -1095,6 +1147,7 @@ async function poll() {
   }
   vehiclesPolled = true;
   refreshVehicles();
+  followVehicle();
   showVehiclesOnDiagram();
   showStopLive();
   showVehicleLive();

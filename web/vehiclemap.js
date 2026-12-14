@@ -243,6 +243,27 @@ export function vehicleFrame(position, stop) {
   };
 }
 
+/** How near, in CSS pixels, a followed vehicle comes to the map's edge before the map glides to it. */
+export const FOLLOW_EDGE = 60;
+
+/**
+ * Whether a followed vehicle is near enough the edge of the map's clear
+ * area, or past it, for the map to glide to it.
+ *
+ * @param point the vehicle on the screen, `{x, y}` in CSS pixels from the
+ *   map's top left.
+ * @param size the map's `{width, height}`.
+ * @param padding `{top, right, bottom, left}`: what covers the map's edges.
+ */
+export function nearEdge(point, size, padding) {
+  return (
+    point.x < padding.left + FOLLOW_EDGE ||
+    point.x > size.width - padding.right - FOLLOW_EDGE ||
+    point.y < padding.top + FOLLOW_EDGE ||
+    point.y > size.height - padding.bottom - FOLLOW_EDGE
+  );
+}
+
 /** The open vehicle's trip's layers: the way ahead leads, in the route's colour and cased; the way behind steps back under it. */
 export function vehicleLineLayers(t, route) {
   return leadingLayers(t, "vehicle-route", VEHICLE_LINES_SOURCE, route, ["get", "ahead"]);

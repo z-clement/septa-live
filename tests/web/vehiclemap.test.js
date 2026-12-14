@@ -8,7 +8,7 @@ import { offset } from "../../web/placement.js";
 import { routeLines } from "../../web/route.js";
 import { currentTrip, goesOn } from "../../web/vehicle.js";
 import { FRAME_MAX_ZOOM, STREET_ZOOM } from "../../web/stopmap.js";
-import { STOP_ON_LINE_METRES, tripLines, vehicleFrame, vehicleLines, wayAhead } from "../../web/vehiclemap.js";
+import { FOLLOW_EDGE, STOP_ON_LINE_METRES, nearEdge, tripLines, vehicleFrame, vehicleLines, wayAhead } from "../../web/vehiclemap.js";
 import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.js";
 
 // A street running north at lon -75.13, a stop every 0.001° of latitude (about 110 m).
@@ -181,6 +181,24 @@ test("the map frames the vehicle and the rider's stop, else the vehicle at stree
   });
   assert.deepEqual(vehicleFrame(bus, null), { center: bus, zoom: STREET_ZOOM });
   assert.equal(vehicleFrame(null, stopAtCayuga), null);
+});
+
+test(`a followed vehicle is near the edge within ${FOLLOW_EDGE} px of the map's clear area, or past it`, () => {
+  const size = { width: 390, height: 422 };
+  const padding = { top: 70, right: 40, bottom: 30, left: 40 };
+  const near = (x, y) => nearEdge({ x, y }, size, padding);
+  assert.equal(near(195, 211), false);
+  // Each edge, one pixel inside the margin and one past it.
+  assert.deepEqual(
+    [near(40 + FOLLOW_EDGE - 1, 211), near(40 + FOLLOW_EDGE, 211), near(390 - 40 - FOLLOW_EDGE + 1, 211), near(390 - 40 - FOLLOW_EDGE, 211)],
+    [true, false, true, false],
+  );
+  assert.deepEqual(
+    [near(195, 70 + FOLLOW_EDGE - 1), near(195, 70 + FOLLOW_EDGE), near(195, 422 - 30 - FOLLOW_EDGE + 1), near(195, 422 - 30 - FOLLOW_EDGE)],
+    [true, false, true, false],
+  );
+  // Off the map altogether.
+  assert.deepEqual([near(-20, 211), near(195, 500)], [true, true]);
 });
 
 const pb = (path) => new Uint8Array(readFileSync(new URL(`../fixtures/${path}`, import.meta.url)));
