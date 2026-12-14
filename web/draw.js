@@ -56,6 +56,38 @@ function capsule({ label, fill, ink, edge }, ratio) {
   return ctx;
 }
 
+const HOLLOW_RIM_WIDTH = 2;
+const HOLLOW_RIM_INSET = 2;
+const HOLLOW_DASH = [3, 2];
+
+/** An old position: the page's colour inside a dashed rim, the number in the route's colour. */
+function hollow({ label, fill, ink, edge }, ratio) {
+  const h = CAPSULE_HEIGHT;
+  const w = capsuleWidth(label ? measure(label) : 0);
+  const pad = EDGE_WIDTH / 2;
+  const ctx = canvas(w + EDGE_WIDTH, h + EDGE_WIDTH, ratio);
+  pill(ctx, pad, pad, w, h);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = EDGE_WIDTH;
+  ctx.strokeStyle = edge;
+  ctx.stroke();
+  pill(ctx, pad + HOLLOW_RIM_INSET, pad + HOLLOW_RIM_INSET, w - 2 * HOLLOW_RIM_INSET, h - 2 * HOLLOW_RIM_INSET);
+  ctx.lineWidth = HOLLOW_RIM_WIDTH;
+  ctx.strokeStyle = ink;
+  ctx.setLineDash(HOLLOW_DASH);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  if (label) {
+    ctx.font = CAPSULE_FONT;
+    ctx.fillStyle = ink;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText(label, pad + w / 2, pad + h / 2 + BASELINE);
+  }
+  return ctx;
+}
+
 /** A nose pointing east, its base just inside the rim `distance` from the image's centre. */
 function nose({ fill, edge, distance }, ratio) {
   const half = distance + NOSE_TIP + EDGE_WIDTH;
@@ -82,6 +114,7 @@ function nose({ fill, edge, distance }, ratio) {
  * @returns ImageData at `ratio` device pixels per CSS pixel.
  */
 export function paint(spec, ratio) {
-  const ctx = spec.kind === "capsule" ? capsule(spec, ratio) : nose(spec, ratio);
+  const painters = { capsule, hollow, nose };
+  const ctx = painters[spec.kind](spec, ratio);
   return ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
 }

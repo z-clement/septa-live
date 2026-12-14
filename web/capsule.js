@@ -41,13 +41,19 @@ const encode = (kind, parts) => [kind, ...parts.map((p) => encodeURIComponent(p)
 /** The image id of a capsule: its number ("" for none), fill, ink and edge colours. */
 export const capsuleId = ({ label, fill, ink, edge }) => encode("capsule", [label, fill, ink, edge]);
 
+/**
+ * The image id of a hollow capsule, for an old position: its number, its
+ * fill (the page's colour), its ink (the number and dashed rim) and edge.
+ */
+export const hollowId = ({ label, fill, ink, edge }) => encode("hollow", [label, fill, ink, edge]);
+
 /** The image id of a nose: its fill and edge colours and its distance from the centre. */
 export const noseId = ({ fill, edge, distance }) => encode("nose", [fill, edge, distance]);
 
 /**
  * Read an image id back.
  *
- * @returns `{kind: "capsule", label, fill, ink, edge}`,
+ * @returns `{kind: "capsule" or "hollow", label, fill, ink, edge}`,
  *   `{kind: "nose", fill, edge, distance}`, or null for any other id.
  */
 export function parseImageId(id) {
@@ -58,7 +64,7 @@ export function parseImageId(id) {
   } catch {
     return null;
   }
-  if (kind === "capsule" && parts.length === 4) {
+  if ((kind === "capsule" || kind === "hollow") && parts.length === 4) {
     const [label, fill, ink, edge] = parts;
     return { kind, label, fill, ink, edge };
   }
@@ -70,18 +76,27 @@ export function parseImageId(id) {
   return null;
 }
 
+/** A position this many seconds old or more is drawn hollow: the feed may have lost the vehicle. */
+export const OLD_POSITION_S = 120;
+
+/** Whether a position taken at `timestamp` is old at `now` (both POSIX seconds); an unknown time is old. */
+export function isOld(timestamp, now) {
+  return !Number.isFinite(timestamp) || now - timestamp >= OLD_POSITION_S;
+}
+
 /**
  * The vehicles as a GeoJSON FeatureCollection for the capsule layers.
  *
  * @param vehicles the output of `joinVehicles`.
  * @param measure the width in pixels of a number set in CAPSULE_FONT.
+ * @param now the time in POSIX seconds, to tell old positions.
  * @returns one Point per vehicle with a position, with properties
- *   `vehicle_id`, `capsule` (its image id) and, when the feed gives a
- *   bearing, `nose` (its image id) and `rotate` (degrees clockwise from
- *   east, the way the nose image points). A vehicle without a position is
- *   left off.
+ *   `vehicle_id`, `capsule` (its image id: hollow when the position is
+ *   old) and, when the feed gives a bearing and the position isn't old,
+ *   `nose` (its image id) and `rotate` (degrees clockwise from east, the
+ *   way the nose image points). A vehicle without a position is left off.
  */
-export function vehicleCollection(vehicles, t, measure) {
+export function vehicleCollection(vehicles, t, measure, now) {
   const features = [];
   for (const v of vehicles) {
     if (!Number.isFinite(v.lon) || !Number.isFinite(v.lat)) continue;
@@ -89,8 +104,16 @@ export function vehicleCollection(vehicles, t, measure) {
     const fill = v.route?.color ?? t.noTrip;
     const ink = v.route?.text_color ?? t.noTrip;
     const edge = t.mapKeyStroke;
-    const properties = { vehicle_id: v.vehicle_id, capsule: capsuleId({ label, fill, ink, edge }) };
-    if (Number.isFinite(v.bearing)) {
+    const properties = { vehicle_id: v.vehicle_id };
+    const old = isOld(v.timestamp, now);
+    if (old) {
+      // In dark mode the sheet is darker than the land, so a hollow capsule takes the land's colour.
+      const page = t.dark ? t.land : t.sheet;
+      properties.capsule = hollowId({ label, fill: page, ink: fill, edge });
+    } else {
+      properties.capsule = capsuleId({ label, fill, ink, edge });
+    }
+    if (!old && Number.isFinite(v.bearing)) {
       const w = capsuleWidth(label ? measure(label) : 0);
       properties.nose = noseId({ fill, edge, distance: rimDistance(w, CAPSULE_HEIGHT, v.bearing) });
       properties.rotate = v.bearing - 90;

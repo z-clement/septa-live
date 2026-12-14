@@ -33,7 +33,7 @@ let fontReady = false;
 
 function vehicleData(t) {
   if (!fontReady) return { type: "FeatureCollection", features: [] };
-  return vehicleCollection(joinVehicles(vehicles, routes ?? []), t, measure);
+  return vehicleCollection(joinVehicles(vehicles, routes ?? []), t, measure, Date.now() / 1000);
 }
 
 function styleFor(t) {

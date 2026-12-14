@@ -6,6 +6,8 @@ import {
   CAPSULE_HEIGHT,
   capsuleId,
   capsuleWidth,
+  hollowId,
+  isOld,
   noseId,
   parseImageId,
   rimDistance,
@@ -18,9 +20,11 @@ import { decodeVehiclePositions } from "../../worker/gtfsrt.js";
 
 const FIXTURES = new URL("../fixtures/", import.meta.url);
 const ROUTES = JSON.parse(readFileSync(new URL("detours-routes/20261213T144844Z.json", FIXTURES), "utf8"));
-const { vehicles: VEHICLES } = decodeVehiclePositions(
+const { header: HEADER, vehicles: VEHICLES } = decodeVehiclePositions(
   readFileSync(new URL("vehicle-positions/20261212T213011Z.pb", FIXTURES)),
 );
+/** The fixture's own time, so its positions are as old as when it was taken. */
+const NOW = HEADER.timestamp;
 
 /** A stand-in for the canvas: 6 px a character. */
 const measure = (label) => label.length * 6;
@@ -60,22 +64,24 @@ test("image ids read back, whatever the label holds", () => {
   const capsule = { label: "L1 OWL|x%", fill: "#0097D6", ink: "#FFFFFF", edge: "#FFFFFF" };
   assert.deepEqual(parseImageId(capsuleId(capsule)), { kind: "capsule", ...capsule });
   assert.deepEqual(parseImageId(capsuleId({ ...capsule, label: "" })), { kind: "capsule", ...capsule, label: "" });
+  assert.deepEqual(parseImageId(hollowId(capsule)), { kind: "hollow", ...capsule });
   const nose = { fill: "#FFD700", edge: "#E9E3D8", distance: 11.5 };
   assert.deepEqual(parseImageId(noseId(nose)), { kind: "nose", ...nose });
 });
 
 test("any other image id is not ours", () => {
-  for (const id of ["", "capsule", "capsule|a|b|c", "nose|a|b", "nose|a|b|0", "nose|a|b|x", "pin|a|b|c|d", "capsule|%E0%A4%A|b|c|d"]) {
+  for (const id of ["", "capsule", "capsule|a|b|c", "hollow|a|b|c", "nose|a|b", "nose|a|b|0", "nose|a|b|x", "pin|a|b|c|d", "capsule|%E0%A4%A|b|c|d"]) {
     assert.equal(parseImageId(id), null, id);
   }
 });
 
 test("each real vehicle becomes a point with its capsule, and a nose when it has a bearing", () => {
   const joined = joinVehicles(VEHICLES, ROUTES);
-  const collection = vehicleCollection(joined, THEMES.light, measure);
+  const collection = vehicleCollection(joined, THEMES.light, measure, NOW);
   assert.equal(collection.type, "FeatureCollection");
   assert.equal(collection.features.length, 906);
-  assert.equal(collection.features.filter((f) => f.properties.nose).length, 310);
+  // 310 have a bearing; 3 of those positions are old.
+  assert.equal(collection.features.filter((f) => f.properties.nose).length, 307);
   const g1 = collection.features.find((f) => f.properties.vehicle_id === "2326");
   assert.deepEqual(g1, {
     type: "Feature",
@@ -93,25 +99,60 @@ test("each real vehicle becomes a point with its capsule, and a nose when it has
   assert.deepEqual(t1.properties, { vehicle_id: "9006", capsule: "capsule|T1|%235A960A|%23FFFFFF|%23FFFFFF" });
 });
 
+test("real old positions are hollow, in the route's colour on the sheet, or grey with no trip", () => {
+  const collection = vehicleCollection(joinVehicles(VEHICLES, ROUTES), THEMES.light, measure, NOW);
+  const hollow = collection.features.filter((f) => f.properties.capsule.startsWith("hollow|"));
+  assert.equal(hollow.length, 16);
+  const t2 = collection.features.find((f) => f.properties.vehicle_id === "9032");
+  assert.deepEqual(t2.properties, { vehicle_id: "9032", capsule: "hollow|T2|%23FFFDF8|%235A960A|%23FFFFFF" });
+  // 515 s old, with a bearing but no trip: no nose.
+  const noTrip = collection.features.find((f) => f.properties.vehicle_id === "1067");
+  assert.deepEqual(noTrip.properties, { vehicle_id: "1067", capsule: "hollow||%23FFFDF8|%23A9A397|%23FFFFFF" });
+});
+
+test("a position is old from 2 minutes, or when its time is unknown", () => {
+  const now = 1797111000;
+  assert.equal(isOld(now - 119, now), false);
+  assert.equal(isOld(now - 120, now), true);
+  assert.equal(isOld(now + 5, now), false);
+  assert.equal(isOld(null, now), true);
+  assert.equal(isOld(undefined, now), true);
+});
+
+test("an old position loses its nose, whatever its bearing", () => {
+  const route = { label: "47", color: "#E6007E", text_color: "#FFFFFF" };
+  const v = { vehicle_id: "1", lon: -75.16, lat: 39.95, bearing: 90, timestamp: NOW - 119, route };
+  const out = vehicleCollection([v, { ...v, vehicle_id: "2", timestamp: NOW - 120 }, { ...v, vehicle_id: "3", timestamp: null }], THEMES.light, measure, NOW);
+  assert.deepEqual(out.features.map((f) => f.properties), [
+    { vehicle_id: "1", capsule: "capsule|47|%23E6007E|%23FFFFFF|%23FFFFFF", nose: "nose|%23E6007E|%23FFFFFF|15", rotate: 0 },
+    { vehicle_id: "2", capsule: "hollow|47|%23FFFDF8|%23E6007E|%23FFFFFF" },
+    { vehicle_id: "3", capsule: "hollow|47|%23FFFDF8|%23E6007E|%23FFFFFF" },
+  ]);
+});
+
 test("a long number widens the capsule and moves the nose out", () => {
-  const v = { vehicle_id: "1", lon: -75.16, lat: 39.95, bearing: 90, route: { label: "L1 OWL", color: "#0097D6", text_color: "#FFFFFF" } };
+  const v = { vehicle_id: "1", lon: -75.16, lat: 39.95, bearing: 90, timestamp: NOW, route: { label: "L1 OWL", color: "#0097D6", text_color: "#FFFFFF" } };
   // 6 characters at 6 px = 36 px, + 16 = 52 px wide: the rim is 26 px east.
-  assert.equal(vehicleCollection([v], THEMES.light, measure).features[0].properties.nose, "nose|%230097D6|%23FFFFFF|26");
+  assert.equal(vehicleCollection([v], THEMES.light, measure, NOW).features[0].properties.nose, "nose|%230097D6|%23FFFFFF|26");
 });
 
 test("dark mode edges the capsules in cream and greys the unknown in its own grey", () => {
   const joined = joinVehicles(VEHICLES, ROUTES);
-  const collection = vehicleCollection(joined, THEMES.dark, measure);
+  const collection = vehicleCollection(joined, THEMES.dark, measure, NOW);
   const noTrip = collection.features.find((f) => f.properties.vehicle_id === "3648");
   assert.equal(noTrip.properties.capsule, "capsule||%235E5A52|%235E5A52|%23E9E3D8");
+  // A hollow capsule takes the land's colour, since the dark sheet is darker than the land.
+  const t2 = collection.features.find((f) => f.properties.vehicle_id === "9032");
+  assert.equal(t2.properties.capsule, "hollow|T2|%23171614|%235A960A|%23E9E3D8");
 });
 
 test("a vehicle without a position is left off, and a bad bearing gives no nose", () => {
-  const v = { vehicle_id: "1", lon: -75.16, lat: 39.95, bearing: null, route: null };
+  const v = { vehicle_id: "1", lon: -75.16, lat: 39.95, bearing: null, timestamp: NOW, route: null };
   const out = vehicleCollection(
     [v, { ...v, vehicle_id: "2", lon: null }, { ...v, vehicle_id: "3", lat: Number.NaN }, { ...v, vehicle_id: "4", bearing: "90" }],
     THEMES.light,
     measure,
+    NOW,
   );
   assert.deepEqual(out.features.map((f) => [f.properties.vehicle_id, "nose" in f.properties]), [["1", false], ["4", false]]);
 });
