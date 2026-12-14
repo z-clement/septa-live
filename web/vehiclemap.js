@@ -1,0 +1,187 @@
+// The vehicle panel's map: the trip's way ahead and the way behind it
+// (DESIGN.md, "The vehicle panel").
+
+import { positionOf } from "./directions.js";
+import { offset, placeVehicle } from "./placement.js";
+
+/** How near, in metres, a stop must be to a piece of a route's line to count as on it. */
+export const STOP_ON_LINE_METRES = 40;
+
+/** The index in `stops` of `stopId` when it is listed once, else null. */
+function indexOnce(stops, stopId) {
+  const found = stops.flatMap((s, i) => (s.stop_id === stopId ? [i] : []));
+  return found.length === 1 ? found[0] : null;
+}
+
+/** A cut at stop `k`, or null when it has no position. */
+function atStop(stops, k) {
+  const at = stops[k]?.position ?? null;
+  return at === null ? null : { lo: k, hi: k, at };
+}
+
+/**
+ * Where the trip's way ahead starts and ends along its direction's stops.
+ *
+ * It starts at the vehicle where placeVehicle() puts it on a stretch. On a
+ * detour's branch, or with a next stop a detour bypasses, it starts where
+ * the detour rejoins; with no place, at the trip's next stop. It ends at
+ * the trip's last listed stop, or at the direction's end when that is the
+ * direction's last stop or the trip goes on past it, so the line's own
+ * end past the last stop isn't left behind.
+ *
+ * @param vehicle one of `/bus/vehicles`' vehicles.
+ * @param trip currentTrip()'s.
+ * @param direction routeDirections()'s entry for the trip's direction.
+ * @param spans diagramSpans()'s for the direction.
+ * @param later goesOn() of the trip.
+ * @returns `{from, to}`, each a cut `{lo, hi, at}`: between `stops[lo]`
+ *   and `stops[hi]`, at `[lon, lat]`; `to` null for the direction's end.
+ *   Null when it can't be told: the trip's next or last stop isn't listed
+ *   once in the direction, or a stop the cut needs has no position.
+ */
+export function wayAhead({ vehicle, trip, direction, spans, later }) {
+  const stops = Array.isArray(direction.stops) ? direction.stops : [];
+  const listed = (Array.isArray(trip.stops) ? trip.stops : []).filter((s) => typeof s?.stop_id === "string");
+  if (listed.length === 0) return null;
+  const last = indexOnce(stops, listed.at(-1).stop_id);
+  if (last === null) return null;
+
+  const place = placeVehicle(vehicle, [trip], direction, spans);
+  let from;
+  if (place?.stretch !== undefined) {
+    from = { lo: place.stretch, hi: place.stretch + 1, at: positionOf(vehicle) };
+  } else {
+    const next = place?.branch !== undefined ? spans[place.branch].first : indexOnce(stops, listed[0].stop_id);
+    if (next === null) return null;
+    const bypass = spans.find(({ first, last: end }) => next >= first && next <= end);
+    from = atStop(stops, bypass === undefined ? next : bypass.last + 1);
+  }
+  const toEnd = later || last === stops.length - 1;
+  const to = toEnd ? null : atStop(stops, last);
+  if (from === null || (!toEnd && to === null)) return null;
+  return { from, to };
+}
+
+/** Each point's distance along `line`, in metres from its start. */
+function measures(line) {
+  const out = [0];
+  for (let i = 1; i < line.length; i++) out.push(out[i - 1] + Math.hypot(...offset(line[i - 1], line[i])));
+  return out;
+}
+
+/**
+ * The point of `line` nearest `at` between the distances `lo` and `hi`.
+ *
+ * @returns `{m, metres}`: its distance along the line and from `at`; null
+ *   when the line has no stretch there.
+ */
+function nearest(line, along, at, lo, hi) {
+  let best = null;
+  for (let i = 1; i < line.length; i++) {
+    const [m0, m1] = [along[i - 1], along[i]];
+    if (m1 < lo || m0 > hi) continue;
+    const [ax, ay] = offset(at, line[i - 1]);
+    const [bx, by] = offset(at, line[i]);
+    const [dx, dy] = [bx - ax, by - ay];
+    const length = m1 - m0;
+    const tLo = length === 0 ? 0 : Math.max(0, (lo - m0) / length);
+    const tHi = length === 0 ? 0 : Math.min(1, (hi - m0) / length);
+    const square = dx * dx + dy * dy;
+    const t = Math.min(tHi, Math.max(tLo, square === 0 ? 0 : -(ax * dx + ay * dy) / square));
+    const metres = Math.hypot(ax + t * dx, ay + t * dy);
+    if (best === null || metres < best.metres) best = { m: m0 + t * length, metres };
+  }
+  return best;
+}
+
+/**
+ * Where the direction's stops lie along a piece: each in order, searched
+ * only past the one before, so a line that doubles back matches each stop
+ * on its own pass.
+ *
+ * @returns `[{k, m}]`: the stop's index and its distance along the line,
+ *   for each stop within STOP_ON_LINE_METRES of it.
+ */
+function stopsAlong(line, along, stops) {
+  const knots = [];
+  let from = 0;
+  for (const [k, stop] of stops.entries()) {
+    if (stop.position === null) continue;
+    const found = nearest(line, along, stop.position, from, along.at(-1));
+    if (found !== null && found.metres <= STOP_ON_LINE_METRES) {
+      knots.push({ k, m: found.m });
+      from = found.m;
+    }
+  }
+  return knots;
+}
+
+/** A cut's distance along the piece: 0 when the piece holds only stops past it, the piece's length when only stops before. */
+function cutAlong(line, along, knots, { lo, hi, at }) {
+  const before = knots.findLast((n) => n.k <= lo);
+  const after = knots.find((n) => n.k >= hi);
+  if (before === undefined) return 0;
+  if (after === undefined) return along.at(-1);
+  return nearest(line, along, at, before.m, after.m)?.m ?? before.m;
+}
+
+/** The part of `line` between the distances `m0` and `m1`, or null when it is a point. */
+function slice(line, along, m0, m1) {
+  if (!(m1 > m0)) return null;
+  const pointAt = (m) => {
+    const found = along.findIndex((x) => x >= m);
+    // Rounding can put the piece's own end a hair past its last distance.
+    const i = found === -1 ? line.length - 1 : Math.max(1, found);
+    const [a, b] = [line[i - 1], line[i]];
+    const share = along[i] === along[i - 1] ? 0 : (m - along[i - 1]) / (along[i] - along[i - 1]);
+    return [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share];
+  };
+  const inside = line.filter((_, i) => along[i] > m0 && along[i] < m1);
+  return [pointAt(m0), ...inside, pointAt(m1)];
+}
+
+/**
+ * The trip's direction's line, cut into the way ahead and the way behind.
+ *
+ * Each piece is cut by where the direction's stops lie along it. A piece
+ * that holds no stop of the direction is behind, since nothing says the
+ * trip runs on it; rare pieces are left whole.
+ *
+ * @param lines routeLines()'s for the trip's route.
+ * @param direction routeDirections()'s entry for the trip's direction.
+ * @param way wayAhead()'s, or null: then every usual piece is ahead.
+ * @returns a FeatureCollection of LineStrings with `direction_id`, `rare`
+ *   and `ahead`.
+ */
+export function tripLines(lines, direction, way) {
+  const stops = Array.isArray(direction.stops) ? direction.stops : [];
+  const features = [];
+  const add = (coordinates, rare, ahead) =>
+    features.push({ type: "Feature", geometry: { type: "LineString", coordinates }, properties: { direction_id: direction.direction_id, rare, ahead } });
+  for (const f of lines.features) {
+    if (f.properties.direction_id !== direction.direction_id) continue;
+    const line = f.geometry.coordinates;
+    if (f.properties.rare || way === null) {
+      add(line, f.properties.rare, !f.properties.rare);
+      continue;
+    }
+    const along = measures(line);
+    const knots = stopsAlong(line, along, stops);
+    if (knots.length === 0) {
+      add(line, false, false);
+      continue;
+    }
+    const start = cutAlong(line, along, knots, way.from);
+    const end = way.to === null ? along.at(-1) : cutAlong(line, along, knots, way.to);
+    const parts = [
+      [0, start, false],
+      [start, end, true],
+      [Math.max(start, end), along.at(-1), false],
+    ];
+    for (const [m0, m1, ahead] of parts) {
+      const part = slice(line, along, m0, m1);
+      if (part !== null) add(part, false, ahead);
+    }
+  }
+  return { type: "FeatureCollection", features };
+}

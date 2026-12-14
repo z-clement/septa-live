@@ -1,0 +1,237 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+import { METRES_PER_DEGREE_LON_AT_EQUATOR, diagramSpans } from "../../web/detours.js";
+import { routeDirections } from "../../web/directions.js";
+import { offset } from "../../web/placement.js";
+import { routeLines } from "../../web/route.js";
+import { currentTrip, goesOn } from "../../web/vehicle.js";
+import { STOP_ON_LINE_METRES, tripLines, wayAhead } from "../../web/vehiclemap.js";
+import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.js";
+
+// A street running north at lon -75.13, a stop every 0.001° of latitude (about 110 m).
+const LON = -75.13;
+const LAT = 40.03;
+const EAST_METRES_PER_DEGREE = METRES_PER_DEGREE_LON_AT_EQUATOR * Math.cos((LAT * Math.PI) / 180);
+
+/** A point `step` stops north of stop 0 and `metres` east of the street. */
+const at = (step, metres = 0) => [LON + metres / EAST_METRES_PER_DEGREE, LAT + 0.001 * step];
+const stop = (id, position) => ({ stop_id: id, name: null, position });
+/** A direction 0 of `count` stops up the street, s0, s1, … */
+const street = (count) => ({ direction_id: 0, stops: Array.from({ length: count }, (_, i) => stop(`s${i}`, at(i))) });
+const vehicle = ([lon, lat], changes = {}) => ({ trip_id: "977157", direction_id: 0, lon, lat, ...changes });
+/** Trip 977157, of direction 0, listing `ids` as its stops ahead. */
+const trip = (ids) => ({
+  trip_id: "977157",
+  direction_id: 0,
+  schedule_relationship: "SCHEDULED",
+  stops: ids.map((stop_id) => ({ stop_id, schedule_relationship: "SCHEDULED" })),
+});
+/** routeLines()'s shape: `pieces` as `[coordinates, rare]`, of direction 0 unless given. */
+const lines = (...pieces) => ({
+  type: "FeatureCollection",
+  features: pieces.map(([coordinates, rare = false, direction_id = 0]) => ({
+    type: "Feature",
+    geometry: { type: "LineString", coordinates },
+    properties: { direction_id, rare },
+  })),
+});
+
+/** Coordinates to the micro-degree (about 10 cm), so interpolation's rounding doesn't show. */
+const round = (points) => points.map((p) => p.map((x) => Math.round(x * 1e6) / 1e6));
+/** tripLines()'s features as `[coordinates, rare, ahead]`, rounded. */
+const parts = (collection) => collection.features.map((f) => [round(f.geometry.coordinates), f.properties.rare, f.properties.ahead]);
+
+test("the way ahead starts at the vehicle's stretch and ends at the trip's last stop", () => {
+  assert.deepEqual(wayAhead({ vehicle: vehicle(at(4.5, 10)), trip: trip(["s5", "s6"]), direction: street(8), spans: [], later: false }), {
+    from: { lo: 4, hi: 5, at: at(4.5, 10) },
+    to: { lo: 6, hi: 6, at: at(6) },
+  });
+});
+
+test("the way ahead runs to the direction's end when the trip goes on, or ends at its last stop", () => {
+  const direction = street(8);
+  const from = { lo: 4, hi: 5, at: at(4.5) };
+  assert.deepEqual(wayAhead({ vehicle: vehicle(at(4.5)), trip: trip(["s5", "s6"]), direction, spans: [], later: true }), { from, to: null });
+  assert.deepEqual(wayAhead({ vehicle: vehicle(at(4.5)), trip: trip(["s5", "s7"]), direction, spans: [], later: false }), { from, to: null });
+});
+
+test("with no stretch for the vehicle, the way ahead starts at its trip's next stop", () => {
+  // Not yet at s0, where its trip starts: placeVehicle() gives no place.
+  assert.deepEqual(wayAhead({ vehicle: vehicle(at(-3)), trip: trip(["s0", "s3"]), direction: street(8), spans: [], later: false }), {
+    from: { lo: 0, hi: 0, at: at(0) },
+    to: { lo: 3, hi: 3, at: at(3) },
+  });
+  // Of the other direction: its position says nothing about this one.
+  assert.deepEqual(
+    wayAhead({ vehicle: vehicle(at(4.5), { direction_id: 1 }), trip: trip(["s5", "s6"]), direction: street(8), spans: [], later: false }),
+    { from: { lo: 5, hi: 5, at: at(5) }, to: { lo: 6, hi: 6, at: at(6) } },
+  );
+});
+
+test("on a detour, or bound for a stop it bypasses, the way ahead starts where the detour rejoins", () => {
+  const spans = [{ first: 3, last: 4, labels: [], paths: [[at(2, 200), at(5, 200)]] }];
+  const direction = street(8);
+  const rejoined = { lo: 5, hi: 5, at: at(5) };
+  // On the detour's path, 200 m east of the street.
+  assert.deepEqual(wayAhead({ vehicle: vehicle(at(3.5, 200)), trip: trip(["s3", "s6"]), direction, spans, later: true }), { from: rejoined, to: null });
+  // Off both the street and the path, bound for s3.
+  assert.deepEqual(wayAhead({ vehicle: vehicle(at(3.5, 100)), trip: trip(["s3", "s6"]), direction, spans, later: true }), { from: rejoined, to: null });
+});
+
+test("the way ahead can't be told when the trip's next or last stop isn't listed once, or a cut's stop has no position", () => {
+  const way = (ids, direction = street(8), position = at(-3)) =>
+    wayAhead({ vehicle: vehicle(position), trip: trip(ids), direction, spans: [], later: false });
+  assert.equal(way(["s0", "x9"]), null);
+  assert.equal(way(["x9", "s3"]), null);
+  assert.equal(way([]), null);
+  const twice = street(8);
+  twice.stops.push(stop("s0", at(9)));
+  assert.equal(way(["s0", "s3"], twice), null);
+  const unplaced = street(8);
+  unplaced.stops[3] = stop("s3", null);
+  assert.equal(way(["s0", "s3"], unplaced), null);
+});
+
+test("a piece is cut at the vehicle and at the trip's last stop: behind, ahead, behind", () => {
+  const direction = street(8);
+  const way = wayAhead({ vehicle: vehicle(at(4.5, 10)), trip: trip(["s5", "s6"]), direction, spans: [], later: false });
+  assert.deepEqual(parts(tripLines(lines([[at(-0.3), at(2), at(5), at(7.3)]]), direction, way)), [
+    [round([at(-0.3), at(2), at(4.5)]), false, false],
+    [round([at(4.5), at(5), at(6)]), false, true],
+    [round([at(6), at(7.3)]), false, false],
+  ]);
+});
+
+/** Up the street s0 to s4, then back down a street 30 m east, s5 to s9, ending beside s0. */
+const outAndBack = () => ({
+  direction_id: 0,
+  stops: [...street(5).stops, ...[4, 3, 2, 1, 0].map((step, i) => stop(`s${5 + i}`, at(step, 30)))],
+});
+
+test("where the line doubles back, each stop and the vehicle are found on their own pass", () => {
+  const direction = outAndBack();
+  // 14 m from the way up, 16 m from the way back, where its trip is.
+  const way = wayAhead({ vehicle: vehicle(at(2.5, 14)), trip: trip(["s7", "s9"]), direction, spans: [], later: false });
+  assert.deepEqual(parts(tripLines(lines([[at(0), at(4), at(4, 30), at(0, 30)]]), direction, way)), [
+    [round([at(0), at(4), at(4, 30), at(2.5, 30)]), false, false],
+    [round([at(2.5, 30), at(0, 30)]), false, true],
+  ]);
+  // The trip ends at s7, 14 m from the way up and 16 m from the way back: it is found on the way back, after s6.
+  const nearer = outAndBack();
+  nearer.stops[7] = stop("s7", at(2, 14));
+  const short = wayAhead({ vehicle: vehicle(at(3.5, 30)), trip: trip(["s6", "s7"]), direction: nearer, spans: [], later: false });
+  assert.deepEqual(parts(tripLines(lines([[at(0), at(4), at(4, 30), at(0, 30)]]), nearer, short)), [
+    [round([at(0), at(4), at(4, 30), at(3.5, 30)]), false, false],
+    [round([at(3.5, 30), at(2, 30)]), false, true],
+    [round([at(2, 30), at(0, 30)]), false, false],
+  ]);
+});
+
+test(`a stop counts on a piece within ${STOP_ON_LINE_METRES} m; a piece with none of the direction's stops is behind`, () => {
+  const direction = street(8);
+  const way = wayAhead({ vehicle: vehicle(at(4.5)), trip: trip(["s5", "s6"]), direction, spans: [], later: false });
+  const near = STOP_ON_LINE_METRES - 1;
+  const far = STOP_ON_LINE_METRES + 1;
+  assert.deepEqual(parts(tripLines(lines([[at(0, near), at(7, near)]], [[at(0, far), at(7, far)]]), direction, way)), [
+    [round([at(0, near), at(4.5, near)]), false, false],
+    [round([at(4.5, near), at(6, near)]), false, true],
+    [round([at(6, near), at(7, near)]), false, false],
+    [round([at(0, far), at(7, far)]), false, false],
+  ]);
+});
+
+test("a piece holding only stops past the vehicle is ahead whole, one holding only stops before it is behind", () => {
+  const direction = street(8);
+  const way = wayAhead({ vehicle: vehicle(at(3.5)), trip: trip(["s4", "s7"]), direction, spans: [], later: false });
+  // A branch beside s1 to s2, and one beside s5 to s6.
+  const branches = lines([[at(0.6, 60), at(1), at(2), at(2.4, 60)]], [[at(4.6, 60), at(5), at(6), at(6.4, 60)]]);
+  assert.deepEqual(parts(tripLines(branches, direction, way)), [
+    [round([at(0.6, 60), at(1), at(2), at(2.4, 60)]), false, false],
+    [round([at(4.6, 60), at(5), at(6), at(6.4, 60)]), false, true],
+  ]);
+});
+
+test("rare pieces are left whole and the other direction's are left off; with no way known every usual piece is ahead", () => {
+  const direction = street(8);
+  const way = wayAhead({ vehicle: vehicle(at(4.5)), trip: trip(["s5", "s7"]), direction, spans: [], later: false });
+  const pieces = lines([[at(0), at(7)]], [[at(3), at(3, 300)], true], [[at(7, 30), at(0, 30)], false, 1]);
+  assert.deepEqual(parts(tripLines(pieces, direction, way)), [
+    [round([at(0), at(4.5)]), false, false],
+    [round([at(4.5), at(7)]), false, true],
+    [round([at(3), at(3, 300)]), true, false],
+  ]);
+  assert.deepEqual(parts(tripLines(pieces, direction, null)), [
+    [round([at(0), at(7)]), false, true],
+    [round([at(3), at(3, 300)]), true, false],
+  ]);
+});
+
+const pb = (path) => new Uint8Array(readFileSync(new URL(`../fixtures/${path}`, import.meta.url)));
+const json = (path) => JSON.parse(readFileSync(new URL(`../fixtures/${path}`, import.meta.url), "utf8"));
+// Saved together, so they describe the same moment.
+const TRIPS = decodeTripUpdates(pb("trip-updates/20261212T213011Z.pb"));
+const VEHICLES = decodeVehiclePositions(pb("vehicle-positions/20261212T213011Z.pb"));
+
+/** The fixture vehicle's way ahead and its trip's lines on the route in `detail`. */
+function tripOn(detail, vehicleId) {
+  const v = VEHICLES.vehicles.find((x) => x.vehicle_id === vehicleId);
+  const current = currentTrip(TRIPS.trips.filter((t) => t.vehicle_id === vehicleId), v);
+  const directions = routeDirections(detail);
+  const direction = directions.find((d) => d.direction_id === current.direction_id);
+  const spans = diagramSpans(detail.detours, direction, new Date(TRIPS.header.timestamp * 1000));
+  const way = wayAhead({ vehicle: v, trip: current, direction, spans, later: goesOn(current, directions, TRIPS.header.timestamp) });
+  return { v, direction, way, features: tripLines(routeLines(detail), direction, way).features };
+}
+
+const metres = (a, b) => Math.round(Math.hypot(...offset(a, b)));
+/** Each feature as `[rare, ahead, metres from its start to `start`, metres from its end to `end`]`. */
+const ends = (features, start, end) =>
+  features.map((f) => [f.properties.rare, f.properties.ahead, metres(f.geometry.coordinates[0], start), metres(f.geometry.coordinates.at(-1), end)]);
+const stopAt = (direction, k) => direction.stops[k].position;
+
+test("route 47's vehicles: the way ahead from the vehicle, from where a detour rejoins, or from the trip's first stop", () => {
+  const ROUTE_47 = json("detours-route-bus-47/20261214T041848Z.json");
+
+  const running = tripOn(ROUTE_47, "8601");
+  assert.deepEqual(running.way.from, { lo: 17, hi: 18, at: [running.v.lon, running.v.lat] });
+  // Behind up to 9 m beside the vehicle, ahead from there to the direction's last stop; the rare piece is a one-trip variant.
+  const end = stopAt(running.direction, running.direction.stops.length - 1);
+  assert.deepEqual(ends(running.features, [running.v.lon, running.v.lat], end), [
+    [false, false, 2893, 12051],
+    [false, true, 9, 6],
+    [true, false, 1056, 10929],
+  ]);
+
+  // On the detour's path: the colour starts again at stop 30, where it rejoins.
+  const detoured = tripOn(ROUTE_47, "3247");
+  assert.deepEqual(detoured.way, { from: { lo: 30, hi: 30, at: stopAt(detoured.direction, 30) }, to: null });
+  assert.deepEqual(ends(detoured.features, stopAt(detoured.direction, 30), end), [
+    [false, false, 4998, 9961],
+    [false, true, 8, 6],
+    [true, false, 1306, 10929],
+  ]);
+
+  // Its trip starts at Godfrey Loop, 4.9 km away: all of it is ahead.
+  const waiting = tripOn(ROUTE_47, "3331");
+  assert.deepEqual(waiting.way, { from: { lo: 0, hi: 0, at: stopAt(waiting.direction, 0) }, to: null });
+  assert.deepEqual(
+    waiting.features.map((f) => [f.properties.rare, f.properties.ahead]),
+    [
+      [false, true],
+      [true, false],
+    ],
+  );
+});
+
+test("route G1's short trip ends at Frankford Av & Delaware Av Loop: the line past it is behind", () => {
+  const { v, direction, way, features } = tripOn(json("detours-route-bus-G1/20261214T041848Z.json"), "3024");
+  assert.deepEqual(way, { from: { lo: 17, hi: 18, at: [v.lon, v.lat] }, to: { lo: 43, hi: 43, at: stopAt(direction, 43) } });
+  assert.equal(direction.stops[43].name, "Frankford Av & Delaware Av Loop");
+  assert.deepEqual(ends(features, [v.lon, v.lat], stopAt(direction, 43)), [
+    [false, false, 4341, 5236],
+    [false, true, 12, 6],
+    [false, false, 5238, 3642],
+  ]);
+});

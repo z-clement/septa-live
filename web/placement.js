@@ -9,7 +9,7 @@ import { isRunning } from "./times.js";
 export const MATCH_METRES = 50;
 
 /** Metres from `origin` to `point`, `[x east, y north]`, on a flat approximation: fine across a few hundred metres. */
-function offset([lon0, lat0], [lon, lat]) {
+export function offset([lon0, lat0], [lon, lat]) {
   const east = METRES_PER_DEGREE_LON_AT_EQUATOR * Math.cos((lat0 * Math.PI) / 180);
   return [(lon - lon0) * east, (lat - lat0) * METRES_PER_DEGREE_LAT];
 }
