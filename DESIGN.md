@@ -86,6 +86,17 @@ data belong to septa-live alone. Each app keeps its own name and logo.
 ## The stop list
 
 - **Saved stops come first**, then the stops near the rider.
+- **The location is asked for only when the rider taps the offer** in
+  the overview's sheet, since a prompt nobody asked for is often
+  refused, and the browser keeps the refusal. Once allowed, later visits
+  open on the stops near the rider.
+- **Near you is the nearest 8 stops within 400 m,** nearest first, keyed
+  A to H. With none that close, the nearest 3, so a rider between stops
+  still sees where to walk; with none within 3 km, the list says there
+  are no stops near the rider.
+- **One fix, not a watch:** the location is taken when the list opens,
+  and again when the rider taps their mark on the map. Between fixes the
+  keys and the order stay put, so a sign doesn't move under a finger.
 - **Each stop is a sign:** a plate tinted with the accent, with a faint
   keyline, holding the stop's key (the same letter as its label on the
   map, on a solid accent square; a star for a saved stop), its name and
@@ -124,6 +135,9 @@ data belong to septa-live alone. Each app keeps its own name and logo.
   known. The capsule is the same for every mode.
 - **Places are square:** a stop is a small square, and each of the
   rider's stops has a square key on a leader line.
+- **The rider is a circle,** the one shape no other mark uses: an ink
+  ring around a sheet-coloured centre, over a faint disc as wide as the
+  fix's accuracy.
 - **Detours in effect are marked:** a magenta diamond where a detour
   starts (a square turned like a warning sign, since it is a place) and
   a magenta-striped square for a closed stop.
