@@ -3,37 +3,52 @@
 Open work first, then the decisions and checked facts the code relies on.
 Finished work is in `git log`; design rules are in `DESIGN.md`.
 
-## Next: review the ways in and the follow look
+## Next: the vehicle panel's step (4), a vehicle that leaves the feed or has no trip
 
-Built: a tap on the map (the capsule under the finger, else the nearest
-within 44 px) and on a route's diagram opens the vehicle panel; following
-draws the ringed capsule, the route's other vehicles as dots, the ringed
-capsule leading the sign, and the 250 ms take-over (Sketch 10, option A).
+DESIGN.md, "The vehicle panel", describes all three cases. An old
+position is built: `positionLabel` (`web/vehicle.js`) gives "Last
+position 6 min ago", and `capsuleSpec` (`web/capsule.js`) draws it hollow
+on the map, in the ringed mark and on the diagram. The other two show
+notes in `showVehicleLive` (`web/main.js`): "This vehicle isn't in the
+live feed right now." and "No trip listed."
 
-- **Waiting on the user's review:** the followed vehicle's nose is the
-  usual size on the larger ringed mark, and reads small; the diagram's
-  touch area (12 px above and below the capsule, 4 px beside).
-- **Not yet seen by eye:** the take-over's motion (shots show only its
-  end); a tap on the map on a phone; two capsules close together on the
-  map; a grey ringed capsule (no trip) on the map and in the sign.
-- **Open:** whether the diagram's top capsule wears the ring too; a
-  pointer cursor over the map's capsules on a desktop.
-- A bus with no trip opens the panel's "No trip listed" note until step
-  (4) designs its short panel.
+- **A vehicle that leaves the feed while open:** keep its last position
+  (hollow) on the map and in the sign, write "No longer in the live
+  feed" under the sign, and drop its times. First step: keep the last
+  joined vehicle when `vehicles.find` misses it in `showVehicleLive`,
+  and make a pure function that builds the view from it, tested against
+  a fixture vehicle that is removed from the feed.
+- **A vehicle with no trip:** the short panel, with the grey capsule (in
+  its ring, now that the sign leads with it), "Vehicle 3813", "No trip
+  listed" and the position's age. No diagram. Fixture: 3813 in
+  `vehicle-positions/20261212T213011Z.pb` has no trip.
+- Check each case by eye with `tools/shoot-vehicle-panel.mjs`. Sketch 8
+  (`tools/design-sketches/sketch8-vehicle.png`) shows the no-trip panel.
 
 ## The vehicle panel: what is left
 
-Built: the panel from a stop's time, the next trip joined on, "Later
-stops", and the map (`web/vehicle.js`, `web/vehiclemap.js`; the map cuts
-each piece of the trip's line where the direction's stops lie along it).
+Built: the panel from a stop's time, from a tap on the map (the capsule
+under the finger, else the nearest within 44 px) and from a route's
+diagram; the next trip joined on, "Later stops", and the map
+(`web/vehicle.js`, `web/vehiclemap.js`). Following looks unlike a route's
+view (Sketch 10, option A): the ringed capsule on the map and leading
+the sign, the route's other vehicles as dots with small noses on the
+route's other direction (faded), and the 250 ms take-over
+(`takeoverSize`, `startTakeover`).
 
-- **Step (4):** an old position (hollow, "Last position 6 min ago"), a
-  vehicle leaving the feed while open, a vehicle with no trip (DESIGN.md
-  has all three). Today the last two show notes.
 - **Waiting on the user's review** (built without a sketch): the follow
   button ("Follow bus 8601", a sheet-coloured plate with an ink keyline
   above the attribution); the glide recentres on the vehicle within 60 px
-  (`FOLLOW_EDGE`) of the map's clear area; only a drag stops following.
+  (`FOLLOW_EDGE`) of the map's clear area; only a drag stops following;
+  the ringed mark's nose is the usual size and reads small; the dots'
+  noses at 0.6 (`DOT_NOSE_SCALE`); the other direction faded the same as
+  the way behind; the diagram's touch area (12 px above and below the
+  capsule, 4 px beside).
+- **Open:** whether the diagram's top capsule wears the ring too; a
+  pointer cursor over the map's capsules on a desktop.
+- **Not yet seen by eye** (follow look): the take-over's motion (shots
+  show only its end); a tap on the map on a phone; two capsules close
+  together on the map; a grey ringed capsule (no trip).
 - **Not yet seen by eye:** the glide (the fixtures don't move: check
   against the live Worker); a turn row with no destination; a next trip
   whose route file can't be read; a vehicle with no trip; the sheet on a
