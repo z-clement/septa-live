@@ -356,6 +356,11 @@ What the page shows without the rider's location.
 - **The map** is framed on the vehicle and the rider's stop when
   opened from a stop, else on the vehicle at street scale. The trip's
   way ahead is in the route's colour and cased, the way behind faded.
+  Past the trip's last listed stop the line stays ahead when the trip
+  goes on ("Later stops: no live times yet"), and is faded when the trip
+  ends short, since it may turn back there. The next trip isn't drawn:
+  it mostly runs back over the way behind, and the diagram shows it. The
+  route's other vehicles are paler.
   The map glides only when the vehicle nears the frame's edge. A pan by
   the rider stops following; a button on the map resumes it.
 - **An old position** (2 minutes or more) is hollow on the map and the

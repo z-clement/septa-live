@@ -264,10 +264,20 @@ leaving the feed, a vehicle with no trip, then the other ways in.
   panel's map is still the stop's (`showStopMap` in `web/main.js`), and
   a direct link keeps the map where it was. Sketch 8's
   `prepare-vehicle.mjs` splits a direction's shapes into ahead and
-  behind by the nearest stop, the worked reference. Start by proposing
-  how the way ahead and behind are cut and drawn (a pure module beside
-  `web/stopmap.js`, tested on the route fixtures), and ask the user
-  about anything DESIGN.md leaves open.
+  behind by the nearest stop, which a line doubling back defeats.
+  Commits agreed: (a) the cut, a pure module (done: `wayAhead` and
+  `tripLines` in `web/vehiclemap.js`, cutting each piece by where the
+  direction's stops lie along it; on the route fixtures every usual
+  piece takes its stops in order within 40 m); (b) drawing it, the way
+  behind like the direction not on view (60%, uncased, under); (c) the
+  framing; (d) following, its resume button sketched first.
+- **Settled in step (3):** the way ahead starts at the vehicle on
+  `placeVehicle`'s stretch, where a detour rejoins when it is on the
+  branch, else at the trip's next stop; with the trip's next or last
+  stop not listed once, the direction's line is drawn whole as ahead. A
+  piece holding no stop of the direction is behind. A detour's skipped
+  stretch isn't dashed on any map yet; that comes with the detour
+  branch.
 - **Steps (1) and (2) have been used in a real browser** against the
   live Worker with no problems found. Still seen only in the code: a
   turn row with no destination ("Then northbound"), a next trip whose
