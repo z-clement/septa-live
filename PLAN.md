@@ -226,8 +226,46 @@ and below).
 
 **Next: the fourth feature, the stop panel** (Features table, "Tap a
 stop"; DESIGN.md, "The stop panel" and "Live times"; Sketch 7,
-`tools/design-sketches/sketch7-stop.png`). Step (1) below is done;
-next is step (2), detours and closures under their rows.
+`tools/design-sketches/sketch7-stop.png`). Step (1) below is done.
+Start by asking the user to review step (1)'s choices below.
+
+**Next: step (2), detours and closures under their rows** (DESIGN.md,
+"The stop panel", "Under its row"):
+
+- A detour in effect that bypasses the stop names its streets under the
+  row, beside a magenta diamond ("Detour via Erie Av, 2nd St and
+  Glenwood Av"), and makes the row "Not served" even when the feed's
+  trips don't skip the stop. `web/detours.js` has `detourInEffect` and
+  the private `detourLabel(steps)` (the diagram's via text, which drops
+  the first `via` step and a last step back onto the route's street);
+  export or share it rather than writing it again. `stopRows` in
+  `web/stop.js` gets each route's detours from the same
+  `routes/<key>.json` it reads directions from (`loadRoute` in
+  `web/main.js` already returns `routeDetours`; the panel keeps only
+  `directions` in `stopDirections` for now). Check detours against the
+  clock every minute, as the diagram does.
+- A closure for the row's route and direction near the stop says "A
+  stop near here is closed", with SEPTA's name for the place under it
+  (`location_start`, e.g. "Germantown & Erie"), since the notice names
+  no stop (see Facts checked). Closures are entries of `kind`
+  `stop_closure` in a route file's `detours`, with `direction_id` and a
+  start point; settle with the user how near "near" is (the sketch
+  matched by place; Facts checked found closure points 12 to 26 m from
+  the nearest stops).
+- Fixtures: route 47's file (`20261214T041848Z`) has the southbound
+  detour bypassing `16260`, `16261` and `26045` (6th St & Venango St is
+  `16260`), in effect from 2026-11-28 to 2027-01-31. Route 23's three
+  and route 56's two detours don't bypass the panel fixtures' stops.
+  No fixture route file has a closure at a fixture stop: the closure at
+  Erie & Broad (`detours-starts/20261214T143904Z.geojson`, lon
+  -75.15127, lat 40.00926) is route 16's, whose file isn't saved. Ask
+  the user before adding `bus-16` to `ingest/snapshot.js detours` and
+  saving a new run (it must run outside the sandbox).
+- Screenshots: the session's script (not kept) answered the Worker's
+  `/bus/arrivals` and `/bus/routes/<id>` with `buildBody` from
+  `worker/api.js` over the trip updates fixture moved to the present,
+  and served route files and `stops.geojson` from the fixtures, via the
+  DevTools `Fetch` domain; see "Screenshots" below for the rest.
 
 - **The way in, for now:** a stop's name on a route's diagram (a button
   in `li.stop`, in `web/sheet.js`); the stop list and search come with
