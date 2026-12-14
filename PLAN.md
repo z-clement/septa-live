@@ -10,26 +10,32 @@ is polished. The route's view, the stop panel and the vehicle panel are
 good enough for the draft; their remaining work is in the backlog.
 In order:
 
-1. **Nearby: drafted** (`web/nearby.js`, wired in `web/main.js`
-   `locate`, `showNearbyLive`, `refreshNearbyArrivals`; the sheet's
-   `showNearby`): the offer, the signs, the lettered keys (tappable on
-   the map), the rider's ring, the panels' × back to the overview, and a
-   followed vehicle framed with the rider's stop. Refinements are in the
-   backlog. Not yet seen on a real phone: the browser's prompt, the
-   remembered permission on a later visit, a tap on the rider's ring;
-   not yet seen with the live Worker: the refit as a followed vehicle
-   moves. `tools/shoot-nearby.mjs` shoots the rest.
-2. **Live, next** (with the user): published, and served whole at
-   `https://www.live.phldetours.fyi/`; `live.phldetours.fyi` redirects
-   there over http and has no certificate over https, so Pages' custom
-   domain needs to be `live.phldetours.fyi` (README, "Publishing the
-   page"). Left: the user checks the Worker's logs for "different
-   request context" warnings or hung requests. `createFeedCache`
-   (`worker/feeds.js`) shares one fetch between requests; if the logs
-   show either, hand the shared fetch to `ctx.waitUntil` so it outlives
-   the request that started it. Then Nearby's unchecked items (above)
-   on a phone.
-3. **Search** (DESIGN.md, "Search"): routes, then places. The
+1. **Start here: the user's findings from testing the live page on a
+   phone.** The page is published by `.github/workflows/pages.yml` on
+   each push to `main`, served whole at `https://www.live.phldetours.fyi/`.
+   Ask the user for what they found, then sort each finding into this
+   list or the backlog before fixing anything. Things the phone test
+   was to cover, never yet seen:
+   - Nearby (`web/nearby.js`; in `web/main.js` `locate`,
+     `showNearbyLive`, `refreshNearbyArrivals`; the sheet's
+     `showNearby`): the browser's location prompt, the remembered
+     permission on a later visit, a tap on the rider's ring, and the
+     map refitting as a followed vehicle moves.
+   - The bare domain: `live.phldetours.fyi` redirected to the `www`
+     address over http and had no certificate over https; the fix is
+     Pages' custom domain set to `live.phldetours.fyi` (README,
+     "Publishing the page"). Ask whether it was changed, then check
+     both addresses with `curl -I`.
+   - The Worker's logs (Cloudflare dashboard, the user's to read):
+     "different request context" warnings or hung requests.
+     `createFeedCache` (`worker/feeds.js`) shares one fetch between
+     requests; if the logs show either, hand the shared fetch to
+     `ctx.waitUntil` so it outlives the request that started it.
+
+   Near you is to be redesigned around routes (backlog, "Near you"),
+   so its findings may wait for that design pass rather than be fixed
+   in place.
+2. **Search** (DESIGN.md, "Search"): routes, then places. The
    matching is in `web/search.js` (`matchRoutes`, `places`,
    `matchPlaces`): "23" lists 23, then 33 and 56 by their "23rd". Next:
    the search button, then the field and the results in the sheet.
@@ -41,12 +47,12 @@ In order:
    corner's signs repeat names (do the keys suffice?); two same-named
    places with no location to tell them apart (State Rd & Rhawn St);
    leaving search (a back chevron beside the field, × clears the text).
-4. **Installable:** a manifest and a home-screen icon. The name, logo
+3. **Installable:** a manifest and a home-screen icon. The name, logo
    and icon need a design pass; a placeholder will do for the draft.
-5. **Saved stops:** listed first in the stop list and in search before
+4. **Saved stops:** listed first in the stop list and in search before
    anything is typed, keyed with a star. Open: how a stop is saved and
-   unsaved. Waits until the page is live and tried on a phone.
-6. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
+   unsaved. Waits until the page has been tried on a phone.
+5. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
    the left, the map on the right). The page is phone-first, so this
    comes last. Needs a quick design pass first.
 
