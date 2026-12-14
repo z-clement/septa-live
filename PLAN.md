@@ -224,12 +224,62 @@ check is left with the user (see step 6). Step 8 has settled what the
 first features need. Step 9's first three features are done (see step 9
 and below).
 
-**Next:** the fourth feature, tapping a stop (Features table; DESIGN.md,
-"The stop panel"; Sketch 7), after the user's review of the third
-feature's choices below. Still open in a route's view: a stop's time
-reads "Now" when a vehicle is at the stop (DESIGN.md, "A stop's time");
-tapping a stop on the diagram, or a vehicle, does nothing until the stop
-and vehicle panels exist.
+**Next: the fourth feature, the stop panel** (Features table, "Tap a
+stop"; DESIGN.md, "The stop panel" and "Live times"; Sketch 7,
+`tools/design-sketches/sketch7-stop.png`). Start by asking the user to
+review the step 6 choices below, then plan the panel with them.
+
+- **The way in, for now:** a stop on a route's diagram (`li.stop`, its
+  `data-stop` holding the `stop_id`, in `web/sheet.js`); the stop list
+  and search come with later features. DESIGN.md: a back chevron beside
+  the sign returns to where it was opened, so the panel likely joins the
+  address as the route does (`?route=`, `?dir=`, `history.pushState` in
+  `web/main.js` and `web/route.js`).
+- **What exists to build on:**
+  - Times: the Worker's `/bus/arrivals?stops=<id>` (README, "The
+    Worker's API"): each visit of a trip to the stop, with `route_id`,
+    `direction_id`, `trip_id`, `trip_status`, `vehicle_id`, `status`, by
+    time. `web/times.js` has `isRunning`, `timeLabel` and `ageLabel`;
+    the panel shows only live times (a trip with a vehicle behind it).
+  - Vehicles: `vehicles` in `web/main.js` (`/bus/vehicles`, every
+    15 s); a time's dot needs its `vehicle_id` to have a position there.
+    `capsuleSpec` and `paintCanvas` (`web/capsule.js`, `web/draw.js`)
+    draw a capsule on the page.
+  - A stop's routes: `stops.geojson`'s `routes` (route keys joined with
+    commas; see "The data septa-live reads"), plus any route in its
+    arrivals, since two stops' lists leave a route out (see Facts
+    checked). Each row's direction name and destination, and the
+    detours that bypass the stop, are in that route's
+    `routes/<key>.json` (`routeDirections`, `detourInEffect` in
+    `web/detours.js`; `detourLabel` there is not exported yet).
+  - Closures: `starts.geojson` features of kind `stop_closure`, already
+    loaded as `detours.starts` in `web/main.js`; check what they say
+    about route and direction before relying on them.
+  - The sketch's own data path: the local `tools/design-sketches/
+    prepare-stop.mjs` builds each stop's rows from the fixtures (every
+    route and direction listing the stop, live times, skips, detours,
+    closures, main shapes) and is a worked reference.
+- **Ask the user first (with a recommendation):**
+  - Load `stops.geojson` (2.7 MB, 305 KB gzipped) to list a stop's
+    routes, which nearby and search will need too, or take the routes
+    from the stop's arrivals and the route it was opened from only.
+  - The panel's address (`?stop=<stop_id>` beside `?route=`?) and what
+    Back does from it.
+  - The open points under step 8, "Stop panel, still open": wording
+    for trips that skip the stop while others serve it; a time whose
+    vehicle is still on an earlier trip; placeholder times (Worker or
+    page); how "No live data" routes are known.
+- **Suggested steps,** each visible in the page and checked by eye: (1)
+  the panel from a diagram stop: sign, back chevron, a row per route
+  and direction with live times (a pure module building the rows,
+  tested on the trip updates and vehicles fixtures); (2) detours and
+  closures under their rows; (3) the map: the stop with its key and the
+  vehicles with a time there, framed; (4) the stop's routes leading the
+  map, the rest faint.
+- **Still open in a route's view,** to take up when convenient: a stop's
+  time reads "Now" when a vehicle is at the stop (DESIGN.md, "A stop's
+  time"); tapping a vehicle on the diagram does nothing until the
+  vehicle panel exists.
 
 **The third feature, picking a route, is done** (Features table: its
 line, its stops, its buses; DESIGN.md, "A route's view"; Sketch 5,
