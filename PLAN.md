@@ -256,21 +256,36 @@ leaving the feed, a vehicle with no trip, then the other ways in.
   minutes out (a few at 49 and 60), and two G1 trips turn back at
   Frankford Av & Delaware Av at 26 and 35 minutes. A T1 trip ending at
   37 minutes says nothing; check more snapshots if that matters.
-- **Next: step (3),** the map: framed on the vehicle and the rider's
+- **Step (3) is built** (below); next, once the user has reviewed it,
+  step (4). The map: framed on the vehicle and the rider's
   stop when opened from one, else on the vehicle at street scale; the
   trip's way ahead in the route's colour and cased, the way behind
   faded; it glides only when the vehicle nears the frame's edge, a pan
-  by the rider stops following, and a button resumes it. Today the
-  panel's map is still the stop's (`showStopMap` in `web/main.js`), and
-  a direct link keeps the map where it was. Sketch 8's
+  by the rider stops following, and a button resumes it. Sketch 8's
   `prepare-vehicle.mjs` splits a direction's shapes into ahead and
-  behind by the nearest stop, which a line doubling back defeats.
-  Commits agreed: (a) the cut, a pure module (done: `wayAhead` and
+  behind by the nearest stop, which a line doubling back defeats, so
+  the page cuts by where the stops lie along the line instead.
+  Commits agreed, all done: (a) the cut, a pure module (`wayAhead` and
   `tripLines` in `web/vehiclemap.js`, cutting each piece by where the
   direction's stops lie along it; on the route fixtures every usual
-  piece takes its stops in order within 40 m); (b) drawing it, the way
-  behind like the direction not on view (60%, uncased, under); (c) the
-  framing; (d) following, its resume button sketched first.
+  piece takes its stops in order within 40 m); (b) drawing it
+  (`vehicleLines`, `vehicleLineLayers`; `leadingLayers` in
+  `web/route.js` is shared with the route's view), the way behind like
+  the direction not on view (60%, uncased, under); (c) the framing
+  (`vehicleFrame`); (d) following (`nearEdge`). Checked by eye with
+  `tools/shoot-vehicle-panel.mjs`, which gained "pan" and "resume"
+  steps.
+- **Waiting on the user's review** (built without a sketch, at their
+  word): the follow button, "Follow bus 8601" on a sheet-coloured plate
+  with an ink keyline, above the attribution (a MapLibre control, so
+  `fitPadding` counts it while shown); the map glides, recentring on the
+  vehicle, once it is within 60 px (`FOLLOW_EDGE`) of the map's clear
+  area; only a drag stops following, a zoom keeps it; closing the panel
+  eases back to the view from before it opened, as the stop panel does.
+- **Not yet seen by eye:** the glide itself (the fixtures' positions
+  don't move; check against the live Worker), and the map of a vehicle
+  whose trips fail to load (it falls back to the stop's or route's
+  lines).
 - **Settled in step (3):** the way ahead starts at the vehicle on
   `placeVehicle`'s stretch, where a detour rejoins when it is on the
   branch, else at the trip's next stop; with the trip's next or last
