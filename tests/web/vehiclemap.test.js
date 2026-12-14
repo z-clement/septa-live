@@ -274,10 +274,18 @@ test("the open vehicle's lines come from its current trip's route file, once loa
     now: new Date(TRIPS.header.timestamp * 1000),
   });
   const { direction, features } = tripOn(ROUTE_47, "8601");
+  // The other direction comes first, so it draws under the trip, none of it ahead.
+  const other = routeLines(ROUTE_47)
+    .features.filter((f) => f.properties.direction_id !== direction.direction_id)
+    .map((f) => ({ ...f, properties: { direction_id: f.properties.direction_id, rare: f.properties.rare, ahead: false } }));
+  assert.deepEqual(
+    other.map((f) => [f.properties.direction_id, f.properties.rare]),
+    [[1 - direction.direction_id, false]],
+  );
   assert.deepEqual(vehicleLines(loaded(ROUTE_47)), {
     key: "bus-47",
     direction_id: direction.direction_id,
-    collection: { type: "FeatureCollection", features },
+    collection: { type: "FeatureCollection", features: [...other, ...features] },
   });
   assert.equal(vehicleLines(loaded(null)), null);
   assert.equal(vehicleLines({ ...loaded(ROUTE_47), directions: new Map() }), null);

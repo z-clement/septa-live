@@ -192,9 +192,17 @@ export function tripLines(lines, direction, way) {
   return { type: "FeatureCollection", features };
 }
 
+/** The route's pieces in other directions than `directionId`, none of them ahead: where the route's other vehicles run. */
+function otherDirections(lines, directionId) {
+  return lines.features
+    .filter((f) => f.properties.direction_id !== directionId)
+    .map((f) => ({ type: "Feature", geometry: f.geometry, properties: { direction_id: f.properties.direction_id, rare: f.properties.rare, ahead: false } }));
+}
+
 /**
  * The open vehicle's trip on the map: its direction's line cut into the
- * way ahead and the way behind (tripLines).
+ * way ahead and the way behind (tripLines), over the route's other
+ * direction, which is drawn like the way behind.
  *
  * @param vehicle one of `/bus/vehicles`' vehicles.
  * @param trips `/bus/vehicles/<vehicle_id>/trips`' trips.
@@ -218,7 +226,12 @@ export function vehicleLines({ vehicle, trips, feedTime, routes, directions, lin
   if (direction === null || pieces === null) return null;
   const spans = diagramSpans(detours.get(key), direction, now);
   const way = wayAhead({ vehicle, trip, direction, spans, later: goesOn(trip, listed, feedTime) });
-  return { key, direction_id: direction.direction_id, collection: tripLines(pieces, direction, way) };
+  const own = tripLines(pieces, direction, way).features;
+  return {
+    key,
+    direction_id: direction.direction_id,
+    collection: { type: "FeatureCollection", features: [...otherDirections(pieces, direction.direction_id), ...own] },
+  };
 }
 
 /**
