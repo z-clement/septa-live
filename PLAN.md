@@ -3,29 +3,43 @@
 Open work first, then the decisions and checked facts the code relies on.
 Finished work is in `git log`; design rules are in `DESIGN.md`.
 
-## Next: the vehicle panel's step (4), a vehicle that leaves the feed or has no trip
+## Next: a draft of the whole page
 
-DESIGN.md, "The vehicle panel", describes all three cases. An old
-position is built: `positionLabel` (`web/vehicle.js`) gives "Last
-position 6 min ago", and `capsuleSpec` (`web/capsule.js`) draws it hollow
-on the map, in the ringed mark and on the diagram. The other two show
-notes in `showVehicleLive` (`web/main.js`): "This vehicle isn't in the
-live feed right now." and "No trip listed."
+Every part of the page working end to end, roughly, before any one part
+is polished. The route's view, the stop panel and the vehicle panel are
+good enough for the draft; their remaining work is in the backlog.
+In order:
 
-- **A vehicle that leaves the feed while open:** keep its last position
-  (hollow) on the map and in the sign, write "No longer in the live
-  feed" under the sign, and drop its times. First step: keep the last
-  joined vehicle when `vehicles.find` misses it in `showVehicleLive`,
-  and make a pure function that builds the view from it, tested against
-  a fixture vehicle that is removed from the feed.
-- **A vehicle with no trip:** the short panel, with the grey capsule (in
-  its ring, now that the sign leads with it), "Vehicle 3813", "No trip
-  listed" and the position's age. No diagram. Fixture: 3813 in
-  `vehicle-positions/20261212T213011Z.pb` has no trip.
-- Check each case by eye with `tools/shoot-vehicle-panel.mjs`. Sketch 8
-  (`tools/design-sketches/sketch8-vehicle.png`) shows the no-trip panel.
+1. **Nearby** (DESIGN.md, "The stop list"): the rider's location, and
+   the stops near it as signs, each opening the stop panel. Open: what
+   the page shows when the location is refused or unknown.
+2. **Search** (DESIGN.md, "Search"): routes, then places. Decide while
+   building: a metro station named after its cross street alone ("Erie"
+   on the B1): join a station within 150 m of a corner to that place?; a
+   corner's signs repeat names (do the keys suffice?); "23" also matches
+   33 and 56 ("23rd"), kept below the exact match?; leaving search (a
+   back chevron beside the field, × clears the text). Code stripping
+   must allow loose spacing ("Erie Av & Broad St -  FS").
+3. **Saved stops:** listed first in the stop list and in search before
+   anything is typed, keyed with a star. Open: how a stop is saved and
+   unsaved.
+4. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
+   the left, the map on the right). Needs a quick design pass first.
+5. **Installable:** a manifest and a home-screen icon. The name, logo
+   and icon need a design pass; a placeholder will do for the draft.
+6. **Live at `live.phldetours.fyi`** (with the user): the DNS record,
+   and a look at the Worker's logs for warnings about promises shared
+   between requests.
 
-## The vehicle panel: what is left
+Design work: discovery questions with a recommendation, then a rough
+board checked by eye (`look.mjs`).
+
+## Backlog
+
+Smaller work and ideas, for after the draft. Not in priority order
+within a group.
+
+### The vehicle panel
 
 Built: the panel from a stop's time, from a tap on the map (the capsule
 under the finger, else the nearest within 44 px) and from a route's
@@ -36,6 +50,20 @@ the sign, the route's other vehicles as dots with small noses on the
 route's other direction (faded), and the 250 ms take-over
 (`takeoverSize`, `startTakeover`).
 
+- **A vehicle that leaves the feed while open** (DESIGN.md, "The vehicle
+  panel"): keep its last position (hollow) on the map and in the sign,
+  write "No longer in the live feed" under the sign, and drop its times.
+  Today `showVehicleLive` (`web/main.js`) shows "This vehicle isn't in
+  the live feed right now." First step: keep the last joined vehicle
+  when `vehicles.find` misses it, and build the view with a pure
+  function tested against a fixture vehicle removed from the feed.
+  Open: whether following stops when the vehicle drops out.
+- **A vehicle with no trip:** the short panel, with the grey capsule in
+  its ring, "Vehicle 3813", "No trip listed" and the position's age; no
+  diagram. Today it shows the note "No trip listed." Fixture: 3813 in
+  `vehicle-positions/20261212T213011Z.pb`; Sketch 8
+  (`tools/design-sketches/sketch8-vehicle.png`) shows it. Check both
+  cases by eye with `tools/shoot-vehicle-panel.mjs`.
 - **Waiting on the user's review** (built without a sketch): the follow
   button ("Follow bus 8601", a sheet-coloured plate with an ink keyline
   above the attribution); the glide recentres on the vehicle within 60 px
@@ -46,43 +74,34 @@ route's other direction (faded), and the 250 ms take-over
   capsule, 4 px beside).
 - **Open:** whether the diagram's top capsule wears the ring too; a
   pointer cursor over the map's capsules on a desktop.
-- **Not yet seen by eye** (follow look): the take-over's motion (shots
-  show only its end); a tap on the map on a phone; two capsules close
-  together on the map; a grey ringed capsule (no trip).
-- **Not yet seen by eye:** the glide (the fixtures don't move: check
-  against the live Worker); a turn row with no destination; a next trip
-  whose route file can't be read; a vehicle with no trip; the sheet on a
-  wide screen; a vehicle whose trips fail to load (the map falls back to
-  the stop's or route's lines).
-- **Later:** the detour branch beside skipped stops in the panel's
-  diagram (now hollow stops on a dashed line, no magenta branch); a
-  detour's skipped stretch dashed on the maps (DESIGN.md, "At street
-  scale"); the age in minutes, and capsules' words for screen readers;
-  check the 2-minute old-position threshold against more snapshots; a
-  near-black route's diagram line is hard to see in dark mode.
+- **Not yet seen by eye:** the take-over's motion (shots show only its
+  end); a tap on the map on a phone; two capsules close together on the
+  map; a grey ringed capsule (no trip); the glide (the fixtures don't
+  move: check against the live Worker); a turn row with no destination;
+  a next trip whose route file can't be read; the sheet on a wide
+  screen; a vehicle whose trips fail to load (the map falls back to the
+  stop's or route's lines).
+- **Ideas:** the detour branch beside skipped stops in the panel's
+  diagram (now hollow stops on a dashed line, no magenta branch); the
+  age in minutes, and capsules' words for screen readers; check the
+  2-minute old-position threshold against more snapshots; a near-black
+  route's diagram line is hard to see in dark mode.
 
-## Other open work
+### Routes, stops and maps
 
 - **A route's view:** a stop's time reads "Now" when a vehicle is at the
   stop (DESIGN.md, "A stop's time").
-- **Features still to build**, in order: Nearby (the rider's location),
-  Saved stops, search (DESIGN.md, "Search"), installable with its own
-  icon.
-- **Still to design:** the laptop and desktop layout; the feed's age
-  outside the panels; wheelchair access on the sign; the name, logo and
-  home-screen icon. Design work: discovery questions with a
-  recommendation, then a rough board checked by eye (`look.mjs`).
-- **Search, open:** a metro station named after its cross street alone
-  ("Erie" on the B1): join a station within 150 m of a corner to that
-  place?; a corner's signs repeat names (do the keys suffice?); "23" also
-  matches 33 and 56 ("23rd"), kept below the exact match?; leaving search
-  (a back chevron beside the field, × clears the text). Code stripping
-  must allow loose spacing ("Erie Av & Broad St -  FS").
 - **The stop panel's map:** vehicles sit on the street's centre, so
   where routes run side by side one is a few pixels off its line.
-- **With the user:** check the Worker's logs for warnings about promises
-  shared between requests; add the DNS record for `live.phldetours.fyi`
-  when the page is ready.
+- **A detour's skipped stretch** dashed on the maps (DESIGN.md, "At
+  street scale").
+
+### Still to design
+
+The feed's age outside the panels; wheelchair access on the sign.
+
+### Data
+
 - **Cancelled trips** are held back. A cancelled trip lists no stops and
   no start time, so at most a route's view could count them per
   direction. The 21:30 fixture lists 176 (12 for one direction of route
@@ -90,7 +109,7 @@ route's other direction (faded), and the 250 ms take-over
   trips run. Check across a day's snapshots whether a cancelled trip
   later shows a vehicle, and whether the count falls as times pass; then
   decide.
-- **Later:** flag vehicles off their route's shape near a detour, and
+- **Ideas:** flag vehicles off their route's shape near a detour, and
   the feed's `SKIPPED` stops, as evidence a detour is running or ended.
   Crowding (`occupancy_status`, 428 of 920 vehicles) is cheap to add.
 
