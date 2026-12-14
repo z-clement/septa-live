@@ -239,7 +239,9 @@ its stops, its buses; DESIGN.md, "A route's view"; Sketch 5,
   1. the sheet, holding the routes list (done: `web/routes.js` groups
      the routes, `web/sheet.js` draws them; a badge does nothing yet);
   2. the map draws the picked route: both directions, its vehicles at
-     every zoom, other metro and trolley lines faint, other buses off;
+     every zoom, other metro and trolley lines faint, other buses off
+     (done: `web/route.js` reads `routes/<key>.json` and builds its
+     lines; the routes list stays in the sheet until step 3);
   3. the direction switch and the direction's stops as a line diagram,
      with no times;
   4. the Worker endpoint for one route's trips, and the next time at
@@ -250,8 +252,8 @@ its stops, its buses; DESIGN.md, "A route's view"; Sketch 5,
   6. the vehicles placed on the diagram.
 
   Steps 2 to 5 read `routes/<key>.json` from phldetours.fyi (directions
-  and their stops, shapes, detours with `bypassed_stops`), which needs
-  a fixture added to `ingest/snapshot.js detours`.
+  and their stops, shapes, detours with `bypassed_stops`);
+  `ingest/snapshot.js detours` saves routes 47, G1 and D1_BUS's.
 
 `node ingest/snapshot.js` (SEPTA's feeds) and `node ingest/snapshot.js
 detours` (phldetours.fyi's `status.json`, `routes.json`,
@@ -262,7 +264,7 @@ outside Claude Code's sandbox: Node
 
 `tools/mutate-<module>.mjs` (local, gitignored: `gtfsrt`, `api`,
 `feeds`, `index`, `bundle` for `worker/`; `vehicles`, `status`,
-`network`, `capsule`, `detours`, `routes` for `web/`) each apply a list of mutations to the
+`network`, `capsule`, `detours`, `routes`, `route` for `web/`) each apply a list of mutations to the
 module and run its tests: `node tools/mutate-api.mjs .`. Add to them
 when the code changes.
 

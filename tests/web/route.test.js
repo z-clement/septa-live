@@ -2,10 +2,21 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { ROUTE_SOURCE, checkRouteDetail, routeLayers, routeLines } from "../../web/route.js";
+import {
+  ROUTE_SOURCE,
+  checkRouteDetail,
+  routeBounds,
+  routeLayers,
+  routeLines,
+  routeParam,
+  withRoute,
+} from "../../web/route.js";
 import { SchemaError } from "../../web/status.js";
 import { THEMES } from "../../web/theme.js";
 
+const ROUTES = JSON.parse(
+  readFileSync(new URL("../fixtures/detours-routes/20261214T034112Z.json", import.meta.url), "utf8"),
+);
 const fixture = (key) =>
   JSON.parse(readFileSync(new URL(`../fixtures/detours-route-${key}/20261214T041848Z.json`, import.meta.url), "utf8"));
 const R47 = fixture("bus-47");
@@ -25,6 +36,47 @@ const piece = (direction_id, trip_count, coordinates = [[-75.14, 40.0], [-75.15,
 });
 
 const detail = (features) => ({ schema_version: 12, key: "bus-47", directions: [], shapes: { type: "FeatureCollection", features }, detours: [] });
+
+test("the route on view is read from the address's query", () => {
+  assert.equal(routeParam("?route=bus-47"), "bus-47");
+  assert.equal(routeParam("?x=1&route=bus-D1_BUS"), "bus-D1_BUS");
+  assert.equal(routeParam(""), null);
+  assert.equal(routeParam("?route="), null);
+  assert.equal(routeParam("?routes=bus-47"), null);
+});
+
+test("setting the route keeps the address's other parameters, and clearing it leaves no stray ?", () => {
+  assert.equal(withRoute("", "bus-47"), "?route=bus-47");
+  assert.equal(withRoute("?route=bus-47", "bus-G1"), "?route=bus-G1");
+  assert.equal(withRoute("?x=1&route=bus-47", null), "?x=1");
+  assert.equal(withRoute("?route=bus-47", null), "");
+  assert.equal(withRoute("", null), "");
+  assert.equal(routeParam(withRoute("", "bus-L1_OWL")), "bus-L1_OWL");
+});
+
+test("a real route's bounds are read as fitBounds takes them; a shuttle has none", () => {
+  const entry = (key) => ROUTES.find((r) => r.key === key);
+  assert.deepEqual(routeBounds(entry("bus-47")), [[-75.16149, 39.91279], [-75.12768, 40.04627]]);
+  assert.deepEqual(routeBounds(entry("bus-G1")), [[-75.24518, 39.9647], [-75.09918, 39.98436]]);
+  assert.equal(routeBounds(entry("bus-D1_BUS")), null);
+});
+
+test("bounds that can't be read are none", () => {
+  const ok = [[-75.16, 39.91], [-75.12, 40.04]];
+  assert.deepEqual(routeBounds({ bounds: ok }), ok);
+  for (const bounds of [
+    undefined,
+    [ok[0]],
+    [...ok, ok[0]],
+    [ok[0], [-75.12, "40.04"]],
+    [[-75.16, 39.91], null],
+    [[-75.12, 39.91], [-75.16, 40.04]],
+    [[-75.16, 40.04], [-75.12, 39.91]],
+  ]) {
+    assert.equal(routeBounds({ bounds }), null, JSON.stringify(bounds));
+  }
+  assert.equal(routeBounds(null), null);
+});
 
 test("the real route files are the version septa-live reads, for the route asked for", () => {
   checkRouteDetail(R47, "bus-47");

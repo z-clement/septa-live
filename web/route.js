@@ -5,6 +5,37 @@ import { SCHEMA_VERSION, SchemaError } from "./status.js";
 
 export const ROUTE_SOURCE = "route";
 
+/** The address's query parameter naming the route on view. */
+const PARAM = "route";
+
+/** The key of the route on view in a `location.search`, or null when there is none. */
+export function routeParam(search) {
+  const key = new URLSearchParams(search).get(PARAM);
+  return key === null || key === "" ? null : key;
+}
+
+/** A `location.search` with the route on view set to `key`, or removed for null; other parameters stay. */
+export function withRoute(search, key) {
+  const params = new URLSearchParams(search);
+  if (key === null) params.delete(PARAM);
+  else params.set(PARAM, key);
+  const query = params.toString();
+  return query === "" ? "" : `?${query}`;
+}
+
+/**
+ * A routes.json entry's `bounds`, as MapLibre's `fitBounds` takes them.
+ *
+ * @returns `[[west, south], [east, north]]`, or null when they are
+ *   missing (a route with no shapes) or can't be read.
+ */
+export function routeBounds(entry) {
+  const b = entry?.bounds;
+  if (!Array.isArray(b) || b.length !== 2 || !b.every(isPosition)) return null;
+  const [[west, south], [east, north]] = b;
+  return west > east || south > north ? null : b;
+}
+
 /** A piece with fewer trips than this share of its direction's busiest is rare: a variant, not the usual line. */
 export const RARE_SHARE = 0.05;
 /** How strongly a rare piece shows. */

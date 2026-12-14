@@ -11,10 +11,18 @@
 </head>
 <body>
   <div id="map"></div>
+  <div id="route-field" role="group" aria-label="Route on view" hidden>
+    <span id="route-badge"></span>
+    <span id="route-name"></span>
+    <button id="route-clear" type="button" aria-label="Close the route">
+      <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M7 7l8 8M15 7l-8 8"/></svg>
+    </button>
+  </div>
   <p id="notice" role="status" hidden></p>
   <section id="sheet">
     <button id="sheet-handle" type="button" aria-expanded="false" aria-controls="sheet-body" aria-label="Show more of the list"></button>
     <div id="sheet-body">
+      <p id="route-note" hidden>SEPTA publishes no line or stops for this route.</p>
       <section id="routes" aria-labelledby="routes-label" hidden>
         <h2 id="routes-label" class="section-label">Routes</h2>
       </section>

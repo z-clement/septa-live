@@ -154,7 +154,9 @@ What the page shows without the rider's location.
   no location), then an offer to show the stops near the rider, in the
   accent, then every route as a plain badge, grouped by mode (metro,
   trolley, trackless trolley, bus) and in number order. The badges carry
-  no detour mark: the list is for picking a route.
+  no detour mark: the list is for picking a route. A route with no
+  shapes (a shuttle standing in for a rail line) has a faded badge, and
+  still opens.
 
 ## A route's view
 
@@ -163,12 +165,24 @@ What the page shows without the rider's location.
   numbers and names, and stop names. SEPTA names most stops after an
   intersection, so a street finds its stops. There is no address
   lookup: it would need a third-party service that sees every search.
-  The field then holds the route on view, with a button that clears it.
+  The field then holds the route on view (its badge and name), with a
+  button that clears it. The route is in the address, so a link opens
+  it and Back closes it.
+- **Opening a route fits the map to it;** clearing it leaves the map
+  where it is.
 - **The map draws the whole route:** both directions' lines, since they
   mostly share streets, and the route's vehicles at every zoom: a route
   has a handful, where the whole network's would bury the map. Other
   metro and trolley lines stay faint behind it, for the city's
-  structure; other bus routes are left off.
+  structure; other bus routes, and other routes' vehicles and detours,
+  are left off.
+- **A rare variant is thinner and faint:** a piece of the route with
+  fewer than 5% of the trips of its direction's busiest (a depot run, a
+  one-off branch) is drawn under the usual line, uncased, so it doesn't
+  read as regular service. It isn't dashed: faded and dashed means a
+  detour's skipped stretch.
+- **A route with no shapes** says in words, at the head of the sheet,
+  that SEPTA publishes no line or stops for it, and the map doesn't move.
 - **The sheet lists one direction,** with a switch: two plates side by
   side, each naming a direction by its destination with the direction
   under it; the one on view has a keyline (`direction_id` 0 is a

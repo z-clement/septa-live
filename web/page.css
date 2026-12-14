@@ -39,6 +39,8 @@
   --hairline: #E8E2D6;
   --accent-text: #1E6A5A;
   --no-trip: #A9A397;
+  --field: #FFFDF8;
+  --field-stroke: #DED5C3;
   /* Dark mode edges the badges, so a near-black one doesn't sink into the sheet. */
   --badge-edge: transparent;
   /* The sheet's resting height on a phone, and the panel's width on a wide screen. */
@@ -55,6 +57,8 @@
     --hairline: #2A2824;
     --accent-text: #7CC7B2;
     --no-trip: #5E5A52;
+    --field: #1F1E1B;
+    --field-stroke: #2E2C28;
     --badge-edge: rgb(241 236 226 / 0.3);
   }
 }
@@ -169,9 +173,95 @@ body {
   pointer-events: none;
 }
 
-#sheet button:focus-visible {
+/* A route with no line to draw. */
+.badge.faded {
+  opacity: 0.4;
+}
+
+#sheet button:focus-visible,
+#route-field button:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+/* Where the search field will be: here it holds the route on view. */
+#route-field {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  height: 42px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px 0 7px;
+  border-radius: 10px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--field-stroke);
+  z-index: 4;
+}
+
+#route-field[hidden] {
+  display: none;
+}
+
+#route-field .badge {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 38px;
+  height: 28px;
+  line-height: 28px;
+  text-align: center;
+  cursor: default;
+}
+
+#route-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 15.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#route-clear {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  padding: 4px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+#route-clear svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--hairline);
+  fill: none;
+  stroke: var(--secondary);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.has-route #notice {
+  top: calc(max(12px, env(safe-area-inset-top)) + 52px);
+}
+
+#route-note {
+  margin: 4px 0 18px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--ink);
+  font-size: 15px;
 }
 
 @media (min-width: 768px) {
@@ -196,8 +286,20 @@ body {
     padding-top: 20px;
   }
 
-  #notice {
+  #notice,
+  .has-route #notice {
+    top: max(12px, env(safe-area-inset-top));
     left: calc(var(--panel) + 12px);
+  }
+
+  /* At the head of the panel, which makes room for it. */
+  #route-field {
+    right: auto;
+    width: calc(var(--panel) - 24px);
+  }
+
+  .has-route #sheet-body {
+    padding-top: 74px;
   }
 }
 
