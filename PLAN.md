@@ -221,10 +221,18 @@ Steps 1-7 are done (repo setup, the snapshot script, the vehicle
 decoder, the trip updates snapshot, the trip updates decoder, the
 Worker; stops need no step): see `git log`. The Worker is deployed; one
 check is left with the user (see step 6). Step 8 has settled what the
-first features need. Step 9's first two features are done (see step 9).
+first features need. Step 9's first three features are done (see step 9
+and below).
 
-**Next:** the third feature, picking a route (Features table: its line,
-its stops, its buses; DESIGN.md, "A route's view"; Sketch 5,
+**Next:** the fourth feature, tapping a stop (Features table; DESIGN.md,
+"The stop panel"; Sketch 7), after the user's review of the third
+feature's choices below. Still open in a route's view: a stop's time
+reads "Now" when a vehicle is at the stop (DESIGN.md, "A stop's time");
+tapping a stop on the diagram, or a vehicle, does nothing until the stop
+and vehicle panels exist.
+
+**The third feature, picking a route, is done** (Features table: its
+line, its stops, its buses; DESIGN.md, "A route's view"; Sketch 5,
 `tools/design-sketches/sketch5-route.png`). Settled with the user:
 
 - The way in is the overview sheet's routes list, as DESIGN.md has it:
@@ -254,55 +262,48 @@ its stops, its buses; DESIGN.md, "A route's view"; Sketch 5,
   5. a detour on the diagram: its branch, and the bypassed stops faded
      and hollow (done: `diagramSpans` in `web/detours.js`, drawn by
      `showDetours` in `web/sheet.js`, rechecked every minute);
-  6. the vehicles placed on the diagram.
+  6. the vehicles placed on the diagram (done: `placeVehicle` in
+     `web/placement.js`, drawn by `showDiagramVehicles` in
+     `web/sheet.js`, rechecked every second).
 
   Steps 2 to 6 read `routes/<key>.json` from phldetours.fyi (directions
   and their stops, shapes, detours with `bypassed_stops`);
   `ingest/snapshot.js detours` saves routes 47, G1 and D1_BUS's.
 
-- **Start with step 6, the vehicles placed on the diagram.** DESIGN.md
-  ("A vehicle on the diagram is where the map shows it") sets the rule:
-  a vehicle sits on the stretch between the two stops nearest its
-  reported position, or on a detour's branch when it is on the detour's
-  path. Stretches before the one leading to its trip's next stop are
-  ruled out, since the trip feed lags the position by up to two
-  minutes. Where no stretch clearly matches (the route doubles back) it
-  sits just before its trip's next stop; with neither, and before its
-  trip has started (its next stop is the first, and it isn't there),
-  it is on the map only. Sketch 5's third phone shows the look: the
-  vehicle's capsule on the line between two rows, or on the branch.
-  What exists:
-  - Vehicles: `main.js` polls `/bus/vehicles` into `vehicles`
-    (`{route_id, trip_id, direction_id, lon, lat, bearing, timestamp,
-    ...}`, see `decodeVehicles` in `worker/gtfsrt.js`); `joinVehicles`
-    in `web/vehicles.js` joins them to routes; `vehicleData` keeps the
-    route on view's. A position from 2 minutes old is drawn hollow on
-    the map (`web/capsule.js`).
-  - Trips: `routeTrips.trips` (`/bus/routes/<route_id>`, every 15 s),
-    each `{trip_id, direction_id, schedule_relationship, vehicle_id,
-    stops: [{stop_sequence, stop_id, arrival, departure,
-    schedule_relationship}]}`; a vehicle's trip joins on `trip_id`.
-    `nextTimes` in `web/times.js` shows how trips are filtered.
-  - Stops: the route file's `directions[].stops` carry `lon` and `lat`,
-    but `routeDirections` (`web/directions.js`) keeps only `stop_id`
-    and `name`, so step 6 keeps the coordinates too (`[lon, lat]`).
-  - Detours: the route file's `detours[].path` (`[lon, lat]`, start to
-    rejoin) is where a detour goes; `diagramSpans` (`web/detours.js`)
-    gives each stretch's first and last skipped stop.
-  - The diagram: `stopDiagram` and `showDetours` in `web/sheet.js`. The
-    `ol.stops` holds `li.stop` rows in stop order, plus `li.detour-via`
-    rows and `span.branch` pieces (`leave`, `through`, `rejoin`) that
-    `showDetours` adds; styles in `web/page.css`.
-  - Fixtures: vehicle positions and trip updates were saved
-    2026-12-12, route 47's file 2026-12-14; check whether they share
-    any route 47 trip before relying on them together.
-  First, ask the user (with a recommendation): how near "clearly
-  matches" is (a distance from the stretch, in metres); how near the
-  detour's path a vehicle must be to ride the branch; whether an old
-  (hollow) position is placed; and whether a vehicle is drawn between
-  two rows or beside a row. Then a pure module (stretch index or
-  branch for each vehicle, or null) tested against fixtures with
-  realistic coordinates, then the DOM, checked by eye.
+- **Choices made in step 6, for the user's review** (the first four
+  settled with the user):
+  - A stretch or a detour's path matches within 50 m of the position
+    (the straight line between two stops, and the path's own line).
+  - A branch takes the vehicle only when its path is nearer than every
+    stretch: where the detour shares the route's street, the stretch
+    wins.
+  - An old position is placed like any other, drawn hollow.
+  - A vehicle is drawn on the line between two rows; on a branch,
+    halfway along the stops it skips. Vehicles in one place sit side by
+    side, the first centred on the line.
+  - The trip's next stop, for ruling stretches out, is its first listed
+    stop, even one it skips: route 47's vehicle on the detour lists the
+    first bypassed stop first, and the next stop it serves is past the
+    branch.
+  - "Clearly matches": no other candidate within 50 m unless it shares a
+    stop with the nearest; a detour's path counts as a candidate too.
+  - "Hasn't started its trip": its next stop is the direction's first
+    and it is more than 50 m from it. A trip starting partway along the
+    direction can't be told from one under way, since the feed lists
+    only the stops ahead.
+  - On the map only, besides DESIGN.md's cases: a vehicle with no trip
+    in the route's trips (or one listed twice, or not running), a next
+    stop the direction lists other than once, and a next stop a detour
+    bypasses with nothing matching (just before it would be on the
+    dashed line, where no vehicle runs).
+  - The diagram's capsule is the map's, edged in the sheet's colour, with
+    no nose: a compass bearing means nothing on the diagram. Capsules
+    are hidden from screen readers for now; the vehicle panel will give
+    them words.
+  - Fixtures: the vehicle positions and trip updates saved together
+    share all ten route 47 vehicles' trips; `tests/web/placement.test.js`
+    places them on route 47's file saved two days later (its stop ids
+    and detour match).
 - **Choices made in step 5, for the user's review** (the first three
   settled with the user):
   - A stop that `bypassed_stops` leaves out stays on the line, even
@@ -377,7 +378,8 @@ outside Claude Code's sandbox: Node
 
 `tools/mutate-<module>.mjs` (local, gitignored: `gtfsrt`, `api`,
 `feeds`, `index`, `bundle` for `worker/`; `vehicles`, `status`,
-`network`, `capsule`, `detours`, `routes`, `route`, `directions`, `times` for `web/`) each apply a list of mutations to the
+`network`, `capsule`, `detours`, `routes`, `route`, `directions`, `times`,
+`placement` for `web/`) each apply a list of mutations to the
 module and run its tests: `node tools/mutate-api.mjs .`. Add to them
 when the code changes.
 
