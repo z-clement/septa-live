@@ -1,0 +1,15 @@
+{
+  "source": "detours-route-bus-G1",
+  "url": "https://phldetours.fyi/data/routes/bus-G1.json",
+  "fetched_at": "2026-12-14T04:18:48.042Z",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "last-modified": "Mon, 14 Dec 2026 04:16:24 GMT",
+    "date": "Mon, 14 Dec 2026 04:18:48 GMT",
+    "etag": "W/\"6b1f6d98-3f07\"",
+    "cache-control": "max-age=600"
+  },
+  "bytes": 16135,
+  "sha256": "b2dbe30dba115edbbef69813f240a9803df70a7c5732cf11e638b9014fb98deb"
+}

@@ -1,0 +1,1 @@
+{"schema_version":12,"key":"bus-D1_BUS","directions":[{"direction_id":0,"name":"Southbound","destination":"Media","stops":[]},{"direction_id":1,"name":"Northbound","destination":"69th Street Transit Center","stops":[]}],"shapes":{"type":"FeatureCollection","features":[]},"detours":[]}

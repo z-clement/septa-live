@@ -27,6 +27,12 @@ export const SOURCE_SETS = {
     { name: "detours-routes", url: `${DETOURS_DATA}/routes.json`, ext: "json" },
     { name: "detours-starts", url: `${DETOURS_DATA}/starts.geojson`, ext: "geojson" },
     { name: "detours-paths", url: `${DETOURS_DATA}/paths.geojson`, ext: "geojson" },
+    // A bus route with a detour and a rare shape, a light-coloured trolley, and a shuttle with no shapes.
+    ...["bus-47", "bus-G1", "bus-D1_BUS"].map((key) => ({
+      name: `detours-route-${key}`,
+      url: `${DETOURS_DATA}/routes/${key}.json`,
+      ext: "json",
+    })),
   ],
 };
 
