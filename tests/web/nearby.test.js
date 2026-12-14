@@ -2,14 +2,26 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { feetLabel, metresBetween, nearbyStops } from "../../web/nearby.js";
+import {
+  feetLabel,
+  metresBetween,
+  nearbyFrame,
+  nearbyKeyCollection,
+  nearbyKeyLayers,
+  nearbyStops,
+  riderCollection,
+  riderLayers,
+  signDisplay,
+} from "../../web/nearby.js";
+import { letterKeyId } from "../../web/stopmap.js";
+import { THEMES } from "../../web/theme.js";
 import { stopEntries } from "../../web/stop.js";
 
 const fixture = (path) => new URL(`../fixtures/${path}`, import.meta.url);
 const ENTRIES = stopEntries(JSON.parse(readFileSync(fixture("detours-stops/20261214T143904Z.geojson"), "utf8")));
 
 const ERIE_AND_BROAD = [-75.151, 40.0095];
-const rounded = (list) => list.map(({ metres, ...rest }) => ({ ...rest, metres: Math.round(metres * 10) / 10 }));
+const rounded = (list) => list.map(({ stop_id, key, metres }) => ({ stop_id, key, metres: Math.round(metres * 10) / 10 }));
 
 test("metresBetween measures a block in Philadelphia", () => {
   // City Hall to Broad & Spring Garden, checked with an independent haversine.
@@ -17,18 +29,29 @@ test("metresBetween measures a block in Philadelphia", () => {
   assert.equal(metresBetween([-75.15, 40.0], [-75.15, 40.0]), 0);
 });
 
-test("nearbyStops lists the nearest 8, keyed A to H, when many are within 400 m", () => {
+test("nearbyStops lists the nearest 8, keyed A to H, with the metro's stops (no live data) last", () => {
   // 36 stops are within 400 m of this point; distances checked with an independent haversine.
+  // 32152 and 140 list only bus-B1, bus-B2 and bus-B3.
   assert.deepEqual(rounded(nearbyStops(ENTRIES, ERIE_AND_BROAD)), [
     { stop_id: "31613", key: "A", metres: 11.5 },
     { stop_id: "30285", key: "B", metres: 14.8 },
     { stop_id: "29964", key: "C", metres: 26.6 },
-    { stop_id: "32152", key: "D", metres: 32.4 },
-    { stop_id: "140", key: "E", metres: 36.4 },
-    { stop_id: "21261", key: "F", metres: 40.8 },
-    { stop_id: "21260", key: "G", metres: 49.5 },
-    { stop_id: "1188", key: "H", metres: 60.8 },
+    { stop_id: "21261", key: "D", metres: 40.8 },
+    { stop_id: "21260", key: "E", metres: 49.5 },
+    { stop_id: "1188", key: "F", metres: 60.8 },
+    { stop_id: "32152", key: "G", metres: 32.4 },
+    { stop_id: "140", key: "H", metres: 36.4 },
   ]);
+});
+
+test("nearbyStops gives each stop its position from stops.geojson", () => {
+  assert.deepEqual(
+    nearbyStops(ENTRIES, ERIE_AND_BROAD).slice(0, 2).map((s) => s.position),
+    [
+      [-75.150954, 40.009403],
+      [-75.151107, 40.009395],
+    ],
+  );
 });
 
 test("nearbyStops falls back to the nearest 3 when none is within 400 m", () => {
@@ -51,10 +74,10 @@ test("nearbyStops lists nothing past 3 km", () => {
 
 test("nearbyStops lists fewer than 8 when fewer are near, skips stops with no position, and breaks ties by stop_id", () => {
   const entries = new Map([
-    ["9", { stop_id: "9", position: [-75.1501, 40.0] }],
-    ["10", { stop_id: "10", position: [-75.1501, 40.0] }],
-    ["11", { stop_id: "11", position: null }],
-    ["12", { stop_id: "12", position: [-75.1, 40.0] }],
+    ["9", { stop_id: "9", position: [-75.1501, 40.0], routes: ["bus-23"] }],
+    ["10", { stop_id: "10", position: [-75.1501, 40.0], routes: [] }],
+    ["11", { stop_id: "11", position: null, routes: ["bus-23"] }],
+    ["12", { stop_id: "12", position: [-75.1, 40.0], routes: ["bus-23"] }],
   ]);
   assert.deepEqual(
     nearbyStops(entries, [-75.15, 40.0]).map(({ stop_id, key }) => ({ stop_id, key })),
@@ -63,6 +86,116 @@ test("nearbyStops lists fewer than 8 when fewer are near, skips stops with no po
       { stop_id: "9", key: "B" },
     ],
   );
+});
+
+const near = (a, b) => Math.abs(a - b) < 1e-7;
+
+test("riderCollection draws the accuracy disc, then the rider's point", () => {
+  const { features } = riderCollection([-75.15, 40.0], 50);
+  assert.deepEqual(
+    features.map((f) => [f.geometry.type, f.properties.part]),
+    [
+      ["Polygon", "accuracy"],
+      ["Point", "rider"],
+    ],
+  );
+  assert.deepEqual(features[1].geometry.coordinates, [-75.15, 40.0]);
+  const ring = features[0].geometry.coordinates[0];
+  assert.equal(ring.length, 49);
+  assert.deepEqual(ring[48], ring[0]);
+  // 50 m due north is 0.00044966 degrees of latitude; due east, that over cos 40 degrees of longitude.
+  assert.ok(near(ring[0][0], -75.15) && near(ring[0][1], 40.00044966), `north: ${ring[0]}`);
+  assert.ok(near(ring[12][0], -75.15 + 0.00058699) && Math.abs(ring[12][1] - 40.0) < 1e-6, `east: ${ring[12]}`);
+  assert.ok(near(ring[24][1], 39.99955034), `south: ${ring[24]}`);
+});
+
+test("riderCollection has no disc for an accuracy it can't use, and nothing without a position", () => {
+  for (const accuracy of [null, 0, -5, NaN, Infinity]) {
+    assert.deepEqual(riderCollection([-75.15, 40.0], accuracy).features.map((f) => f.properties.part), ["rider"]);
+  }
+  assert.deepEqual(riderCollection(null, 50), { type: "FeatureCollection", features: [] });
+});
+
+test("nearbyKeyCollection puts each key at its stop, A on top", () => {
+  const listed = [
+    { stop_id: "31613", key: "A", metres: 11.5, position: [-75.150954, 40.009403] },
+    { stop_id: "30285", key: "B", metres: 14.8, position: [-75.151107, 40.009395] },
+    { stop_id: "140", key: "C", metres: 36.4, position: [-75.15125, 40.009234] },
+  ];
+  assert.deepEqual(nearbyKeyCollection(listed), {
+    type: "FeatureCollection",
+    features: [
+      { type: "Feature", geometry: { type: "Point", coordinates: [-75.150954, 40.009403] }, properties: { key: "A", order: 3 } },
+      { type: "Feature", geometry: { type: "Point", coordinates: [-75.151107, 40.009395] }, properties: { key: "B", order: 2 } },
+      { type: "Feature", geometry: { type: "Point", coordinates: [-75.15125, 40.009234] }, properties: { key: "C", order: 1 } },
+    ],
+  });
+});
+
+test("nearbyFrame holds the rider and every listed stop, or shows the rider at street scale", () => {
+  const zooms = { streetZoom: 16.6, maxZoom: 17 };
+  const listed = [
+    { stop_id: "1", key: "A", metres: 30, position: [-75.1512, 40.0091] },
+    { stop_id: "2", key: "B", metres: 90, position: [-75.1498, 40.0102] },
+  ];
+  assert.deepEqual(nearbyFrame([-75.151, 40.0095], listed, zooms), {
+    bounds: [
+      [-75.1512, 40.0091],
+      [-75.1498, 40.0102],
+    ],
+    maxZoom: 17,
+  });
+  assert.deepEqual(nearbyFrame([-75.151, 40.0095], [listed[0]], zooms), {
+    bounds: [
+      [-75.1512, 40.0091],
+      [-75.151, 40.0095],
+    ],
+    maxZoom: 17,
+  });
+  assert.deepEqual(nearbyFrame([-74.006, 40.7128], [], zooms), { center: [-74.006, 40.7128], zoom: 16.6 });
+});
+
+test("the rider is an ink ring around the sheet's colour, cased in the land's, over the accuracy disc", () => {
+  const t = THEMES.dark;
+  const rider = ["==", ["get", "part"], "rider"];
+  assert.deepEqual(riderLayers(t), [
+    { id: "rider-accuracy", type: "fill", source: "rider", filter: ["==", ["get", "part"], "accuracy"], paint: { "fill-color": t.youHalo } },
+    { id: "rider-casing", type: "circle", source: "rider", filter: rider, paint: { "circle-radius": 10.5, "circle-color": t.halo, "circle-pitch-alignment": "map" } },
+    {
+      id: "rider",
+      type: "circle",
+      source: "rider",
+      filter: rider,
+      paint: { "circle-radius": 6, "circle-color": t.sheet, "circle-stroke-width": 3, "circle-stroke-color": t.ink, "circle-pitch-alignment": "map" },
+    },
+  ]);
+});
+
+test("each listed stop's key is its letter's image, at every zoom, A on top", () => {
+  const prefix = letterKeyId(THEMES.light, "");
+  assert.deepEqual(nearbyKeyLayers(prefix), [
+    {
+      id: "nearby-keys",
+      type: "symbol",
+      source: "nearby-keys",
+      layout: {
+        "icon-image": ["concat", prefix, ["get", "key"]],
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
+        "icon-rotation-alignment": "viewport",
+        "symbol-sort-key": ["get", "order"],
+      },
+    },
+  ]);
+  assert.equal(`${prefix}B`, letterKeyId(THEMES.light, "B"));
+});
+
+test("signDisplay keeps the next time and one after it", () => {
+  const time = (value) => ({ value, unit: "min", follow: null });
+  const display = { next: time("2"), later: [time("9"), time("17"), time("31")], reason: null };
+  assert.deepEqual(signDisplay(display), { next: time("2"), later: [time("9")], reason: null });
+  const none = { next: null, later: [], reason: { text: "No live time", quiet: true } };
+  assert.deepEqual(signDisplay(none), none);
 });
 
 test("feetLabel rounds to 10 ft, then to 50 ft from 1,000 ft, and never says 0", () => {

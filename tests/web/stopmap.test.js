@@ -15,6 +15,8 @@ const {
   STOP_LINES_SOURCE,
   STOP_SOURCE,
   STREET_ZOOM,
+  letterKeyId,
+  parseLetterKeyId,
   parseStopKeyId,
   stopCollection,
   stopFrame,
@@ -114,6 +116,25 @@ test("the stop's key is drawn in the theme's stop, ink, accent and key colours, 
     edge: dark.mapKeyStroke,
   });
   for (const id of ["stopkey|a|b|c|d|e", "stopkey|a|b|c|d|e|f|g", "diamond|a|b", "capsule"]) assert.equal(parseStopKeyId(id), null, id);
+});
+
+test("a lettered key's image id carries the stop key's colours and its letter", () => {
+  const light = THEMES.light;
+  assert.deepEqual(parseLetterKeyId(letterKeyId(light, "C")), {
+    kind: "letterkey",
+    fill: light.stopFill,
+    stroke: light.stopStroke,
+    leader: light.ink,
+    accent: light.accent,
+    onAccent: light.onAccent,
+    edge: light.mapKeyStroke,
+    letter: "C",
+  });
+  assert.equal(parseLetterKeyId(letterKeyId(THEMES.dark, "H")).accent, THEMES.dark.accent);
+  for (const id of ["letterkey|a|b|c|d|e|f", "letterkey|a|b|c|d|e|f|", "letterkey|a|b|c|d|e|f|AB", "letterkey|a|b|c|d|e|f|a", "stopkey|a|b|c|d|e|f"]) {
+    assert.equal(parseLetterKeyId(id), null, id);
+  }
+  assert.equal(parseStopKeyId(letterKeyId(light, "A")), null);
 });
 
 test("the stop is one point for its key's layer, drawn at every zoom over the names", () => {

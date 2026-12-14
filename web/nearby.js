@@ -1,4 +1,6 @@
-/** The stops near the rider: which, in what order, and their keys. */
+/** The stops near the rider: which, in what order, their keys, and the rider's mark (DESIGN.md, "The stop list"). */
+
+import { NO_LIVE_DATA } from "./stop.js";
 
 /** The most stops listed near the rider; one key letter each. */
 export const NEARBY_COUNT = 8;
@@ -21,14 +23,20 @@ export function metresBetween([lon1, lat1], [lon2, lat2]) {
   return 2 * EARTH_METRES * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+/** Whether every route a stop lists has no live data, as at a metro station. */
+const noLiveTimes = (entry) => entry.routes.length > 0 && entry.routes.every((key) => NO_LIVE_DATA.has(key));
+
 /**
- * The stops to list near the rider, nearest first.
+ * The stops to list near the rider, nearest first, then those with no
+ * live times.
  *
  * @param entries stopEntries()'s Map; stops with no position are skipped.
  * @param position the rider's `[lon, lat]`.
- * @returns `[{stop_id, key, metres}]`, `key` "A" onward: up to NEARBY_COUNT
- *   within NEAR_METRES; else up to FALLBACK_COUNT within FARTHEST_METRES;
- *   else empty. Equal distances are ordered by `stop_id`, so the keys don't
+ * @returns `[{stop_id, key, metres, position}]`, `key` "A" onward in list
+ *   order: up to NEARBY_COUNT within NEAR_METRES; else up to
+ *   FALLBACK_COUNT within FARTHEST_METRES; else empty. A stop whose routes
+ *   all lack live data keeps its place in the cut but is listed after the
+ *   rest. Equal distances are ordered by `stop_id`, so the keys don't
  *   change between identical fixes.
  */
 export function nearbyStops(entries, position) {
@@ -36,13 +44,154 @@ export function nearbyStops(entries, position) {
   for (const entry of entries.values()) {
     if (entry.position === null) continue;
     const metres = metresBetween(position, entry.position);
-    if (metres <= FARTHEST_METRES) all.push({ stop_id: entry.stop_id, metres });
+    if (metres <= FARTHEST_METRES) all.push({ entry, metres });
   }
-  all.sort((a, b) => a.metres - b.metres || (a.stop_id < b.stop_id ? -1 : a.stop_id > b.stop_id ? 1 : 0));
+  all.sort((a, b) => a.metres - b.metres || (a.entry.stop_id < b.entry.stop_id ? -1 : a.entry.stop_id > b.entry.stop_id ? 1 : 0));
   const near = all.filter((s) => s.metres <= NEAR_METRES);
-  const listed = near.length > 0 ? near.slice(0, NEARBY_COUNT) : all.slice(0, FALLBACK_COUNT);
-  return listed.map((s, i) => ({ stop_id: s.stop_id, key: String.fromCharCode(65 + i), metres: s.metres }));
+  const cut = near.length > 0 ? near.slice(0, NEARBY_COUNT) : all.slice(0, FALLBACK_COUNT);
+  const listed = [...cut.filter((s) => !noLiveTimes(s.entry)), ...cut.filter((s) => noLiveTimes(s.entry))];
+  return listed.map((s, i) => ({ stop_id: s.entry.stop_id, key: String.fromCharCode(65 + i), metres: s.metres, position: s.entry.position }));
 }
+
+/** The vertices of the accuracy disc's outline. */
+const DISC_STEPS = 48;
+
+/** The point `metres` from `[lon, lat]` along `bearing` radians from north. */
+function offset([lon, lat], metres, bearing) {
+  const d = metres / EARTH_METRES;
+  const lat1 = radians(lat);
+  const lat2 = Math.asin(Math.sin(lat1) * Math.cos(d) + Math.cos(lat1) * Math.sin(d) * Math.cos(bearing));
+  const lon2 = radians(lon) + Math.atan2(Math.sin(bearing) * Math.sin(d) * Math.cos(lat1), Math.cos(d) - Math.sin(lat1) * Math.sin(lat2));
+  return [(lon2 * 180) / Math.PI, (lat2 * 180) / Math.PI];
+}
+
+/**
+ * The rider's mark as a FeatureCollection: the accuracy disc, then the
+ * point.
+ *
+ * @param position the rider's `[lon, lat]`, or null for an empty collection.
+ * @param accuracy the fix's accuracy radius in metres; no disc when it
+ *   isn't a positive number.
+ * @returns a Polygon with `part: "accuracy"` (DISC_STEPS vertices, closed)
+ *   and a Point with `part: "rider"`.
+ */
+export function riderCollection(position, accuracy) {
+  if (position === null) return { type: "FeatureCollection", features: [] };
+  const features = [];
+  if (Number.isFinite(accuracy) && accuracy > 0) {
+    const ring = Array.from({ length: DISC_STEPS }, (_, i) => offset(position, accuracy, (2 * Math.PI * i) / DISC_STEPS));
+    ring.push(ring[0]);
+    features.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [ring] }, properties: { part: "accuracy" } });
+  }
+  features.push({ type: "Feature", geometry: { type: "Point", coordinates: position }, properties: { part: "rider" } });
+  return { type: "FeatureCollection", features };
+}
+
+/**
+ * The listed stops' keys as a FeatureCollection, A drawn on top.
+ *
+ * @param listed nearbyStops()'s.
+ * @returns Points with `key` (the letter) and `order` (its place, for a
+ *   sort key that puts A last, so on top).
+ */
+export function nearbyKeyCollection(listed) {
+  const features = listed.map((s, i) => ({
+    type: "Feature",
+    geometry: { type: "Point", coordinates: s.position },
+    properties: { key: s.key, order: listed.length - i },
+  }));
+  return { type: "FeatureCollection", features };
+}
+
+/**
+ * How the map frames the rider and the listed stops.
+ *
+ * @param position the rider's `[lon, lat]`.
+ * @param listed nearbyStops()'s.
+ * @returns `{center, zoom}` at `streetZoom` when none is listed; else
+ *   `{bounds: [[west, south], [east, north]], maxZoom}`.
+ */
+export function nearbyFrame(position, listed, { streetZoom, maxZoom }) {
+  if (listed.length === 0) return { center: position, zoom: streetZoom };
+  const lons = [position[0], ...listed.map((s) => s.position[0])];
+  const lats = [position[1], ...listed.map((s) => s.position[1])];
+  return {
+    bounds: [
+      [Math.min(...lons), Math.min(...lats)],
+      [Math.max(...lons), Math.max(...lats)],
+    ],
+    maxZoom,
+  };
+}
+
+export const RIDER_SOURCE = "rider";
+export const NEARBY_KEYS_SOURCE = "nearby-keys";
+export const RIDER_LAYER = "rider";
+
+/** The rider's ring, in CSS pixels: its centre's radius, the ring's width, and the casing past it. */
+export const RIDER_RADIUS = 6;
+export const RIDER_RING = 3;
+export const RIDER_CASING = 1.5;
+
+/**
+ * The layers of the rider's mark (riderCollection()'s): the accuracy disc,
+ * then an ink ring around a sheet-coloured centre, cased in the land's
+ * colour so it stands off the streets.
+ */
+export function riderLayers(t) {
+  const rider = ["==", ["get", "part"], "rider"];
+  return [
+    { id: "rider-accuracy", type: "fill", source: RIDER_SOURCE, filter: ["==", ["get", "part"], "accuracy"], paint: { "fill-color": t.youHalo } },
+    {
+      id: "rider-casing",
+      type: "circle",
+      source: RIDER_SOURCE,
+      filter: rider,
+      paint: { "circle-radius": RIDER_RADIUS + RIDER_RING + RIDER_CASING, "circle-color": t.halo, "circle-pitch-alignment": "map" },
+    },
+    {
+      id: RIDER_LAYER,
+      type: "circle",
+      source: RIDER_SOURCE,
+      filter: rider,
+      paint: {
+        "circle-radius": RIDER_RADIUS,
+        "circle-color": t.sheet,
+        "circle-stroke-width": RIDER_RING,
+        "circle-stroke-color": t.ink,
+        "circle-pitch-alignment": "map",
+      },
+    },
+  ];
+}
+
+/**
+ * The layer of the listed stops' keys (nearbyKeyCollection()'s): each
+ * stop's mark and lettered key, at every zoom, never hidden by a name,
+ * A on top.
+ *
+ * @param keyIdPrefix letterKeyId() with an empty letter: the id each
+ *   stop's letter completes.
+ */
+export function nearbyKeyLayers(keyIdPrefix) {
+  return [
+    {
+      id: "nearby-keys",
+      type: "symbol",
+      source: NEARBY_KEYS_SOURCE,
+      layout: {
+        "icon-image": ["concat", keyIdPrefix, ["get", "key"]],
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
+        "icon-rotation-alignment": "viewport",
+        "symbol-sort-key": ["get", "order"],
+      },
+    },
+  ];
+}
+
+/** The times a stop's sign shows on a row: the next, and one after it. */
+export const signDisplay = (display) => ({ ...display, later: display.later.slice(0, 1) });
 
 /**
  * A distance in metres as the rider reads it, in feet.

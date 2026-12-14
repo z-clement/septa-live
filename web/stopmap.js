@@ -43,6 +43,25 @@ export function parseStopKeyId(id) {
   return { kind, fill, stroke, leader, accent, onAccent, edge };
 }
 
+/** The image id of a stop near the rider: its mark and a key holding `letter`, in the stop key's colours. */
+export function letterKeyId(t, letter) {
+  return ["letterkey", t.stopFill, t.stopStroke, t.ink, t.accent, t.onAccent, t.mapKeyStroke, letter].join(SEP);
+}
+
+/**
+ * Read a lettered key's image id back.
+ *
+ * @returns `{kind: "letterkey", fill, stroke, leader, accent, onAccent,
+ *   edge, letter}`, or null for any other id or a `letter` that isn't one
+ *   capital.
+ */
+export function parseLetterKeyId(id) {
+  const [kind, ...parts] = id.split(SEP);
+  if (kind !== "letterkey" || parts.length !== 7 || !/^[A-Z]$/.test(parts[6])) return null;
+  const [fill, stroke, leader, accent, onAccent, edge, letter] = parts;
+  return { kind, fill, stroke, leader, accent, onAccent, edge, letter };
+}
+
 /** The stop at `position` (`[lon, lat]`) as a FeatureCollection for the key's layer; empty for null. */
 export function stopCollection(position) {
   const features = position === null ? [] : [{ type: "Feature", geometry: { type: "Point", coordinates: position }, properties: {} }];
