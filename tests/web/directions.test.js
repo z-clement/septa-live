@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { routeDirections, stopName } from "../../web/directions.js";
+import { directionOnView, routeDirections, stopName } from "../../web/directions.js";
 
 const fixture = (key) =>
   JSON.parse(readFileSync(new URL(`../fixtures/detours-route-${key}/20261214T041848Z.json`, import.meta.url), "utf8"));
@@ -160,6 +160,22 @@ test("a stop list that can't be read is null; a stop without an id is left off; 
       },
     ],
   );
+});
+
+test("the direction on view is the one the address names, else the rider picks", () => {
+  const directions = routeDirections(R47);
+  assert.equal(directionOnView(directions, 1), directions[1]);
+  assert.equal(directionOnView(directions, 0), directions[0]);
+  assert.equal(directionOnView(directions, null), null);
+  assert.equal(directionOnView(directions, 2), null);
+});
+
+test("a route's only direction is on view without picking, unless the address names another", () => {
+  const loop = routeDirections(detail([{ direction_id: 1, name: "Loop", destination: "Frankford TC", stops: [] }]));
+  assert.equal(directionOnView(loop, null), loop[0]);
+  assert.equal(directionOnView(loop, 1), loop[0]);
+  assert.equal(directionOnView(loop, 0), null);
+  assert.equal(directionOnView([], null), null);
 });
 
 test("a direction without a whole-number id, or with one listed twice, is left off", () => {

@@ -264,6 +264,194 @@ body {
   font-size: 15px;
 }
 
+/* The routes list gives way to the route on view. */
+.has-route #routes {
+  display: none;
+}
+
+#direction[hidden] {
+  display: none;
+}
+
+#direction button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* A direction's compass arrow: a triangle pointing the way it runs. */
+.compass {
+  flex: none;
+  width: 9px;
+  height: 9px;
+}
+
+.compass[data-compass] {
+  background: currentColor;
+  clip-path: polygon(50% 8%, 100% 92%, 0 92%);
+}
+
+.compass[data-compass="east"] {
+  rotate: 90deg;
+}
+
+.compass[data-compass="south"] {
+  rotate: 180deg;
+}
+
+.compass[data-compass="west"] {
+  rotate: 270deg;
+}
+
+.direction-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.direction-under {
+  color: var(--secondary);
+}
+
+.direction-pick {
+  margin-top: 6px;
+}
+
+.direction-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 4px 14px 2px;
+  box-shadow: 0 1px 0 var(--hairline);
+}
+
+.direction-row .compass {
+  width: 12px;
+  height: 12px;
+}
+
+.direction-row .direction-title {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.direction-row .direction-under {
+  font-size: 14px;
+}
+
+/* The chevron that says the row opens something. */
+.direction-row::after {
+  content: "";
+  flex: none;
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border: solid var(--secondary);
+  border-width: 1.8px 1.8px 0 0;
+  rotate: 45deg;
+}
+
+.direction-switch {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 18px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--hairline);
+}
+
+#direction .direction-plate {
+  flex: 1 1 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 7px;
+  color: var(--secondary);
+}
+
+/* The direction on view: lifted onto the sheet, with a keyline. */
+#direction .direction-plate[aria-pressed="true"] {
+  background: var(--sheet);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  color: var(--ink);
+}
+
+.direction-plate .direction-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.direction-plate .direction-under {
+  font-size: 12.5px;
+}
+
+.direction-empty {
+  margin: 12px 0;
+  color: var(--secondary);
+  font-size: 15px;
+}
+
+/* The line diagram: each stop a square on a line in the route's colour. */
+.stops {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stop {
+  position: relative;
+  padding: 9px 0 9px 34px;
+  font-size: 16px;
+  line-height: 18px;
+}
+
+.stop::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 9px;
+  width: 4px;
+  background: var(--route, var(--no-trip));
+}
+
+.stop:first-child::before {
+  top: 50%;
+}
+
+.stop:last-child::before {
+  bottom: 50%;
+}
+
+.stop:only-child::before {
+  display: none;
+}
+
+.stop::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 10px;
+  height: 10px;
+  translate: 0 -50%;
+  border: 2px solid var(--ink);
+  background: var(--sheet);
+}
+
+.stop.unnamed {
+  color: var(--secondary);
+}
+
 @media (min-width: 768px) {
   #map {
     inset: 0 0 0 var(--panel);

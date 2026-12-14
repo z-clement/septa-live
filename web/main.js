@@ -1,6 +1,6 @@
 // The page: the map, in the device's theme, with phldetours.fyi's route
 // lines and detours, and the live vehicles; the routes list in the sheet;
-// a route on view, named in the address.
+// a route on view and its direction's stops, both named in the address.
 
 import { Map } from "./vendor/maplibre-gl-6.22.0/maplibre-gl.mjs";
 import { baseStyle, insertBelowLabels } from "./basemap.js";
@@ -19,14 +19,17 @@ import { NETWORK_SOURCE, networkLayers, networkSource } from "./network.js";
 import {
   ROUTE_SOURCE,
   checkRouteDetail,
+  directionParam,
   routeBounds,
   routeLayers,
   routeLines,
   routeParam,
+  withDirection,
   withRoute,
 } from "./route.js";
+import { directionOnView, routeDirections } from "./directions.js";
 import { listedOnce, routeBadge, routeGroups } from "./routes.js";
-import { setUpSheet, showRoute, showRoutes } from "./sheet.js";
+import { setUpSheet, showDirections, showRoute, showRoutes } from "./sheet.js";
 import { checkStatus } from "./status.js";
 import { THEMES } from "./theme.js";
 import { joinVehicles } from "./vehicles.js";
@@ -59,8 +62,12 @@ let vehicles = [];
 let fontReady = false;
 /** The key of the route on view, from the address; null for the overview. */
 let focus = routeParam(location.search);
+/** The `direction_id` on view, from the address; null while the rider picks one. */
+let direction = directionParam(location.search);
 /** The route on view's lines (routeLines); null until its file is loaded, or if it can't be. */
 let lines = null;
+/** The route on view's directions (routeDirections); null until its file is loaded, or if it can't be. */
+let directions = null;
 
 /** The route on view's routes.json entry and badge, or null while routes.json isn't loaded or doesn't list it. */
 function focusRoute() {
@@ -139,11 +146,11 @@ async function loadDetours() {
   return { starts, paths };
 }
 
-async function loadRouteLines(key) {
+async function loadRoute(key) {
   await statusChecked;
   const detail = await getJson(`${DETOURS_DATA}/routes/${encodeURIComponent(key)}.json`);
   checkRouteDetail(detail, key);
-  return routeLines(detail);
+  return { lines: routeLines(detail), directions: routeDirections(detail) };
 }
 
 async function loadVehicles() {
@@ -204,26 +211,32 @@ function fitPadding() {
   return { top: overMap ? field.bottom - box.top + FIT_PADDING / 2 : FIT_PADDING, right: FIT_PADDING, bottom: FIT_PADDING, left: FIT_PADDING };
 }
 
+/** This page's address with the query `search`, keeping the map's hash. */
+const address = (search) => `${location.pathname}${search}${location.hash}`;
+
 /**
  * Show the route named in the address, or the overview: the route's field,
- * its lines once loaded, and the map fitted to it.
+ * its lines and directions once loaded, and the map fitted to it.
  */
 function showFocus() {
   lines = null;
+  directions = null;
   setNotice(ROUTE_LINE_UNAVAILABLE, false);
   const route = focusRoute();
   showRoute(route === null ? null : { ...route.badge, name: route.entry.long_name ?? null });
+  showDirection();
   redraw();
   if (route === null) return;
   const bounds = routeBounds(route.entry);
   if (bounds !== null) map.fitBounds(bounds, { padding: fitPadding() });
   if (route.badge.faded) return;
   const key = focus;
-  loadRouteLines(key).then(
+  loadRoute(key).then(
     (loaded) => {
       // The rider may have moved on to another route meanwhile.
       if (focus !== key) return;
-      lines = loaded;
+      ({ lines, directions } = loaded);
+      showDirection();
       redraw();
     },
     (error) => {
@@ -233,21 +246,51 @@ function showFocus() {
   );
 }
 
+/** The route on view's directions in the sheet, once loaded: the one the address names, or the ones to pick from. */
+function showDirection() {
+  const route = focusRoute();
+  if (route === null || directions === null) {
+    showDirections(null);
+    return;
+  }
+  if (direction !== null && directionOnView(directions, direction) === null) {
+    // A direction the route doesn't list opens the choice, rather than a direction that may not exist.
+    direction = null;
+    history.replaceState(null, "", address(withDirection(location.search, null)));
+  }
+  showDirections({ directions, onView: directionOnView(directions, direction), color: route.badge.color });
+}
+
 /** Put the route `key` (or null, for the overview) in the address, and show it. */
 function openRoute(key) {
   if (key === focus) return;
   focus = key;
-  history.pushState(null, "", `${location.pathname}${withRoute(location.search, key)}${location.hash}`);
+  direction = null;
+  history.pushState(null, "", address(withRoute(location.search, key)));
   showFocus();
 }
 
-setUpSheet({ onPick: openRoute, onClear: () => openRoute(null) });
+/** Put the direction `id` in the address, and list its stops. */
+function openDirection(id) {
+  if (id === direction) return;
+  direction = id;
+  history.pushState(null, "", address(withDirection(location.search, id)));
+  showDirection();
+}
+
+setUpSheet({ onPick: openRoute, onClear: () => openRoute(null), onDirection: openDirection });
 
 addEventListener("popstate", () => {
   const key = routeParam(location.search);
-  if (key === focus) return;
-  focus = key;
-  showFocus();
+  const id = directionParam(location.search);
+  if (key !== focus) {
+    focus = key;
+    direction = id;
+    showFocus();
+  } else if (id !== direction) {
+    direction = id;
+    showDirection();
+  }
 });
 
 loadRoutes().then(
@@ -257,7 +300,8 @@ loadRoutes().then(
     if (focus !== null && focusRoute() === null) {
       // A key routes.json doesn't list opens nothing, rather than a route that may not exist.
       focus = null;
-      history.replaceState(null, "", `${location.pathname}${withRoute(location.search, null)}${location.hash}`);
+      direction = null;
+      history.replaceState(null, "", address(withRoute(location.search, null)));
     }
     showFocus();
   },

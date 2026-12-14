@@ -45,6 +45,20 @@ const COMPASS = new Map([
 ]);
 
 /**
+ * The direction to list: the one `id` names, or a route's only direction
+ * when `id` is null, since there is nothing to pick from.
+ *
+ * @param directions routeDirections()'s.
+ * @param id the address's `direction_id`, or null.
+ * @returns the direction, or null when the rider picks one: no `id` and
+ *   several directions, or an `id` the route doesn't list.
+ */
+export function directionOnView(directions, id) {
+  if (id !== null) return directions.find((d) => d.direction_id === id) ?? null;
+  return directions.length === 1 ? directions[0] : null;
+}
+
+/**
  * The route's directions, in the file's order.
  *
  * @param detail a checked `routes/<key>.json`.

@@ -1,5 +1,6 @@
 // The sheet under the map (the panel beside it on a wide screen), the
-// routes list in it, and the field holding the route on view.
+// routes list in it, the field holding the route on view, and the route's
+// directions and stops.
 
 /**
  * Make the handle switch the sheet between its resting height and nearly
@@ -7,8 +8,9 @@
  *
  * @param onPick called with a route's key when its badge is picked.
  * @param onClear called when the route on view is cleared.
+ * @param onDirection called with a `direction_id` when a direction is picked.
  */
-export function setUpSheet({ onPick, onClear }) {
+export function setUpSheet({ onPick, onClear, onDirection }) {
   const sheet = document.getElementById("sheet");
   const handle = document.getElementById("sheet-handle");
   handle.addEventListener("click", () => {
@@ -21,6 +23,10 @@ export function setUpSheet({ onPick, onClear }) {
     if (badge !== null) onPick(badge.dataset.route);
   });
   document.getElementById("route-clear").addEventListener("click", onClear);
+  document.getElementById("direction").addEventListener("click", (e) => {
+    const button = e.target.closest("[data-direction]");
+    if (button !== null) onDirection(Number(button.dataset.direction));
+  });
 }
 
 /** A badge's look: the route's colours, or the stylesheet's neutral grey when they can't be read. */
@@ -82,4 +88,97 @@ export function showRoute(route) {
   const name = document.getElementById("route-name");
   name.textContent = route.name ?? "";
   name.hidden = route.name === null;
+}
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+/** A direction's title and the line under it: "To" its destination over its name, or its name alone. */
+function directionLabel({ name, destination }) {
+  if (destination !== null) return { title: `To ${destination}`, under: name };
+  return { title: name ?? "Unnamed direction", under: null };
+}
+
+/** A button naming a direction, with its compass arrow when its name gives one. */
+function directionButton(direction, className) {
+  const button = element("button", className);
+  button.type = "button";
+  button.dataset.direction = String(direction.direction_id);
+  const arrow = element("span", "compass");
+  arrow.setAttribute("aria-hidden", "true");
+  if (direction.compass !== null) arrow.dataset.compass = direction.compass;
+  const { title, under } = directionLabel(direction);
+  const text = element("span", "direction-text");
+  text.append(element("span", "direction-title", title));
+  if (under !== null) text.append(element("span", "direction-under", under));
+  button.append(arrow, text);
+  return button;
+}
+
+function pickList(directions) {
+  const label = element("h2", "section-label", "Pick a direction");
+  label.id = "direction-label";
+  if (directions.length === 0) return [label, element("p", "direction-empty", "SEPTA lists no directions for this route.")];
+  const list = element("div", "direction-pick");
+  list.setAttribute("role", "group");
+  list.setAttribute("aria-labelledby", label.id);
+  list.append(...directions.map((d) => directionButton(d, "direction-row")));
+  return [label, list];
+}
+
+function directionSwitch(directions, onView) {
+  const plates = element("div", "direction-switch");
+  plates.setAttribute("role", "group");
+  plates.setAttribute("aria-label", "Direction");
+  for (const d of directions) {
+    const plate = directionButton(d, "direction-plate");
+    plate.setAttribute("aria-pressed", String(d === onView));
+    plates.append(plate);
+  }
+  return plates;
+}
+
+/** The direction's stops down a line, or why there are none to show. */
+function stopDiagram(stops) {
+  if (stops === null) return element("p", "direction-empty", "This direction's stops are unavailable right now.");
+  if (stops.length === 0) return element("p", "direction-empty", "No stops listed for this direction.");
+  const list = element("ol", "stops");
+  list.setAttribute("aria-labelledby", "stops-label");
+  for (const stop of stops) {
+    const row = element("li", stop.name === null ? "stop unnamed" : "stop", stop.name ?? "Unnamed stop");
+    row.dataset.stop = stop.stop_id;
+    list.append(row);
+  }
+  return list;
+}
+
+/**
+ * Show the route's directions under its field: the switch and the stops of
+ * the one on view, else the directions to pick from; or hide them.
+ *
+ * @param view `{directions, onView, color}`: routeDirections()'s, the one
+ *   directionOnView() gives (null to pick), and the route's colour (null
+ *   when it can't be read); or null to hide them.
+ */
+export function showDirections(view) {
+  const section = document.getElementById("direction");
+  section.replaceChildren();
+  section.hidden = view === null;
+  if (view === null) return;
+  const { directions, onView, color } = view;
+  if (color === null) section.style.removeProperty("--route");
+  else section.style.setProperty("--route", color);
+  if (onView === null) {
+    section.append(...pickList(directions));
+  } else {
+    const label = element("h2", "section-label", "Stops");
+    label.id = "stops-label";
+    section.append(directionSwitch(directions, onView), label, stopDiagram(onView.stops));
+  }
+  // A new list opens at its head, not where the last one was scrolled to.
+  document.getElementById("sheet-body").scrollTop = 0;
 }
