@@ -1,0 +1,169 @@
+// The stop panel's stop and rows: one per route and direction serving it, with its live times
+// (DESIGN.md, "The stop panel").
+
+import { positionOf, stopName } from "./directions.js";
+import { listedOnce, routeBadge } from "./routes.js";
+import { hasVehicle, isRunning, visitTime } from "./times.js";
+
+/** The address's query parameter naming the stop in the panel, a `stop_id`. */
+const PARAM = "stop";
+
+/**
+ * Routes in neither live feed: the metro and the Media and Sharon Hill
+ * trolleys. A fixed list, since a bus route with nothing running looks
+ * the same in the feeds as one never in them.
+ */
+export const NO_LIVE_DATA = new Set(["bus-B1", "bus-B2", "bus-B3", "bus-L1", "bus-D1", "bus-D2"]);
+
+/** The `stop_id` in the panel in a `location.search`, or null when there is none. */
+export function stopParam(search) {
+  const id = new URLSearchParams(search).get(PARAM);
+  return id === null || id === "" ? null : id;
+}
+
+/** A `location.search` with the stop in the panel set to `id`, or removed for null; other parameters stay. */
+export function withStop(search, id) {
+  const params = new URLSearchParams(search);
+  if (id === null) params.delete(PARAM);
+  else params.set(PARAM, id);
+  const text = params.toString();
+  return text === "" ? "" : `?${text}`;
+}
+
+/**
+ * The bus feed's stops, by id.
+ *
+ * @param geojson phldetours.fyi's `stops.geojson`.
+ * @returns a Map from `stop_id` to `{stop_id, name, wheelchair, position,
+ *   routes}`: `name` as stopName() gives it; `wheelchair` true, false or
+ *   null when missing; `position` `[lon, lat]` or null; `routes` the route
+ *   keys listed. A stop listed twice is left out: it couldn't be told
+ *   apart.
+ */
+export function stopEntries(geojson) {
+  const entries = new Map();
+  const twice = new Set();
+  for (const feature of Array.isArray(geojson?.features) ? geojson.features : []) {
+    const p = feature?.properties;
+    if (p?.feed !== "bus" || typeof p.stop_id !== "string" || p.stop_id === "") continue;
+    if (entries.has(p.stop_id)) twice.add(p.stop_id);
+    const [lon, lat] = feature.geometry?.type === "Point" && Array.isArray(feature.geometry.coordinates) ? feature.geometry.coordinates : [];
+    entries.set(p.stop_id, {
+      stop_id: p.stop_id,
+      name: stopName(p.name),
+      wheelchair: typeof p.wheelchair === "boolean" ? p.wheelchair : null,
+      position: positionOf({ lon, lat }),
+      routes: typeof p.routes === "string" ? p.routes.split(",").map((k) => k.trim()).filter((k) => k !== "") : [],
+    });
+  }
+  for (const id of twice) entries.delete(id);
+  return entries;
+}
+
+/** The bus feed's route keys by `route_id`; a `route_id` or key listed twice gives no key, since it can't be told apart. */
+function keysByRouteId(routes) {
+  const once = new Set(listedOnce(routes).map((r) => r.key));
+  const keys = new Map();
+  for (const r of routes) {
+    if (r.feed !== "bus") continue;
+    keys.set(r.route_id, keys.has(r.route_id) || !once.has(r.key) ? null : r.key);
+  }
+  for (const [id, key] of keys) if (key === null) keys.delete(id);
+  return keys;
+}
+
+/** The visits to the stop that can make a row: a running trip's, in a direction that can be read. */
+const visitsAt = (stopId, arrivals) =>
+  (Array.isArray(arrivals) ? arrivals : []).filter(
+    (a) => a?.stop_id === stopId && Number.isInteger(a.direction_id) && isRunning({ schedule_relationship: a.trip_status }),
+  );
+
+/**
+ * The routes serving a stop: those it lists, then any other with a
+ * running trip's visit there, since a stop's list can leave out a route
+ * whose trips serve it.
+ *
+ * @param stopId the stop's `stop_id`.
+ * @param entry stopEntries()'s entry, or null when the stop isn't listed.
+ * @param arrivals `/bus/arrivals`'s `arrivals` for this stop.
+ * @param routes phldetours.fyi's `routes.json`.
+ * @returns route keys, each once. A visit whose route isn't in the bus
+ *   feed's routes is left out.
+ */
+export function stopRouteKeys({ stopId, entry, arrivals, routes }) {
+  const keys = new Set(entry?.routes ?? []);
+  const byRouteId = keysByRouteId(routes);
+  for (const a of visitsAt(stopId, arrivals)) {
+    const key = byRouteId.get(a.route_id);
+    if (key !== undefined) keys.add(key);
+  }
+  return [...keys];
+}
+
+// Numeric, so 9 comes before 12 and B2 before B10.
+const byLabel = new Intl.Collator("en", { numeric: true }).compare;
+
+/**
+ * The stop panel's rows.
+ *
+ * @param stopId the stop's `stop_id`.
+ * @param keys stopRouteKeys()'s.
+ * @param routes phldetours.fyi's `routes.json`.
+ * @param directions a Map from route key to routeDirections()'s, or null
+ *   when that route's file can't be read.
+ * @param arrivals `/bus/arrivals`'s `arrivals` for this stop.
+ * @param positioned the `vehicle_id`s with a position on the map.
+ * @returns `[{key, badge, direction_id, name, destination, times, state}]`:
+ *   a row for each direction that lists the stop or has a running trip's
+ *   visit there; for a route whose file can't be read and that has no
+ *   visits, one row with `direction_id`, `name` and `destination` null.
+ *   `badge` is routeBadge()'s; a route routes.json doesn't list once is
+ *   left out. `times` are the live times, soonest first, as `{at,
+ *   trip_id, vehicle_id, dot}` (`dot`: the vehicle has a position).
+ *   `state` is "times" when there are any, else "no-live-data" for a
+ *   route in NO_LIVE_DATA, "not-served" when every running trip's visit
+ *   skips the stop, or "no-live-time". Rows with times come first, by
+ *   their first time; the rest in route-number order, then by direction.
+ */
+export function stopRows({ stopId, keys, routes, directions, arrivals, positioned }) {
+  const byRouteId = keysByRouteId(routes);
+  const badges = new Map(listedOnce(routes).map((r) => [r.key, routeBadge(r)]));
+  const visits = visitsAt(stopId, arrivals);
+
+  const rows = [];
+  for (const key of keys) {
+    const badge = badges.get(key);
+    if (!badge) continue;
+    const listed = directions.get(key) ?? null;
+    const routeVisits = visits.filter((a) => byRouteId.get(a.route_id) === key);
+    const ids = new Set((listed ?? []).filter((d) => d.stops?.some((s) => s.stop_id === stopId)).map((d) => d.direction_id));
+    for (const a of routeVisits) ids.add(a.direction_id);
+    if (ids.size === 0 && listed === null) ids.add(null);
+
+    for (const id of ids) {
+      const direction = id === null ? null : listed?.find((d) => d.direction_id === id) ?? null;
+      const here = routeVisits.filter((a) => a.direction_id === id);
+      const times = here
+        .filter((a) => hasVehicle(a))
+        .map((a) => ({ at: visitTime(a.status, a.arrival, a.departure), trip_id: a.trip_id, vehicle_id: a.vehicle_id }))
+        .filter((t) => t.at !== null)
+        .sort((a, b) => a.at - b.at)
+        .map((t) => ({ ...t, dot: positioned.has(t.vehicle_id) }));
+      const skipped = here.length > 0 && here.every((a) => a.status === "SKIPPED");
+      rows.push({
+        key,
+        badge,
+        direction_id: id,
+        name: direction?.name ?? null,
+        destination: direction?.destination ?? null,
+        times,
+        state: times.length > 0 ? "times" : NO_LIVE_DATA.has(key) ? "no-live-data" : skipped ? "not-served" : "no-live-time",
+      });
+    }
+  }
+  const timed = rows.filter((r) => r.times.length > 0).sort((a, b) => a.times[0].at - b.times[0].at);
+  const rest = rows
+    .filter((r) => r.times.length === 0)
+    .sort((a, b) => byLabel(a.badge.label, b.badge.label) || (a.direction_id ?? -1) - (b.direction_id ?? -1));
+  return [...timed, ...rest];
+}

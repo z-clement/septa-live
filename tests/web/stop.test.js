@@ -1,0 +1,259 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+import { routeDirections } from "../../web/directions.js";
+import { NO_LIVE_DATA, stopEntries, stopParam, stopRouteKeys, stopRows, withStop } from "../../web/stop.js";
+import { buildBody } from "../../worker/api.js";
+import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.js";
+
+const fixture = (path) => new URL(`../fixtures/${path}`, import.meta.url);
+const json = (path) => JSON.parse(readFileSync(fixture(path), "utf8"));
+const RUN = "20261214T143904Z";
+
+const tripFeed = decodeTripUpdates(new Uint8Array(readFileSync(fixture("trip-updates/20261212T213011Z.pb"))));
+const vehicleFeed = decodeVehiclePositions(new Uint8Array(readFileSync(fixture("vehicle-positions/20261212T213011Z.pb"))));
+const NOW = tripFeed.header.timestamp;
+const POSITIONED = new Set(vehicleFeed.vehicles.filter((v) => v.lon !== null && v.lat !== null).map((v) => v.vehicle_id));
+const ROUTES = json(`detours-routes/${RUN}.json`);
+const ENTRIES = stopEntries(json(`detours-stops/${RUN}.geojson`));
+const DIRECTIONS = new Map([
+  ...["bus-23", "bus-53", "bus-56", "bus-B1", "bus-B2", "bus-B3"].map((key) => [key, routeDirections(json(`detours-route-${key}/${RUN}.json`))]),
+  ["bus-47", routeDirections(json("detours-route-bus-47/20261214T041848Z.json"))],
+]);
+
+const arrivalsAt = (stopId) => buildBody({ kind: "arrivals", feed: "trips", stopIds: [stopId] }, tripFeed).body.arrivals;
+
+/** The panel's rows at a fixture stop, each as [key, direction_id, name, destination, state, times as "<seconds ahead>/<vehicle>" with "*" for a dot]. */
+function rowsAt(stopId, { directions = DIRECTIONS, arrivals = arrivalsAt(stopId) } = {}) {
+  const keys = stopRouteKeys({ stopId, entry: ENTRIES.get(stopId), arrivals, routes: ROUTES });
+  return stopRows({ stopId, keys, routes: ROUTES, directions, arrivals, positioned: POSITIONED }).map((r) => [
+    r.key,
+    r.direction_id,
+    r.name,
+    r.destination,
+    r.state,
+    r.times.map((t) => `${t.at - NOW}/${t.vehicle_id}${t.dot ? "*" : ""}`),
+  ]);
+}
+
+test("the stop in the panel is read from and written to the address, beside the route and direction", () => {
+  assert.equal(stopParam("?route=bus-47&dir=1&stop=16260"), "16260");
+  assert.equal(stopParam("?route=bus-47"), null);
+  assert.equal(stopParam("?stop="), null);
+  assert.equal(withStop("?route=bus-47&dir=1", "16260"), "?route=bus-47&dir=1&stop=16260");
+  assert.equal(withStop("?route=bus-47&dir=1&stop=16260", null), "?route=bus-47&dir=1");
+  assert.equal(withStop("?stop=16260", "21260"), "?stop=21260");
+  assert.equal(withStop("?stop=16260", null), "");
+});
+
+test("the bus feed's stops are read from stops.geojson, by id", () => {
+  assert.equal(ENTRIES.size, 13_424);
+  assert.deepEqual(ENTRIES.get("21260"), {
+    stop_id: "21260",
+    name: "Erie Av & Broad St",
+    wheelchair: true,
+    position: [-75.151439, 40.009208],
+    routes: ["bus-53", "bus-56"],
+  });
+  assert.deepEqual(ENTRIES.get("140"), {
+    stop_id: "140",
+    name: "Erie",
+    wheelchair: false,
+    position: [-75.15125, 40.009234],
+    routes: ["bus-B1", "bus-B2", "bus-B3"],
+  });
+});
+
+test("a stop listed twice is left out, and a missing field is null or empty", () => {
+  const point = (properties, coordinates = [-75.15, 40.01]) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
+  const entries = stopEntries({
+    features: [
+      point({ feed: "bus", stop_id: "21260", name: "Erie Av & Broad St - FS", routes: "bus-53" }),
+      point({ feed: "bus", stop_id: "21260", name: "Erie Av & Broad St - NS", routes: "bus-56" }),
+      point({ feed: "rail", stop_id: "90001", name: "Erie", routes: "rail-CHE" }),
+      point({ feed: "bus", stop_id: "16260", name: "", wheelchair: "yes", routes: " bus-47 ,,bus-4" }, [-75.14, 95]),
+      point({ feed: "bus", stop_id: "", name: "No id" }),
+      { type: "Feature", geometry: null, properties: { feed: "bus", stop_id: "31613" } },
+      null,
+    ],
+  });
+  assert.deepEqual(
+    [...entries],
+    [
+      ["16260", { stop_id: "16260", name: null, wheelchair: null, position: null, routes: ["bus-47", "bus-4"] }],
+      ["31613", { stop_id: "31613", name: null, wheelchair: null, position: null, routes: [] }],
+    ],
+  );
+  assert.equal(stopEntries(null).size, 0);
+});
+
+test("a stop's routes are those it lists, then any other with a running trip's visit there", () => {
+  const keysAt = (stopId, entry, arrivals) => stopRouteKeys({ stopId, entry, arrivals, routes: ROUTES });
+  // stops.geojson leaves route 81 out at Wissahickon Av & Kroc Center, though its trips serve it.
+  assert.deepEqual(keysAt("31242", ENTRIES.get("31242"), arrivalsAt("31242")), ["bus-71", "bus-81"]);
+  assert.deepEqual(keysAt("21260", null, arrivalsAt("21260")), ["bus-56", "bus-53"]);
+  const visit = (fields) => ({ stop_id: "140", route_id: "47", direction_id: 0, trip_status: "SCHEDULED", ...fields });
+  const arrivals = [
+    visit({ route_id: "NOPE" }),
+    visit({ trip_status: "CANCELED" }),
+    visit({ stop_id: "141" }),
+    visit({ direction_id: null }),
+    null,
+    visit({ route_id: "23", status: "SKIPPED" }),
+  ];
+  assert.deepEqual(keysAt("140", ENTRIES.get("140"), arrivals), ["bus-B1", "bus-B2", "bus-B3", "bus-23"]);
+  assert.deepEqual(keysAt("140", null, null), []);
+  // A route_id is joined in the bus feed only, and only when routes.json lists it, and its key, once.
+  const copy = (from, key, route_id) => ({ ...ROUTES.find((r) => r.key === from), key, route_id });
+  const routes = [...ROUTES, copy("bus-23", "bus-23-again", "23"), copy("bus-56", "bus-56", "56X")];
+  const rail = ROUTES.find((r) => r.feed === "rail").route_id;
+  const elsewhere = [rail, "23", "56", "56X", "47"].map((route_id) => visit({ route_id }));
+  assert.deepEqual(stopRouteKeys({ stopId: "140", entry: null, arrivals: elsewhere, routes }), ["bus-47"]);
+});
+
+test("the routes with no live data are in neither feed, and every metro and trolley line in neither feed is listed", () => {
+  const inFeeds = new Set([...tripFeed.trips, ...vehicleFeed.vehicles].map((x) => x.route_id));
+  const busFeed = ROUTES.filter((r) => r.feed === "bus");
+  for (const key of NO_LIVE_DATA) {
+    const route = busFeed.find((r) => r.key === key);
+    assert.ok(route && !inFeeds.has(route.route_id), key);
+  }
+  const railLike = busFeed.filter((r) => (r.mode === "metro" || r.mode === "trolley") && !inFeeds.has(r.route_id)).map((r) => r.key);
+  assert.deepEqual(railLike.sort(), [...NO_LIVE_DATA].sort());
+});
+
+test("Erie Av & Broad St: a row per route serving it eastbound, soonest first, each time with its vehicle's dot", () => {
+  assert.deepEqual(rowsAt("21260"), [
+    ["bus-56", 1, "Eastbound", "Torresdale-Cottman", "times", ["272/3237*", "1490/3794*"]],
+    ["bus-53", 1, "Eastbound", "Richmond-Westmoreland", "times", ["1260/3335*"]],
+  ]);
+});
+
+test("Erie Av & Germantown Av: a time already past stays, and a vehicle with no position has no dot", () => {
+  assert.deepEqual(rowsAt("21261"), [
+    ["bus-53", 0, "Westbound", "Carpenter Station", "times", ["-52/3336*", "1728/3796*"]],
+    ["bus-56", 0, "Westbound", "23rd-Venango & Bakers Centre", "times", ["346/3819", "1945/3311*"]],
+  ]);
+});
+
+test("Germantown Av & Erie Av: a placeholder vehicle's time is left out", () => {
+  assert.ok(arrivalsAt("31613").some((a) => a.vehicle_id === "block_3171_schedBasedVehicle"));
+  assert.deepEqual(rowsAt("31613"), [["bus-23", 0, "Southbound", "11th-Market", "times", ["1500/3323*", "1804/3778*", "2643/3808*"]]]);
+});
+
+test("the B1's Erie station: each line's row says it has no live data", () => {
+  assert.deepEqual(rowsAt("140"), [
+    ["bus-B1", 0, "Southbound", "NRG Station", "no-live-data", []],
+    ["bus-B2", 0, "Southbound", "Walnut-Locust", "no-live-data", []],
+    ["bus-B3", 0, "Southbound", "8th St Station", "no-live-data", []],
+  ]);
+});
+
+test("6th St & Venango St: every trip skips it, so it is not served", () => {
+  assert.equal(arrivalsAt("16260").length, 73);
+  assert.deepEqual(rowsAt("16260"), [["bus-47", 0, "Southbound", "Whitman Plaza", "not-served", []]]);
+});
+
+test("a route whose file can't be read has rows from its visits, or one row with no direction", () => {
+  const directions = new Map([...DIRECTIONS, ["bus-56", null], ["bus-B1", null]]);
+  assert.deepEqual(rowsAt("21260", { directions }), [
+    ["bus-56", 1, null, null, "times", ["272/3237*", "1490/3794*"]],
+    ["bus-53", 1, "Eastbound", "Richmond-Westmoreland", "times", ["1260/3335*"]],
+  ]);
+  assert.deepEqual(rowsAt("140", { directions }), [
+    ["bus-B1", null, null, null, "no-live-data", []],
+    ["bus-B2", 0, "Southbound", "Walnut-Locust", "no-live-data", []],
+    ["bus-B3", 0, "Southbound", "8th St Station", "no-live-data", []],
+  ]);
+});
+
+const arrival = (route_id, direction_id, fields = {}) => ({
+  stop_id: "21260",
+  arrival: null,
+  departure: null,
+  status: "SCHEDULED",
+  route_id,
+  direction_id,
+  trip_id: `${route_id}-${direction_id}`,
+  trip_status: "SCHEDULED",
+  vehicle_id: "3237",
+  stop_sequence: 12,
+  ...fields,
+});
+
+test("rows with no time say why, ordered by route number then direction", () => {
+  const arrivals = [
+    // Skipped by one trip but visited, untimed, by another: no live time, not "not served".
+    arrival("56", 1, { status: "SKIPPED", vehicle_id: null }),
+    arrival("56", 1, { trip_id: "b" }),
+    // Only skipped, by a trip whose direction is one route 53's file doesn't list at this stop.
+    arrival("53", 0, { status: "SKIPPED" }),
+    // A cancelled trip's visit, a visit to another stop and one with no direction make no row, even
+    // for route 47, whose file is loaded.
+    arrival("47", 0, { trip_status: "CANCELED", arrival: NOW + 60 }),
+    arrival("47", 0, { stop_id: "21261", arrival: NOW + 60 }),
+    arrival("47", null, { arrival: NOW + 60 }),
+  ];
+  assert.deepEqual(rowsAt("21260", { arrivals }), [
+    ["bus-53", 0, "Westbound", "Carpenter Station", "not-served", []],
+    ["bus-53", 1, "Eastbound", "Richmond-Westmoreland", "no-live-time", []],
+    ["bus-56", 1, "Eastbound", "Torresdale-Cottman", "no-live-time", []],
+  ]);
+});
+
+test("a time is taken by arrival, else departure, from a visit whose status is a visit; equal first times keep the routes' order", () => {
+  const arrivals = [
+    arrival("53", 1, { arrival: NOW + 300, departure: NOW + 360 }),
+    arrival("53", 1, { departure: NOW + 120, vehicle_id: "9999" }),
+    arrival("53", 1, { arrival: NOW + 30, status: "NO_DATA" }),
+    arrival("53", 1, { arrival: NOW + 40, vehicle_id: "" }),
+    arrival("56", 1, { arrival: NOW + 120, vehicle_id: "3794" }),
+  ];
+  assert.deepEqual(rowsAt("21260", { arrivals }), [
+    ["bus-53", 1, "Eastbound", "Richmond-Westmoreland", "times", ["120/9999", "300/3237*"]],
+    ["bus-56", 1, "Eastbound", "Torresdale-Cottman", "times", ["120/3794*"]],
+  ]);
+});
+
+test("rows with times come first; the rest go by route number, not by key", () => {
+  // Routes 9 and 12 have no file loaded, so each gets one row with no direction.
+  const arrivals = [arrival("53", 1, { arrival: NOW + 300 })];
+  const rows = stopRows({ stopId: "21260", keys: ["bus-12", "bus-9", "bus-53"], routes: ROUTES, directions: DIRECTIONS, arrivals, positioned: POSITIONED });
+  assert.deepEqual(
+    rows.map((r) => [r.key, r.direction_id, r.state]),
+    [["bus-53", 1, "times"], ["bus-9", null, "no-live-time"], ["bus-12", null, "no-live-time"]],
+  );
+});
+
+test("a route whose file is read but doesn't list the stop, with no visits there, has no row", () => {
+  const rows = stopRows({ stopId: "140", keys: ["bus-53", "bus-B1"], routes: ROUTES, directions: DIRECTIONS, arrivals: [], positioned: POSITIONED });
+  assert.deepEqual(rows.map((r) => [r.key, r.direction_id]), [["bus-B1", 0]]);
+});
+
+test("a route with no live data shows any live times the feed gives, and says no live data over not served", () => {
+  const at140 = (fields) => arrival("B1", 0, { stop_id: "140", ...fields });
+  const rows = (arrivals) =>
+    stopRows({ stopId: "140", keys: ["bus-B1"], routes: ROUTES, directions: DIRECTIONS, arrivals, positioned: POSITIONED }).map((r) => r.state);
+  assert.deepEqual(rows([at140({ arrival: NOW + 60 })]), ["times"]);
+  assert.deepEqual(rows([at140({ status: "SKIPPED" })]), ["no-live-data"]);
+});
+
+test("a route that routes.json doesn't list once is left out", () => {
+  const routes = [...ROUTES, ROUTES.find((r) => r.key === "bus-56")];
+  const arrivals = arrivalsAt("21260");
+  const rows = stopRows({
+    stopId: "21260",
+    keys: ["bus-53", "bus-56", "bus-NOPE"],
+    routes,
+    directions: DIRECTIONS,
+    arrivals,
+    positioned: POSITIONED,
+  });
+  assert.deepEqual(rows.map((r) => [r.key, r.direction_id]), [["bus-53", 1]]);
+});
+
+test("a row carries its route's badge", () => {
+  const [row] = stopRows({ stopId: "140", keys: ["bus-B1"], routes: ROUTES, directions: DIRECTIONS, arrivals: [], positioned: POSITIONED });
+  assert.deepEqual(row.badge, { key: "bus-B1", label: "B1", color: ROUTES.find((r) => r.key === "bus-B1").color, text_color: ROUTES.find((r) => r.key === "bus-B1").text_color, faded: false });
+});

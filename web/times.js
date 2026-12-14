@@ -11,6 +11,19 @@ const VISITED = new Set(["SCHEDULED", "UNSCHEDULED"]);
 
 const isTime = (t) => Number.isFinite(t);
 
+/**
+ * A visit's time: `arrival`, else `departure`, POSIX seconds.
+ *
+ * @param status the visit's `schedule_relationship` (a trip's stop) or
+ *   `status` (an arrival).
+ * @returns the time, or null when the visit has none or its status isn't
+ *   one whose time is a visit (a skipped stop, NO_DATA, or unreadable).
+ */
+export function visitTime(status, arrival, departure) {
+  if (!VISITED.has(status)) return null;
+  return isTime(arrival) ? arrival : isTime(departure) ? departure : null;
+}
+
 /** Whether a trip from the Worker's trips runs: not cancelled or deleted, and with a status that can be read. */
 export const isRunning = (trip) => RUNNING.has(trip?.schedule_relationship);
 
@@ -47,8 +60,8 @@ export function nextTimes(trips, directionId) {
       if (typeof id !== "string") continue;
       if (stop.schedule_relationship === "SKIPPED") skipped.add(id);
       else visited.add(id);
-      if (!live || !VISITED.has(stop.schedule_relationship)) continue;
-      const at = isTime(stop.arrival) ? stop.arrival : isTime(stop.departure) ? stop.departure : null;
+      if (!live) continue;
+      const at = visitTime(stop.schedule_relationship, stop.arrival, stop.departure);
       const earliest = next.get(id);
       if (at !== null && (earliest === undefined || at < earliest)) next.set(id, at);
     }

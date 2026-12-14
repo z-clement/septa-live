@@ -434,7 +434,7 @@ outside Claude Code's sandbox: Node
 `tools/mutate-<module>.mjs` (local, gitignored: `gtfsrt`, `api`,
 `feeds`, `index`, `bundle` for `worker/`; `vehicles`, `status`,
 `network`, `capsule`, `detours`, `routes`, `route`, `directions`, `times`,
-`placement` for `web/`) each apply a list of mutations to the
+`placement`, `stop` for `web/`) each apply a list of mutations to the
 module and run its tests: `node tools/mutate-api.mjs .`. Add to them
 when the code changes.
 
