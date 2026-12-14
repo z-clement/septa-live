@@ -248,7 +248,9 @@ its stops, its buses; DESIGN.md, "A route's view"; Sketch 5,
      direction);
   4. the Worker endpoint for one route's trips, and the next time at
      each stop: the diagram needs about 100 stops a direction, and
-     `/bus/arrivals` takes at most 20 (step 9);
+     `/bus/arrivals` takes at most 20 (step 9) (done:
+     `/bus/routes/<route_id>`, and `web/times.js`; the page fetches it
+     every 15 s while a route is open);
   5. a detour on the diagram: its branch, and the bypassed stops faded
      and hollow;
   6. the vehicles placed on the diagram.
@@ -257,13 +259,31 @@ its stops, its buses; DESIGN.md, "A route's view"; Sketch 5,
   and their stops, shapes, detours with `bypassed_stops`);
   `ingest/snapshot.js detours` saves routes 47, G1 and D1_BUS's.
 
-- **Start with step 4.** The "Updated … ago" label over the stops comes
-  with it (settled: it waits for the times). Before writing, read the
-  Worker's `/bus/arrivals` and the trip updates decoder, and ask the
-  user (with a recommendation) the endpoint's shape: its path, what it
-  answers for one route (the next time at each stop of both directions,
-  or one direction's), and how it caches. `web/directions.js`'s stops
-  carry `stop_id`, to join the times on.
+- **Left with the user from step 4:** deploy the Worker (README,
+  "Deploying the Worker"); until then `/bus/routes/<route_id>` is a 404
+  and the page says "Live times are unavailable right now." The
+  screenshots served it from the trip updates fixture, its times moved
+  to the present, through the DevTools `Fetch` domain.
+- **Start with step 5**, a detour on the diagram. `routes/<key>.json`'s
+  detours give `direction_id`, `bypassed_stops` and `route_steps`;
+  `detourTiming` in `web/detours.js` says whether one is in effect.
+  The feed also skips the rejoin corner (route 47's 6th St & Glenwood
+  Av), which `bypassed_stops` leaves out: ask the user whether that
+  stop is drawn on the branch or on the line.
+- **Choices made in step 4, for the user's review:**
+  - A route with no shapes, or outside the bus feed, isn't fetched.
+  - A route the feed has no trips for gives every stop "No live time";
+    DESIGN.md's words for a route with no live data, and for one with
+    no vehicles running, are still to come.
+  - A trip whose status the feed sends but the decoder can't read is
+    left out, as are cancelled and deleted trips; a stop visit marked
+    NO_DATA gives no time.
+  - The age and countdowns are recounted every second, writing only
+    what changed.
+  - SEPTA names some neighbouring stops the same apart from a code
+    (route 47 northbound: `5th St & Roosevelt Blvd` and `5th St &
+    Roosevelt Blvd - FS`), so the diagram lists that name twice in a
+    row.
 - **Choices made in step 3, for the user's review:**
   - A route with no shapes (D1_BUS) keeps only its note: its file isn't
     loaded, so "Pick a direction" doesn't show. "No stops listed for

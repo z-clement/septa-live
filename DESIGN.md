@@ -207,7 +207,11 @@ What the page shows without the rider's location.
 - **A stop's time** is "Now" when a vehicle is at the stop, rather than
   the next vehicle's time; "Not served" when no upcoming trip stops
   there, whether a detour bypasses it or the feed skips it on every
-  trip; and "No live time" when the feed gives none.
+  trip; and "No live time" when the feed gives none. Unlike the stop
+  panel, the diagram counts every timed trip, a trip not yet started
+  (timed by the schedule) included, so the whole route reads as served.
+  The age of the data ("Updated 8 s ago") sits across from the "Stops"
+  label. When the times can't be fetched they are cleared, not kept.
 - **A detour on the diagram** is a magenta branch beside the stretch it
   skips, which is faded and dashed with its stops hollow, as on the map.
   A row where the branch leaves names the streets it takes.
