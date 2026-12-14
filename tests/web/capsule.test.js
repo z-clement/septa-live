@@ -7,11 +7,13 @@ import {
   capsuleId,
   capsuleSpec,
   capsuleWidth,
+  dotId,
   hollowId,
   isOld,
   noseId,
   parseImageId,
   rimDistance,
+  ringedId,
   tappedVehicle,
   vehicleCollection,
   vehicleLayers,
@@ -188,24 +190,41 @@ test("with a direction on view, a vehicle known to run the other way is paler, n
   assert.ok(vehicleCollection(vehicles, THEMES.light, measure, NOW).features.every((f) => !("paler" in f.properties)));
 });
 
-test("with a vehicle leading, every other is paler, whatever its direction", () => {
+test("with a vehicle leading, it is ringed, its nose on the ring, and every other is a dot, whatever its direction", () => {
   const route = { label: "47", color: "#E6007E", text_color: "#FFFFFF" };
-  const v = { vehicle_id: "1", lon: -75.16, lat: 39.95, bearing: null, timestamp: NOW, direction_id: 1, route };
-  const vehicles = [v, { ...v, vehicle_id: "2", lon: -75.17 }, { ...v, vehicle_id: "3", lon: -75.18, direction_id: 0 }, { ...v, vehicle_id: "4", direction_id: null }];
-  assert.deepEqual(
-    vehicleCollection(vehicles, THEMES.light, measure, NOW, null, "2").features.map((f) => [f.properties.vehicle_id, "paler" in f.properties]),
-    [
-      ["1", true],
-      ["2", false],
-      ["3", true],
-      ["4", true],
-    ],
-  );
-  // The lead decides over a direction on view: the lead of the other direction is at full strength.
-  assert.deepEqual(
-    vehicleCollection(vehicles, THEMES.light, measure, NOW, 1, "3").features.map((f) => "paler" in f.properties),
-    [true, true, false, true],
-  );
+  const v = { vehicle_id: "1", lon: -75.16, lat: 39.95, bearing: 90, timestamp: NOW, direction_id: 1, route };
+  const vehicles = [
+    v,
+    { ...v, vehicle_id: "2", lon: -75.17 },
+    { ...v, vehicle_id: "3", lon: -75.18, direction_id: 0, timestamp: NOW - 300 },
+    { ...v, vehicle_id: "4", direction_id: null, route: null },
+  ];
+  // The disc's rim is 30 * 1.3 / 2 + 4.5 + 1.2 + 2 = 27.2 from the centre, east: 27 to the half pixel.
+  assert.deepEqual(vehicleCollection(vehicles, THEMES.light, measure, NOW, 0, "2").features.map((f) => f.properties), [
+    { vehicle_id: "1", capsule: "dot|%23E6007E|%23E6007E|%23FFFFFF", paler: true },
+    {
+      vehicle_id: "2",
+      capsule: "ringed|capsule|47|%23E6007E|%23FFFFFF|%23FFFFFF|%23221F1A|%23FFFFFF",
+      nose: "nose|%23E6007E|%23FFFFFF|27",
+      rotate: 0,
+    },
+    { vehicle_id: "3", capsule: "dot|%23FFFDF8|%23E6007E|%23FFFFFF", paler: true },
+    { vehicle_id: "4", capsule: "dot|%23A9A397|%23A9A397|%23FFFFFF", paler: true },
+  ]);
+  // An old lead is hollow in its ring, without a nose; in dark mode the ring sits on the land.
+  assert.deepEqual(vehicleCollection(vehicles, THEMES.dark, measure, NOW, null, "3").features[2].properties, {
+    vehicle_id: "3",
+    capsule: "ringed|hollow|47|%23171614|%23E6007E|%23E9E3D8|%23F1ECE2|%23171614",
+  });
+});
+
+test("ringed and dot ids read back", () => {
+  const ringed = { inner: "hollow", label: "L1|x", fill: "#171614", ink: "#E6007E", edge: "#E9E3D8", ring: "#F1ECE2", disc: "#171614" };
+  assert.deepEqual(parseImageId(ringedId(ringed)), { kind: "ringed", ...ringed });
+  const dot = { fill: "#FFFDF8", rim: "#E6007E", edge: "#FFFFFF" };
+  assert.deepEqual(parseImageId(dotId(dot)), { kind: "dot", ...dot });
+  assert.equal(parseImageId(ringedId({ ...ringed, inner: "nose" })), null);
+  assert.equal(parseImageId("dot|%23FFFFFF|%23E6007E"), null);
 });
 
 test("a vehicle without a position is left off, and a bad bearing gives no nose", () => {

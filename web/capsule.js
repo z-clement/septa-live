@@ -54,10 +54,36 @@ export const hollowId = ({ label, fill, ink, edge }) => encode("hollow", [label,
 export const noseId = ({ fill, edge, distance }) => encode("nose", [fill, edge, distance]);
 
 /**
+ * The image id of the followed vehicle's mark: its capsule ("capsule" or
+ * "hollow", as `inner`) at LEAD_SCALE, inside a ring of `ring` on a disc
+ * of `disc`.
+ */
+export const ringedId = ({ inner, label, fill, ink, edge, ring, disc }) => encode("ringed", [inner, label, fill, ink, edge, ring, disc]);
+
+/** The image id of a dot for a vehicle drawn back: its fill, the rim inside its edge, and its edge. */
+export const dotId = ({ fill, rim, edge }) => encode("dot", [fill, rim, edge]);
+
+/** The followed vehicle's capsule is this much larger than the others. */
+export const LEAD_SCALE = 1.3;
+/** From the larger capsule's outline to the ring's centre line, and the ring's width, in CSS pixels. */
+export const RING_OFFSET = 4.5;
+export const RING_WIDTH = 2.4;
+/** How far the disc under the ring reaches past it. */
+export const RING_DISC = 2;
+export const DOT_RADIUS = 4.5;
+
+/** The followed vehicle's ring, as the width and height of its centre line, for a capsule `capsuleW` wide. */
+export function leadRing(capsuleW) {
+  return { w: capsuleW * LEAD_SCALE + 2 * RING_OFFSET, h: CAPSULE_HEIGHT * LEAD_SCALE + 2 * RING_OFFSET };
+}
+
+/**
  * Read an image id back.
  *
  * @returns `{kind: "capsule" or "hollow", label, fill, ink, edge}`,
- *   `{kind: "nose", fill, edge, distance}`, or null for any other id.
+ *   `{kind: "ringed", inner, label, fill, ink, edge, ring, disc}`,
+ *   `{kind: "dot", fill, rim, edge}`, `{kind: "nose", fill, edge,
+ *   distance}`, or null for any other id.
  */
 export function parseImageId(id) {
   const [kind, ...raw] = id.split(SEP);
@@ -70,6 +96,14 @@ export function parseImageId(id) {
   if ((kind === "capsule" || kind === "hollow") && parts.length === 4) {
     const [label, fill, ink, edge] = parts;
     return { kind, label, fill, ink, edge };
+  }
+  if (kind === "ringed" && parts.length === 7 && (parts[0] === "capsule" || parts[0] === "hollow")) {
+    const [inner, label, fill, ink, edge, ring, disc] = parts;
+    return { kind, inner, label, fill, ink, edge, ring, disc };
+  }
+  if (kind === "dot" && parts.length === 3) {
+    const [fill, rim, edge] = parts;
+    return { kind, fill, rim, edge };
   }
   if (kind === "nose" && parts.length === 3) {
     const distance = Number(parts[2]);
@@ -122,34 +156,54 @@ function paler(spec, t) {
  *   vehicle known to run the other way is drawn paler, its colours faded
  *   over the land (OTHER_DIRECTION_ALPHA); one whose direction is unknown
  *   is not.
- * @param lead the `vehicle_id` that leads, or null for none: every other
- *   vehicle is paler, whatever its direction.
+ * @param lead the `vehicle_id` that leads, or null for none: it is drawn
+ *   at LEAD_SCALE inside an ink ring, and every other vehicle is a dot in
+ *   its colour (hollow when its position is old), whatever its direction.
  * @returns one Point per vehicle with a position, with properties
  *   `vehicle_id`, `capsule` (its image id: hollow when the position is
- *   old), `paler: true` when it is paler, and, when the feed
- *   gives a bearing and the position isn't old, `nose` (its image id) and
- *   `rotate` (degrees clockwise from east, the way the nose image points).
- *   A vehicle without a position is left off.
+ *   old), `paler: true` when it is drawn back (paler or a dot), and, when
+ *   the feed gives a bearing, the position isn't old and it isn't a dot,
+ *   `nose` (its image id) and `rotate` (degrees clockwise from east, the
+ *   way the nose image points). A vehicle without a position is left off.
  */
 export function vehicleCollection(vehicles, t, measure, now, directionId = null, lead = null) {
   const features = [];
+  // In dark mode the sheet is darker than the land, so a hollow capsule takes the land's colour.
+  const page = t.dark ? t.land : t.sheet;
   for (const v of vehicles) {
     if (!Number.isFinite(v.lon) || !Number.isFinite(v.lat)) continue;
-    // In dark mode the sheet is darker than the land, so a hollow capsule takes the land's colour.
-    const full = capsuleSpec(v, t, { page: t.dark ? t.land : t.sheet, edge: t.mapKeyStroke }, now);
-    const other =
-      lead !== null ? v.vehicle_id !== lead : directionId !== null && Number.isInteger(v.direction_id) && v.direction_id !== directionId;
+    const full = capsuleSpec(v, t, { page, edge: t.mapKeyStroke }, now);
+    const old = full.kind === "hollow";
+    const properties = { vehicle_id: v.vehicle_id };
+    const geometry = { type: "Point", coordinates: [v.lon, v.lat] };
+    if (lead !== null && v.vehicle_id !== lead) {
+      const color = old ? full.ink : full.fill;
+      properties.capsule = dotId({ fill: old ? page : color, rim: color, edge: t.mapKeyStroke });
+      properties.paler = true;
+      features.push({ type: "Feature", geometry, properties });
+      continue;
+    }
+    const other = lead === null && directionId !== null && Number.isInteger(v.direction_id) && v.direction_id !== directionId;
     const spec = other ? paler(full, t) : full;
     const { label, fill, edge } = spec;
-    const old = spec.kind === "hollow";
-    const properties = { vehicle_id: v.vehicle_id, capsule: old ? hollowId(spec) : capsuleId(spec) };
+    const leads = v.vehicle_id === lead;
+    if (leads) {
+      // In dark mode the ink is as light as the capsule's edge, so the ring sits on the land's colour.
+      properties.capsule = ringedId({ ...spec, inner: spec.kind, ring: t.ink, disc: t.dark ? t.land : t.mapKeyStroke });
+    } else {
+      properties.capsule = old ? hollowId(spec) : capsuleId(spec);
+    }
     if (other) properties.paler = true;
     if (!old && Number.isFinite(v.bearing)) {
       const w = capsuleWidth(label ? measure(label) : 0);
-      properties.nose = noseId({ fill, edge, distance: rimDistance(w, CAPSULE_HEIGHT, v.bearing) });
+      const ring = leadRing(w);
+      // The followed vehicle's nose sits on the rim of the disc under its ring.
+      const outside = RING_WIDTH + 2 * RING_DISC;
+      const rim = leads ? rimDistance(ring.w + outside, ring.h + outside, v.bearing) : rimDistance(w, CAPSULE_HEIGHT, v.bearing);
+      properties.nose = noseId({ fill, edge, distance: rim });
       properties.rotate = v.bearing - 90;
     }
-    features.push({ type: "Feature", geometry: { type: "Point", coordinates: [v.lon, v.lat] }, properties });
+    features.push({ type: "Feature", geometry, properties });
   }
   return { type: "FeatureCollection", features };
 }

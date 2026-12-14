@@ -1,6 +1,17 @@
 // Painting the vehicles', the detours' and the open stop's images on a canvas, for MapLibre's addImage.
 
-import { CAPSULE_FONT, CAPSULE_HEIGHT, NOSE_BACK, NOSE_TIP, capsuleWidth } from "./capsule.js";
+import {
+  CAPSULE_FONT,
+  CAPSULE_HEIGHT,
+  DOT_RADIUS,
+  LEAD_SCALE,
+  NOSE_BACK,
+  NOSE_TIP,
+  RING_DISC,
+  RING_WIDTH,
+  capsuleWidth,
+  leadRing,
+} from "./capsule.js";
 import { CLOSURE_SIDE, DIAMOND_SPAN } from "./detours.js";
 import { KEY_INNER, KEY_OFFSET, KEY_OUTLINE, KEY_RADIUS, KEY_SIDE, LEADER_WIDTH, STOP_EDGE, STOP_SIDE } from "./stopmap.js";
 
@@ -31,11 +42,30 @@ function pill(ctx, x, y, w, h) {
   ctx.roundRect(x, y, w, h, h / 2);
 }
 
-function capsule({ label, fill, ink, edge }, ratio) {
+/** A capsule's size in CSS pixels, edge included. */
+function capsuleBox(label) {
+  return { w: capsuleWidth(label ? measure(label) : 0) + EDGE_WIDTH, h: CAPSULE_HEIGHT + EDGE_WIDTH };
+}
+
+function capsule(spec, ratio) {
+  const { w, h } = capsuleBox(spec.label);
+  const ctx = canvas(w, h, ratio);
+  drawCapsule(ctx, spec);
+  return ctx;
+}
+
+function hollow(spec, ratio) {
+  const { w, h } = capsuleBox(spec.label);
+  const ctx = canvas(w, h, ratio);
+  drawHollow(ctx, spec);
+  return ctx;
+}
+
+/** A capsule, its edge's top left at the origin. */
+function drawCapsule(ctx, { label, fill, ink, edge }) {
   const h = CAPSULE_HEIGHT;
   const w = capsuleWidth(label ? measure(label) : 0);
   const pad = EDGE_WIDTH / 2;
-  const ctx = canvas(w + EDGE_WIDTH, h + EDGE_WIDTH, ratio);
   pill(ctx, pad, pad, w, h);
   ctx.fillStyle = fill;
   ctx.fill();
@@ -55,19 +85,17 @@ function capsule({ label, fill, ink, edge }, ratio) {
     ctx.textBaseline = "alphabetic";
     ctx.fillText(label, pad + w / 2, pad + h / 2 + BASELINE);
   }
-  return ctx;
 }
 
 const HOLLOW_RIM_WIDTH = 2;
 const HOLLOW_RIM_INSET = 2;
 const HOLLOW_DASH = [3, 2];
 
-/** An old position: the page's colour inside a dashed rim, the number in the route's colour. */
-function hollow({ label, fill, ink, edge }, ratio) {
+/** An old position, its edge's top left at the origin: the page's colour inside a dashed rim, the number in the route's colour. */
+function drawHollow(ctx, { label, fill, ink, edge }) {
   const h = CAPSULE_HEIGHT;
   const w = capsuleWidth(label ? measure(label) : 0);
   const pad = EDGE_WIDTH / 2;
-  const ctx = canvas(w + EDGE_WIDTH, h + EDGE_WIDTH, ratio);
   pill(ctx, pad, pad, w, h);
   ctx.fillStyle = fill;
   ctx.fill();
@@ -87,6 +115,47 @@ function hollow({ label, fill, ink, edge }, ratio) {
     ctx.textBaseline = "alphabetic";
     ctx.fillText(label, pad + w / 2, pad + h / 2 + BASELINE);
   }
+}
+
+/** The followed vehicle: its capsule at LEAD_SCALE, on a disc inside an ink ring. */
+function ringed({ inner, ring, disc, ...spec }, ratio) {
+  const ringBox = leadRing(capsuleWidth(spec.label ? measure(spec.label) : 0));
+  const outside = RING_WIDTH / 2 + RING_DISC;
+  const w = ringBox.w + 2 * outside;
+  const h = ringBox.h + 2 * outside;
+  const ctx = canvas(w, h, ratio);
+  pill(ctx, 0, 0, w, h);
+  ctx.fillStyle = disc;
+  ctx.fill();
+  pill(ctx, outside, outside, ringBox.w, ringBox.h);
+  ctx.lineWidth = RING_WIDTH;
+  ctx.strokeStyle = ring;
+  ctx.stroke();
+  const body = capsuleBox(spec.label);
+  ctx.save();
+  ctx.translate((w - body.w * LEAD_SCALE) / 2, (h - body.h * LEAD_SCALE) / 2);
+  ctx.scale(LEAD_SCALE, LEAD_SCALE);
+  (inner === "hollow" ? drawHollow : drawCapsule)(ctx, spec);
+  ctx.restore();
+  return ctx;
+}
+
+/** A vehicle drawn back: a dot in its colour, or in the page's colour inside a rim of it when its position is old. */
+function dot({ fill, rim, edge }, ratio) {
+  const r = DOT_RADIUS + EDGE_WIDTH;
+  const ctx = canvas(2 * r, 2 * r, ratio);
+  ctx.beginPath();
+  ctx.arc(r, r, DOT_RADIUS + EDGE_WIDTH / 2, 0, 2 * Math.PI);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = EDGE_WIDTH;
+  ctx.strokeStyle = edge;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(r, r, DOT_RADIUS - HOLLOW_RIM_WIDTH / 2, 0, 2 * Math.PI);
+  ctx.lineWidth = HOLLOW_RIM_WIDTH;
+  ctx.strokeStyle = rim;
+  ctx.stroke();
   return ctx;
 }
 
@@ -212,7 +281,7 @@ function stopKey({ fill, stroke, leader, accent, onAccent, edge }, ratio) {
 }
 
 function painted(spec, ratio) {
-  const painters = { capsule, hollow, nose, diamond, closure, stopkey: stopKey };
+  const painters = { capsule, hollow, ringed, dot, nose, diamond, closure, stopkey: stopKey };
   return painters[spec.kind](spec, ratio);
 }
 
