@@ -157,6 +157,59 @@ function stopDiagram(stops) {
   return list;
 }
 
+/** A piece of a detour's branch in a row: "leave" (from its middle down), "through" or "rejoin" (down to its middle). */
+function branchPiece(row, piece) {
+  const node = element("span", `branch ${piece}`);
+  node.setAttribute("aria-hidden", "true");
+  row.append(node);
+}
+
+/** The row naming a detour's streets, put where its branch leaves the line. */
+function viaRow(label) {
+  const row = element("li", "detour-via");
+  const diamond = element("span", "detour-diamond");
+  diamond.setAttribute("aria-hidden", "true");
+  row.append(diamond, element("span", "detour-label", label));
+  return row;
+}
+
+/**
+ * Draw detours on the direction on view's diagram, replacing those drawn
+ * before: each stretch's stops faded and hollow on a dashed line, a branch
+ * beside it from the stop before to the stop after, and a row naming each
+ * detour's streets where the branch leaves. Spans the same as those drawn
+ * change nothing, so a check that finds no change leaves the list as it is.
+ *
+ * @param spans diagramSpans()'s `[{first, last, labels}]`, indices into the
+ *   diagram's stops.
+ */
+export function showDetours(spans) {
+  const list = document.querySelector("#direction .stops");
+  if (list === null) return;
+  const key = JSON.stringify(spans);
+  if (list.dataset.detours === key) return;
+  list.dataset.detours = key;
+  list.querySelectorAll(".detour-via, .branch").forEach((node) => node.remove());
+  const rows = [...list.querySelectorAll(".stop")];
+  for (const row of rows) row.classList.remove("bypassed", "branch-leave", "branch-rejoin");
+  for (const { first, last, labels } of spans) {
+    const before = rows[first - 1];
+    const after = rows[last + 1];
+    const vias = labels.map(viaRow);
+    rows[first].before(...vias);
+    if (before !== undefined) {
+      before.classList.add("branch-leave");
+      branchPiece(before, "leave");
+    }
+    for (const row of [...vias, ...rows.slice(first, last + 1)]) branchPiece(row, "through");
+    for (const row of rows.slice(first, last + 1)) row.classList.add("bypassed");
+    if (after !== undefined) {
+      after.classList.add("branch-rejoin");
+      branchPiece(after, "rejoin");
+    }
+  }
+}
+
 function stopsHead() {
   const head = element("div", "stops-head");
   const label = element("h2", "section-label", "Stops");

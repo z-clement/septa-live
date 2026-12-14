@@ -8,6 +8,7 @@ import { CAPSULE_FONT, VEHICLES_SOURCE, parseImageId, vehicleCollection, vehicle
 import {
   MARKS_SOURCE,
   PATHS_SOURCE,
+  diagramSpans,
   markCollection,
   markLayers,
   parseMarkId,
@@ -29,7 +30,7 @@ import {
 } from "./route.js";
 import { directionOnView, routeDirections } from "./directions.js";
 import { listedOnce, routeBadge, routeGroups } from "./routes.js";
-import { setUpSheet, showDirections, showRoute, showRoutes, showStopTimes } from "./sheet.js";
+import { setUpSheet, showDetours, showDirections, showRoute, showRoutes, showStopTimes } from "./sheet.js";
 import { checkStatus } from "./status.js";
 import { THEMES } from "./theme.js";
 import { ageLabel, nextTimes, stopLabel } from "./times.js";
@@ -69,6 +70,8 @@ let direction = directionParam(location.search);
 let lines = null;
 /** The route on view's directions (routeDirections); null until its file is loaded, or if it can't be. */
 let directions = null;
+/** The route on view's file's `detours`, unchecked (diagramSpans checks them); null until its file is loaded, or if it can't be. */
+let routeDetours = null;
 /** The Worker's last trips for the route on view (`{key, feed_timestamp, trips}`); null until they come, or after a failed fetch. */
 let routeTrips = null;
 
@@ -153,7 +156,7 @@ async function loadRoute(key) {
   await statusChecked;
   const detail = await getJson(`${DETOURS_DATA}/routes/${encodeURIComponent(key)}.json`);
   checkRouteDetail(detail, key);
-  return { lines: routeLines(detail), directions: routeDirections(detail) };
+  return { lines: routeLines(detail), directions: routeDirections(detail), routeDetours: detail.detours };
 }
 
 async function loadVehicles() {
@@ -232,6 +235,7 @@ const address = (search) => `${location.pathname}${search}${location.hash}`;
 function showFocus() {
   lines = null;
   directions = null;
+  routeDetours = null;
   routeTrips = null;
   setNotice(ROUTE_LINE_UNAVAILABLE, false);
   setNotice(TIMES_UNAVAILABLE, false);
@@ -249,7 +253,7 @@ function showFocus() {
     (loaded) => {
       // The rider may have moved on to another route meanwhile.
       if (focus !== key) return;
-      ({ lines, directions } = loaded);
+      ({ lines, directions, routeDetours } = loaded);
       showDirection();
       redraw();
     },
@@ -273,7 +277,15 @@ function showDirection() {
     history.replaceState(null, "", address(withDirection(location.search, null)));
   }
   showDirections({ directions, onView: directionOnView(directions, direction), color: route.badge.color });
+  showDiagramDetours();
   showTimes();
+}
+
+/** The detours in effect now on the direction on view's diagram. */
+function showDiagramDetours() {
+  if (directions === null) return;
+  const onView = directionOnView(directions, direction);
+  if (onView !== null) showDetours(diagramSpans(routeDetours, onView, new Date()));
 }
 
 /** Fetch the route on view's trips from the Worker, when it has a line and is in the bus feed, and show its times. */
@@ -393,6 +405,8 @@ async function poll() {
 setInterval(() => {
   if (focus !== null) refreshTimes();
 }, POLL_MS);
+// A detour starts or ends on the diagram as it does on the map.
+setInterval(showDiagramDetours, DETOUR_CHECK_MS);
 // Every second, so the data's age and each countdown are never a step behind the clock.
 setInterval(showTimes, 1000);
 
