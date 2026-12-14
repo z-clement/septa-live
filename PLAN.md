@@ -226,15 +226,12 @@ and below).
 
 **Next: the fourth feature, the stop panel** (Features table, "Tap a
 stop"; DESIGN.md, "The stop panel" and "Live times"; Sketch 7,
-`tools/design-sketches/sketch7-stop.png`). Plan the panel with the
-user, starting from the questions below.
+`tools/design-sketches/sketch7-stop.png`). Step (1) below is done;
+next is step (2), detours and closures under their rows.
 
-- **The way in, for now:** a stop on a route's diagram (`li.stop`, its
-  `data-stop` holding the `stop_id`, in `web/sheet.js`); the stop list
-  and search come with later features. DESIGN.md: a back chevron beside
-  the sign returns to where it was opened, so the panel likely joins the
-  address as the route does (`?route=`, `?dir=`, `history.pushState` in
-  `web/main.js` and `web/route.js`).
+- **The way in, for now:** a stop's name on a route's diagram (a button
+  in `li.stop`, in `web/sheet.js`); the stop list and search come with
+  later features.
 - **What exists to build on:**
   - Times: the Worker's `/bus/arrivals?stops=<id>` (README, "The
     Worker's API"): each visit of a trip to the stop, with `route_id`,
@@ -275,13 +272,36 @@ user, starting from the questions below.
   - The routes with "No live data" are a fixed list in the page, tested
     against the fixtures: a quiet route at night looks the same in the
     feeds as one never in them.
-- **Suggested steps,** each visible in the page and checked by eye: (1)
-  the panel from a diagram stop: sign, back chevron, a row per route
-  and direction with live times (a pure module building the rows,
-  tested on the trip updates and vehicles fixtures); (2) detours and
+- **Steps,** each visible in the page and checked by eye: (1) the panel
+  from a diagram stop: sign, back chevron, a row per route and direction
+  with live times (done: `web/stop.js` builds the rows, `showStopPanel`
+  in `web/sheet.js` draws them, `web/main.js` loads `stops.geojson`, the
+  stop's route files and `/bus/arrivals` every 15 s); (2) detours and
   closures under their rows; (3) the map: the stop with its key and the
   vehicles with a time there, framed; (4) the stop's routes leading the
   map, the rest faint.
+- **Choices made in step (1), for the user's review:**
+  - The star is left off the sign until Saved exists, and the distance
+    until the rider's location is known. Tapping a time's dot does
+    nothing until the vehicle panel exists.
+  - Until the stop's arrivals come, or after a failed fetch, a row shows
+    no reason ("No live time", "Not served" would be claims the page
+    can't make); "No live data" still shows, and the shared notice says
+    live times are unavailable.
+  - Rows wait until every route's file is settled, so a row doesn't
+    change direction as they come; a route whose file can't be read
+    gets one row, "Directions unavailable right now".
+  - A stop `stops.geojson` doesn't list closes the panel and leaves the
+    address; when `stops.geojson` can't be read, the panel says "This
+    stop's details are unavailable right now."
+  - A row opens the route's view in its direction with the stop centred
+    in the diagram, as a new history entry without `stop`.
+  - The back chevron goes back in history when the page opened the
+    panel; opened from a link, it closes the panel in place.
+  - The route's view keeps polling under the panel, so Back finds its
+    times current.
+  - The sheet stays at its resting height: DESIGN.md's fitted height
+    ("never taller than half the screen") comes with the map, step (3).
 - **Still open in a route's view,** to take up when convenient: a stop's
   time reads "Now" when a vehicle is at the stop (DESIGN.md, "A stop's
   time"); tapping a vehicle on the diagram does nothing until the

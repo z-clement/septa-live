@@ -1,11 +1,15 @@
+process.env.TZ = "Asia/Tokyo";
+
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { routeDirections } from "../../web/directions.js";
-import { NO_LIVE_DATA, stopEntries, stopParam, stopRouteKeys, stopRows, withStop } from "../../web/stop.js";
 import { buildBody } from "../../worker/api.js";
 import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.js";
+
+// Imported after TZ is set: times.js makes its clock format on load.
+const { NO_LIVE_DATA, rowDisplay, stopEntries, stopParam, stopRouteKeys, stopRows, withStop } = await import("../../web/stop.js");
 
 const fixture = (path) => new URL(`../fixtures/${path}`, import.meta.url);
 const json = (path) => JSON.parse(readFileSync(fixture(path), "utf8"));
@@ -253,7 +257,59 @@ test("a route that routes.json doesn't list once is left out", () => {
   assert.deepEqual(rows.map((r) => [r.key, r.direction_id]), [["bus-53", 1]]);
 });
 
-test("a row carries its route's badge", () => {
+test("a row carries its route's badge and its direction's compass", () => {
   const [row] = stopRows({ stopId: "140", keys: ["bus-B1"], routes: ROUTES, directions: DIRECTIONS, arrivals: [], positioned: POSITIONED });
-  assert.deepEqual(row.badge, { key: "bus-B1", label: "B1", color: ROUTES.find((r) => r.key === "bus-B1").color, text_color: ROUTES.find((r) => r.key === "bus-B1").text_color, faded: false });
+  const { color, text_color } = ROUTES.find((r) => r.key === "bus-B1");
+  assert.deepEqual(row, {
+    key: "bus-B1",
+    badge: { key: "bus-B1", label: "B1", color, text_color, faded: false },
+    direction_id: 0,
+    name: "Southbound",
+    destination: "NRG Station",
+    compass: "south",
+    times: [],
+    state: "no-live-data",
+  });
+});
+
+const rowsOf = (stopId, arrivals = arrivalsAt(stopId)) =>
+  stopRows({
+    stopId,
+    keys: stopRouteKeys({ stopId, entry: ENTRIES.get(stopId), arrivals, routes: ROUTES }),
+    routes: ROUTES,
+    directions: DIRECTIONS,
+    arrivals,
+    positioned: POSITIONED,
+  });
+
+test("a row shows its next time large and the rest after it, each with its dot", () => {
+  assert.deepEqual(
+    rowsOf("21261").map((row) => rowDisplay(row, NOW, true)),
+    [
+      {
+        next: { value: "Due", unit: null, dot: true },
+        later: [{ value: "28", unit: "min", dot: true }],
+        reason: null,
+      },
+      {
+        next: { value: "5", unit: "min", dot: false },
+        later: [{ value: "32", unit: "min", dot: true }],
+        reason: null,
+      },
+    ],
+  );
+  // 4:30 pm in Philadelphia, plus an hour and a minute.
+  const [late] = rowsOf("21260", [arrival("53", 1, { arrival: NOW + 3700 })]);
+  assert.deepEqual(rowDisplay(late, NOW, true).next, { value: "5:31", unit: null, dot: true });
+});
+
+test("a row with no times says why only once the arrivals are known, except for no live data", () => {
+  const reasons = (stopId, known) => rowsOf(stopId).map((row) => rowDisplay(row, NOW, known));
+  const none = { next: null, later: [] };
+  assert.deepEqual(reasons("16260", true), [{ ...none, reason: { text: "Not served", quiet: false } }]);
+  assert.deepEqual(reasons("16260", false), [{ ...none, reason: null }]);
+  assert.deepEqual(reasons("140", false).map((r) => r.reason), Array(3).fill({ text: "No live data", quiet: true }));
+  const [quiet] = rowsOf("21260", []);
+  assert.deepEqual(rowDisplay(quiet, NOW, true), { ...none, reason: { text: "No live time", quiet: true } });
+  assert.deepEqual(rowDisplay(quiet, NOW, false), { ...none, reason: null });
 });

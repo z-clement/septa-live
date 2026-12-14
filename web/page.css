@@ -38,6 +38,9 @@
   --sheet: #FFFDF8;
   --hairline: #E8E2D6;
   --accent-text: #1E6A5A;
+  --accent: #1E6A5A;
+  --on-accent: #FFFFFF;
+  --tint: #E3EEE9;
   --no-trip: #A9A397;
   /* DETOUR, the same in both modes. */
   --detour: #D500F9;
@@ -58,6 +61,8 @@
     --sheet: #11100E;
     --hairline: #2A2824;
     --accent-text: #7CC7B2;
+    --accent: #2F8571;
+    --tint: #1A2824;
     --no-trip: #5E5A52;
     --field: #1F1E1B;
     --field-stroke: #2E2C28;
@@ -631,6 +636,299 @@ body {
 
 .diagram-vehicles.on-branch > :first-child {
   margin-left: max(-1 * var(--half), -12px);
+}
+
+/* A stop on the diagram opens its panel. */
+#direction .stop-name {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  line-height: inherit;
+}
+
+/* The stop panel takes the sheet; the route's view and the routes list wait under it. */
+#stop-panel[hidden],
+.has-stop #direction,
+.has-stop #routes,
+.has-stop #route-note {
+  display: none;
+}
+
+#stop-panel button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#stop-panel .panel-back {
+  flex: none;
+  width: 22px;
+  height: 44px;
+  margin-left: -6px;
+}
+
+.panel-back svg {
+  display: block;
+  width: 12px;
+  height: 20px;
+  margin: 0 auto;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The stop's sign: a plate tinted with the accent, with a faint keyline. */
+.panel-sign {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 6px 12px 6px 11px;
+  border-radius: 6px;
+  background: var(--tint);
+}
+
+.panel-sign::after {
+  content: "";
+  position: absolute;
+  inset: 2.5px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 4.5px;
+  pointer-events: none;
+}
+
+/* The key of a stop opened from a route's diagram, which has no letter: a stop's square on the accent. */
+.panel-key {
+  flex: none;
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  background: var(--accent);
+}
+
+.panel-key::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  background: var(--on-accent);
+}
+
+.panel-name {
+  margin: 0;
+  font-size: 18.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.panel-name.unnamed {
+  color: var(--secondary);
+}
+
+.panel-facts {
+  padding: 0 0 4px 22px;
+}
+
+.panel-facts p {
+  margin: 8px 0 0;
+}
+
+.panel-age {
+  color: var(--secondary);
+  font-size: 13px;
+}
+
+.panel-access {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.panel-access.quiet {
+  color: var(--secondary);
+  font-weight: 500;
+}
+
+.no-access {
+  width: 14px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.no-access circle {
+  fill: currentColor;
+  stroke: none;
+}
+
+.panel-rows {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One route and direction: badge, destination and direction, and its times on the right. */
+.panel-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 0 13px;
+  cursor: pointer;
+}
+
+/* The rule between rows starts at the text, past the badges. */
+.panel-row + .panel-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 56px;
+  right: 0;
+  height: 1px;
+  background: var(--hairline);
+}
+
+#stop-panel .row-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.row-open .badge {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 44px;
+  height: 34px;
+  font-size: 18px;
+  line-height: 34px;
+  text-align: center;
+}
+
+.row-open .direction-text {
+  padding-top: 3px;
+}
+
+.row-title {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.row-title.quiet {
+  color: var(--secondary);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.row-under {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 1px;
+  color: var(--secondary);
+  font-size: 13.5px;
+}
+
+.row-under .compass[data-compass] {
+  color: var(--ink);
+}
+
+.row-times {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 45%;
+  text-align: right;
+}
+
+.row-next {
+  display: flex;
+  align-items: baseline;
+}
+
+.row-next .time-value {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 34px;
+}
+
+.row-next .time-unit {
+  margin-left: 3px;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.row-later {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 0 7px;
+  margin-top: 3px;
+  color: var(--secondary);
+  font-size: 13px;
+}
+
+.row-later .time-unit {
+  margin-left: -3px;
+  font-size: 13px;
+}
+
+/* A time whose vehicle is on the map: a dot in the route's colour. */
+.time-dot {
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--route, var(--no-trip));
+  box-shadow: 0 0 0 1px var(--badge-edge);
+}
+
+.later-time {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.later-time .time-dot {
+  width: 5.5px;
+  height: 5.5px;
+  margin-right: 3px;
+}
+
+.row-reason {
+  padding-top: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.row-reason.quiet {
+  color: var(--secondary);
 }
 
 @media (min-width: 768px) {

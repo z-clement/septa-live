@@ -3,7 +3,7 @@
 
 import { positionOf, stopName } from "./directions.js";
 import { listedOnce, routeBadge } from "./routes.js";
-import { hasVehicle, isRunning, visitTime } from "./times.js";
+import { hasVehicle, isRunning, timeLabel, visitTime } from "./times.js";
 
 /** The address's query parameter naming the stop in the panel, a `stop_id`. */
 const PARAM = "stop";
@@ -113,8 +113,9 @@ const byLabel = new Intl.Collator("en", { numeric: true }).compare;
  *   when that route's file can't be read.
  * @param arrivals `/bus/arrivals`'s `arrivals` for this stop.
  * @param positioned the `vehicle_id`s with a position on the map.
- * @returns `[{key, badge, direction_id, name, destination, times, state}]`:
- *   a row for each direction that lists the stop or has a running trip's
+ * @returns `[{key, badge, direction_id, name, destination, compass, times,
+ *   state}]` (`name`, `destination` and `compass` as routeDirections()
+ *   gives them): a row for each direction that lists the stop or has a running trip's
  *   visit there; for a route whose file can't be read and that has no
  *   visits, one row with `direction_id`, `name` and `destination` null.
  *   `badge` is routeBadge()'s; a route routes.json doesn't list once is
@@ -156,6 +157,7 @@ export function stopRows({ stopId, keys, routes, directions, arrivals, positione
         direction_id: id,
         name: direction?.name ?? null,
         destination: direction?.destination ?? null,
+        compass: direction?.compass ?? null,
         times,
         state: times.length > 0 ? "times" : NO_LIVE_DATA.has(key) ? "no-live-data" : skipped ? "not-served" : "no-live-time",
       });
@@ -166,4 +168,27 @@ export function stopRows({ stopId, keys, routes, directions, arrivals, positione
     .filter((r) => r.times.length === 0)
     .sort((a, b) => byLabel(a.badge.label, b.badge.label) || (a.direction_id ?? -1) - (b.direction_id ?? -1));
   return [...timed, ...rest];
+}
+
+/**
+ * What a row shows on its right.
+ *
+ * @param row stopRows()'s.
+ * @param now POSIX seconds.
+ * @param timesKnown whether the stop's arrivals have come: until then, or
+ *   after a failed fetch, a row has no times and says why only when its
+ *   route has no live data, since "No live time" or "Not served" would be
+ *   a claim the page can't make.
+ * @returns `{next, later, reason}`: `next` the first time as timeLabel()'s
+ *   `{value, unit}` with `dot`, or null; `later` the rest the same way;
+ *   `reason` `{text, quiet}` when there are no times and it is known, else
+ *   null.
+ */
+export function rowDisplay(row, now, timesKnown) {
+  const [next = null, ...later] = row.times.map((t) => ({ ...timeLabel(t.at, now), dot: t.dot }));
+  if (next !== null) return { next, later, reason: null };
+  if (row.state === "no-live-data") return { next, later, reason: { text: "No live data", quiet: true } };
+  if (!timesKnown) return { next, later, reason: null };
+  if (row.state === "not-served") return { next, later, reason: { text: "Not served", quiet: false } };
+  return { next, later, reason: { text: "No live time", quiet: true } };
 }

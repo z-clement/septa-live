@@ -28,11 +28,22 @@ import {
   withDirection,
   withRoute,
 } from "./route.js";
-import { directionOnView, routeDirections } from "./directions.js";
+import { directionOnView, positionOf, routeDirections } from "./directions.js";
 import { listedOnce, routeBadge, routeGroups } from "./routes.js";
 import { placeVehicle } from "./placement.js";
-import { setUpSheet, showDetours, showDiagramVehicles, showDirections, showRoute, showRoutes, showStopTimes } from "./sheet.js";
+import {
+  scrollToStop,
+  setUpSheet,
+  showDetours,
+  showDiagramVehicles,
+  showDirections,
+  showRoute,
+  showRoutes,
+  showStopPanel,
+  showStopTimes,
+} from "./sheet.js";
 import { checkStatus } from "./status.js";
+import { NO_LIVE_DATA, rowDisplay, stopEntries, stopParam, stopRouteKeys, stopRows, withStop } from "./stop.js";
 import { THEMES } from "./theme.js";
 import { ageLabel, nextTimes, stopLabel } from "./times.js";
 import { joinVehicles } from "./vehicles.js";
@@ -75,6 +86,23 @@ let directions = null;
 let routeDetours = null;
 /** The Worker's last trips for the route on view (`{key, feed_timestamp, trips}`); null until they come, or after a failed fetch. */
 let routeTrips = null;
+/** The `stop_id` in the stop panel, from the address; null when the panel is closed. */
+let stopId = stopParam(location.search);
+/** Whether this page put the open stop in the address, so the back chevron can go back to where it was opened. */
+let stopPushed = false;
+/** The bus stops by id (stopEntries); null until loaded. */
+let stops = null;
+/** Whether `stops.geojson` couldn't be loaded or read. */
+let stopsFailed = false;
+/** The Worker's last arrivals at the open stop (`{stopId, feed_timestamp, arrivals}`); null until they come, or after a failed fetch. */
+let stopArrivals = null;
+// `Map` here is MapLibre's map.
+/** Route files loaded for the stop panel, by key: a promise of routeDirections()'s, or of null when the file can't be read. */
+const stopRouteFiles = new globalThis.Map();
+/** The settled route files' directions by key, for stopRows. */
+const stopDirections = new globalThis.Map();
+/** A stop to scroll the diagram to, once its direction is listed: the stop a panel row was opened from. */
+let scrollTarget = null;
 
 /** The route on view's routes.json entry and badge, or null while routes.json isn't loaded or doesn't list it. */
 function focusRoute() {
@@ -164,6 +192,20 @@ async function loadRoute(key) {
   return { lines: routeLines(detail), directions: routeDirections(detail), routeDetours: detail.detours };
 }
 
+/** The bus stops by id, loaded once, the first time a stop panel opens: 2.7 MB, which the overview doesn't need. */
+let stopsLoading = null;
+function loadStops() {
+  stopsLoading ??= statusChecked.then(() => features("stops.geojson")).then((list) => stopEntries({ features: list }));
+  return stopsLoading;
+}
+
+async function loadArrivals(id) {
+  const path = `/bus/arrivals?stops=${encodeURIComponent(id)}`;
+  const body = await getJson(`${WORKER}${path}`);
+  if (!Array.isArray(body?.arrivals)) throw new Error(`${path} has no arrival list`);
+  return body;
+}
+
 async function loadVehicles() {
   const body = await getJson(`${WORKER}/bus/vehicles`);
   if (!Array.isArray(body?.vehicles)) throw new Error("/bus/vehicles has no vehicle list");
@@ -189,6 +231,16 @@ function setNotice(text, shown) {
   const notice = document.getElementById("notice");
   notice.textContent = [...notices].join("\n");
   notice.hidden = notices.size === 0;
+}
+
+/** What failed to fetch live times: "route" (a route's trips), "stop" (a stop's arrivals). */
+const timesFailed = new Set();
+
+/** Note whether `source`'s times failed; the notice shows while any has. */
+function setTimesFailed(source, failed) {
+  if (failed) timesFailed.add(source);
+  else timesFailed.delete(source);
+  setNotice(TIMES_UNAVAILABLE, timesFailed.size > 0);
 }
 
 const map = new Map({
@@ -243,7 +295,7 @@ function showFocus() {
   routeDetours = null;
   routeTrips = null;
   setNotice(ROUTE_LINE_UNAVAILABLE, false);
-  setNotice(TIMES_UNAVAILABLE, false);
+  setTimesFailed("route", false);
   const route = focusRoute();
   showRoute(route === null ? null : { ...route.badge, name: route.entry.long_name ?? null });
   showDirection();
@@ -281,15 +333,21 @@ function showDirection() {
     direction = null;
     history.replaceState(null, "", address(withDirection(location.search, null)));
   }
-  showDirections({ directions, onView: directionOnView(directions, direction), color: route.badge.color });
+  const onView = directionOnView(directions, direction);
+  showDirections({ directions, onView, color: route.badge.color });
   showDiagramDetours();
   showTimes();
+  if (scrollTarget !== null && onView !== null) {
+    scrollToStop(scrollTarget);
+    scrollTarget = null;
+  }
 }
 
-/** The direction on view's times and vehicles, after its trips or vehicles change, or a second passes. */
+/** The direction on view's times and vehicles, and the stop panel's, after their data changes or a second passes. */
 function showLive() {
   showTimes();
   showVehiclesOnDiagram();
+  showStopLive();
 }
 
 /** The detours in effect now on the direction on view's diagram. */
@@ -311,13 +369,13 @@ async function refreshTimes() {
     // The rider may have moved on to another route meanwhile.
     if (focus !== key) return;
     routeTrips = { key, feed_timestamp: body.feed_timestamp, trips: body.trips };
-    setNotice(TIMES_UNAVAILABLE, false);
+    setTimesFailed("route", false);
   } catch (error) {
     console.error(error);
     if (focus !== key) return;
     // An old time is a wrong one, so the times go rather than stay.
     routeTrips = null;
-    setNotice(TIMES_UNAVAILABLE, true);
+    setTimesFailed("route", true);
   }
   showLive();
 }
@@ -354,6 +412,159 @@ function showVehiclesOnDiagram() {
   showDiagramVehicles(placed, spans);
 }
 
+/** The stop panel's route keys, once the stop and routes.json are loaded; null until then. */
+function stopKeys() {
+  if (stopId === null || stops === null || routes === null) return null;
+  const arrivals = stopArrivals?.stopId === stopId ? stopArrivals.arrivals : [];
+  return stopRouteKeys({ stopId, entry: stops.get(stopId) ?? null, arrivals, routes });
+}
+
+/** Load the file of each of the stop's routes not loaded yet, and draw the panel again as each settles. */
+function loadStopRoutes() {
+  for (const key of stopKeys() ?? []) {
+    if (stopRouteFiles.has(key)) continue;
+    const loading = loadRoute(key).then(
+      (loaded) => loaded.directions,
+      (error) => {
+        console.error(error);
+        return null;
+      },
+    );
+    stopRouteFiles.set(key, loading);
+    loading.then((directions) => {
+      stopDirections.set(key, directions);
+      showStopLive();
+    });
+  }
+}
+
+/**
+ * Draw the stop panel from what is loaded, counted against the clock now;
+ * or hide it when no stop is open.
+ */
+function showStopLive() {
+  if (stopId === null) {
+    showStopPanel(null);
+    return;
+  }
+  const entry = stops?.get(stopId) ?? null;
+  // Until the stop is loaded nothing is said about access; a stop whose access is missing says it isn't known.
+  const wheelchair = entry === null ? true : entry.wheelchair;
+  const base = { name: entry?.name ?? null, wheelchair, age: null, rows: null, note: null };
+  if (stopsFailed) {
+    showStopPanel({ ...base, note: "This stop's details are unavailable right now." });
+    return;
+  }
+  const keys = stopKeys();
+  // Rows wait for every route's file, so a row doesn't change direction as they come.
+  if (keys === null || !keys.every((key) => stopDirections.has(key))) {
+    showStopPanel(base);
+    return;
+  }
+  const known = stopArrivals !== null && stopArrivals.stopId === stopId;
+  const now = Date.now() / 1000;
+  const positioned = new Set(vehicles.filter((v) => positionOf(v) !== null).map((v) => v.vehicle_id));
+  const rows = stopRows({ stopId, keys, routes, directions: stopDirections, arrivals: known ? stopArrivals.arrivals : [], positioned });
+  // The feed's age says nothing about routes it doesn't carry.
+  const live = known && rows.some((row) => !NO_LIVE_DATA.has(row.key));
+  showStopPanel({
+    ...base,
+    age: live ? ageLabel(stopArrivals.feed_timestamp, now) : null,
+    rows: rows.map((row) => ({ row, display: rowDisplay(row, now, known) })),
+    note: rows.length === 0 ? "No routes are listed for this stop." : null,
+  });
+}
+
+/** Fetch the open stop's arrivals from the Worker, then load any route they add and draw the panel. */
+async function refreshArrivals() {
+  if (stopId === null) return;
+  const id = stopId;
+  try {
+    const body = await loadArrivals(id);
+    // The rider may have closed the panel or opened another stop meanwhile.
+    if (stopId !== id) return;
+    stopArrivals = { stopId: id, feed_timestamp: body.feed_timestamp, arrivals: body.arrivals };
+    setTimesFailed("stop", false);
+  } catch (error) {
+    console.error(error);
+    if (stopId !== id) return;
+    // An old time is a wrong one, so the times go rather than stay.
+    stopArrivals = null;
+    setTimesFailed("stop", true);
+  }
+  loadStopRoutes();
+  showStopLive();
+}
+
+/** Open the stop named in the address, or close the panel: load what it needs and draw it. */
+function showStop() {
+  stopArrivals = null;
+  if (stopId === null) {
+    setTimesFailed("stop", false);
+    showStopLive();
+    return;
+  }
+  showStopLive();
+  refreshArrivals();
+  const id = stopId;
+  loadStops().then(
+    (loaded) => {
+      stops = loaded;
+      if (stopId !== id) return;
+      if (!stops.has(id)) {
+        // A stop stops.geojson doesn't list closes the panel, rather than showing a stop that may not exist.
+        closeStopInPlace();
+        return;
+      }
+      loadStopRoutes();
+      showStopLive();
+    },
+    (error) => {
+      console.error(error);
+      stopsFailed = true;
+      showStopLive();
+    },
+  );
+}
+
+/** Close the panel without a history entry: the stop goes from the address. */
+function closeStopInPlace() {
+  stopId = null;
+  stopPushed = false;
+  history.replaceState(null, "", address(withStop(location.search, null)));
+  showStop();
+}
+
+/** Open the stop `id` from a route's diagram: put it in the address beside the route. */
+function openStop(id) {
+  if (id === stopId) return;
+  stopId = id;
+  stopPushed = true;
+  history.pushState(null, "", address(withStop(location.search, id)));
+  showStop();
+}
+
+/** The back chevron: back to where the panel was opened, or, when it was opened from a link, close it in place. */
+function stopBack() {
+  if (stopPushed) history.back();
+  else closeStopInPlace();
+}
+
+/** A panel row: the route's view in the row's direction, at the stop. */
+function openStopRow(key, id) {
+  const from = stopId;
+  stopId = null;
+  stopPushed = false;
+  const routeChanged = key !== focus;
+  focus = key;
+  direction = id;
+  scrollTarget = from;
+  history.pushState(null, "", address(withStop(withDirection(withRoute(location.search, key), id), null)));
+  showStop();
+  if (routeChanged) showFocus();
+  else showDirection();
+}
+
 /** Put the route `key` (or null, for the overview) in the address, and show it. */
 function openRoute(key) {
   if (key === focus) return;
@@ -371,11 +582,25 @@ function openDirection(id) {
   showDirection();
 }
 
-setUpSheet({ onPick: openRoute, onClear: () => openRoute(null), onDirection: openDirection });
+setUpSheet({
+  onPick: openRoute,
+  onClear: () => openRoute(null),
+  onDirection: openDirection,
+  onStop: openStop,
+  onStopBack: stopBack,
+  onStopRow: openStopRow,
+});
 
 addEventListener("popstate", () => {
   const key = routeParam(location.search);
   const id = directionParam(location.search);
+  const stop = stopParam(location.search);
+  if (stop !== stopId) {
+    stopId = stop;
+    // History may hold no entry before this one, so the chevron closes the panel in place.
+    stopPushed = false;
+    showStop();
+  }
   if (key !== focus) {
     focus = key;
     direction = id;
@@ -397,6 +622,8 @@ loadRoutes().then(
       history.replaceState(null, "", address(withRoute(location.search, null)));
     }
     showFocus();
+    loadStopRoutes();
+    showStopLive();
   },
   (error) => {
     console.error(error);
@@ -433,11 +660,14 @@ async function poll() {
   }
   refreshVehicles();
   showVehiclesOnDiagram();
+  showStopLive();
 }
 
 setInterval(() => {
   if (focus !== null) refreshTimes();
+  refreshArrivals();
 }, POLL_MS);
+showStop();
 // A detour starts or ends on the diagram as it does on the map.
 setInterval(showDiagramDetours, DETOUR_CHECK_MS);
 // Every second, so the data's age, each countdown and an old position are never a step behind the clock.

@@ -11,8 +11,12 @@ import { paintCanvas } from "./draw.js";
  * @param onPick called with a route's key when its badge is picked.
  * @param onClear called when the route on view is cleared.
  * @param onDirection called with a `direction_id` when a direction is picked.
+ * @param onStop called with a `stop_id` when a stop on the diagram is picked.
+ * @param onStopBack called when the stop panel's back chevron is picked.
+ * @param onStopRow called with a route key and `direction_id` (or null) when
+ *   a row of the stop panel is picked.
  */
-export function setUpSheet({ onPick, onClear, onDirection }) {
+export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, onStopRow }) {
   const sheet = document.getElementById("sheet");
   const handle = document.getElementById("sheet-handle");
   handle.addEventListener("click", () => {
@@ -28,6 +32,17 @@ export function setUpSheet({ onPick, onClear, onDirection }) {
   document.getElementById("direction").addEventListener("click", (e) => {
     const button = e.target.closest("[data-direction]");
     if (button !== null) onDirection(Number(button.dataset.direction));
+    const stop = e.target.closest(".stop-name");
+    if (stop !== null) onStop(stop.closest(".stop").dataset.stop);
+  });
+  document.getElementById("stop-panel").addEventListener("click", (e) => {
+    if (e.target.closest(".panel-back") !== null) {
+      onStopBack();
+      return;
+    }
+    // The whole row opens the route; its button is the way in for a keyboard or screen reader.
+    const row = e.target.closest(".panel-row");
+    if (row !== null) onStopRow(row.dataset.route, row.dataset.direction === "" ? null : Number(row.dataset.direction));
   });
 }
 
@@ -153,7 +168,9 @@ function stopDiagram(stops) {
   for (const stop of stops) {
     const row = element("li", stop.name === null ? "stop unnamed" : "stop");
     row.dataset.stop = stop.stop_id;
-    row.append(element("span", "stop-name", stop.name ?? "Unnamed stop"), element("span", "stop-time"));
+    const name = element("button", "stop-name", stop.name ?? "Unnamed stop");
+    name.type = "button";
+    row.append(name, element("span", "stop-time"));
     list.append(row);
   }
   return list;
@@ -295,6 +312,166 @@ export function showStopTimes(labelFor, age) {
     cell.append(element("span", "time-value", label.value));
     if (label.unit !== null) cell.append(element("span", "time-unit", label.unit));
   }
+}
+
+const SVG = "http://www.w3.org/2000/svg";
+
+function svg(viewBox, paths) {
+  const node = document.createElementNS(SVG, "svg");
+  node.setAttribute("viewBox", viewBox);
+  node.setAttribute("aria-hidden", "true");
+  for (const d of paths) {
+    const path = document.createElementNS(SVG, "path");
+    path.setAttribute("d", d);
+    node.append(path);
+  }
+  return node;
+}
+
+/** The access symbol with a slash through it, drawn in the text's colour. */
+function noAccessSymbol() {
+  const node = svg("-7 -10 16 18", ["M0.8,-3.6V0.8H4.6L6.2,5", "M-2,-1.2A4.6,4.6 0 1 0 4.4,3.8", "M-5,6L7.5,-8.5"]);
+  node.classList.add("no-access");
+  const head = document.createElementNS(SVG, "circle");
+  head.setAttribute("cx", "1.5");
+  head.setAttribute("cy", "-6.5");
+  head.setAttribute("r", "1.6");
+  node.append(head);
+  return node;
+}
+
+/** The panel's head: the back chevron and the stop's sign, its key the square of a stop on a route's diagram. */
+function panelHead(name) {
+  const head = element("div", "panel-head");
+  const back = element("button", "panel-back");
+  back.type = "button";
+  back.setAttribute("aria-label", "Back");
+  back.append(svg("0 0 12 20", ["M9 2L2 10l7 8"]));
+  const sign = element("div", "panel-sign");
+  const key = element("span", "panel-key");
+  key.setAttribute("aria-hidden", "true");
+  const title = element("h2", name === null ? "panel-name unnamed" : "panel-name", name ?? "Unnamed stop");
+  sign.append(key, title);
+  head.append(back, sign);
+  return head;
+}
+
+/** The facts under the sign: the data's age, and step-free access when it isn't the usual yes. */
+function panelFacts(age, wheelchair) {
+  const facts = element("div", "panel-facts");
+  if (age !== null) facts.append(element("p", "panel-age", age));
+  if (wheelchair === false) {
+    const line = element("p", "panel-access");
+    line.append(noAccessSymbol(), document.createTextNode("No step-free boarding"));
+    facts.append(line);
+  } else if (wheelchair === null) {
+    facts.append(element("p", "panel-access quiet", "Step-free access not known"));
+  }
+  return facts;
+}
+
+/** A time: its value, its unit, and a dot in the route's colour when its vehicle is on the map. */
+function timeNode(className, { value, unit, dot }) {
+  const node = element("span", className);
+  if (dot) {
+    const mark = element("span", "time-dot");
+    mark.setAttribute("aria-hidden", "true");
+    node.append(mark);
+  }
+  node.append(element("span", "time-value", value));
+  if (unit !== null) node.append(element("span", "time-unit", unit));
+  return node;
+}
+
+/** A row's times: the next large, the rest under it with "min" once after the countdowns. */
+function rowTimes({ next, later, reason }) {
+  const box = element("div", "row-times");
+  if (reason !== null) {
+    box.append(element("span", reason.quiet ? "row-reason quiet" : "row-reason", reason.text));
+    return box;
+  }
+  if (next === null) return box;
+  box.append(timeNode("row-next", next));
+  if (later.length > 0) {
+    const line = element("span", "row-later");
+    const minutes = later.filter((t) => t.unit !== null);
+    for (const t of minutes) line.append(timeNode("later-time", { ...t, unit: null }));
+    if (minutes.length > 0) line.append(element("span", "time-unit", "min"));
+    for (const t of later.filter((t) => t.unit === null)) line.append(timeNode("later-time", t));
+    box.append(line);
+  }
+  return box;
+}
+
+/** A route and direction at the stop: its badge, destination and direction, and its times. */
+function panelRow({ row, display }) {
+  const item = element("li", "panel-row");
+  item.dataset.route = row.key;
+  item.dataset.direction = row.direction_id === null ? "" : String(row.direction_id);
+  if (row.badge.color !== null) item.style.setProperty("--route", row.badge.color);
+  const badge = element("span");
+  paintBadge(badge, { ...row.badge, faded: false });
+  const open = element("button", "row-open");
+  open.type = "button";
+  const text = element("span", "direction-text");
+  if (row.direction_id === null) {
+    text.append(element("span", "row-title quiet", "Directions unavailable right now"));
+  } else {
+    const { title, under } = row.destination !== null
+      ? { title: row.destination, under: row.name }
+      : { title: row.name ?? "Unnamed direction", under: null };
+    text.append(element("span", "row-title", title));
+    if (under !== null) {
+      const line = element("span", "row-under");
+      const arrow = element("span", "compass");
+      arrow.setAttribute("aria-hidden", "true");
+      if (row.compass !== null) arrow.dataset.compass = row.compass;
+      line.append(arrow, document.createTextNode(under));
+      text.append(line);
+    }
+  }
+  open.append(badge, text);
+  item.append(open, rowTimes(display));
+  return item;
+}
+
+/**
+ * Show the stop panel in the sheet, in place of what it holds, or hide it.
+ * The same panel as the one shown changes nothing, so the every-second
+ * recount touches the page only when a time's label changes.
+ *
+ * @param view `{name, wheelchair, age, rows, note}`: the stop's name
+ *   (null when unknown) and `wheelchair` (true, false or null); the age
+ *   line (null to leave it out); `rows` as `[{row, display}]`, stopRows()'s
+ *   and rowDisplay()'s, or null while they load; `note` text in place of
+ *   rows, or null. Or null to hide the panel.
+ */
+export function showStopPanel(view) {
+  const panel = document.getElementById("stop-panel");
+  document.body.classList.toggle("has-stop", view !== null);
+  panel.hidden = view === null;
+  const key = JSON.stringify(view);
+  if (panel.dataset.shown === key) return;
+  const opening = panel.dataset.shown === undefined || panel.dataset.shown === "null";
+  panel.dataset.shown = key;
+  panel.replaceChildren();
+  if (view === null) return;
+  panel.append(panelHead(view.name), panelFacts(view.age, view.wheelchair));
+  if (view.note !== null) panel.append(element("p", "direction-empty", view.note));
+  if (view.rows !== null) {
+    const list = element("ul", "panel-rows");
+    list.append(...view.rows.map(panelRow));
+    panel.append(list);
+  }
+  // A stop opens at the panel's head.
+  if (opening) document.getElementById("sheet-body").scrollTop = 0;
+}
+
+/** Scroll the diagram to the stop `id`, when it is listed; returns whether it is. */
+export function scrollToStop(id) {
+  const row = [...document.querySelectorAll("#direction .stop")].find((r) => r.dataset.stop === id);
+  row?.scrollIntoView({ block: "center" });
+  return row !== undefined;
 }
 
 /**
