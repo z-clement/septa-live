@@ -10,9 +10,20 @@ import { buildBody } from "../../worker/api.js";
 import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.js";
 
 // Imported after TZ is set: times.js makes its clock format on load.
-const { currentTrip, positionLabel, tripStopLabel, tripStops, vehicleParam, vehicleSign, withVehicle } = await import(
-  "../../web/vehicle.js"
-);
+const {
+  currentTrip,
+  goesOn,
+  nextTrip,
+  positionLabel,
+  tripKey,
+  tripStopLabel,
+  tripStops,
+  turnOf,
+  vehicleDiagram,
+  vehicleParam,
+  vehicleSign,
+  withVehicle,
+} = await import("../../web/vehicle.js");
 
 const fixture = (path) => new URL(`../fixtures/${path}`, import.meta.url);
 const json = (path) => JSON.parse(readFileSync(fixture(path), "utf8"));
@@ -182,4 +193,122 @@ test("a stop's label: Due for a time passed or under a minute away, none for a v
   // A visit with no time (NO_DATA) isn't a skip.
   const trip = { trip_id: "t", direction_id: 0, stops: [{ stop_sequence: 1, stop_id: "A", arrival: null, departure: null, schedule_relationship: "NO_DATA" }] };
   assert.deepEqual(tripStops({ trip, directions: null, stops: null, riderStop: null }).map((r) => [r.at, r.skipped]), [[null, false]]);
+});
+
+const TRIP_TIME = tripFeed.header.timestamp;
+const tripOf = (vehicleId, tripId) => tripsOf(vehicleId).find((t) => t.trip_id === tripId);
+
+test("the next trip is the one that starts soonest after the current one ends, on any route", () => {
+  const next = (id) => nextTrip(tripsOf(id), currentTrip(tripsOf(id), vehicle(id)))?.trip_id ?? null;
+  assert.equal(next("3812"), "869456");
+  // Route 63, then route 64.
+  assert.equal(next("3380"), "976140");
+  // A vehicle listed on three trips: the second, though the third is listed too.
+  assert.deepEqual(tripsOf("3089").map((t) => t.trip_id), ["891366", "891383", "891367"]);
+  assert.equal(next("3089"), "891383");
+  // 9067's other trip ends as the current one begins: it is the one before, so there is no next.
+  assert.deepEqual(tripsOf("9067").map((t) => t.trip_id), ["971711", "971686"]);
+  assert.equal(next("9067"), null);
+  // One trip only.
+  assert.equal(next("3247"), null);
+  // A cancelled next trip isn't run.
+  const current = currentTrip(tripsOf("3812"), vehicle("3812"));
+  const cancelled = tripsOf("3812").map((t) => (t === current ? t : { ...t, schedule_relationship: "CANCELED" }));
+  assert.equal(nextTrip(cancelled, current), null);
+});
+
+test("City Hall, then back north: the turn names the next direction and when it leaves which stop", () => {
+  const current = tripOf("3812", "869397");
+  const trip = tripOf("3812", "869456");
+  // Same route, so no badge; it leaves 15th St & Market St at 4:39 pm.
+  assert.deepEqual(turnOf({ trip, current, routes: ROUTES, directions: DIRECTIONS.get("bus-16"), stops: null }), {
+    badge: null,
+    direction: { direction_id: 1, name: "Northbound", destination: "Cheltenham-Ogontz", compass: "north" },
+    leaves: { stop_id: "515", name: "15th St & Market St", at: 1797111564 },
+  });
+});
+
+test("a next trip on another route shows that route's badge, its direction only once its file is read", () => {
+  const turn = turnOf({ trip: tripOf("3380", "976140"), current: tripOf("3380", "889168"), routes: ROUTES, directions: null, stops: ENTRIES });
+  assert.deepEqual(turn.badge, { key: "bus-64", label: "64", color: "#EF3340", text_color: "#FFFFFF", faded: false });
+  assert.equal(turn.direction, null);
+  // With no route file, stops.geojson names where it leaves.
+  assert.deepEqual(turn.leaves, { stop_id: "101", name: ENTRIES.get("101").name, at: 1797111540 });
+  assert.equal(tripKey(tripOf("3380", "976140"), ROUTES), "bus-64");
+});
+
+test("a trip goes on past its last stop only when it ends partway along its direction, at the feed's horizon", () => {
+  // 3812's trip ends at City Hall, its direction's last stop.
+  assert.equal(goesOn(tripOf("3812", "869397"), DIRECTIONS.get("bus-16"), TRIP_TIME), false);
+  // Its next trip ends 45 min out, 50 stops into 82.
+  assert.equal(goesOn(tripOf("3812", "869456"), DIRECTIONS.get("bus-16"), TRIP_TIME), true);
+  // 3024's G1 trip turns back at Frankford Av & Delaware Av, 26 min out: a short trip, not cut off.
+  assert.equal(goesOn(tripOf("3024", "967480"), DIRECTIONS.get("bus-G1"), TRIP_TIME), false);
+  assert.equal(goesOn(tripOf("3024", "967406"), DIRECTIONS.get("bus-G1"), TRIP_TIME), true);
+  // Its last time is 2694 s past the feed's: at 40 min it is the horizon; just under, it isn't.
+  const trip = tripOf("3812", "869456");
+  const lastAt = TRIP_TIME + 2694;
+  assert.equal(goesOn(trip, DIRECTIONS.get("bus-16"), lastAt - 40 * 60), true);
+  assert.equal(goesOn(trip, DIRECTIONS.get("bus-16"), lastAt - 40 * 60 + 1), false);
+  // What can't be told says nothing.
+  assert.equal(goesOn(trip, null, TRIP_TIME), false);
+  assert.equal(goesOn(trip, DIRECTIONS.get("bus-16"), null), false);
+  assert.equal(goesOn({ ...trip, direction_id: 7 }, DIRECTIONS.get("bus-16"), TRIP_TIME), false);
+  const elsewhere = { ...trip, stops: [...trip.stops, { ...trip.stops.at(-1), stop_id: "no-such-stop" }] };
+  assert.equal(goesOn(elsewhere, DIRECTIONS.get("bus-16"), TRIP_TIME), false);
+});
+
+test("the diagram joins the next trip on, and the rider's stop is marked on whichever trip reaches it first", () => {
+  const diagram = (riderStop) =>
+    vehicleDiagram({
+      vehicle: vehicle("3812"),
+      trips: tripsOf("3812"),
+      feedTime: TRIP_TIME,
+      routes: ROUTES,
+      directions: DIRECTIONS,
+      stops: null,
+      riderStop,
+    });
+  const plain = diagram(null);
+  assert.deepEqual(plain.rows.map((r) => r.stop_id), ["17166", "17167", "17168", "17169", "31123", "17170", "5131", "515"]);
+  assert.equal(plain.next.key, "bus-16");
+  assert.equal(plain.next.turn.direction.destination, "Cheltenham-Ogontz");
+  // The next trip leaves 15th St & Market St, where this one ends: the turn row names it, not a second row.
+  assert.equal(plain.next.turn.leaves.stop_id, "515");
+  assert.equal(plain.next.rows.length, 50);
+  assert.deepEqual(plain.next.rows.slice(0, 2).map((r) => [r.stop_id, r.name, r.skipped]), [
+    ["20414", "Broad St & S Penn Square", false],
+    ["17261", "Broad St & Arch St", true],
+  ]);
+  assert.equal(plain.later, true);
+  const marks = (d) => [...d.rows, ...d.next.rows].map((r) => (r.rider ? "R" : r.after ? "a" : "-")).join("");
+
+  // 15th St & Market St ends this trip and begins the next: it is marked once, and all after it fade.
+  assert.equal(marks(diagram("515")), `${"-".repeat(7)}R${"a".repeat(50)}`);
+  // A stop only the next trip reaches.
+  const northbound = plain.next.rows[3].stop_id;
+  assert.equal(marks(diagram(northbound)), `${"-".repeat(8)}---R${"a".repeat(46)}`);
+});
+
+test("a next trip leaving from somewhere else keeps its first stop", () => {
+  // 3380's route 63 trip ends at 175; its route 64 trip leaves from 101.
+  const d = vehicleDiagram({ vehicle: vehicle("3380"), trips: tripsOf("3380"), feedTime: TRIP_TIME, routes: ROUTES, directions: DIRECTIONS, stops: ENTRIES, riderStop: null });
+  assert.deepEqual(d.rows.map((r) => r.stop_id), ["24562", "175"]);
+  assert.equal(d.next.key, "bus-64");
+  assert.equal(d.next.rows.length, 48);
+  assert.equal(d.next.rows[0].stop_id, "101");
+  // Route 64's file isn't read, so whether it goes on can't be told.
+  assert.equal(d.later, false);
+});
+
+test("with no next trip the diagram is the current trip's, and with no current trip there is none", () => {
+  const d = vehicleDiagram({ vehicle: vehicle("3247"), trips: tripsOf("3247"), feedTime: TRIP_TIME, routes: ROUTES, directions: DIRECTIONS, stops: null, riderStop: null });
+  assert.equal(d.next, null);
+  assert.equal(d.rows.length, 65);
+  // 3247's trip ends 44 min out, short of Whitman Plaza.
+  assert.equal(d.later, true);
+  assert.equal(
+    vehicleDiagram({ vehicle: vehicle("3713"), trips: tripsOf("3713"), feedTime: TRIP_TIME, routes: ROUTES, directions: DIRECTIONS, stops: null, riderStop: null }),
+    null,
+  );
 });

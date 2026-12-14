@@ -119,6 +119,143 @@ export function tripStops({ trip, directions, stops, riderStop }) {
   }));
 }
 
+/** The route key of a trip, or null when its route isn't in the bus feed's routes once. */
+export function tripKey(trip, routes) {
+  return keysByRouteId(routes).get(trip.route_id) ?? null;
+}
+
+/** A trip's visits that have a time, in order. */
+const timesOf = (trip) =>
+  (Array.isArray(trip.stops) ? trip.stops : []).map((s) => visitTime(s?.schedule_relationship, s?.arrival, s?.departure)).filter((t) => t !== null);
+
+/**
+ * The trip the vehicle runs after its current one.
+ *
+ * @param trips `/bus/vehicles/<vehicle_id>/trips`' trips.
+ * @param current currentTrip()'s.
+ * @returns the running trip that starts soonest at or after the current
+ *   trip's last time, the first listed on a tie; or null when there is
+ *   none or the current trip has no time. A trip the feed still lists
+ *   that ends as the current one begins is the one before, not the next.
+ */
+export function nextTrip(trips, current) {
+  const end = timesOf(current).at(-1);
+  if (end === undefined) return null;
+  let next = null;
+  let nextStart = Infinity;
+  for (const trip of Array.isArray(trips) ? trips : []) {
+    if (trip === current || trip?.trip_id === current.trip_id || !isRunning(trip)) continue;
+    const start = timesOf(trip)[0];
+    if (start !== undefined && start >= end && start < nextStart) {
+      next = trip;
+      nextStart = start;
+    }
+  }
+  return next;
+}
+
+/**
+ * How far past the trips feed's time a trip's last time must be for its
+ * end to be taken as the feed's horizon (about 45 minutes) rather than
+ * where the trip ends. A short trip that turns back partway ends sooner.
+ */
+const HORIZON_S = 40 * 60;
+
+/**
+ * Whether a trip goes on past its last listed stop, with no live times
+ * there yet: it ends before its direction's last stop, at the feed's
+ * horizon.
+ *
+ * @param directions routeDirections() of the trip's route, or null.
+ * @param feedTime the trips feed's `feed_timestamp`, POSIX seconds, or null.
+ * @returns false whenever it can't be told: no direction listed, a last
+ *   stop the direction doesn't list, or no time.
+ */
+export function goesOn(trip, directions, feedTime) {
+  const listed = directions?.find((d) => d.direction_id === trip.direction_id)?.stops ?? [];
+  const last = (Array.isArray(trip.stops) ? trip.stops : []).findLast((s) => typeof s?.stop_id === "string")?.stop_id;
+  const lastAt = timesOf(trip).at(-1);
+  if (listed.length === 0 || last === undefined || lastAt === undefined || !Number.isFinite(feedTime)) return false;
+  if (last === listed.at(-1).stop_id || !listed.some((s) => s.stop_id === last)) return false;
+  return lastAt - feedTime >= HORIZON_S;
+}
+
+/**
+ * The turn row before the next trip's stops.
+ *
+ * @param trip nextTrip()'s.
+ * @param current currentTrip()'s.
+ * @param directions routeDirections() of the next trip's route, or null.
+ * @param stops stopEntries()'s, or null.
+ * @returns `{badge, direction, leaves}`: `badge` routeBadge()'s when the
+ *   next trip is on another route, else null (also when that route isn't
+ *   listed once with a label); `direction` as vehicleSign() gives it, or
+ *   null when not listed; `leaves` `{stop_id, name, at}` for the trip's
+ *   first stop it serves (`at` its departure, else arrival, or null), or
+ *   null when it serves none.
+ */
+export function turnOf({ trip, current, routes, directions, stops }) {
+  const key = tripKey(trip, routes);
+  const entry = key === null || trip.route_id === current.route_id ? null : listedOnce(routes).find((r) => r.key === key);
+  const listed = directions?.find((d) => d.direction_id === trip.direction_id) ?? null;
+  const direction =
+    listed === null ? null : { direction_id: listed.direction_id, name: listed.name, destination: listed.destination, compass: listed.compass };
+  const first = (Array.isArray(trip.stops) ? trip.stops : []).find((s) => typeof s?.stop_id === "string" && s.schedule_relationship !== "SKIPPED");
+  const name = (id) => listed?.stops?.find((s) => s.stop_id === id)?.name ?? stops?.get(id)?.name ?? null;
+  return {
+    badge: entry ? routeBadge(entry) : null,
+    direction,
+    leaves: first === undefined ? null : { stop_id: first.stop_id, name: name(first.stop_id), at: visitTime(first.schedule_relationship, first.departure, first.arrival) },
+  };
+}
+
+/**
+ * The vehicle panel's diagram: the current trip's stops ahead, then the
+ * next trip's after a turn row, and whether stops follow with no live
+ * times yet.
+ *
+ * @param vehicle one of `/bus/vehicles`' vehicles.
+ * @param trips `/bus/vehicles/<vehicle_id>/trips`' trips.
+ * @param feedTime their `feed_timestamp`.
+ * @param directions a Map from route key to routeDirections()'s, or null
+ *   when that route's file can't be read.
+ * @param stops stopEntries()'s, or null.
+ * @param riderStop the `stop_id` the panel was opened from, or null: its
+ *   first visit on either trip is marked.
+ * @returns `{rows, next, later}`, or null when there is no current trip:
+ *   `rows` tripStops()'s; `next` `{key, turn, rows}` (turnOf()'s `turn`;
+ *   `key` the next trip's route key, or null; `rows` without its first
+ *   stop when that is where the current trip ends) or null; `later`
+ *   goesOn() of the last trip shown.
+ */
+export function vehicleDiagram({ vehicle, trips, feedTime, routes, directions, stops, riderStop }) {
+  const current = currentTrip(trips, vehicle);
+  if (current === null) return null;
+  const directionsOf = (trip) => {
+    const key = tripKey(trip, routes);
+    return key === null ? null : directions.get(key) ?? null;
+  };
+  const rows = tripStops({ trip: current, directions: directionsOf(current), stops, riderStop });
+  const found = rows.some((r) => r.rider);
+  const trip = nextTrip(trips, current);
+  if (trip === null) return { rows, next: null, later: goesOn(current, directionsOf(current), feedTime) };
+  // A next trip that leaves from where this one ends would list that stop twice; the turn row says when it leaves.
+  const ending = rows.at(-1)?.stop_id;
+  const listed = (Array.isArray(trip.stops) ? trip.stops : []).filter((s, i) => !(i === 0 && s?.stop_id === ending));
+  const nextRows = tripStops({ trip: { ...trip, stops: listed }, directions: directionsOf(trip), stops, riderStop: found ? null : riderStop }).map((r) =>
+    found ? { ...r, after: true } : r,
+  );
+  return {
+    rows,
+    next: {
+      key: tripKey(trip, routes),
+      turn: turnOf({ trip, current, routes, directions: directionsOf(trip), stops }),
+      rows: nextRows,
+    },
+    later: goesOn(trip, directionsOf(trip), feedTime),
+  };
+}
+
 /**
  * What a stop on the trip says.
  *

@@ -60,8 +60,8 @@ import {
   stopVehicleIds,
 } from "./stopmap.js";
 import { THEMES } from "./theme.js";
-import { ageLabel, nextTimes, stopLabel } from "./times.js";
-import { currentTrip, positionLabel, tripStopLabel, tripStops, vehicleParam, vehicleSign, withVehicle } from "./vehicle.js";
+import { ageLabel, clockTime, nextTimes, stopLabel } from "./times.js";
+import { positionLabel, tripKey, tripStopLabel, vehicleDiagram, vehicleParam, vehicleSign, withVehicle } from "./vehicle.js";
 import { joinVehicles } from "./vehicles.js";
 
 const DETOURS_DATA = "https://phldetours.fyi/data";
@@ -748,7 +748,7 @@ function openDirection(id) {
 /** Show the vehicle panel (showVehiclePanel's `view`) in a sheet fitted to it, and the map in the rest. */
 function showVehicleView(view) {
   showVehiclePanel(view);
-  vehicleFits = view !== null && (view.rows !== null || view.note !== null);
+  vehicleFits = view !== null && (view.diagram !== null || view.note !== null);
   fitPanels();
 }
 
@@ -761,7 +761,7 @@ function showVehicleLive() {
     showVehicleView(null);
     return;
   }
-  const waiting = { sign: null, fleet: `Vehicle ${vehicleId}`, age: null, capsule: null, rows: null, note: null };
+  const waiting = { sign: null, fleet: `Vehicle ${vehicleId}`, age: null, capsule: null, diagram: null, note: null };
   if (!vehiclesPolled || routes === null) {
     showVehicleView(waiting);
     return;
@@ -788,7 +788,7 @@ function showVehicleLive() {
     fleet,
     age: positionLabel(vehicle.timestamp, now).text,
     capsule: fontReady ? capsuleSpec(joined, t, { page: t.sheet, edge: t.sheet }, now) : null,
-    rows: null,
+    diagram: null,
     note: null,
   };
   if (vehicle.trip_id === null) {
@@ -799,14 +799,44 @@ function showVehicleLive() {
     showVehicleView(view);
     return;
   }
-  const trip = currentTrip(vehicleTrips.trips, vehicle);
-  if (trip === null) {
-    showVehicleView({ ...view, note: "No live times for this trip right now." });
+  const { trips, feed_timestamp } = vehicleTrips;
+  // A next trip may be on another route, whose file names its direction and stops.
+  const keys = [...new Set(trips.map((trip) => tripKey(trip, routes)).filter((k) => k !== null))];
+  loadRouteFiles(keys);
+  if (!keys.every((k) => fileDirections.has(k))) {
+    showVehicleView(view);
     return;
   }
   // The stop panel under this one is the rider's stop.
-  const rows = tripStops({ trip, directions, stops, riderStop: stopId }).map((row) => ({ ...row, label: tripStopLabel(row, now) }));
-  showVehicleView(rows.length === 0 ? { ...view, note: "No stops ahead are listed for this trip." } : { ...view, rows });
+  const diagram = vehicleDiagram({ vehicle, trips, feedTime: feed_timestamp, routes, directions: fileDirections, stops, riderStop: stopId });
+  if (diagram === null) {
+    showVehicleView({ ...view, note: "No live times for this trip right now." });
+    return;
+  }
+  if (diagram.rows.length === 0) {
+    showVehicleView({ ...view, note: "No stops ahead are listed for this trip." });
+    return;
+  }
+  const labelled = (rows) => rows.map((row) => ({ ...row, label: tripStopLabel(row, now) }));
+  const next =
+    diagram.next === null ? null : (
+      {
+        color: badgeOf(diagram.next.key)?.color ?? null,
+        turn: {
+          ...diagram.next.turn,
+          leaves: diagram.next.turn.leaves === null ? null : { ...diagram.next.turn.leaves, clock: diagram.next.turn.leaves.at === null ? null : clockTime(diagram.next.turn.leaves.at) },
+        },
+        rows: labelled(diagram.next.rows),
+      }
+    );
+  showVehicleView({ ...view, diagram: { rows: labelled(diagram.rows), next, later: diagram.later } });
+}
+
+/** The badge of the route `key`, or null when routes.json isn't loaded or doesn't list it once with a label. */
+function badgeOf(key) {
+  if (key === null || routes === null) return null;
+  const entry = listedOnce(routes).find((r) => r.key === key);
+  return entry ? routeBadge(entry) : null;
 }
 
 /** Fetch the trips naming the open vehicle from the Worker, and draw the panel. */

@@ -557,8 +557,57 @@ function vehicleHead({ badge, direction }) {
   return head;
 }
 
-/** The trip's stops ahead down a line, the vehicle at its top. */
-function tripDiagram(rows, capsule) {
+/** A stop on the vehicle's trip, with this vehicle's time there. */
+function tripStop(row, extra) {
+  const classes = ["stop", ...extra];
+  if (row.name === null) classes.push("unnamed");
+  if (row.skipped) classes.push("bypassed");
+  if (row.rider) classes.push("rider");
+  if (row.after) classes.push("after");
+  const item = element("li", classes.join(" "));
+  item.dataset.stop = row.stop_id;
+  if (row.rider) item.append(stopKey());
+  item.append(element("span", "stop-name", row.name ?? "Unnamed stop"));
+  const cell = element("span", row.label.quiet ? "stop-time quiet" : "stop-time");
+  cell.append(element("span", "time-value", row.label.value));
+  if (row.label.unit !== null) cell.append(element("span", "time-unit", row.label.unit));
+  item.append(cell);
+  return item;
+}
+
+/** The turn row before the next trip: its badge when the route changes, "Then to" its destination, its direction and when it leaves. */
+function turnRow({ badge, direction, leaves }, after) {
+  const item = element("li", after ? "trip-turn after" : "trip-turn");
+  const mark = element("span", "turn-mark");
+  mark.setAttribute("aria-hidden", "true");
+  mark.append(svg("0 0 12 12", ["M3.5 10V5.5a2.5 2.5 0 0 1 5 0V8", "M6.5 6.5L8.5 8.5L10.5 6.5"]));
+  const text = element("span", "direction-text");
+  const title = element("span", "turn-title");
+  if (badge !== null) {
+    const plate = element("span");
+    paintBadge(plate, { ...badge, faded: false });
+    title.append(plate);
+  }
+  const { title: words } = direction === null ? { title: null } : directionLabel(direction);
+  title.append(document.createTextNode(words === null ? "Then on its next trip" : `Then ${words.charAt(0).toLowerCase()}${words.slice(1)}`));
+  text.append(title);
+  const parts = [];
+  if (direction?.destination !== null && direction?.name) parts.push(direction.name);
+  if (leaves !== null) parts.push(`leaves ${leaves.name ?? "its first stop"}${leaves.clock === null ? "" : ` at ${leaves.clock}`}`);
+  if (parts.length > 0) {
+    const line = element("span", "row-under");
+    const arrow = element("span", "compass");
+    arrow.setAttribute("aria-hidden", "true");
+    if (direction?.compass) arrow.dataset.compass = direction.compass;
+    line.append(arrow, document.createTextNode(parts.join(" · ")));
+    text.append(line);
+  }
+  item.append(mark, text);
+  return item;
+}
+
+/** The trip's stops ahead down a line, the vehicle at its top, then the next trip's after its turn row. */
+function tripDiagram({ rows, next, later }, capsule) {
   const list = element("ol", "stops trip-stops");
   list.setAttribute("aria-label", "Stops ahead");
   const top = element("li", "trip-vehicle");
@@ -568,23 +617,19 @@ function tripDiagram(rows, capsule) {
     top.append(paintCanvas(capsule, ratio));
   }
   list.append(top);
-  for (const row of rows) {
-    const classes = ["stop"];
-    if (row.name === null) classes.push("unnamed");
-    if (row.skipped) classes.push("bypassed");
-    if (row.rider) classes.push("rider");
-    if (row.after) classes.push("after");
-    const item = element("li", classes.join(" "));
-    item.dataset.stop = row.stop_id;
-    if (row.rider) item.append(stopKey());
-    item.append(element("span", "stop-name", row.name ?? "Unnamed stop"));
-    const cell = element("span", row.label.quiet ? "stop-time quiet" : "stop-time");
-    cell.append(element("span", "time-value", row.label.value));
-    if (row.label.unit !== null) cell.append(element("span", "time-unit", row.label.unit));
-    item.append(cell);
-    list.append(item);
+  rows.forEach((row, i) => list.append(tripStop(row, next !== null && i === rows.length - 1 ? ["trip-end"] : [])));
+  if (next !== null) {
+    list.append(turnRow(next.turn, rows.some((r) => r.rider || r.after)));
+    next.rows.forEach((row, i) => {
+      const item = tripStop(row, i === 0 ? ["next-trip", "trip-start"] : ["next-trip"]);
+      item.style.setProperty("--route", next.color ?? "var(--no-trip)");
+      list.append(item);
+    });
   }
-  return list;
+  const box = document.createDocumentFragment();
+  box.append(list);
+  if (later) box.append(element("p", "trip-later", "Later stops: no live times yet"));
+  return box;
 }
 
 /**
@@ -592,13 +637,16 @@ function tripDiagram(rows, capsule) {
  * it. The position's age is written in place each second; the rest is
  * rebuilt only when it changes.
  *
- * @param view `{sign, fleet, age, capsule, rows, note}`: `sign`
+ * @param view `{sign, fleet, age, capsule, diagram, note}`: `sign`
  *   vehicleSign()'s `{badge, direction}`, or null while unknown; the
  *   vehicle's mode and number; the position's age (positionLabel()'s
  *   text), or null; capsuleSpec()'s look for the top of the diagram, or
- *   null; `rows` tripStops()'s, each with tripStopLabel()'s `label`, or
- *   null while they load; `note` text in place of rows, or null. Or null
- *   to hide the panel.
+ *   null; `diagram` vehicleDiagram()'s `{rows, next, later}`, each row
+ *   with tripStopLabel()'s `label`, and `next` as `{color, turn, rows}`
+ *   (the next route's colour, or null; `turn.leaves` with `clock`, its
+ *   time as clockTime() reads it, or null), or null while it loads;
+ *   `note` text in place of the diagram, or null. Or null to hide the
+ *   panel.
  */
 export function showVehiclePanel(view) {
   const panel = document.getElementById("vehicle-panel");
@@ -622,7 +670,7 @@ export function showVehiclePanel(view) {
     facts.append(element("p", "panel-age"));
     panel.append(facts);
     if (view.note !== null) panel.append(element("p", "direction-empty", view.note));
-    if (view.rows !== null) panel.append(tripDiagram(view.rows, view.capsule));
+    if (view.diagram !== null) panel.append(tripDiagram(view.diagram, view.capsule));
     // A vehicle opens at its place on the diagram, the head of the panel.
     if (opening) document.getElementById("sheet-body").scrollTop = 0;
   }

@@ -89,9 +89,14 @@ export function timeLabel(at, now) {
   const ahead = at - now;
   if (ahead < SECONDS_PER_MINUTE) return { value: "Due", unit: null };
   if (ahead < CLOCK_FROM) return { value: String(Math.floor(ahead / SECONDS_PER_MINUTE)), unit: "min" };
+  return { value: clockTime(at), unit: null };
+}
+
+/** A moment (POSIX seconds) as Philadelphia's clock reads it, without am or pm: "5:42". */
+export function clockTime(at) {
   const parts = clock.formatToParts(new Date(at * 1000));
   const part = (type) => parts.find((p) => p.type === type).value;
-  return { value: `${part("hour")}:${part("minute")}`, unit: null };
+  return `${part("hour")}:${part("minute")}`;
 }
 
 /**
