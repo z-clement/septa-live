@@ -57,6 +57,7 @@ test("parseArgs picks the named set and folder", () => {
       ["detours-route-bus-B1", "https://phldetours.fyi/data/routes/bus-B1.json", "json"],
       ["detours-route-bus-B2", "https://phldetours.fyi/data/routes/bus-B2.json", "json"],
       ["detours-route-bus-B3", "https://phldetours.fyi/data/routes/bus-B3.json", "json"],
+      ["detours-route-bus-16", "https://phldetours.fyi/data/routes/bus-16.json", "json"],
     ],
   );
 });
