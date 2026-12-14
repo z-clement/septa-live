@@ -235,9 +235,29 @@ the row's direction, in its colour and cased (cream in dark mode), side
 by side where routes share a street, routes of one colour staying one
 line; the rest of the network faint. With a route on view, its line is
 drawn today whatever the panel's rows; at Erie Av & Broad St from route
-56, route 53's line is missing. Each row's direction's shape is in
-its route file, already loaded for the panel (`loadRoute` returns
-`lines`; check what `routeLines` keeps per direction).
+56, route 53's line is missing.
+
+- What exists: `loadRoute` in `web/main.js` returns `lines`
+  (`routeLines` in `web/route.js`: LineStrings with `direction_id` and
+  `rare`), but `loadStopRoutes` keeps only `directions` and
+  `routeDetours` (in `stopDirections`, `stopDetours`); keep `lines`
+  too. `routeLayers` draws one route from `ROUTE_SOURCE`;
+  `networkLayers(t, routes, focus)` already has a faint mode for every
+  route but the one on view. The sketch's `selectedLines` and
+  `contextLines` in `tools/design-sketches/board7.mjs` (local) are the
+  worked reference: one colour per line, offset side by side.
+- First step: a pure function in `web/stopmap.js` from the panel's
+  rows and each route's lines to the lines to draw (each row's route
+  in the row's direction, usual pieces only, one entry per colour),
+  tested against the fixtures at Erie Av & Broad St (`21260`: routes
+  53 and 56 eastbound).
+- To settle with the user first: how "side by side" is drawn
+  (MapLibre's `line-offset` per colour shifts the whole line, also
+  where routes part; or overlap them in one width), and whether rare
+  pieces show.
+- Check by eye with `tools/shoot-stop-panel.mjs` (local; usage in its
+  head comment, runs outside the sandbox), e.g.
+  `"erie,skips,light,?route=bus-56&dir=1&stop=21260"`.
 
 - Screenshots: `tools/shoot-stop-panel.mjs` (local, gitignored) drives
   headless Brave over `--remote-debugging-pipe` (Node 20 has no
