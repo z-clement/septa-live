@@ -69,5 +69,20 @@ takes more than the free plan's 10 ms of CPU.
 
 `node --test` runs every test, including one of the merged file.
 
+## Publishing the page
+
+The page is `web/` as it is, with no build. A push to `main` runs the
+tests and, when they pass, publishes `web/` to GitHub Pages
+(`.github/workflows/pages.yml`). Set up once:
+
+1. In the repository's **Settings → Pages**, set **Source** to
+   **GitHub Actions**, and **Custom domain** to `live.phldetours.fyi`.
+2. At phldetours.fyi's DNS provider, add a `CNAME` record from `live`
+   to `z-clement.github.io`. If the provider proxies records (Cloudflare's
+   orange cloud), set this one to **DNS only**, so GitHub can issue the
+   certificate.
+3. Once the certificate is issued, tick **Enforce HTTPS** in the same
+   settings.
+
 Status: early. `PLAN.md` lists the features, the next steps and open
 questions.
