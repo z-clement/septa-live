@@ -69,6 +69,9 @@ data belong to septa-live alone. Each app keeps its own name and logo.
     near-black) in light mode, since a land-coloured casing would let it
     fade into the cream. In dark mode it is cased in the land colour like
     the rest.
+  - **Lines drawn in front** (a route on view, an open stop's routes) are
+    cased in cream in dark mode, like the map's marks: most bus routes
+    are SEPTA's near-black and would vanish into the dark land.
   - **A shuttle bus** standing in for a rail line (D1_BUS, T_BUS,
     L1_OWL, ...) keeps that line's colour on its badge and its vehicles,
     but its line joins the neutral bus web: it is a bus on the streets,

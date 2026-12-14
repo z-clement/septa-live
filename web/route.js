@@ -119,8 +119,12 @@ export function routeLines(detail) {
 }
 
 /**
- * A route's line colours: its colour, its casing like the network's
- * coloured lines, and its rare pieces' faded colour.
+ * A route's line colours: its colour, its casing, and its rare pieces'
+ * faded colour.
+ *
+ * In light mode the casing is the network's coloured lines' (lineCasing);
+ * in dark mode it is the cream of the map's marks, since most routes are
+ * SEPTA's near-black and would vanish into the dark land.
  *
  * @param route the route's `routeBadge`; without a colour it is drawn in
  *   the grey of a vehicle with no trip.
@@ -128,7 +132,8 @@ export function routeLines(detail) {
  */
 export function routePaint(t, route) {
   const line = route.color ?? t.noTrip;
-  return { line, casing: lineCasing(t, route.text_color), rare: fade(line, RARE_ALPHA, t.land) };
+  const casing = t.dark ? t.mapKeyStroke : lineCasing(t, route.text_color);
+  return { line, casing, rare: fade(line, RARE_ALPHA, t.land) };
 }
 
 /**

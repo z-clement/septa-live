@@ -194,12 +194,13 @@ test("rare pieces go under the usual lines, thin and faded; the usual lines in t
   ]);
 });
 
-test("a light route is cased in its text colour in light mode; dark mode fades over the dark land", () => {
+test("a light route is cased in its text colour in light mode; in dark mode every route is cased in cream, its rare pieces faded over the dark land", () => {
   const g1 = { key: "bus-G1", label: "G1", color: "#FFD700", text_color: "#1A1818", faded: false };
   const colours = (layers) => layers.map((l) => l.paint["line-color"]);
   assert.deepEqual(colours(routeLayers(THEMES.light, g1)), ["#F9E372", "#1A1818", "#FFD700"]);
+  assert.deepEqual(colours(routeLayers(THEMES.dark, g1)), ["#8B770A", "#E9E3D8", "#FFD700"]);
   const r47 = { key: "bus-47", label: "47", color: "#EF3340", text_color: "#FFFFFF", faded: false };
-  assert.deepEqual(colours(routeLayers(THEMES.dark, r47)), ["#83252A", "#171614", "#EF3340"]);
+  assert.deepEqual(colours(routeLayers(THEMES.dark, r47)), ["#83252A", "#E9E3D8", "#EF3340"]);
 });
 
 test("a route without a colour is drawn in the grey of a vehicle with no trip", () => {

@@ -197,9 +197,9 @@ test("Erie: B1, B2 and B3 are each drawn in one shared colour, so they read as o
   assert.deepEqual(new Set(drawn.features.map((f) => f.properties.line)), new Set(["#F26100"]));
 });
 
-test("in dark mode the lines are cased in the dark land", () => {
+test("in dark mode the lines are cased in cream, so route 53's near-black shows on the dark land", () => {
   const drawn = stopLines(THEMES.dark, rowsAt("21261"), LINES, "bus-56");
-  assert.deepEqual(new Set(drawn.features.map((f) => f.properties.casing)), new Set([THEMES.dark.land]));
+  assert.deepEqual(new Set(drawn.features.map((f) => f.properties.casing)), new Set(["#E9E3D8"]));
 });
 
 test("a route whose file can't be read, a row with no direction and a repeated row draw nothing more", () => {
