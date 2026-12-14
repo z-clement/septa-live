@@ -156,6 +156,8 @@ test("the stop is one point for its key's layer, drawn at every zoom over the na
       },
     },
   ]);
+  // A stop opened from the list near the rider keeps its letter.
+  assert.equal(stopLayers(THEMES.dark, "D")[0].layout["icon-image"], letterKeyId(THEMES.dark, "D"));
 });
 
 const LINES = new Map([...FILES].map(([key, file]) => [key, routeLines(file)]));

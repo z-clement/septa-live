@@ -18,8 +18,10 @@ import { paintCanvas } from "./draw.js";
  * @param onFollow called with a `vehicle_id` when a time with a dot, or a
  *   vehicle on a route's diagram, is picked.
  * @param onVehicleBack called when the vehicle panel's back chevron is picked.
+ * @param onNearby called when the offer to show the stops near the rider
+ *   is picked.
  */
-export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, onStopRow, onFollow, onVehicleBack }) {
+export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, onStopRow, onFollow, onVehicleBack, onNearby }) {
   const sheet = document.getElementById("sheet");
   const handle = document.getElementById("sheet-handle");
   handle.addEventListener("click", () => {
@@ -59,6 +61,20 @@ export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, o
   });
   document.getElementById("vehicle-panel").addEventListener("click", (e) => {
     if (e.target.closest(".panel-back") !== null) onVehicleBack();
+  });
+  // A sign opens its stop's panel, wherever it is tapped but a time with a dot.
+  document.getElementById("nearby").addEventListener("click", (e) => {
+    if (e.target.closest(".nearby-offer") !== null) {
+      onNearby();
+      return;
+    }
+    const time = e.target.closest("[data-vehicle]");
+    if (time !== null) {
+      onFollow(time.dataset.vehicle);
+      return;
+    }
+    const stop = e.target.closest(".nearby-stop");
+    if (stop !== null) onStop(stop.dataset.stop);
   });
 }
 
@@ -369,19 +385,23 @@ function backButton() {
   return back;
 }
 
-/** The key of a stop opened from a route's diagram, which has no letter: a stop's square on the accent. */
-function stopKey() {
-  const key = element("span", "panel-key");
+/**
+ * A stop's key on the accent: `letter` for a stop near the rider, as on
+ * the map; else a stop's square, for one opened from a route's diagram,
+ * which has no letters.
+ */
+function stopKey(letter = null) {
+  const key = element("span", letter === null ? "panel-key" : "panel-key lettered", letter ?? undefined);
   key.setAttribute("aria-hidden", "true");
   return key;
 }
 
 /** The panel's head: the back chevron and the stop's sign. */
-function panelHead(name) {
+function panelHead(name, letter) {
   const head = element("div", "panel-head");
   const sign = element("div", "panel-sign");
   const title = element("h2", name === null ? "panel-name unnamed" : "panel-name", name ?? "Unnamed stop");
-  sign.append(stopKey(), title);
+  sign.append(stopKey(letter), title);
   head.append(backButton(), sign);
   return head;
 }
@@ -508,8 +528,9 @@ function panelRow({ row, display }) {
  * The same panel as the one shown changes nothing, so the every-second
  * recount touches the page only when a time's label changes.
  *
- * @param view `{name, wheelchair, age, rows, note}`: the stop's name
- *   (null when unknown) and `wheelchair` (true, false or null); the age
+ * @param view `{name, letter, wheelchair, age, rows, note}`: the stop's
+ *   name (null when unknown), its key's letter (null for a stop's square)
+ *   and `wheelchair` (true, false or null); the age
  *   line (null to leave it out); `rows` as `[{row, display}]`, stopRows()'s
  *   and rowDisplay()'s, or null while they load; `note` text in place of
  *   rows, or null. Or null to hide the panel.
@@ -524,7 +545,7 @@ export function showStopPanel(view) {
   panel.dataset.shown = key;
   panel.replaceChildren();
   if (view === null) return;
-  panel.append(panelHead(view.name), panelFacts(view.age, view.wheelchair));
+  panel.append(panelHead(view.name, view.letter), panelFacts(view.age, view.wheelchair));
   if (view.note !== null) panel.append(element("p", "direction-empty", view.note));
   if (view.rows !== null) {
     const list = element("ul", "panel-rows");
@@ -533,6 +554,61 @@ export function showStopPanel(view) {
   }
   // A stop opens at the panel's head.
   if (opening) document.getElementById("sheet-body").scrollTop = 0;
+}
+
+/** What the Near you section says in place of its signs, by state. */
+const NEARBY_NOTES = {
+  locating: "Finding your location…",
+  denied: "Location is turned off for this page. Allow it in your browser's settings to see the stops near you.",
+  unavailable: "Your location is unavailable right now.",
+  none: "No stops near you.",
+};
+
+/** A stop near the rider: its sign (key, name, distance), then its rows, or a note while they load. */
+function nearbySign({ stop_id, key, name, distance, rows }) {
+  const item = element("li", "nearby-stop");
+  item.dataset.stop = stop_id;
+  const head = element("button", "panel-sign nearby-head");
+  head.type = "button";
+  head.append(stopKey(key), element("span", name === null ? "panel-name unnamed" : "panel-name", name ?? "Unnamed stop"), element("span", "nearby-distance", distance));
+  item.append(head);
+  if (rows !== null) {
+    const list = element("ul", "panel-rows");
+    list.append(...rows.map(panelRow));
+    item.append(list);
+  }
+  return item;
+}
+
+/**
+ * Show the Near you section: the offer, a note, or the stops near the
+ * rider. The same view as the one shown changes nothing.
+ *
+ * @param view `{state, signs}`: `state` "offer" (the button that asks for
+ *   the location), "list", or a key of NEARBY_NOTES; an "unavailable"
+ *   note keeps the offer, to try again. `signs` for "list" as
+ *   `[{stop_id, key, name, distance, rows}]`, `rows` as showStopPanel()'s
+ *   or null while they load.
+ */
+export function showNearby(view) {
+  const section = document.getElementById("nearby");
+  section.hidden = false;
+  const shown = JSON.stringify(view);
+  if (section.dataset.shown === shown) return;
+  section.dataset.shown = shown;
+  section.replaceChildren();
+  if (view.state !== "offer") section.append(element("h2", "section-label", "Near you"));
+  if (view.state in NEARBY_NOTES) section.append(element("p", "direction-empty", NEARBY_NOTES[view.state]));
+  if (view.state === "offer" || view.state === "unavailable") {
+    const offer = element("button", "nearby-offer", view.state === "offer" ? "Show stops near you" : "Try again");
+    offer.type = "button";
+    section.append(offer);
+  }
+  if (view.state === "list") {
+    const list = element("ul", "nearby-list");
+    list.append(...view.signs.map(nearbySign));
+    section.append(list);
+  }
 }
 
 /** The vehicle panel's head: the back chevron and the vehicle's sign, on a neutral plate keyed in the route's colour. */

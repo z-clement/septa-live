@@ -244,12 +244,18 @@ export function paint(spec, ratio) {
   return ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
 }
 
+/** A stop key's letter: the capsules' face, sized to the key. */
+const KEY_FONT = '700 16px "Barlow Condensed"';
+/** The letter's baseline below the key's centre. */
+const KEY_BASELINE = 5.6;
+
 /**
- * The stop panel's stop: its square, centred in the image, a leader up and
- * to the right, and the key at the leader's end, a stop's square on the
- * accent, outlined like the map's other keys.
+ * A stop's mark: its square, centred in the image, a leader up and to the
+ * right, and the key at the leader's end, on the accent, outlined like the
+ * map's other keys. The key holds `letter` when given (a stop near the
+ * rider), else a stop's square (the stop panel's stop).
  */
-function stopKey({ fill, stroke, leader, accent, onAccent, edge }, ratio) {
+function stopKey({ fill, stroke, leader, accent, onAccent, edge, letter = null }, ratio) {
   const reach = KEY_OFFSET + KEY_SIDE / 2 + KEY_OUTLINE + MARK_MARGIN;
   const ctx = canvas(2 * reach, 2 * reach, ratio);
   const c = reach;
@@ -274,14 +280,20 @@ function stopKey({ fill, stroke, leader, accent, onAccent, edge }, ratio) {
   ctx.roundRect(kx - KEY_SIDE / 2, ky - KEY_SIDE / 2, KEY_SIDE, KEY_SIDE, KEY_RADIUS);
   ctx.fillStyle = accent;
   ctx.fill();
-  const inner = KEY_SIDE * KEY_INNER;
   ctx.fillStyle = onAccent;
-  ctx.fillRect(kx - inner / 2, ky - inner / 2, inner, inner);
+  if (letter === null) {
+    const inner = KEY_SIDE * KEY_INNER;
+    ctx.fillRect(kx - inner / 2, ky - inner / 2, inner, inner);
+  } else {
+    ctx.font = KEY_FONT;
+    ctx.textAlign = "center";
+    ctx.fillText(letter, kx, ky + KEY_BASELINE);
+  }
   return ctx;
 }
 
 function painted(spec, ratio) {
-  const painters = { capsule, hollow, ringed, dot, nose, diamond, closure, stopkey: stopKey };
+  const painters = { capsule, hollow, ringed, dot, nose, diamond, closure, stopkey: stopKey, letterkey: stopKey };
   return painters[spec.kind](spec, ratio);
 }
 

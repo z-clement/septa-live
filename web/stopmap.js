@@ -71,15 +71,18 @@ export function stopCollection(position) {
 /**
  * The stop's layer: its mark and key, at every zoom, never hidden by a
  * name. The image is centred on the stop, so the key rides its leader.
+ *
+ * @param letter the key's letter, for a stop opened from the list near the
+ *   rider; null for a stop's square.
  */
-export function stopLayers(t) {
+export function stopLayers(t, letter = null) {
   return [
     {
       id: "stop-key",
       type: "symbol",
       source: STOP_SOURCE,
       layout: {
-        "icon-image": stopKeyId(t),
+        "icon-image": letter === null ? stopKeyId(t) : letterKeyId(t, letter),
         "icon-allow-overlap": true,
         "icon-ignore-placement": true,
         "icon-rotation-alignment": "viewport",

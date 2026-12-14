@@ -273,9 +273,89 @@ body {
   font-size: 15px;
 }
 
-/* The routes list gives way to the route on view. */
-.has-route #routes {
+/* The routes list and the stops near the rider give way to the route on view. */
+.has-route #routes,
+.has-route #nearby,
+#nearby[hidden] {
   display: none;
+}
+
+#nearby {
+  margin-bottom: 22px;
+}
+
+#nearby .section-label {
+  margin-top: 4px;
+}
+
+/* The offer to show the stops near the rider, in the accent. */
+#nearby .nearby-offer {
+  display: block;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nearby-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nearby-stop + .nearby-stop {
+  margin-top: 14px;
+}
+
+#nearby button {
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* A stop's sign is the button that opens its panel; the plate is .panel-sign's. */
+#nearby .nearby-head {
+  width: 100%;
+  border: 0;
+}
+
+.nearby-head .panel-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+}
+
+.nearby-distance {
+  flex: none;
+  color: var(--secondary);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+#nearby .panel-row button {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+#nearby .row-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+#nearby .time-follow {
+  display: inline-flex;
+  align-items: baseline;
 }
 
 #direction[hidden] {
@@ -670,6 +750,7 @@ body {
 /* The stop panel takes the sheet; the route's view and the routes list wait under it. */
 #stop-panel[hidden],
 .has-stop #direction,
+.has-stop #nearby,
 .has-stop #routes,
 .has-stop #route-note {
   display: none;
@@ -679,6 +760,7 @@ body {
 #vehicle-panel[hidden],
 .has-vehicle #stop-panel,
 .has-vehicle #direction,
+.has-vehicle #nearby,
 .has-vehicle #routes,
 .has-vehicle #route-note {
   display: none;
@@ -760,6 +842,17 @@ body {
   position: absolute;
   inset: 8px;
   background: var(--on-accent);
+}
+
+/* A stop near the rider is keyed with its letter, as on the map. */
+.panel-key.lettered {
+  color: var(--on-accent);
+  font: 700 17px/24px "Barlow Condensed", system-ui, sans-serif;
+  text-align: center;
+}
+
+.panel-key.lettered::after {
+  display: none;
 }
 
 .panel-name {
