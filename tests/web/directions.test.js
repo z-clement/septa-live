@@ -81,8 +81,11 @@ test("route 47's directions are read with their stops in the file's order", () =
       destination: "Whitman Plaza",
       compass: "south",
       count: 102,
-      first: [{ stop_id: "722", name: "Godfrey Loop" }, { stop_id: "16236", name: "5th St & Godfrey Av" }],
-      last: { stop_id: "99", name: "Whitman Plaza - 1" },
+      first: [
+        { stop_id: "722", name: "Godfrey Loop", position: [-75.127989, 40.046292] },
+        { stop_id: "16236", name: "5th St & Godfrey Av", position: [-75.128523, 40.045882] },
+      ],
+      last: { stop_id: "99", name: "Whitman Plaza - 1", position: [-75.156475, 39.912812] },
     },
     {
       direction_id: 1,
@@ -90,8 +93,11 @@ test("route 47's directions are read with their stops in the file's order", () =
       destination: "5th-Godfrey",
       compass: "north",
       count: 99,
-      first: [{ stop_id: "24973", name: "Whitman Plaza - 2" }, { stop_id: "16496", name: "Oregon Av & 5th St" }],
-      last: { stop_id: "722", name: "Godfrey Loop" },
+      first: [
+        { stop_id: "24973", name: "Whitman Plaza - 2", position: [-75.155728, 39.91373] },
+        { stop_id: "16496", name: "Oregon Av & 5th St", position: [-75.156573, 39.915035] },
+      ],
+      last: { stop_id: "722", name: "Godfrey Loop", position: [-75.127989, 40.046292] },
     },
   ]);
   for (const [i, direction] of directions.entries()) {
@@ -156,9 +162,30 @@ test("a stop list that can't be read is null; a stop without an id is left off; 
         name: "Northbound",
         destination: "5th-Godfrey",
         compass: "north",
-        stops: [{ stop_id: "722", name: "Godfrey Loop" }, { stop_id: "16236", name: null }],
+        stops: [
+          { stop_id: "722", name: "Godfrey Loop", position: [-75.13, 40.02] },
+          { stop_id: "16236", name: null, position: [-75.13, 40.02] },
+        ],
       },
     ],
+  );
+});
+
+test("a stop whose position is missing or out of range keeps its place with a null position", () => {
+  const at = (lon, lat) => ({ stop_id: "16238", name: "5th St & Olney Av", lon, lat });
+  const [{ stops }] = routeDirections(
+    detail([
+      {
+        direction_id: 0,
+        name: "Southbound",
+        destination: "Whitman Plaza",
+        stops: [at(-75.1327, 40.0389), at(null, 40.0389), at(-75.1327), at("-75.1327", 40.0389), at(-75.1327, "40.0389"), at(-75.1327, 91), at(-181, 40.0389), at(NaN, 40.0389)],
+      },
+    ]),
+  );
+  assert.deepEqual(
+    stops.map((s) => s.position),
+    [[-75.1327, 40.0389], null, null, null, null, null, null, null],
   );
 });
 

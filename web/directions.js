@@ -30,10 +30,16 @@ export function stopName(raw) {
 
 const text = (value) => (typeof value === "string" && value.trim() !== "" ? value.trim() : null);
 
-/** A stop's id and name for the diagram, or null when it has no id to be joined on. */
+/** `[lon, lat]` when both are numbers in range, else null. */
+function positionOf({ lon, lat }) {
+  const inRange = Number.isFinite(lon) && Number.isFinite(lat) && Math.abs(lon) <= 180 && Math.abs(lat) <= 90;
+  return inRange ? [lon, lat] : null;
+}
+
+/** A stop's id, name and position for the diagram, or null when it has no id to be joined on. */
 function stopOf(stop) {
   const id = text(stop?.stop_id);
-  return id === null ? null : { stop_id: id, name: stopName(stop.name) };
+  return id === null ? null : { stop_id: id, name: stopName(stop.name), position: positionOf(stop) };
 }
 
 /** The compass directions whose names say which way a direction runs. */
@@ -65,9 +71,10 @@ export function directionOnView(directions, id) {
  * @returns `[{direction_id, name, destination, compass, stops}]`: `name` and
  *   `destination` null when missing; `compass` ("north", "south", "east",
  *   "west") only when `name` is one of SEPTA's four compass names, else
- *   null; `stops` in order as `{stop_id, name}`, `[]` when no trip serves
- *   the direction, null when the list can't be read. A stop without an id
- *   is left off. A direction whose `direction_id` isn't an integer, or is
+ *   null; `stops` in order as `{stop_id, name, position}`, `[]` when no
+ *   trip serves the direction, null when the list can't be read. A stop
+ *   without an id is left off; `position` is `[lon, lat]`, or null when
+ *   either is missing or out of range. A direction whose `direction_id` isn't an integer, or is
  *   listed twice, is left off: it couldn't be told apart.
  */
 export function routeDirections(detail) {
