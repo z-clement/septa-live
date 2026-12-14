@@ -226,16 +226,18 @@ and below).
 
 **Next: the fourth feature, the stop panel** (Features table, "Tap a
 stop"; DESIGN.md, "The stop panel" and "Live times"; Sketch 7,
-`tools/design-sketches/sketch7-stop.png`). Steps (1) and (2) below are
+`tools/design-sketches/sketch7-stop.png`). Steps (1) to (3) below are
 done.
 
-**Next: step (3), the map** (DESIGN.md, "The stop panel", "The map"):
-the stop with its key and the vehicles with a live time there, framed
-to hold the stop and each row's next vehicle, drawn at any zoom; a stop
-with no vehicles bound for it at street scale. The sheet's fitted
-height ("never taller than half the screen") comes with it. Settle with
-the user what the map does when the panel closes (back to the route's
-framing, or stay).
+**Next: step (4), the stop's routes lead the map** (DESIGN.md, "The
+stop panel", "The stop's routes lead the map"): each row's route, in
+the row's direction, in its colour and cased (cream in dark mode), side
+by side where routes share a street, routes of one colour staying one
+line; the rest of the network faint. With a route on view, its line is
+drawn today whatever the panel's rows; at Erie Av & Broad St from route
+56, route 53's line is missing. Each row's direction's shape is in
+its route file, already loaded for the panel (`loadRoute` returns
+`lines`; check what `routeLines` keeps per direction).
 
 - Screenshots: `tools/shoot-stop-panel.mjs` (local, gitignored) drives
   headless Brave over `--remote-debugging-pipe` (Node 20 has no
@@ -293,9 +295,26 @@ framing, or stay).
   in `web/sheet.js` draws them, `web/main.js` loads `stops.geojson`, the
   stop's route files and `/bus/arrivals` every 15 s); (2) detours and
   closures under their rows (done: `stopDetourLabels` and
-  `stopClosurePlaces` in `web/detours.js`); (3) the map: the stop with its key and the
+  `stopClosurePlaces` in `web/detours.js`); (3) the map (done:
+  `web/stopmap.js`, the key painted in `web/draw.js`, `fitStopSheet`
+  in `web/sheet.js`): the stop with its key and the
   vehicles with a time there, framed; (4) the stop's routes leading the
   map, the rest faint.
+- **Settled in step (3):**
+  - The map frames once, when the rows, the stop's arrivals (or their
+    failure) and the first vehicle answer are in; a rider who moved the
+    map first keeps their view. It doesn't follow the vehicles.
+  - Closing the panel eases back to the view from before it opened;
+    under an open stop, a route's fit becomes that view instead of
+    moving the map.
+  - The key sits up and to the right of the stop on a fixed 45-degree
+    leader, drawn under the vehicles so one at the stop stays seen.
+  - With a stop open the map draws only the vehicles with a live time
+    there, at any zoom, none until the rows are ready.
+  - Fitting leaves room for the attribution at the bottom, for a
+    route's view too.
+  - The sheet fits the panel only once its rows (or a note) are shown,
+    so it doesn't shrink to the head and grow again.
 - **Settled in step (2):**
   - A detour counts at a stop as it does on the diagram (in effect,
     its direction, its bypassed stops running once through the
