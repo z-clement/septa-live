@@ -144,7 +144,14 @@ route's other direction (faded), and the 250 ms take-over
 
 ### Still to design
 
-The feed's age outside the panels; wheelchair access on the sign.
+- **The look, revisited:** colours, fonts and the rest of DESIGN.md's
+  "Foundations". As it stands the page reads as generic, made by
+  default choices, and isn't distinct enough to stand out. A design
+  pass for an identity of its own: discovery questions, then rough
+  boards compared by eye, before any change to `web/theme.js` or
+  `web/page.css`. Fits with the name, logo and icon pass under
+  "Installable".
+- The feed's age outside the panels; wheelchair access on the sign.
 
 ### Data
 
