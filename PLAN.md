@@ -19,11 +19,16 @@ In order:
    remembered permission on a later visit, a tap on the rider's ring;
    not yet seen with the live Worker: the refit as a followed vehicle
    moves. `tools/shoot-nearby.mjs` shoots the rest.
-2. **Live at `live.phldetours.fyi`, next** (with the user): the Pages
-   workflow is committed; left for the user are the push, the Pages
-   settings and the DNS record (README, "Publishing the page"). Then a
-   look at the Worker's logs for warnings about promises shared between
-   requests, and Nearby's unchecked items (above) on a phone.
+2. **Live, next** (with the user): published, and served whole at
+   `https://www.live.phldetours.fyi/`; `live.phldetours.fyi` redirects
+   there over http and has no certificate over https, so Pages' custom
+   domain needs to be `live.phldetours.fyi` (README, "Publishing the
+   page"). Left: the user checks the Worker's logs for "different
+   request context" warnings or hung requests. `createFeedCache`
+   (`worker/feeds.js`) shares one fetch between requests; if the logs
+   show either, hand the shared fetch to `ctx.waitUntil` so it outlives
+   the request that started it. Then Nearby's unchecked items (above)
+   on a phone.
 3. **Search** (DESIGN.md, "Search"): routes, then places. The
    matching is in `web/search.js` (`matchRoutes`, `places`,
    `matchPlaces`): "23" lists 23, then 33 and 56 by their "23rd". Next:
