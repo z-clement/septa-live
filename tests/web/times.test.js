@@ -8,7 +8,7 @@ import { routeDirections } from "../../web/directions.js";
 import { decodeTripUpdates } from "../../worker/gtfsrt.js";
 
 // Imported after TZ is set: the module makes its clock format on load.
-const { NOT_SERVED, ageLabel, nextTimes, stopLabel, timeLabel } = await import("../../web/times.js");
+const { NOT_SERVED, ageLabel, hasVehicle, nextTimes, stopLabel, timeLabel } = await import("../../web/times.js");
 
 const feed = decodeTripUpdates(new Uint8Array(readFileSync(new URL("../fixtures/trip-updates/20261212T213011Z.pb", import.meta.url))));
 const NOW = feed.header.timestamp;
@@ -111,6 +111,35 @@ test("cancelled and deleted trips, and trips whose status or direction can't be 
   for (const status of ["ADDED", "UNSCHEDULED", "REPLACEMENT", "DUPLICATED", "NEW"]) {
     assert.deepEqual([...nextTimes([trip(0, stops, status)], 0)], [["16236", NOW + 60], ["16237", NOT_SERVED]]);
   }
+});
+
+test("a trip has a vehicle when its vehicle_id is a real one, not a placeholder", () => {
+  const withId = (vehicle_id) => ({ ...trip(0, []), vehicle_id });
+  assert.deepEqual(
+    ["3237", "L1 OWL", "block_3345_schedBasedVehicle", "", null, undefined, 3237].map((id) => hasVehicle(withId(id))),
+    [true, true, false, false, false, false, false],
+  );
+  // Only the exact form seen in the feed is a placeholder.
+  assert.deepEqual(
+    ["schedBasedVehicle", "block_3345_schedBasedVehicle_2"].map((id) => hasVehicle(withId(id))),
+    [true, true],
+  );
+  assert.equal(hasVehicle(null), false);
+  const [placeholder] = feed.trips.filter((t) => t.route_id === "47" && t.vehicle_id?.startsWith("block_"));
+  assert.equal(hasVehicle(placeholder), false);
+});
+
+test("a trip with a placeholder or no vehicle gives no times, but its skips count", () => {
+  const scheduled = (vehicle_id, stops) => ({ ...trip(0, stops), vehicle_id });
+  const next = nextTimes(
+    [
+      scheduled("block_3345_schedBasedVehicle", [visit("16236", NOW + 60), visit("16237", NOW + 90), visit("16260", null, null, "SKIPPED")]),
+      scheduled(null, [visit("16238", NOW + 120), visit("16261", null, null, "SKIPPED")]),
+      trip(0, [visit("16236", NOW + 300)]),
+    ],
+    0,
+  );
+  assert.deepEqual([...next], [["16236", NOW + 300], ["16260", NOT_SERVED], ["16261", NOT_SERVED]]);
 });
 
 test("trips or stops that aren't lists give nothing", () => {

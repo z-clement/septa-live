@@ -14,6 +14,15 @@ const isTime = (t) => Number.isFinite(t);
 /** Whether a trip from the Worker's trips runs: not cancelled or deleted, and with a status that can be read. */
 export const isRunning = (trip) => RUNNING.has(trip?.schedule_relationship);
 
+/** The id SEPTA gives a trip not yet started, whose times are the schedule's: no vehicle has it. */
+const PLACEHOLDER = /^block_\d+_schedBasedVehicle$/;
+
+/** Whether a trip has a vehicle behind it, so its times are live: a `vehicle_id` that isn't empty or a placeholder. */
+export const hasVehicle = (trip) => {
+  const id = trip?.vehicle_id;
+  return typeof id === "string" && id !== "" && !PLACEHOLDER.test(id);
+};
+
 /**
  * The next time at each stop of one direction.
  *
@@ -22,18 +31,20 @@ export const isRunning = (trip) => RUNNING.has(trip?.schedule_relationship);
  * @returns a Map from `stop_id` to its earliest visit's time (`arrival`,
  *   else `departure`, POSIX seconds), or NOT_SERVED when every visit to it
  *   is skipped. A stop with no visits, or only untimed ones, isn't in it.
- *   A trip whose direction can't be read is left out.
+ *   A trip whose direction can't be read is left out. Only a trip with a
+ *   vehicle (hasVehicle) gives times; any running trip's skips count.
  */
 export function nextTimes(trips, directionId) {
   const next = new Map();
   const skipped = new Set();
   for (const trip of Array.isArray(trips) ? trips : []) {
     if (trip?.direction_id !== directionId || !isRunning(trip)) continue;
+    const live = hasVehicle(trip);
     for (const stop of Array.isArray(trip.stops) ? trip.stops : []) {
       const id = stop?.stop_id;
       if (typeof id !== "string") continue;
       if (stop.schedule_relationship === "SKIPPED") skipped.add(id);
-      if (!VISITED.has(stop.schedule_relationship)) continue;
+      if (!live || !VISITED.has(stop.schedule_relationship)) continue;
       const at = isTime(stop.arrival) ? stop.arrival : isTime(stop.departure) ? stop.departure : null;
       const earliest = next.get(id);
       if (at !== null && (earliest === undefined || at < earliest)) next.set(id, at);

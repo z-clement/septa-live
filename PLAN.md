@@ -266,9 +266,9 @@ user, starting from the questions below.
     from (`?route=bus-47&dir=1&stop=<id>`), with `history.pushState`;
     Back drops `stop`, and a reload keeps the back chevron's target.
   - Placeholder vehicles (`block_<n>_schedBasedVehicle`) count as no
-    vehicle, in the page: their times are left out of the panel. The
-    Worker passes them through unchanged. Whether a route's diagram
-    drops them too is still to ask.
+    vehicle, in the page (`hasVehicle` in `web/times.js`): their times
+    are left out of the panel and of a route's diagram, though their
+    skips still count. The Worker passes them through unchanged.
   - A time whose vehicle is still on an earlier trip is shown like any
     other.
   - Trips that skip the stop while others serve it aren't mentioned.
