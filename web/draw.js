@@ -170,7 +170,19 @@ function closure({ fill, ink, edge }, ratio) {
  * @returns ImageData at `ratio` device pixels per CSS pixel.
  */
 export function paint(spec, ratio) {
-  const painters = { capsule, hollow, nose, diamond, closure };
-  const ctx = painters[spec.kind](spec, ratio);
+  const ctx = painted(spec, ratio);
   return ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
+}
+
+function painted(spec, ratio) {
+  const painters = { capsule, hollow, nose, diamond, closure };
+  return painters[spec.kind](spec, ratio);
+}
+
+/** Paint the image `spec` describes on a canvas for the page, sized in CSS pixels. */
+export function paintCanvas(spec, ratio) {
+  const { canvas } = painted(spec, ratio);
+  canvas.style.width = `${canvas.width / ratio}px`;
+  canvas.style.height = `${canvas.height / ratio}px`;
+  return canvas;
 }

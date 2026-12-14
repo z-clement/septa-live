@@ -2,6 +2,8 @@
 // routes list in it, the field holding the route on view, and the route's
 // directions and stops.
 
+import { paintCanvas } from "./draw.js";
+
 /**
  * Make the handle switch the sheet between its resting height and nearly
  * full, a badge open its route, and the field's button clear it.
@@ -207,6 +209,54 @@ export function showDetours(spans) {
       after.classList.add("branch-rejoin");
       branchPiece(after, "rejoin");
     }
+  }
+}
+
+/**
+ * Where a placed vehicle's capsule goes: the row it is drawn in, at that
+ * row's bottom edge (between it and the next stop) or its middle, and
+ * whether on the branch.
+ */
+function anchorOf(place, rows, spans) {
+  if ("stretch" in place) return { row: rows[place.stretch], at: "bottom", branch: false };
+  // On a branch, halfway along the stops it skips.
+  const { first, last } = spans[place.branch];
+  const count = last - first + 1;
+  return { row: rows[first + Math.floor((count - 1) / 2)], at: count % 2 === 1 ? "middle" : "bottom", branch: true };
+}
+
+/**
+ * Draw vehicles on the direction on view's diagram, replacing those drawn
+ * before; the same vehicles in the same places change nothing. Vehicles
+ * in one place sit side by side, the first centred on the line.
+ *
+ * @param placed `[{place, capsule}]`: placeVehicle()'s place and
+ *   capsuleSpec()'s look.
+ * @param spans the diagramSpans() the places were worked out with.
+ */
+export function showDiagramVehicles(placed, spans) {
+  const list = document.querySelector("#direction .stops");
+  if (list === null) return;
+  const ratio = window.devicePixelRatio || 1;
+  const key = JSON.stringify([placed, spans, ratio]);
+  if (list.dataset.vehicles === key) return;
+  list.dataset.vehicles = key;
+  list.querySelectorAll(".diagram-vehicles").forEach((node) => node.remove());
+  const rows = [...list.querySelectorAll(".stop")];
+  const groups = new Map();
+  for (const { place, capsule } of placed) {
+    const anchor = anchorOf(place, rows, spans);
+    if (anchor.row === undefined) continue;
+    const id = `${rows.indexOf(anchor.row)}|${anchor.at}|${anchor.branch}`;
+    if (!groups.has(id)) {
+      const group = element("span", `diagram-vehicles at-${anchor.at}${anchor.branch ? " on-branch" : ""}`);
+      group.setAttribute("aria-hidden", "true");
+      anchor.row.append(group);
+      groups.set(id, group);
+    }
+    const canvas = paintCanvas(capsule, ratio);
+    canvas.style.setProperty("--half", `${canvas.width / ratio / 2}px`);
+    groups.get(id).append(canvas);
   }
 }
 

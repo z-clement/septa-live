@@ -85,6 +85,25 @@ export function isOld(timestamp, now) {
 }
 
 /**
+ * What a vehicle's capsule looks like, for `paint`.
+ *
+ * @param vehicle one of `joinVehicles`'s.
+ * @param page the colour around the capsule: a hollow capsule's fill.
+ * @param edge the colour of the capsule's casing.
+ * @param now POSIX seconds, to tell an old position.
+ * @returns `{kind, label, fill, ink, edge}`: kind "hollow" when the
+ *   position is old, else "capsule"; grey with no number for a vehicle
+ *   without a route.
+ */
+export function capsuleSpec(vehicle, t, { page, edge }, now) {
+  const label = vehicle.route?.label ?? "";
+  const fill = vehicle.route?.color ?? t.noTrip;
+  const ink = vehicle.route?.text_color ?? t.noTrip;
+  if (isOld(vehicle.timestamp, now)) return { kind: "hollow", label, fill: page, ink: fill, edge };
+  return { kind: "capsule", label, fill, ink, edge };
+}
+
+/**
  * The vehicles as a GeoJSON FeatureCollection for the capsule layers.
  *
  * @param vehicles the output of `joinVehicles`.
@@ -100,19 +119,11 @@ export function vehicleCollection(vehicles, t, measure, now) {
   const features = [];
   for (const v of vehicles) {
     if (!Number.isFinite(v.lon) || !Number.isFinite(v.lat)) continue;
-    const label = v.route?.label ?? "";
-    const fill = v.route?.color ?? t.noTrip;
-    const ink = v.route?.text_color ?? t.noTrip;
-    const edge = t.mapKeyStroke;
-    const properties = { vehicle_id: v.vehicle_id };
-    const old = isOld(v.timestamp, now);
-    if (old) {
-      // In dark mode the sheet is darker than the land, so a hollow capsule takes the land's colour.
-      const page = t.dark ? t.land : t.sheet;
-      properties.capsule = hollowId({ label, fill: page, ink: fill, edge });
-    } else {
-      properties.capsule = capsuleId({ label, fill, ink, edge });
-    }
+    // In dark mode the sheet is darker than the land, so a hollow capsule takes the land's colour.
+    const spec = capsuleSpec(v, t, { page: t.dark ? t.land : t.sheet, edge: t.mapKeyStroke }, now);
+    const { label, fill, edge } = spec;
+    const old = spec.kind === "hollow";
+    const properties = { vehicle_id: v.vehicle_id, capsule: old ? hollowId(spec) : capsuleId(spec) };
     if (!old && Number.isFinite(v.bearing)) {
       const w = capsuleWidth(label ? measure(label) : 0);
       properties.nose = noseId({ fill, edge, distance: rimDistance(w, CAPSULE_HEIGHT, v.bearing) });

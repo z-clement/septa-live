@@ -5,6 +5,7 @@ import { test } from "node:test";
 import {
   CAPSULE_HEIGHT,
   capsuleId,
+  capsuleSpec,
   capsuleWidth,
   hollowId,
   isOld,
@@ -108,6 +109,15 @@ test("real old positions are hollow, in the route's colour on the sheet, or grey
   // 515 s old, with a bearing but no trip: no nose.
   const noTrip = collection.features.find((f) => f.properties.vehicle_id === "1067");
   assert.deepEqual(noTrip.properties, { vehicle_id: "1067", capsule: "hollow||%23FFFDF8|%23A9A397|%23FFFFFF" });
+});
+
+test("a capsule's look takes the page and edge it sits on: hollow in the page's colour when old", () => {
+  const route = { label: "47", color: "#E6007E", text_color: "#FFFFFF" };
+  const on = { page: "#FFFDF8", edge: "#11100E" };
+  const at = (timestamp, changes = {}) => capsuleSpec({ timestamp, route, ...changes }, THEMES.light, on, NOW);
+  assert.deepEqual(at(NOW - 119), { kind: "capsule", label: "47", fill: "#E6007E", ink: "#FFFFFF", edge: "#11100E" });
+  assert.deepEqual(at(NOW - 120), { kind: "hollow", label: "47", fill: "#FFFDF8", ink: "#E6007E", edge: "#11100E" });
+  assert.deepEqual(at(NOW, { route: null }), { kind: "capsule", label: "", fill: "#A9A397", ink: "#A9A397", edge: "#11100E" });
 });
 
 test("a position is old from 2 minutes, or when its time is unknown", () => {

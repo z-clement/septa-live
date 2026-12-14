@@ -4,7 +4,7 @@
 
 import { Map } from "./vendor/maplibre-gl-6.22.0/maplibre-gl.mjs";
 import { baseStyle, insertBelowLabels } from "./basemap.js";
-import { CAPSULE_FONT, VEHICLES_SOURCE, parseImageId, vehicleCollection, vehicleLayers } from "./capsule.js";
+import { CAPSULE_FONT, VEHICLES_SOURCE, capsuleSpec, parseImageId, vehicleCollection, vehicleLayers } from "./capsule.js";
 import {
   MARKS_SOURCE,
   PATHS_SOURCE,
@@ -30,7 +30,8 @@ import {
 } from "./route.js";
 import { directionOnView, routeDirections } from "./directions.js";
 import { listedOnce, routeBadge, routeGroups } from "./routes.js";
-import { setUpSheet, showDetours, showDirections, showRoute, showRoutes, showStopTimes } from "./sheet.js";
+import { placeVehicle } from "./placement.js";
+import { setUpSheet, showDetours, showDiagramVehicles, showDirections, showRoute, showRoutes, showStopTimes } from "./sheet.js";
 import { checkStatus } from "./status.js";
 import { THEMES } from "./theme.js";
 import { ageLabel, nextTimes, stopLabel } from "./times.js";
@@ -86,11 +87,15 @@ function focusRoute() {
 /** Only the route on view's features, when there is one. */
 const ofFocus = (features) => (focus === null ? features : features.filter((f) => f.properties?.key === focus));
 
+/** The vehicles to draw, joined to their routes: only the route on view's, when there is one. */
+function shownVehicles() {
+  const joined = joinVehicles(vehicles, routes ?? []);
+  return focus === null ? joined : joined.filter((v) => v.route?.key === focus);
+}
+
 function vehicleData(t) {
   if (!fontReady) return { type: "FeatureCollection", features: [] };
-  let joined = joinVehicles(vehicles, routes ?? []);
-  if (focus !== null) joined = joined.filter((v) => v.route?.key === focus);
-  return vehicleCollection(joined, t, measure, Date.now() / 1000);
+  return vehicleCollection(shownVehicles(), t, measure, Date.now() / 1000);
 }
 
 const markData = () => markCollection(ofFocus(detours.starts), new Date());
@@ -281,11 +286,19 @@ function showDirection() {
   showTimes();
 }
 
+/** The direction on view's times and vehicles, after its trips or vehicles change, or a second passes. */
+function showLive() {
+  showTimes();
+  showVehiclesOnDiagram();
+}
+
 /** The detours in effect now on the direction on view's diagram. */
 function showDiagramDetours() {
   if (directions === null) return;
   const onView = directionOnView(directions, direction);
-  if (onView !== null) showDetours(diagramSpans(routeDetours, onView, new Date()));
+  if (onView === null) return;
+  showDetours(diagramSpans(routeDetours, onView, new Date()));
+  showVehiclesOnDiagram();
 }
 
 /** Fetch the route on view's trips from the Worker, when it has a line and is in the bus feed, and show its times. */
@@ -306,7 +319,7 @@ async function refreshTimes() {
     routeTrips = null;
     setNotice(TIMES_UNAVAILABLE, true);
   }
-  showTimes();
+  showLive();
 }
 
 /** The times of the direction on view's stops, counted against the clock now. */
@@ -320,6 +333,25 @@ function showTimes() {
   const next = nextTimes(routeTrips.trips, onView.direction_id);
   const now = Date.now() / 1000;
   showStopTimes((id) => stopLabel(next, id, now), ageLabel(routeTrips.feed_timestamp, now));
+}
+
+/** The route on view's vehicles on its direction's diagram, where their positions and trips place them. */
+function showVehiclesOnDiagram() {
+  const onView = directions === null ? null : directionOnView(directions, direction);
+  if (onView === null) return;
+  if (!fontReady || routeTrips === null || routeTrips.key !== focus) {
+    showDiagramVehicles([], []);
+    return;
+  }
+  const t = theme();
+  const now = Date.now() / 1000;
+  const spans = diagramSpans(routeDetours, onView, new Date());
+  const placed = [];
+  for (const vehicle of shownVehicles()) {
+    const place = placeVehicle(vehicle, routeTrips.trips, onView, spans);
+    if (place !== null) placed.push({ place, capsule: capsuleSpec(vehicle, t, { page: t.sheet, edge: t.sheet }, now) });
+  }
+  showDiagramVehicles(placed, spans);
 }
 
 /** Put the route `key` (or null, for the overview) in the address, and show it. */
@@ -400,6 +432,7 @@ async function poll() {
     setNotice(VEHICLES_UNAVAILABLE, true);
   }
   refreshVehicles();
+  showVehiclesOnDiagram();
 }
 
 setInterval(() => {
@@ -407,8 +440,8 @@ setInterval(() => {
 }, POLL_MS);
 // A detour starts or ends on the diagram as it does on the map.
 setInterval(showDiagramDetours, DETOUR_CHECK_MS);
-// Every second, so the data's age and each countdown are never a step behind the clock.
-setInterval(showTimes, 1000);
+// Every second, so the data's age, each countdown and an old position are never a step behind the clock.
+setInterval(showLive, 1000);
 
 document.fonts.load(CAPSULE_FONT).then(
   () => {

@@ -593,6 +593,46 @@ body {
   border-bottom-left-radius: 10px;
 }
 
+/*
+ * Vehicles on the diagram: on the line between two rows, or on the branch,
+ * over the rows below. The first capsule is centred on the line; on the
+ * branch it is kept inside the sheet's padding.
+ */
+.diagram-vehicles {
+  position: absolute;
+  z-index: 1;
+  left: 11px;
+  display: flex;
+  gap: 2px;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.diagram-vehicles.at-bottom {
+  top: 100%;
+}
+
+.diagram-vehicles.at-middle {
+  top: 50%;
+}
+
+.diagram-vehicles.on-branch {
+  left: -3px;
+}
+
+.diagram-vehicles > canvas {
+  display: block;
+  flex: none;
+}
+
+.diagram-vehicles > :first-child {
+  margin-left: calc(-1 * var(--half));
+}
+
+.diagram-vehicles.on-branch > :first-child {
+  margin-left: max(-1 * var(--half), -12px);
+}
+
 @media (min-width: 768px) {
   #map {
     inset: 0 0 0 var(--panel);
