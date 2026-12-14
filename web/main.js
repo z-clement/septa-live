@@ -32,6 +32,7 @@ import { directionOnView, positionOf, routeDirections } from "./directions.js";
 import { listedOnce, routeBadge, routeGroups } from "./routes.js";
 import { placeVehicle } from "./placement.js";
 import {
+  fitStopSheet,
   scrollToStop,
   setUpSheet,
   showDetours,
@@ -500,13 +501,19 @@ function loadStopRoutes() {
   }
 }
 
+/** Show the stop panel (showStopPanel's `view`) in a sheet fitted to it, and the map in the rest. */
+function showPanel(view) {
+  showStopPanel(view);
+  if (fitStopSheet(view !== null && (view.rows !== null || view.note !== null))) map.resize();
+}
+
 /**
  * Draw the stop panel from what is loaded, counted against the clock now;
  * or hide it when no stop is open.
  */
 function showStopLive() {
   if (stopId === null) {
-    showStopPanel(null);
+    showPanel(null);
     return;
   }
   const entry = stops?.get(stopId) ?? null;
@@ -514,13 +521,13 @@ function showStopLive() {
   const wheelchair = entry === null ? true : entry.wheelchair;
   const base = { name: entry?.name ?? null, wheelchair, age: null, rows: null, note: null };
   if (stopsFailed) {
-    showStopPanel({ ...base, note: "This stop's details are unavailable right now." });
+    showPanel({ ...base, note: "This stop's details are unavailable right now." });
     return;
   }
   const keys = stopKeys();
   // Rows wait for every route's file, so a row doesn't change direction as they come.
   if (keys === null || !keys.every((key) => stopDirections.has(key))) {
-    showStopPanel(base);
+    showPanel(base);
     return;
   }
   const known = stopArrivals !== null && stopArrivals.stopId === stopId;
@@ -540,7 +547,7 @@ function showStopLive() {
   });
   // The feed's age says nothing about routes it doesn't carry.
   const live = known && rows.some((row) => !NO_LIVE_DATA.has(row.key));
-  showStopPanel({
+  showPanel({
     ...base,
     age: live ? ageLabel(stopArrivals.feed_timestamp, now) : null,
     rows: rows.map((row) => ({ row, display: rowDisplay(row, now, known) })),

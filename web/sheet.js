@@ -490,6 +490,34 @@ export function showStopPanel(view) {
   if (opening) document.getElementById("sheet-body").scrollTop = 0;
 }
 
+/**
+ * Fit the sheet's resting height to the stop panel on a phone, never
+ * taller than half the screen, or return it to its usual height. The map
+ * keeps the rest.
+ *
+ * @param fit whether the panel is open with its rows (or a note in their
+ *   place): until then it keeps the usual height, so the sheet doesn't
+ *   shrink to the panel's head and grow again.
+ * @returns whether the height changed, so the map can be resized.
+ */
+export function fitStopSheet(fit) {
+  const root = document.documentElement;
+  const before = root.style.getPropertyValue("--sheet-rest");
+  if (!fit || matchMedia("(min-width: 768px)").matches) {
+    root.style.removeProperty("--sheet-rest");
+  } else {
+    const body = document.getElementById("sheet-body");
+    const { paddingTop, paddingBottom } = getComputedStyle(body);
+    const content =
+      document.getElementById("sheet-handle").offsetHeight +
+      parseFloat(paddingTop) +
+      document.getElementById("stop-panel").offsetHeight +
+      parseFloat(paddingBottom);
+    root.style.setProperty("--sheet-rest", `${Math.min(Math.ceil(content), Math.floor(innerHeight / 2))}px`);
+  }
+  return root.style.getPropertyValue("--sheet-rest") !== before;
+}
+
 /** Scroll the diagram to the stop `id`, when it is listed; returns whether it is. */
 export function scrollToStop(id) {
   const row = [...document.querySelectorAll("#direction .stop")].find((r) => r.dataset.stop === id);
