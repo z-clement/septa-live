@@ -37,14 +37,14 @@ In order:
    chevron beside the field, × clears the text). Code stripping must
    allow loose spacing ("Erie Av & Broad St -  FS"); `stopName`
    (`web/directions.js`) strips the codes today.
-3. **Saved stops:** listed first in the stop list and in search before
-   anything is typed, keyed with a star. Open: how a stop is saved and
-   unsaved.
-4. **Installable:** a manifest and a home-screen icon. The name, logo
+3. **Installable:** a manifest and a home-screen icon. The name, logo
    and icon need a design pass; a placeholder will do for the draft.
-5. **Live at `live.phldetours.fyi`** (with the user): the DNS record,
+4. **Live at `live.phldetours.fyi`** (with the user): the DNS record,
    and a look at the Worker's logs for warnings about promises shared
    between requests.
+5. **Saved stops:** listed first in the stop list and in search before
+   anything is typed, keyed with a star. Open: how a stop is saved and
+   unsaved. Waits until the page is live and tried on a phone.
 6. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
    the left, the map on the right). The page is phone-first, so this
    comes last. Needs a quick design pass first.
