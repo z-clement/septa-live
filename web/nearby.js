@@ -190,6 +190,43 @@ export function nearbyKeyLayers(keyIdPrefix) {
   ];
 }
 
+/**
+ * The listed stop a tap on the map picks.
+ *
+ * A key the tap lands on wins, A first, since A is drawn on top; else,
+ * when `reach` is above 0, the stop whose key or square is nearest the
+ * tap within `reach`.
+ *
+ * @param listed nearbyStops()'s.
+ * @param project from `[lon, lat]` to `{x, y}` on the screen.
+ * @param point the tap, `{x, y}`.
+ * @param keyOffset how far a key's centre sits right of and above its
+ *   stop, in CSS pixels.
+ * @param keyHalf half a key's side, its outline included.
+ * @param reach the farthest a tap may be from a key's centre or a stop.
+ * @returns the stop's `stop_id`, or null.
+ */
+export function tappedStop(listed, project, point, { keyOffset, keyHalf, reach }) {
+  const marks = listed.map((s) => {
+    const stop = project(s.position);
+    return { stop_id: s.stop_id, stop, key: { x: stop.x + keyOffset, y: stop.y - keyOffset } };
+  });
+  const on = marks.find(({ key }) => Math.abs(point.x - key.x) <= keyHalf && Math.abs(point.y - key.y) <= keyHalf);
+  if (on !== undefined) return on.stop_id;
+  if (reach <= 0) return null;
+  let best = null;
+  let bestDistance = Infinity;
+  for (const { stop_id, stop, key } of marks) {
+    // Strictly nearer, so on a tie the stop drawn on top wins.
+    const distance = Math.min(Math.hypot(point.x - key.x, point.y - key.y), Math.hypot(point.x - stop.x, point.y - stop.y));
+    if (distance <= reach && distance < bestDistance) {
+      best = stop_id;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
 /** The times a stop's sign shows on a row: the next, and one after it. */
 export const signDisplay = (display) => ({ ...display, later: display.later.slice(0, 1) });
 

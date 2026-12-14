@@ -12,6 +12,7 @@ import {
   riderCollection,
   riderLayers,
   signDisplay,
+  tappedStop,
 } from "../../web/nearby.js";
 import { letterKeyId } from "../../web/stopmap.js";
 import { THEMES } from "../../web/theme.js";
@@ -188,6 +189,35 @@ test("each listed stop's key is its letter's image, at every zoom, A on top", ()
     },
   ]);
   assert.equal(`${prefix}B`, letterKeyId(THEMES.light, "B"));
+});
+
+// A screen 100000 px to a degree, so stops 0.0001 degrees apart sit 10 px apart; y grows southward.
+const project = ([lon, lat]) => ({ x: (lon + 75.152) * 100000, y: (40.011 - lat) * 100000 });
+const TAPPED = [
+  { stop_id: "31613", key: "A", metres: 11.5, position: [-75.151, 40.0095] }, // stop at (100, 150), key at (124, 126)
+  { stop_id: "30285", key: "B", metres: 14.8, position: [-75.1509, 40.0094] }, // stop at (110, 160), key at (134, 136)
+  { stop_id: "21260", key: "C", metres: 49.5, position: [-75.1505, 40.0085] }, // stop at (150, 250), key at (174, 226)
+];
+const geometry = { keyOffset: 24, keyHalf: 12.5, reach: 22 };
+
+test("tappedStop picks the key under the tap, A over B where they overlap", () => {
+  assert.equal(tappedStop(TAPPED, project, { x: 124, y: 126 }, geometry), "31613");
+  // Inside both A's and B's keys: A is drawn on top.
+  assert.equal(tappedStop(TAPPED, project, { x: 130, y: 131 }, geometry), "31613");
+  // Inside B's key alone.
+  assert.equal(tappedStop(TAPPED, project, { x: 145, y: 140 }, geometry), "30285");
+  assert.equal(tappedStop(TAPPED, project, { x: 180, y: 220 }, geometry), "21260");
+});
+
+test("tappedStop falls back to the nearest key or stop square within reach, and only when reach allows", () => {
+  // 15 px left of C's stop square, 39 px from its key.
+  assert.equal(tappedStop(TAPPED, project, { x: 135, y: 250 }, geometry), "21260");
+  assert.equal(tappedStop(TAPPED, project, { x: 135, y: 250 }, { ...geometry, reach: 0 }), null);
+  // 20 px below B's square, 30 px below A's: B is nearer.
+  assert.equal(tappedStop(TAPPED, project, { x: 110, y: 180 }, geometry), "30285");
+  // Out of reach of everything.
+  assert.equal(tappedStop(TAPPED, project, { x: 300, y: 400 }, geometry), null);
+  assert.equal(tappedStop([], project, { x: 124, y: 126 }, geometry), null);
 });
 
 test("signDisplay keeps the next time and one after it", () => {

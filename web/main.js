@@ -31,7 +31,10 @@ import {
 import { measure, paint } from "./draw.js";
 import {
   NEARBY_KEYS_SOURCE,
+  RIDER_CASING,
   RIDER_LAYER,
+  RIDER_RADIUS,
+  RIDER_RING,
   RIDER_SOURCE,
   feetLabel,
   nearbyFrame,
@@ -41,6 +44,7 @@ import {
   riderCollection,
   riderLayers,
   signDisplay,
+  tappedStop,
 } from "./nearby.js";
 import { NETWORK_SOURCE, networkLayers, networkSource } from "./network.js";
 import {
@@ -75,6 +79,7 @@ import { checkStatus } from "./status.js";
 import { NO_LIVE_DATA, rowDisplay, stopEntries, stopParam, stopRouteKeys, stopRows, withStop } from "./stop.js";
 import {
   KEY_OFFSET,
+  KEY_OUTLINE,
   KEY_SIDE,
   STOP_LINES_SOURCE,
   STOP_SOURCE,
@@ -199,6 +204,8 @@ let nearbyArrivals = null;
 let nearbyFramed = false;
 /** The closest a framing of the rider and their stops comes. */
 const NEARBY_MAX_ZOOM = 17;
+/** How near the rider's mark, in CSS pixels, a tap takes a new fix: its ring and a little more, so it doesn't steal taps from the keys around it. */
+const RIDER_TAP = RIDER_RADIUS + RIDER_RING + RIDER_CASING + 4;
 
 /** The open stop's `[lon, lat]`, once stops.geojson gives it; else null. */
 const stopPosition = () => (stopId === null ? null : stops?.get(stopId)?.position ?? null);
@@ -476,23 +483,43 @@ map.on("dragstart", () => {
   showVehicleLive();
 });
 
+/** The square of `half` CSS pixels around `point`, as queryRenderedFeatures takes it. */
+const tapBox = ({ x, y }, half) => [
+  [x - half, y - half],
+  [x + half, y + half],
+];
+
+// What a tap picks, where marks crowd a corner: a vehicle or a stop's key
+// under the finger, then the rider's mark, then the nearest stop, then
+// the nearest vehicle.
 map.on("click", (e) => {
-  const { x, y } = e.point;
-  const half = TAP_SIZE / 2;
-  const box = [
-    [x - half, y - half],
-    [x + half, y + half],
-  ];
+  const project = (lonLat) => map.project(lonLat);
+  const capsules = map.getLayer(CAPSULES_LAYER) === undefined ? null : { layers: [CAPSULES_LAYER] };
+  const under = capsules === null ? [] : map.queryRenderedFeatures(e.point, capsules);
+  const vehicle = tappedVehicle(under, [], e.point, project);
+  if (vehicle !== null) {
+    openVehicle(vehicle);
+    return;
+  }
+  const keys = nearbyShown() ? nearbyListed() : [];
+  const geometry = { keyOffset: KEY_OFFSET, keyHalf: KEY_SIDE / 2 + KEY_OUTLINE, reach: 0 };
+  const onKey = tappedStop(keys, project, e.point, geometry);
+  if (onKey !== null) {
+    openStop(onKey);
+    return;
+  }
   // A tap on the rider's mark takes a new fix.
-  if (map.getLayer(RIDER_LAYER) !== undefined && map.queryRenderedFeatures(box, { layers: [RIDER_LAYER] }).length > 0) {
+  if (map.getLayer(RIDER_LAYER) !== undefined && map.queryRenderedFeatures(tapBox(e.point, RIDER_TAP), { layers: [RIDER_LAYER] }).length > 0) {
     locate();
     return;
   }
-  if (map.getLayer(CAPSULES_LAYER) === undefined) return;
-  const layers = { layers: [CAPSULES_LAYER] };
-  const under = map.queryRenderedFeatures(e.point, layers);
-  const around = under.length > 0 ? [] : map.queryRenderedFeatures(box, layers);
-  const id = tappedVehicle(under, around, e.point, (lonLat) => map.project(lonLat));
+  const nearStop = tappedStop(keys, project, e.point, { ...geometry, reach: TAP_SIZE / 2 });
+  if (nearStop !== null) {
+    openStop(nearStop);
+    return;
+  }
+  if (capsules === null) return;
+  const id = tappedVehicle([], map.queryRenderedFeatures(tapBox(e.point, TAP_SIZE / 2), capsules), e.point, project);
   if (id !== null) openVehicle(id);
 });
 
