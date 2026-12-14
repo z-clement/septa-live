@@ -101,7 +101,9 @@ data belong to septa-live alone. Each app keeps its own name and logo.
   keyline, holding the stop's key (the same letter as its label on the
   map, on a solid accent square; a star for a saved stop), its name and
   its distance. Under it, one row per route and direction: the route's
-  badge, the destination, the direction, and the next times.
+  badge, the destination, the direction, and the next time and the one
+  after it; the stop panel has the rest. A tap anywhere on the sign but
+  a time with a dot opens the stop panel.
 - **Stop names are in mixed case**, which reads faster than capitals.
   Section labels (Saved, Near you) are small spaced capitals in the
   accent.

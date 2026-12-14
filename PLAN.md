@@ -10,9 +10,9 @@ is polished. The route's view, the stop panel and the vehicle panel are
 good enough for the draft; their remaining work is in the backlog.
 In order:
 
-1. **Nearby** (DESIGN.md, "The stop list"): the rider's location, and
-   the stops near it as signs, each opening the stop panel. Open: what
-   the page shows when the location is refused or unknown.
+1. **Nearby: drafted** (`web/nearby.js`; its refinements are in the
+   backlog). Not yet seen on a real phone: the browser's prompt, the
+   remembered permission on a later visit, and a tap on the rider's mark.
 2. **Search** (DESIGN.md, "Search"): routes, then places. Decide while
    building: a metro station named after its cross street alone ("Erie"
    on the B1): join a station within 150 m of a corner to that place?; a
@@ -87,6 +87,25 @@ route's other direction (faded), and the 250 ms take-over
   age in minutes, and capsules' words for screen readers; check the
   2-minute old-position threshold against more snapshots; a near-black
   route's diagram line is hard to see in dark mode.
+
+### Near you
+
+- **Keys collide at a busy corner:** at Erie & Broad the 8 keys share
+  one intersection, so keys overlap (C over B, H beside G) and the
+  rider's ring can sit on a key. Place leaders in more than one
+  direction, or group a corner's stops.
+- **Which 8:** the nearest 8 at Erie & Broad are all one corner's (36
+  stops are within 400 m). Perhaps the nearest stop for each route and
+  direction instead.
+- **The sheet's resting height** shows about one and a half signs over
+  a map framed on the stops; the map could take less.
+- **A row on a sign** opens the stop panel like the rest of the sign;
+  the stop panel's rows open the route's view. Decide whether a sign's
+  row should too.
+- **While a new fix is taken** the old list stays with no sign of the
+  wait.
+- **Route files:** the signs wait for every listed route's file (about
+  ten at a busy corner) before showing rows.
 
 ### Routes, stops and maps
 
@@ -198,8 +217,9 @@ order, shapes as pieces with `trip_count`, detours with
   detours` (phldetours.fyi) run outside the sandbox: Node 20's `fetch`
   ignores its proxy. `curl` works inside.
 - **Screenshots** (local, gitignored, run outside the sandbox since Brave
-  can't start in it): `tools/shoot-stop-panel.mjs` and
-  `tools/shoot-vehicle-panel.mjs` (usage in their head comments; quote
+  can't start in it): `tools/shoot-stop-panel.mjs`,
+  `tools/shoot-vehicle-panel.mjs` and `tools/shoot-nearby.mjs` (which
+  fakes the location and its permission; usage in their head comments; quote
   arguments holding `?`). They drive headless `/usr/bin/brave` over
   `--remote-debugging-pipe` with `--use-angle=swiftshader
   --enable-unsafe-swiftshader`, answer the Worker from the fixtures moved
