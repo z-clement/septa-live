@@ -3,28 +3,23 @@
 Open work first, then the decisions and checked facts the code relies on.
 Finished work is in `git log`; design rules are in `DESIGN.md`.
 
-## Next: tap a bus on the map and on a route's diagram
+## Next: review the ways in and the follow look
 
-The vehicle panel (`?vehicle=<vehicle_id>`, `openVehicle` in
-`web/main.js`) opens today only from a time with a dot in the stop panel.
-DESIGN.md's other two ways in come before the rest of step (4) below:
+Built: a tap on the map (the capsule under the finger, else the nearest
+within 44 px) and on a route's diagram opens the vehicle panel; following
+draws the ringed capsule, the route's other vehicles as dots, the ringed
+capsule leading the sign, and the 250 ms take-over (Sketch 10, option A).
 
-- **On the map:** a click on the `vehicle-capsules` layer (`web/capsule.js`)
-  calls `openVehicle`. Settle with the user: a hit area larger than the
-  capsule (a phone's finger); the top capsule wins where they overlap;
-  buses are only on the overview's map at street scale (`VEHICLE_ZOOM`).
-  The panel opens over what is showing and its back chevron returns
-  there; under an open stop, that stop stays the rider's stop.
-- **On a route's diagram:** the capsules drawn by `showDiagramVehicles`
-  (`web/sheet.js`) become buttons, like the stop panel's dots
-  (`data-vehicle`, `onFollow` in `setUpSheet`).
+- **Waiting on the user's review:** the followed vehicle's nose is the
+  usual size on the larger ringed mark, and reads small; the diagram's
+  touch area (12 px above and below the capsule, 4 px beside).
+- **Not yet seen by eye:** the take-over's motion (shots show only its
+  end); a tap on the map on a phone; two capsules close together on the
+  map; a grey ringed capsule (no trip) on the map and in the sign.
+- **Open:** whether the diagram's top capsule wears the ring too; a
+  pointer cursor over the map's capsules on a desktop.
 - A bus with no trip opens the panel's "No trip listed" note until step
   (4) designs its short panel.
-- **Following looks unlike a route's view** (DESIGN.md, "The vehicle
-  panel", from Sketch 10, option A): the ringed capsule on the map and
-  leading the sign, the route's other vehicles as dots, and the
-  250 ms take-over on opening. Open: whether the diagram's top capsule
-  wears the ring too, and a vehicle with no trip's ring (grey capsule).
 
 ## The vehicle panel: what is left
 
