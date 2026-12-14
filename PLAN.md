@@ -228,38 +228,38 @@ and below).
 bus"; DESIGN.md, "The vehicle panel"; Sketch 8,
 `tools/design-sketches/sketch8-vehicle.png`, made by the local
 `prepare-vehicle.mjs` and `board8.mjs`, the worked reference for its
-data path). Nothing of it is built yet.
+data path). Steps agreed with the user: (1) the panel from a way in;
+(2) the next trip joined on, and "Later stops: no live times yet";
+(3) the map, framed and following; (4) old positions, a vehicle
+leaving the feed, a vehicle with no trip, then the other ways in.
 
-- **First step:** agree its steps with the user before writing code,
-  as the stop panel's (1) to (4) below were. A likely split: (1) the
-  panel from a way in: sign, the line under it, back chevron, the
-  trip's stops ahead with times; (2) the next trip joined on, and
-  "Later stops: no live times yet"; (3) the map, framed and following;
-  (4) old positions, a vehicle leaving the feed, a vehicle with no trip.
-- **Ways in,** none of which does anything yet: a time's dot in the
-  stop panel (`timeNode` in `web/sheet.js`), a vehicle on the map (the
-  `VEHICLES_SOURCE` layers in `web/main.js`), a vehicle on a route's
-  diagram (`showDiagramVehicles` in `web/sheet.js`). Its address would
-  follow the stop panel's (`?stop=` with `history.pushState`, the back
-  chevron going back when the page opened it): settle with the user.
-- **To settle with the user** (also under step 8, "Vehicle panel, still
-  open"):
-  - The panel needs every trip naming the vehicle, to join its next
-    trip on (Facts checked: 257 of 561 vehicles are on two trips).
-    `/bus/trips/<trip_id>` returns one trip; the choice is a Worker
-    endpoint such as `/bus/vehicles/<vehicle_id>/trips`, or the page
-    filtering `/bus/routes/<route_id>` (which misses a next trip on
-    another route).
-  - "Later stops: no live times yet" needs to know the trip goes on
-    past its last listed stop: compare it with the direction's last stop
-    in `routes/<key>.json`.
-- **What exists to build on:** the line diagram of a route's view
-  (`showDirections`, `showStopTimes`, `placeVehicle` and
-  `diagramSpans`, for the detour branch); `capsuleSpec` and `paintCanvas`
-  for the capsule; `isRunning`, `timeLabel` and `ageLabel` in
-  `web/times.js`; `hasVehicle` for placeholder vehicles; the stop panel's
-  map pieces in `web/stopmap.js` (`stopLines`, the key, `stopFrame`) and
-  the sheet fitting in `fitStopSheet`.
+- **Step (1) is done,** checked by eye (`tools/shoot-vehicle-panel.mjs`,
+  local, like the stop panel's; it runs outside the sandbox). A time
+  with a dot in the stop panel is a button that opens the panel; the
+  address gains `?vehicle=<vehicle_id>` (`history.pushState`) beside
+  the stop, and the back chevron goes back to the stop panel. The page
+  fetches `/bus/vehicles/<vehicle_id>/trips` (the Worker serves every
+  trip naming the vehicle, on any route) and shows the trip the
+  position names (`currentTrip` in `web/vehicle.js`): 7 vehicles in
+  the fixture have another trip listed first that starts earlier. The
+  panel's map is still the stop's, and a direct link keeps the map
+  where it was.
+- **Next: step (2),** the next trip joined on: a turn row ("Then to
+  ...", the direction, when it leaves which stop), a dotted layover,
+  then its stops; a next trip on another route (3380: 63, then 64).
+  Which trip is "next" when several follow (4 vehicles have three) is
+  the earliest after the current one; check the 7 above against it.
+  "Later stops: no live times yet" compares the trip's last listed
+  stop with the direction's last in `routes/<key>.json`.
+- **Left for later steps:** the detour branch beside skipped stops
+  (the diagram shows them hollow on a dashed line, without the magenta
+  branch); a vehicle with no trip or out of the feed says so in a note
+  for now; a near-black route's line in the diagram is hard to see in
+  dark mode (the route's view has the same).
+- **Still to build on:** the stop panel's map pieces in
+  `web/stopmap.js` (`stopLines`, the key, `stopFrame`); `fitSheet` fits
+  whichever panel is on top; `placeVehicle` and `diagramSpans` for the
+  detour branch.
 - Also waiting on this panel: the age in minutes of a position (step
   9), capsules' words for screen readers, and tapping a vehicle on a
   route's diagram (below).
@@ -325,7 +325,7 @@ stop"; DESIGN.md, "The stop panel" and "Live times"; Sketch 7,
   stop's route files and `/bus/arrivals` every 15 s); (2) detours and
   closures under their rows (done: `stopDetourLabels` and
   `stopClosurePlaces` in `web/detours.js`); (3) the map (done:
-  `web/stopmap.js`, the key painted in `web/draw.js`, `fitStopSheet`
+  `web/stopmap.js`, the key painted in `web/draw.js`, `fitSheet`
   in `web/sheet.js`): the stop with its key and the
   vehicles with a time there, framed; (4) the stop's routes leading the
   map, the rest faint (done: `stopLines` and `stopLineLayers` in
@@ -598,10 +598,6 @@ the sheet and `scrollIntoView` the row wanted.
      showing; a quick decision needs no board.
    - **Vehicle panel, still open** (the rest is in `DESIGN.md`, "The
      vehicle panel"), from Sketch 8:
-     - The Worker's `/bus/trips/<trip_id>` returns one trip; the panel
-       needs every trip naming the vehicle, to join the next one on.
-       A `/bus/vehicles/<vehicle_id>/trips` endpoint, or the page
-       filtering a whole feed (step 9).
      - "Later stops: no live times yet" needs to know the trip goes on:
        compare its last listed stop with the direction's last in
        `routes/<key>.json`. Not drawn in the sketch.
