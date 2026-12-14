@@ -171,9 +171,19 @@ function shownVehicles() {
   return focus === null ? joined : joined.filter((v) => v.route?.key === focus);
 }
 
+/**
+ * The `direction_id` on view, for the map to draw the other direction
+ * paler: null while no direction is picked, the route's file isn't
+ * loaded, or a stop is open (its map is the stop's, not the route's).
+ */
+function directionShown() {
+  if (stopId !== null || directions === null) return null;
+  return directionOnView(directions, direction)?.direction_id ?? null;
+}
+
 function vehicleData(t) {
   if (!fontReady) return { type: "FeatureCollection", features: [] };
-  return vehicleCollection(shownVehicles(), t, measure, Date.now() / 1000);
+  return vehicleCollection(shownVehicles(), t, measure, Date.now() / 1000, directionShown());
 }
 
 const markData = () => markCollection(ofFocus(detours.starts), new Date());
@@ -195,7 +205,7 @@ function styleFor(t) {
     lineLayers.push(...stopLineLayers());
   } else if (route !== null && lines !== null) {
     sources[ROUTE_SOURCE] = { type: "geojson", data: lines };
-    lineLayers.push(...routeLayers(t, route.badge));
+    lineLayers.push(...routeLayers(t, route.badge, directionShown()));
   }
   if (detours !== null) {
     sources[PATHS_SOURCE] = { type: "geojson", data: pathData() };
@@ -737,12 +747,13 @@ function openRoute(key) {
   showFocus();
 }
 
-/** Put the direction `id` in the address, and list its stops. */
+/** Put the direction `id` in the address, list its stops, and draw the other direction paler. */
 function openDirection(id) {
   if (id === direction) return;
   direction = id;
   history.pushState(null, "", address(withDirection(location.search, id)));
   showDirection();
+  redraw();
 }
 
 /** Show the vehicle panel (showVehiclePanel's `view`) in a sheet fitted to it, and the map in the rest. */
@@ -937,6 +948,7 @@ addEventListener("popstate", () => {
   } else if (id !== direction) {
     direction = id;
     showDirection();
+    redraw();
   }
 });
 

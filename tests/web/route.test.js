@@ -194,6 +194,67 @@ test("rare pieces go under the usual lines, thin and faded; the usual lines in t
   ]);
 });
 
+test("with a direction on view, the other goes under it, uncased and paler, its rare pieces as before", () => {
+  const route = { key: "bus-47", label: "47", color: "#EF3340", text_color: "#FFFFFF", faded: false };
+  const round = { "line-cap": "round", "line-join": "round" };
+  const other = ["!=", ["get", "direction_id"], 1];
+  const onView = ["==", ["get", "direction_id"], 1];
+  const usual = ["!", ["get", "rare"]];
+  const rareWidth = ["interpolate", ["linear"], ["zoom"], 11, 1.5, 15, 2.5, 18, 4];
+  const lineWidth = ["interpolate", ["linear"], ["zoom"], 11, 3.4, 15, 4.5, 18, 7];
+  assert.deepEqual(routeLayers(THEMES.light, route, 1), [
+    {
+      id: "route-other-rare",
+      type: "line",
+      source: "route",
+      filter: ["all", other, ["get", "rare"]],
+      layout: round,
+      paint: { "line-color": "#F19192", "line-width": rareWidth },
+    },
+    {
+      id: "route-other-line",
+      type: "line",
+      source: "route",
+      filter: ["all", other, usual],
+      layout: round,
+      paint: { "line-color": "#F17E81", "line-width": lineWidth },
+    },
+    {
+      id: "route-rare",
+      type: "line",
+      source: "route",
+      filter: ["all", onView, ["get", "rare"]],
+      layout: round,
+      paint: { "line-color": "#F19192", "line-width": rareWidth },
+    },
+    {
+      id: "route-casing",
+      type: "line",
+      source: "route",
+      filter: ["all", onView, usual],
+      layout: round,
+      paint: { "line-color": "#F3EEE3", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 5.8, 15, 7.5, 18, 10] },
+    },
+    {
+      id: "route-line",
+      type: "line",
+      source: "route",
+      filter: ["all", onView, usual],
+      layout: round,
+      paint: { "line-color": "#EF3340", "line-width": lineWidth },
+    },
+  ]);
+  // direction_id 0 is a direction like any other, not "none".
+  assert.deepEqual(routeLayers(THEMES.light, route, 0)[1].filter, ["all", ["!=", ["get", "direction_id"], 0], usual]);
+  assert.deepEqual(routeLayers(THEMES.light, route, null), routeLayers(THEMES.light, route));
+});
+
+test("the other direction fades over the dark land in dark mode", () => {
+  const g1 = { key: "bus-G1", label: "G1", color: "#FFD700", text_color: "#1A1818", faded: false };
+  // #FFD700 at 0.6 over #171614: 0.6*255+0.4*23, 0.6*215+0.4*22, 0.6*0+0.4*20.
+  assert.equal(routeLayers(THEMES.dark, g1, 0)[1].paint["line-color"], "#A28A08");
+});
+
 test("a light route is cased in its text colour in light mode; in dark mode every route is cased in cream, its rare pieces faded over the dark land", () => {
   const g1 = { key: "bus-G1", label: "G1", color: "#FFD700", text_color: "#1A1818", faded: false };
   const colours = (layers) => layers.map((l) => l.paint["line-color"]);

@@ -65,6 +65,9 @@ export function routeBounds(entry) {
 export const RARE_SHARE = 0.05;
 /** How strongly a rare piece shows. */
 const RARE_ALPHA = 0.5;
+/** How strongly the direction not on view shows, its lines and its vehicles: stronger than a rare piece, so it doesn't read as one. */
+export const OTHER_DIRECTION_ALPHA = 0.6;
+const RARE_WIDTH = width([[11, 1.5], [15, 2.5], [18, 4]]);
 
 /**
  * Check a `routes/<key>.json` before it is read.
@@ -144,18 +147,20 @@ export function routePaint(t, route) {
  * @param prefix the layers' ids start with it.
  * @param paint routePaint()'s shape; each colour may be an expression.
  * @param layout added to each layer's layout.
+ * @param where a filter the features must also pass, or null for all.
  */
-export function lineLayers(prefix, source, paint, layout = {}) {
+export function lineLayers(prefix, source, paint, layout = {}, where = null) {
   const round = { "line-cap": "round", "line-join": "round", ...layout };
-  const usual = ["!", ["get", "rare"]];
+  const only = (filter) => (where === null ? filter : ["all", where, filter]);
+  const usual = only(["!", ["get", "rare"]]);
   return [
     {
       id: `${prefix}-rare`,
       type: "line",
       source,
-      filter: ["get", "rare"],
+      filter: only(["get", "rare"]),
       layout: round,
-      paint: { "line-color": paint.rare, "line-width": width([[11, 1.5], [15, 2.5], [18, 4]]) },
+      paint: { "line-color": paint.rare, "line-width": RARE_WIDTH },
     },
     {
       id: `${prefix}-casing`,
@@ -176,7 +181,37 @@ export function lineLayers(prefix, source, paint, layout = {}) {
   ];
 }
 
-/** The route on view's layers (lineLayers) in its colours (routePaint). */
-export function routeLayers(t, route) {
-  return lineLayers("route", ROUTE_SOURCE, routePaint(t, route));
+/**
+ * The route on view's layers (lineLayers) in its colours (routePaint).
+ *
+ * With a direction on view, the other direction goes under it, uncased
+ * and faded (OTHER_DIRECTION_ALPHA), its rare pieces as rare as ever; on
+ * a street both share, the direction on view covers it.
+ *
+ * @param directionId the `direction_id` on view, or null for both alike.
+ */
+export function routeLayers(t, route, directionId = null) {
+  const paint = routePaint(t, route);
+  if (directionId === null) return lineLayers("route", ROUTE_SOURCE, paint);
+  const other = ["!=", ["get", "direction_id"], directionId];
+  const round = { "line-cap": "round", "line-join": "round" };
+  return [
+    {
+      id: "route-other-rare",
+      type: "line",
+      source: ROUTE_SOURCE,
+      filter: ["all", other, ["get", "rare"]],
+      layout: round,
+      paint: { "line-color": paint.rare, "line-width": RARE_WIDTH },
+    },
+    {
+      id: "route-other-line",
+      type: "line",
+      source: ROUTE_SOURCE,
+      filter: ["all", other, ["!", ["get", "rare"]]],
+      layout: round,
+      paint: { "line-color": fade(paint.line, OTHER_DIRECTION_ALPHA, t.land), "line-width": LINE_WIDTH },
+    },
+    ...lineLayers("route", ROUTE_SOURCE, paint, {}, ["==", ["get", "direction_id"], directionId]),
+  ];
 }

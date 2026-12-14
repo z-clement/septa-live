@@ -156,6 +156,37 @@ test("dark mode edges the capsules in cream and greys the unknown in its own gre
   assert.equal(t2.properties.capsule, "hollow|T2|%23171614|%235A960A|%23E9E3D8");
 });
 
+test("with a direction on view, a vehicle known to run the other way is paler, nose and all; an unknown direction is not", () => {
+  const route = { label: "47", color: "#E6007E", text_color: "#FFFFFF" };
+  const v = { vehicle_id: "1", lon: -75.16, lat: 39.95, bearing: 90, timestamp: NOW, direction_id: 1, route };
+  const vehicles = [
+    v,
+    { ...v, vehicle_id: "2", lon: -75.17, direction_id: 0 },
+    { ...v, vehicle_id: "3", lon: -75.18, direction_id: null },
+    { ...v, vehicle_id: "4", lon: -75.19, direction_id: 0, timestamp: NOW - 120 },
+  ];
+  // #E6007E at 0.6 over the land #F3EEE3 is #EB5FA6; white is #FAF8F4; the sheet #FFFDF8 is #FAF7F0.
+  assert.deepEqual(vehicleCollection(vehicles, THEMES.light, measure, NOW, 1).features.map((f) => f.properties), [
+    { vehicle_id: "1", capsule: "capsule|47|%23E6007E|%23FFFFFF|%23FFFFFF", nose: "nose|%23E6007E|%23FFFFFF|15", rotate: 0 },
+    {
+      vehicle_id: "2",
+      capsule: "capsule|47|%23EB5FA6|%23FAF8F4|%23FAF8F4",
+      other_direction: true,
+      nose: "nose|%23EB5FA6|%23FAF8F4|15",
+      rotate: 0,
+    },
+    { vehicle_id: "3", capsule: "capsule|47|%23E6007E|%23FFFFFF|%23FFFFFF", nose: "nose|%23E6007E|%23FFFFFF|15", rotate: 0 },
+    { vehicle_id: "4", capsule: "hollow|47|%23FAF7F0|%23EB5FA6|%23FAF8F4", other_direction: true },
+  ]);
+  // direction_id 0 on view fades direction 1; with none on view, nothing fades.
+  assert.deepEqual(
+    vehicleCollection(vehicles, THEMES.light, measure, NOW, 0).features.map((f) => "other_direction" in f.properties),
+    [true, false, false, false],
+  );
+  assert.deepEqual(vehicleCollection(vehicles, THEMES.light, measure, NOW, null), vehicleCollection(vehicles, THEMES.light, measure, NOW));
+  assert.ok(vehicleCollection(vehicles, THEMES.light, measure, NOW).features.every((f) => !("other_direction" in f.properties)));
+});
+
 test("a vehicle without a position is left off, and a bad bearing gives no nose", () => {
   const v = { vehicle_id: "1", lon: -75.16, lat: 39.95, bearing: null, timestamp: NOW, route: null };
   const out = vehicleCollection(
@@ -193,6 +224,7 @@ test("noses go under the capsules; every vehicle shows, from the given zoom", ()
         "icon-ignore-placement": true,
         "icon-image": ["get", "capsule"],
         "icon-rotation-alignment": "viewport",
+        "symbol-sort-key": ["case", ["has", "other_direction"], 0, 1],
       },
     },
   ]);

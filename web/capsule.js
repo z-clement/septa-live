@@ -1,5 +1,8 @@
 // Vehicles as level capsules with a nose on the rim (DESIGN.md, "A vehicle is a capsule").
 
+import { fade } from "./network.js";
+import { OTHER_DIRECTION_ALPHA } from "./route.js";
+
 /** The capsule's height, and the font and padding of its number, in CSS pixels. */
 export const CAPSULE_HEIGHT = 17;
 export const CAPSULE_FONT = '700 12px "Barlow Condensed"';
@@ -103,27 +106,41 @@ export function capsuleSpec(vehicle, t, { page, edge }, now) {
   return { kind: "capsule", label, fill, ink, edge };
 }
 
+/** A capsule's look with every colour faded over the land: opaque, so the line under it doesn't show through. */
+function paler(spec, t) {
+  const pale = (color) => fade(color, OTHER_DIRECTION_ALPHA, t.land);
+  return { ...spec, fill: pale(spec.fill), ink: pale(spec.ink), edge: pale(spec.edge) };
+}
+
 /**
  * The vehicles as a GeoJSON FeatureCollection for the capsule layers.
  *
  * @param vehicles the output of `joinVehicles`.
  * @param measure the width in pixels of a number set in CAPSULE_FONT.
  * @param now the time in POSIX seconds, to tell old positions.
+ * @param directionId the `direction_id` on view, or null for none: a
+ *   vehicle known to run the other way is drawn paler, its colours faded
+ *   over the land (OTHER_DIRECTION_ALPHA); one whose direction is unknown
+ *   is not.
  * @returns one Point per vehicle with a position, with properties
  *   `vehicle_id`, `capsule` (its image id: hollow when the position is
- *   old) and, when the feed gives a bearing and the position isn't old,
- *   `nose` (its image id) and `rotate` (degrees clockwise from east, the
- *   way the nose image points). A vehicle without a position is left off.
+ *   old), `other_direction: true` when it is paler, and, when the feed
+ *   gives a bearing and the position isn't old, `nose` (its image id) and
+ *   `rotate` (degrees clockwise from east, the way the nose image points).
+ *   A vehicle without a position is left off.
  */
-export function vehicleCollection(vehicles, t, measure, now) {
+export function vehicleCollection(vehicles, t, measure, now, directionId = null) {
   const features = [];
   for (const v of vehicles) {
     if (!Number.isFinite(v.lon) || !Number.isFinite(v.lat)) continue;
     // In dark mode the sheet is darker than the land, so a hollow capsule takes the land's colour.
-    const spec = capsuleSpec(v, t, { page: t.dark ? t.land : t.sheet, edge: t.mapKeyStroke }, now);
+    const full = capsuleSpec(v, t, { page: t.dark ? t.land : t.sheet, edge: t.mapKeyStroke }, now);
+    const other = directionId !== null && Number.isInteger(v.direction_id) && v.direction_id !== directionId;
+    const spec = other ? paler(full, t) : full;
     const { label, fill, edge } = spec;
     const old = spec.kind === "hollow";
     const properties = { vehicle_id: v.vehicle_id, capsule: old ? hollowId(spec) : capsuleId(spec) };
+    if (other) properties.other_direction = true;
     if (!old && Number.isFinite(v.bearing)) {
       const w = capsuleWidth(label ? measure(label) : 0);
       properties.nose = noseId({ fill, edge, distance: rimDistance(w, CAPSULE_HEIGHT, v.bearing) });
@@ -137,8 +154,9 @@ export function vehicleCollection(vehicles, t, measure, now) {
 export const VEHICLES_SOURCE = "vehicles";
 
 /**
- * The vehicle layers: noses, then the capsules over them. Every vehicle is
- * drawn, however crowded, since a hidden vehicle reads as no vehicle.
+ * The vehicle layers: noses, then the capsules over them, a paler one
+ * under the rest. Every vehicle is drawn, however crowded, since a hidden
+ * vehicle reads as no vehicle.
  *
  * @param minzoom the zoom below which vehicles are left off.
  */
@@ -167,6 +185,7 @@ export function vehicleLayers(minzoom) {
         ...always,
         "icon-image": ["get", "capsule"],
         "icon-rotation-alignment": "viewport",
+        "symbol-sort-key": ["case", ["has", "other_direction"], 0, 1],
       },
     },
   ];
