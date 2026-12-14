@@ -15,7 +15,8 @@ export const MAX_STOPS = 20;
  *   `{kind: "arrivals", feed: "trips", stopIds: string[]}` (distinct, in
  *   the request's order),
  *   `{kind: "trip", feed: "trips", tripId: string}`,
- *   `{kind: "route", feed: "trips", routeId: string}`, or
+ *   `{kind: "route", feed: "trips", routeId: string}`,
+ *   `{kind: "vehicle-trips", feed: "trips", vehicleId: string}`, or
  *   `{status: number, error: string}` for a request that can't be served.
  */
 export function parseRequest(method, url) {
@@ -27,6 +28,8 @@ export function parseRequest(method, url) {
   if (trip) return withId(trip[1], "trip", (tripId) => ({ kind: "trip", feed: "trips", tripId }));
   const route = /^\/bus\/routes\/([^/]+)$/.exec(path);
   if (route) return withId(route[1], "route", (routeId) => ({ kind: "route", feed: "trips", routeId }));
+  const vehicle = /^\/bus\/vehicles\/([^/]+)\/trips$/.exec(path);
+  if (vehicle) return withId(vehicle[1], "vehicle", (vehicleId) => ({ kind: "vehicle-trips", feed: "trips", vehicleId }));
   return { status: 404, error: `no such path: ${path}` };
 }
 
@@ -66,6 +69,9 @@ function parseArrivals(stops) {
  *   - route: `{feed_timestamp, trips}`, every trip update of the route in
  *     the feed's order; empty when it has none, since the feed can't tell
  *     a route that isn't running from one that doesn't exist.
+ *   - vehicle-trips: `{feed_timestamp, trips}`, every trip update naming
+ *     the vehicle, on any route, in the feed's order; empty when there are
+ *     none, for the same reason.
  */
 export function buildBody(request, feed) {
   const feed_timestamp = feed.header.timestamp;
@@ -81,6 +87,8 @@ export function buildBody(request, feed) {
     }
     case "route":
       return { status: 200, body: { feed_timestamp, trips: feed.trips.filter((t) => t.route_id === request.routeId) } };
+    case "vehicle-trips":
+      return { status: 200, body: { feed_timestamp, trips: feed.trips.filter((t) => t.vehicle_id === request.vehicleId) } };
     default:
       throw new Error(`unknown request kind: ${request.kind}`);
   }

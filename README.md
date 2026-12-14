@@ -44,6 +44,7 @@ JSON, readable from any origin. Every body has
 | `/bus/arrivals?stops=<id>,<id>` | `{feed_timestamp, arrivals}`: each visit of a trip to one of up to 20 stops (`stop_id`, `arrival`, `departure`, `status`, `route_id`, `direction_id`, `trip_id`, `trip_status`, `vehicle_id`, `stop_sequence`), by time; visits with no time, such as skipped stops, last. |
 | `/bus/trips/<trip_id>` | `{feed_timestamp, trip}`: the trip's upcoming stops; 404 if the feed has no update for it. |
 | `/bus/routes/<route_id>` | `{feed_timestamp, trips}`: every trip update of the route, each as `/bus/trips` gives it, in the feed's order; empty when the feed has none for it. |
+| `/bus/vehicles/<vehicle_id>/trips` | `{feed_timestamp, trips}`: every trip update naming the vehicle, on any route (its trip now and the next ones), each as `/bus/trips` gives it, in the feed's order; empty when the feed has none for it. |
 
 A response built from a feed may be cached for 5 s. A bad request is a
 4xx, a feed SEPTA didn't serve or that doesn't decode is a 502, and

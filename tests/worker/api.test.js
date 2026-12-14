@@ -24,6 +24,8 @@ test("parseRequest names the feed each path needs", () => {
   assert.deepEqual(parse("/bus/trips/a%2Fb"), { kind: "trip", feed: "trips", tripId: "a/b" });
   assert.deepEqual(parse("/bus/routes/47"), { kind: "route", feed: "trips", routeId: "47" });
   assert.deepEqual(parse("/bus/routes/M1_BUS", "HEAD"), { kind: "route", feed: "trips", routeId: "M1_BUS" });
+  assert.deepEqual(parse("/bus/vehicles/3380/trips"), { kind: "vehicle-trips", feed: "trips", vehicleId: "3380" });
+  assert.deepEqual(parse("/bus/vehicles/a%2Fb/trips"), { kind: "vehicle-trips", feed: "trips", vehicleId: "a/b" });
 });
 
 test("parseRequest refuses what it can't serve", () => {
@@ -36,6 +38,10 @@ test("parseRequest refuses what it can't serve", () => {
   assert.deepEqual(parse("/bus/routes/"), { status: 404, error: "no such path: /bus/routes/" });
   assert.deepEqual(parse("/bus/routes/47/2"), { status: 404, error: "no such path: /bus/routes/47/2" });
   assert.deepEqual(parse("/bus/routes/%E0%A4%A"), { status: 400, error: "the route id is not valid percent-encoding" });
+  assert.deepEqual(parse("/bus/vehicles/3380"), { status: 404, error: "no such path: /bus/vehicles/3380" });
+  assert.deepEqual(parse("/bus/vehicles//trips"), { status: 404, error: "no such path: /bus/vehicles//trips" });
+  assert.deepEqual(parse("/bus/vehicles/3380/trips/"), { status: 404, error: "no such path: /bus/vehicles/3380/trips/" });
+  assert.deepEqual(parse("/bus/vehicles/%E0%A4%A/trips"), { status: 400, error: "the vehicle id is not valid percent-encoding" });
   const required = { status: 400, error: "stops is required: ?stops=<id>,<id>" };
   assert.deepEqual(parse("/bus/arrivals"), required);
   assert.deepEqual(parse("/bus/arrivals?stops="), required);
@@ -161,6 +167,27 @@ test("a route's trips are served whole, in the feed's order", () => {
   );
   assert.deepEqual(body.trips[0], trips.trips.find((t) => t.trip_id === "967429"));
   assert.equal(buildBody(parse("/bus/routes/47"), trips).body.trips.length, 82);
+});
+
+test("a vehicle's trips are every trip naming it, served whole in the feed's order", () => {
+  // 3380 finishes a route 63 trip, then runs one on route 64: its next trip is on another route.
+  const { status, body } = buildBody(parse("/bus/vehicles/3380/trips"), trips);
+  assert.equal(status, 200);
+  assert.deepEqual(body, {
+    feed_timestamp: 1797110990,
+    trips: [trips.trips.find((t) => t.trip_id === "889168"), trips.trips.find((t) => t.trip_id === "976140")],
+  });
+  assert.deepEqual(body.trips.map((t) => t.route_id), ["63", "64"]);
+  assert.deepEqual(buildBody(parse("/bus/vehicles/7477/trips"), trips).body.trips.map((t) => t.trip_id), ["993934", "993982"]);
+});
+
+test("a vehicle on no trip has none, not an error", () => {
+  assert.deepEqual(buildBody(parse("/bus/vehicles/no-such-vehicle/trips"), trips), {
+    status: 200,
+    body: { feed_timestamp: 1797110990, trips: [] },
+  });
+  // Vehicle ids are matched whole, not as prefixes.
+  assert.deepEqual(buildBody(parse("/bus/vehicles/338/trips"), trips).body.trips, []);
 });
 
 test("a route with no trips in the feed is empty, not an error", () => {
