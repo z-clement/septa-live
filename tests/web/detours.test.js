@@ -438,7 +438,23 @@ const direction = (ids) => ({ direction_id: 0, stops: ids.map((stop_id) => ({ st
 
 test("the real route 47 detour skips three southbound stops, between 6th St & Erie Av and 6th St & Glenwood Av", () => {
   const spans = diagramSpans(ROUTE_47.detours, SOUTHBOUND, ROUTE_47_TAKEN);
-  assert.deepEqual(spans, [{ first: 27, last: 29, labels: ["Detour via Erie Av, 2nd St and Glenwood Av"] }]);
+  assert.deepEqual(spans, [
+    {
+      first: 27,
+      last: 29,
+      labels: ["Detour via Erie Av, 2nd St and Glenwood Av"],
+      paths: [
+        [
+          [-75.13883, 40.00766],
+          [-75.13194, 40.00676],
+          [-75.13161, 40.00677],
+          [-75.13206, 40.00456],
+          [-75.13316, 40.00454],
+          [-75.14007, 40.00197],
+        ],
+      ],
+    },
+  ]);
   assert.deepEqual(
     SOUTHBOUND.stops.slice(26, 31).map((s) => s.name),
     ["6th St & Erie Av", "6th St & Venango St", "6th St & Tioga St", "6th St & Sedgley Av", "6th St & Glenwood Av"],
@@ -492,9 +508,9 @@ test("a route file's detour whose dates or daily hours can't be read is not in e
 test("a detour is drawn only where its bypassed stops run unbroken, once, through the direction", () => {
   const now = new Date("2026-12-14T17:00:00Z");
   const stops = direction(["10", "11", "12", "13", "14", "11", "15"]);
-  assert.deepEqual(diagramSpans([routeDetour(["12", "13"])], stops, now), [{ first: 2, last: 3, labels: ["Detour"] }]);
-  assert.deepEqual(diagramSpans([routeDetour(["10"])], stops, now), [{ first: 0, last: 0, labels: ["Detour"] }]);
-  assert.deepEqual(diagramSpans([routeDetour(["14", "11", "15"])], stops, now), [{ first: 4, last: 6, labels: ["Detour"] }]);
+  assert.deepEqual(diagramSpans([routeDetour(["12", "13"])], stops, now), [{ first: 2, last: 3, labels: ["Detour"], paths: [] }]);
+  assert.deepEqual(diagramSpans([routeDetour(["10"])], stops, now), [{ first: 0, last: 0, labels: ["Detour"], paths: [] }]);
+  assert.deepEqual(diagramSpans([routeDetour(["14", "11", "15"])], stops, now), [{ first: 4, last: 6, labels: ["Detour"], paths: [] }]);
   const cases = [null, undefined, [], ["11"], ["12", "14"], ["13", "12"], ["99"], [12], "12"];
   for (const ids of cases) assert.deepEqual(diagramSpans([routeDetour(ids)], stops, now), [], JSON.stringify(ids));
   assert.deepEqual(diagramSpans(null, stops, now), []);
@@ -516,9 +532,30 @@ test("detours whose stretches overlap or touch join, in stop order, and others s
     now,
   );
   assert.deepEqual(spans, [
-    { first: 1, last: 5, labels: ["Detour via A St", "Detour via B St", "Detour via C St"] },
-    { first: 7, last: 7, labels: ["Detour via D St"] },
+    { first: 1, last: 5, labels: ["Detour via A St", "Detour via B St", "Detour via C St"], paths: [] },
+    { first: 7, last: 7, labels: ["Detour via D St"], paths: [] },
   ]);
+});
+
+test("a span keeps each of its detours' readable paths, in stop order", () => {
+  const now = new Date("2026-12-14T17:00:00Z");
+  const stops = direction(["10", "11", "12", "13", "14", "15"]);
+  const a = [[-75.1388, 40.0077], [-75.1319, 40.0068], [-75.1401, 40.002]];
+  const b = [[-75.1321, 40.0046], [-75.1332, 40.0045]];
+  const spans = diagramSpans(
+    [
+      routeDetour(["13"], { path: b }),
+      routeDetour(["11", "12"], { path: a }),
+      routeDetour(["14"], { path: [[-75.1321, 40.0046]] }),
+      routeDetour(["14"], { path: [[-75.1321, 40.0046], [-75.1332, null]] }),
+      routeDetour(["14"], { path: [[-75.1321, 40.0046], [-75.1332, 91]] }),
+      routeDetour(["14"], { path: { type: "LineString", coordinates: b } }),
+    ],
+    stops,
+    now,
+  );
+  assert.deepEqual(spans.map((s) => s.paths), [[a, b]]);
+  assert.equal(spans[0].labels.length, 6);
 });
 
 test("a detour's label names the streets it takes off its route", () => {

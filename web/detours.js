@@ -128,6 +128,12 @@ function detourLabel(steps) {
   return `Detour via ${listed}`;
 }
 
+/** A route file's detour `path` as `[lon, lat]` points, or null when it has fewer than two or any can't be read. */
+function pathOf(path) {
+  if (!Array.isArray(path) || path.length < 2 || !path.every(isPosition)) return null;
+  return path.map(([lon, lat]) => [lon, lat]);
+}
+
 /** The index of the one place `ids` run unbroken through `stopIds`, or -1 if none or more than one. */
 function runIndex(stopIds, ids) {
   let found = -1;
@@ -151,9 +157,10 @@ function runIndex(stopIds, ids) {
  * @param detours a route file's `detours`.
  * @param direction routeDirections()'s `{direction_id, stops}`.
  * @param {Date} now
- * @returns `[{first, last, labels}]` in stop order: the indices in `stops`
- *   of the first and last stop skipped, and each detour's "Detour via …"
- *   text, in stop order.
+ * @returns `[{first, last, labels, paths}]` in stop order: the indices in
+ *   `stops` of the first and last stop skipped, each detour's "Detour via
+ *   …" text, in stop order, and each detour's `path` (`[lon, lat]` points),
+ *   left out when it has fewer than two points or any that can't be read.
  */
 export function diagramSpans(detours, direction, now) {
   if (!Array.isArray(detours) || !Array.isArray(direction.stops)) return [];
@@ -166,7 +173,8 @@ export function diagramSpans(detours, direction, now) {
     if (!detourInEffect(detour, now)) continue;
     const first = runIndex(stopIds, ids);
     if (first === -1) continue;
-    spans.push({ first, last: first + ids.length - 1, labels: [detourLabel(detour.route_steps)] });
+    const path = pathOf(detour.path);
+    spans.push({ first, last: first + ids.length - 1, labels: [detourLabel(detour.route_steps)], paths: path === null ? [] : [path] });
   }
   spans.sort((a, b) => a.first - b.first || a.last - b.last);
   const joined = [];
@@ -175,6 +183,7 @@ export function diagramSpans(detours, direction, now) {
     if (prev !== undefined && span.first <= prev.last + 1) {
       prev.last = Math.max(prev.last, span.last);
       prev.labels.push(...span.labels);
+      prev.paths.push(...span.paths);
     } else {
       joined.push(span);
     }
