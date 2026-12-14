@@ -1,6 +1,6 @@
 // Joining the Worker's vehicles to phldetours.fyi's routes.
 
-const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
+export const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
 
 /** The parts of a routes.json entry a capsule shows, or null if any is unusable. */
 function capsuleOf(entry) {

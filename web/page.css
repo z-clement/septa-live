@@ -15,6 +15,14 @@
 }
 
 @font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("vendor/barlow-5.3.1/barlow-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
   font-family: "Barlow Condensed";
   font-style: normal;
   font-weight: 700;
@@ -29,6 +37,13 @@
   --secondary: #6E675C;
   --sheet: #FFFDF8;
   --hairline: #E8E2D6;
+  --accent-text: #1E6A5A;
+  --no-trip: #A9A397;
+  /* Dark mode edges the badges, so a near-black one doesn't sink into the sheet. */
+  --badge-edge: transparent;
+  /* The sheet's resting height on a phone, and the panel's width on a wide screen. */
+  --sheet-rest: 40dvh;
+  --panel: 360px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -38,6 +53,9 @@
     --secondary: #A39D92;
     --sheet: #11100E;
     --hairline: #2A2824;
+    --accent-text: #7CC7B2;
+    --no-trip: #5E5A52;
+    --badge-edge: rgb(241 236 226 / 0.3);
   }
 }
 
@@ -56,7 +74,131 @@ body {
 
 #map {
   position: absolute;
-  inset: 0;
+  inset: 0 0 var(--sheet-rest) 0;
+}
+
+#sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--sheet-rest);
+  display: flex;
+  flex-direction: column;
+  background: var(--sheet);
+  box-shadow: 0 -1px 0 var(--hairline);
+  transition: height 0.2s ease-out;
+  /* Over the map's controls, which MapLibre lifts above the map. */
+  z-index: 3;
+}
+
+#sheet.expanded {
+  height: 88dvh;
+}
+
+#sheet-handle {
+  flex: none;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+#sheet-handle::before {
+  content: "";
+  display: block;
+  width: 36px;
+  height: 4px;
+  margin: 0 auto;
+  border-radius: 2px;
+  background: var(--secondary);
+  opacity: 0.35;
+}
+
+#sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 16px max(20px, env(safe-area-inset-bottom));
+}
+
+.section-label {
+  margin: 0;
+  color: var(--accent-text);
+  font: 700 13px/1.2 "Barlow Condensed", system-ui, sans-serif;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+
+.mode h3 {
+  margin: 18px 0 8px;
+  color: var(--secondary);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 7px;
+}
+
+/* A route's badge: a rounded square in its colour, with an enamel keyline. */
+.badge {
+  position: relative;
+  min-width: 40px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--route, var(--no-trip));
+  box-shadow: inset 0 0 0 1px var(--badge-edge);
+  color: var(--route-text, var(--ink));
+  font: 700 15px/30px "Barlow", system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.badge::after {
+  content: "";
+  position: absolute;
+  inset: 2.5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+#sheet button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (min-width: 768px) {
+  #map {
+    inset: 0 0 0 var(--panel);
+  }
+
+  #sheet,
+  #sheet.expanded {
+    top: 0;
+    right: auto;
+    width: var(--panel);
+    height: auto;
+    box-shadow: 1px 0 0 var(--hairline);
+  }
+
+  #sheet-handle {
+    display: none;
+  }
+
+  #sheet-body {
+    padding-top: 20px;
+  }
+
+  #notice {
+    left: calc(var(--panel) + 12px);
+  }
 }
 
 #notice {

@@ -35,6 +35,7 @@ tarballs.
 |---|---|
 | `barlow-5.3.1/barlow-latin-500-normal.woff2` | `cd759df8ef9efc98fee14307b4eb5ba27f08b1f8f2f3ad2872432e25c89907a8` |
 | `barlow-5.3.1/barlow-latin-600-normal.woff2` | `4b52ddd4836b592df0e4832b8286956883cdc651b015126bdd18f184b7f90cc3` |
+| `barlow-5.3.1/barlow-latin-700-normal.woff2` | `2d797dd8b35dcb3413e1af9d7052b3f4f8c341a147cdcb01f4f06af80db53289` |
 | `barlow-5.3.1/LICENSE` | `4877e0c1b66f0b16cc3ebc4801c4def24c06252f618b9229428b20c7387aa0c0` |
 | `barlow-condensed-5.3.1/barlow-condensed-latin-700-normal.woff2` | `3787a5a419171630e6890cfa47c4da067474d005cd0ff8dc11ec090fdc3ee2b8` |
 | `barlow-condensed-5.3.1/LICENSE` | `046ee27d8bddc6b6ee08eee53c96dbf3ec1f6df561644e018507dd8ffcb11d31` |

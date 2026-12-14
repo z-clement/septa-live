@@ -1,5 +1,5 @@
 // The page: the map, in the device's theme, with phldetours.fyi's route
-// lines and detours, and the live vehicles.
+// lines and detours, and the live vehicles; the routes list in the sheet.
 
 import { Map } from "./vendor/maplibre-gl-6.22.0/maplibre-gl.mjs";
 import { baseStyle, insertBelowLabels } from "./basemap.js";
@@ -15,6 +15,8 @@ import {
 } from "./detours.js";
 import { measure, paint } from "./draw.js";
 import { NETWORK_SOURCE, networkLayers, networkSource } from "./network.js";
+import { routeGroups } from "./routes.js";
+import { setUpSheet, showRoutes } from "./sheet.js";
 import { checkStatus } from "./status.js";
 import { THEMES } from "./theme.js";
 import { joinVehicles } from "./vehicles.js";
@@ -133,6 +135,8 @@ const map = new Map({
 map.touchZoomRotate.disableRotation();
 map.keyboard.disableRotation();
 
+setUpSheet();
+
 const redraw = () => map.setStyle(styleFor(theme()));
 const refreshVehicles = () => map.getSource(VEHICLES_SOURCE)?.setData(vehicleData(theme()));
 
@@ -154,6 +158,7 @@ loadRoutes().then(
   (list) => {
     routes = list;
     redraw();
+    showRoutes(routeGroups(list));
   },
   (error) => {
     console.error(error);

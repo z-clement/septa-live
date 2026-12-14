@@ -236,7 +236,8 @@ its stops, its buses; DESIGN.md, "A route's view"; Sketch 5,
 - The sheet has no drag yet: on a phone it sits at one height, and its
   handle toggles it to nearly full; on a laptop it is the left panel.
 - The steps, one or more commits each, each visible in the page:
-  1. the sheet, holding the routes list;
+  1. the sheet, holding the routes list (done: `web/routes.js` groups
+     the routes, `web/sheet.js` draws them; a badge does nothing yet);
   2. the map draws the picked route: both directions, its vehicles at
      every zoom, other metro and trolley lines faint, other buses off;
   3. the direction switch and the direction's stops as a line diagram,
@@ -261,7 +262,7 @@ outside Claude Code's sandbox: Node
 
 `tools/mutate-<module>.mjs` (local, gitignored: `gtfsrt`, `api`,
 `feeds`, `index`, `bundle` for `worker/`; `vehicles`, `status`,
-`network`, `capsule`, `detours` for `web/`) each apply a list of mutations to the
+`network`, `capsule`, `detours`, `routes` for `web/`) each apply a list of mutations to the
 module and run its tests: `node tools/mutate-api.mjs .`. Add to them
 when the code changes.
 
@@ -425,7 +426,7 @@ old ones and draw no map: reload with Ctrl+Shift+R.
      `web/`, its tests in `tests/web/`; `README.md` says how to run it.
      Settled with the user:
      - Third-party files are vendored under `web/vendor/` (MapLibre GL
-       JS 6.22.0, not 5; Barlow 500 and 600 and Barlow Condensed 700 as
+       JS 6.22.0, not 5; Barlow 500, 600 and 700 and Barlow Condensed 700 as
        WOFF2), with their sources and hashes in its README. Street names
        are drawn in Barlow SemiBold from glyph PBFs in `web/glyphs/`,
        built with fontnik (its README); more weights are built the same
