@@ -1,0 +1,79 @@
+// The next time at each stop of a route's direction, from its trip updates,
+// and how times and the data's age read (DESIGN.md, "Live times").
+
+/** A stop that every upcoming visit in the feed skips. */
+export const NOT_SERVED = "not-served";
+
+/** Trip statuses whose stops are served; a cancelled or deleted trip's, or one the feed's status can't be read for, aren't. */
+const RUNNING = new Set(["SCHEDULED", "ADDED", "UNSCHEDULED", "REPLACEMENT", "DUPLICATED", "NEW"]);
+/** Stop statuses whose time is a visit. */
+const VISITED = new Set(["SCHEDULED", "UNSCHEDULED"]);
+
+const isTime = (t) => Number.isFinite(t);
+
+/**
+ * The next time at each stop of one direction.
+ *
+ * @param trips the Worker's `/bus/routes/<route_id>` trips.
+ * @param directionId the direction's `direction_id`.
+ * @returns a Map from `stop_id` to its earliest visit's time (`arrival`,
+ *   else `departure`, POSIX seconds), or NOT_SERVED when every visit to it
+ *   is skipped. A stop with no visits, or only untimed ones, isn't in it.
+ *   A trip whose direction can't be read is left out.
+ */
+export function nextTimes(trips, directionId) {
+  const next = new Map();
+  const skipped = new Set();
+  for (const trip of Array.isArray(trips) ? trips : []) {
+    if (trip?.direction_id !== directionId || !RUNNING.has(trip.schedule_relationship)) continue;
+    for (const stop of Array.isArray(trip.stops) ? trip.stops : []) {
+      const id = stop?.stop_id;
+      if (typeof id !== "string") continue;
+      if (stop.schedule_relationship === "SKIPPED") skipped.add(id);
+      if (!VISITED.has(stop.schedule_relationship)) continue;
+      const at = isTime(stop.arrival) ? stop.arrival : isTime(stop.departure) ? stop.departure : null;
+      const earliest = next.get(id);
+      if (at !== null && (earliest === undefined || at < earliest)) next.set(id, at);
+    }
+  }
+  for (const id of skipped) if (!next.has(id)) next.set(id, NOT_SERVED);
+  return next;
+}
+
+const SECONDS_PER_MINUTE = 60;
+const CLOCK_FROM = 60 * SECONDS_PER_MINUTE;
+
+const clock = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit", hour12: true });
+
+/**
+ * How a time reads: whole minutes, rounded down; "Due" under a minute, and
+ * for a time already past, since the feed lags; a clock time from an hour.
+ *
+ * @param at POSIX seconds.
+ * @param now POSIX seconds.
+ * @returns `{value, unit}`: `{value: "4", unit: "min"}`, `{value: "Due",
+ *   unit: null}` or `{value: "5:42", unit: null}` (Philadelphia time,
+ *   without am or pm).
+ */
+export function timeLabel(at, now) {
+  const ahead = at - now;
+  if (ahead < SECONDS_PER_MINUTE) return { value: "Due", unit: null };
+  if (ahead < CLOCK_FROM) return { value: String(Math.floor(ahead / SECONDS_PER_MINUTE)), unit: "min" };
+  const parts = clock.formatToParts(new Date(at * 1000));
+  const part = (type) => parts.find((p) => p.type === type).value;
+  return { value: `${part("hour")}:${part("minute")}`, unit: null };
+}
+
+/**
+ * How old the live data is: "Updated 8 s ago", "Updated 3 min ago".
+ *
+ * @param timestamp the feed's time, POSIX seconds, or null.
+ * @param now POSIX seconds.
+ * @returns the label, or null when the feed gives no time. A feed time
+ *   ahead of the device's clock reads as 0 s.
+ */
+export function ageLabel(timestamp, now) {
+  if (!isTime(timestamp)) return null;
+  const age = Math.max(0, Math.floor(now - timestamp));
+  return age < SECONDS_PER_MINUTE ? `Updated ${age} s ago` : `Updated ${Math.floor(age / SECONDS_PER_MINUTE)} min ago`;
+}
