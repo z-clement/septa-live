@@ -224,20 +224,33 @@ check is left with the user (see step 6). Step 8 has settled what the
 first features need. Step 9's first two features are done (see step 9).
 
 **Next:** the third feature, picking a route (Features table: its line,
-its stops, its buses). First, discovery questions with a recommendation
-(AskUserQuestion) on what DESIGN.md ("A route's view") and Sketch 5
-(`tools/design-sketches/sketch5-route.png`) leave open, such as how the
-route is picked before search exists, and what the first version of
-the sheet holds. Then the Worker endpoint for one route's trips: the
-diagram needs the next time at every stop, about 100 a direction, and
-`/bus/arrivals` takes at most 20 stops (step 9). Its data is
-`routes/<key>.json` from phldetours.fyi (directions and their stops,
-shapes, detours with `bypassed_stops`), which needs a fixture added to
-`ingest/snapshot.js detours`.
+its stops, its buses; DESIGN.md, "A route's view"; Sketch 5,
+`tools/design-sketches/sketch5-route.png`). Settled with the user:
 
-Also open, for the user: whether `README.md` ("how to run the page")
-says to reload with Ctrl+Shift+R after a change (see the second
-feature's choices in step 9).
+- The way in is the overview sheet's routes list, as DESIGN.md has it:
+  every route as a plain badge, grouped by mode and in number order.
+  Saved stops and the offer of nearby stops come with their features.
+- The route on view is in the address as `?route=bus-47`, set with
+  `history.pushState`, so a link opens it and Back returns to the
+  overview. The map's `#zoom/lat/lon` hash is unchanged.
+- The sheet has no drag yet: on a phone it sits at one height, and its
+  handle toggles it to nearly full; on a laptop it is the left panel.
+- The steps, one or more commits each, each visible in the page:
+  1. the sheet, holding the routes list;
+  2. the map draws the picked route: both directions, its vehicles at
+     every zoom, other metro and trolley lines faint, other buses off;
+  3. the direction switch and the direction's stops as a line diagram,
+     with no times;
+  4. the Worker endpoint for one route's trips, and the next time at
+     each stop: the diagram needs about 100 stops a direction, and
+     `/bus/arrivals` takes at most 20 (step 9);
+  5. a detour on the diagram: its branch, and the bypassed stops faded
+     and hollow;
+  6. the vehicles placed on the diagram.
+
+  Steps 2 to 5 read `routes/<key>.json` from phldetours.fyi (directions
+  and their stops, shapes, detours with `bypassed_stops`), which needs
+  a fixture added to `ingest/snapshot.js detours`.
 
 `node ingest/snapshot.js` (SEPTA's feeds) and `node ingest/snapshot.js
 detours` (phldetours.fyi's `status.json`, `routes.json`,
@@ -263,7 +276,9 @@ the Worker shows the failure notices. Brave's own `--screenshot` with
 budget run out), and `--disable-gpu` leaves MapLibre without WebGL2:
 use `--use-angle=swiftshader --enable-unsafe-swiftshader`, one Brave for
 all the shots, and a hard time limit. If the user already serves `web/`
-on port 8765, use another port.
+on port 8765, use another port. `python -m http.server` sends no cache
+headers, so after a change a browser may run new modules against cached
+old ones and draw no map: reload with Ctrl+Shift+R.
 
 6. `worker:` the Worker. Deployed at
    `https://septa-live.zclement.workers.dev`; README covers its API and
@@ -475,9 +490,6 @@ on port 8765, use another port.
        read as having none.
      - The page checks the detours against the clock every minute, so
        daily hours start and end while it is open.
-     - `python -m http.server` sends no cache headers, so after a change
-       the browser may run new modules against cached old ones and
-       draw no map: reload with Ctrl+Shift+R.
    - The Worker's endpoints are in `README.md` ("The Worker's API");
      `/bus/vehicles` serves `{feed_timestamp, vehicles}`.
 
