@@ -30,8 +30,8 @@ export function stopName(raw) {
 
 const text = (value) => (typeof value === "string" && value.trim() !== "" ? value.trim() : null);
 
-/** `[lon, lat]` when both are numbers in range, else null. */
-function positionOf({ lon, lat }) {
+/** `[lon, lat]` of a stop or vehicle when both are numbers in range, else null. */
+export function positionOf({ lon, lat }) {
   const inRange = Number.isFinite(lon) && Number.isFinite(lat) && Math.abs(lon) <= 180 && Math.abs(lat) <= 90;
   return inRange ? [lon, lat] : null;
 }

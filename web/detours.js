@@ -195,8 +195,8 @@ export function diagramSpans(detours, direction, now) {
 export const SAME_PLACE_METRES = 30;
 
 const KINDS = new Set(["detour", "stop_closure"]);
-const METRES_PER_DEGREE_LAT = 110_574;
-const METRES_PER_DEGREE_LON_AT_EQUATOR = 111_320;
+export const METRES_PER_DEGREE_LAT = 110_574;
+export const METRES_PER_DEGREE_LON_AT_EQUATOR = 111_320;
 
 /** Whether `position` is a `[lon, lat]` in range. */
 function isPosition(position) {

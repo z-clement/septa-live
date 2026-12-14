@@ -11,6 +11,9 @@ const VISITED = new Set(["SCHEDULED", "UNSCHEDULED"]);
 
 const isTime = (t) => Number.isFinite(t);
 
+/** Whether a trip from the Worker's trips runs: not cancelled or deleted, and with a status that can be read. */
+export const isRunning = (trip) => RUNNING.has(trip?.schedule_relationship);
+
 /**
  * The next time at each stop of one direction.
  *
@@ -25,7 +28,7 @@ export function nextTimes(trips, directionId) {
   const next = new Map();
   const skipped = new Set();
   for (const trip of Array.isArray(trips) ? trips : []) {
-    if (trip?.direction_id !== directionId || !RUNNING.has(trip.schedule_relationship)) continue;
+    if (trip?.direction_id !== directionId || !isRunning(trip)) continue;
     for (const stop of Array.isArray(trip.stops) ? trip.stops : []) {
       const id = stop?.stop_id;
       if (typeof id !== "string") continue;
