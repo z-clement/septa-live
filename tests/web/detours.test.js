@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { inEffect } from "../../web/detours.js";
+import { SAME_PLACE_METRES, inEffect, markCollection } from "../../web/detours.js";
 
 const STARTS = JSON.parse(
   readFileSync(new URL("../fixtures/detours-starts/20261214T034112Z.geojson", import.meta.url), "utf8"),
@@ -142,5 +142,148 @@ test("a detour whose daily hours can't be read is left off", () => {
   assert.equal(inEffect(detour(hours), now), true);
   for (const changes of cases) {
     assert.equal(inEffect(detour({ ...hours, ...changes }), now), false, JSON.stringify(changes));
+  }
+});
+
+const MONDAY_NOON = new Date("2026-12-14T17:00:00Z");
+
+/** A mark in effect at MONDAY_NOON, at `[lon, lat]`. */
+function mark(kind, coordinates, changes = {}) {
+  return { type: "Feature", geometry: { type: "Point", coordinates }, properties: detour({ kind, ...changes }) };
+}
+
+/** A collection's marks as "kind lon lat". */
+function drawn(collection) {
+  assert.equal(collection.type, "FeatureCollection");
+  return collection.features.map((f) => {
+    assert.equal(f.type, "Feature");
+    assert.equal(f.geometry.type, "Point");
+    assert.deepEqual(Object.keys(f.properties), ["kind"]);
+    return `${f.properties.kind} ${f.geometry.coordinates.join(" ")}`;
+  });
+}
+
+test("the real marks in effect at Monday noon draw once per kind and place", () => {
+  assert.equal(SAME_PLACE_METRES, 30);
+  assert.deepEqual(drawn(markCollection(STARTS, MONDAY_NOON)), [
+    "detour -75.1715984 39.9384641",
+    "detour -75.1626971 39.979311",
+    "detour -75.158144 39.992771",
+    "detour -75.139304 40.031288",
+    "detour -75.098979 39.999688",
+    "detour -75.0918265 40.0060086",
+    "stop_closure -75.1501265 40.0456642",
+    "stop_closure -75.1964641 39.9392436", // six: routes 12, 64 and 79
+    "stop_closure -75.1512698 40.0092562",
+    "stop_closure -75.1489338 39.950563", // six: routes 17, 44, 48 and L1 OWL
+    "detour -75.06304 40.066143",
+    "detour -75.049676 40.082518", // two of route 19
+    "detour -75.067355 40.068727",
+    "stop_closure -75.1508093 40.0091993", // 39 m from route 16's
+    "detour -75.1479851 39.9905065",
+    "detour -75.075756 40.0056421",
+    "detour -75.0703847 40.0130523",
+    "stop_closure -75.0640131 40.02817", // routes 26 and 88
+    "detour -75.2051877 39.9589307",
+    "detour -75.1834272 39.9548603", // routes 31 and L1 OWL
+    "detour -75.1778439 39.9541554",
+    "detour -75.1914774 39.9557399",
+    "detour -75.2489574 39.88451",
+    "detour -75.2450172 39.8904781",
+    "detour -75.2480467 39.8854871", // 39 m from routes 108 and 115's
+    "detour -75.2491255 39.8862469",
+    "detour -75.2153994 40.0011101",
+    "detour -75.147604 39.9414299",
+    "detour -75.2054848 39.9651039",
+    "detour -75.1388773 39.9604155",
+    "detour -75.1916074 39.9640714",
+    "detour -75.1388252 40.0076553",
+    "stop_closure -75.1813217 39.9545988", // two of route 49
+    "detour -75.1415333 40.0534583",
+    "detour -75.0837792 40.0085064",
+    "stop_closure -75.147273 39.9338636",
+    "detour -75.216805 39.9674586",
+    "detour -75.2510789 39.9816029",
+    "detour -75.1713882 39.9168832",
+    "detour -75.1969243 39.9291678",
+    "detour -75.0698376 40.0116667",
+    "detour -75.2882803 40.0923773",
+    "detour -75.2659639 40.0887281",
+    "detour -75.2476231 39.8856257", // routes 108 and 115
+    "detour -75.2449395 39.9238756",
+    "detour -75.2397413 39.923733",
+    "detour -75.3535826 39.855357",
+    "detour -75.1837392 39.9533382", // routes 124 and 125
+    "detour -74.841695 40.104048",
+    "detour -74.846951 40.099544",
+    "stop_closure -74.8942531 40.1180535",
+    "detour -75.180694 39.9557786",
+    "detour -75.165217 39.9525756", // two of route B1 OWL
+  ]);
+});
+
+test("marks join under 30 m apart, measured in metres east and north", () => {
+  const at = (dLon, dLat) => [-75.16 + dLon, 40 + dLat];
+  const cases = [
+    [at(0.0003, 0), 1], // 25.6 m east (33.4 m if degrees of longitude were taken as latitude's)
+    [at(0.00035, 0), 1], // 29.8 m east
+    [at(0.00036, 0), 2], // 30.7 m east
+    [at(0, 0.00027), 1], // 29.9 m north
+    [at(0, 0.00028), 2], // 31.0 m north
+    [at(0.0002, 0.0002), 1], // 27.1 m north-east
+    [at(0.00025, 0.00025), 2], // 33.9 m north-east
+  ];
+  for (const [point, count] of cases) {
+    const marks = drawn(markCollection([mark("detour", at(0, 0)), mark("detour", point)], MONDAY_NOON));
+    assert.equal(marks.length, count, point.join(" "));
+    assert.equal(marks[0], "detour -75.16 40");
+  }
+});
+
+test("a detour and a closure at one place draw apart", () => {
+  const marks = [mark("stop_closure", [-75.16, 40]), mark("detour", [-75.16, 40]), mark("stop_closure", [-75.1601, 40])];
+  assert.deepEqual(drawn(markCollection(marks, MONDAY_NOON)), ["stop_closure -75.16 40", "detour -75.16 40"]);
+});
+
+test("a mark between two places joins them, at the earlier place's first point", () => {
+  const far = mark("detour", [-75.2, 39.95]);
+  const west = mark("detour", [-75.16, 40]);
+  const east = mark("detour", [-75.1594, 40]); // 51 m from west
+  const middle = mark("detour", [-75.1597, 40]); // 26 m from each
+  const after = mark("stop_closure", [-75.13, 40.01]);
+  assert.deepEqual(drawn(markCollection([far, west, east, middle, after], MONDAY_NOON)), [
+    "detour -75.2 39.95",
+    "detour -75.16 40",
+    "stop_closure -75.13 40.01",
+  ]);
+  assert.deepEqual(drawn(markCollection([far, east, west, middle, after], MONDAY_NOON)), [
+    "detour -75.2 39.95",
+    "detour -75.1594 40",
+    "stop_closure -75.13 40.01",
+  ]);
+  // A chain joins mark by mark, though its ends are 51 m apart.
+  assert.deepEqual(drawn(markCollection([west, middle, east], MONDAY_NOON)), ["detour -75.16 40"]);
+});
+
+test("a mark not in effect, of another kind, or without a readable point is left off", () => {
+  const point = (coordinates) => ({ type: "Point", coordinates });
+  const cases = [
+    mark("detour", [-75.16, 40], { hours_days: "56", hours_start: "07:00", hours_end: "16:00" }),
+    mark("closure", [-75.16, 40]),
+    mark(undefined, [-75.16, 40]),
+    { ...mark("detour", null), geometry: null },
+    { ...mark("detour", null), geometry: { type: "LineString", coordinates: [[-75.16, 40], [-75.15, 40]] } },
+    { ...mark("detour", null), geometry: point([-75.16]) },
+    { ...mark("detour", null), geometry: point([-75.16, NaN]) },
+    { ...mark("detour", null), geometry: point(["-75.16", "40"]) },
+    { ...mark("detour", null), geometry: point([-181, 40]) },
+    { ...mark("detour", null), geometry: point([-75.16, 91]) },
+    { ...mark("detour", null), geometry: point(null) },
+  ];
+  const kept = mark("detour", [-75.1, 40.05]);
+  for (const left of cases) {
+    // Left off entirely: it doesn't pull a later mark into its place either.
+    const near = mark("detour", [-75.16, 40.0001]);
+    assert.deepEqual(drawn(markCollection([left, near, kept], MONDAY_NOON)), ["detour -75.16 40.0001", "detour -75.1 40.05"], JSON.stringify(left));
   }
 });

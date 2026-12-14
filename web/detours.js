@@ -1,4 +1,5 @@
-// Which of phldetours.fyi's detours are in effect at a moment.
+// Which of phldetours.fyi's detours are in effect at a moment, and the
+// marks the map draws for them.
 
 /** Daily hours are SEPTA's local times. */
 const SEPTA_TIME_ZONE = "America/New_York";
@@ -82,4 +83,67 @@ export function inEffect(properties, now) {
   if (hours.start < hours.end) return hours.days.includes(day) && minutes >= hours.start && minutes < hours.end;
   const dayBefore = (day + 6) % 7;
   return (hours.days.includes(day) && minutes >= hours.start) || (hours.days.includes(dayBefore) && minutes < hours.end);
+}
+
+/** Marks of one kind closer than this, in metres, draw as one. */
+export const SAME_PLACE_METRES = 30;
+
+const KINDS = new Set(["detour", "stop_closure"]);
+const METRES_PER_DEGREE_LAT = 110_574;
+const METRES_PER_DEGREE_LON_AT_EQUATOR = 111_320;
+
+/** `[lon, lat]` if `geometry` is a Point in range, else null. */
+function pointOf(geometry) {
+  if (geometry?.type !== "Point" || !Array.isArray(geometry.coordinates)) return null;
+  const [lon, lat] = geometry.coordinates;
+  if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lon) > 180 || Math.abs(lat) > 90) return null;
+  return [lon, lat];
+}
+
+/** Metres between two nearby `[lon, lat]` points, on a flat approximation. */
+function metresApart([lon1, lat1], [lon2, lat2]) {
+  const dx = (lon2 - lon1) * METRES_PER_DEGREE_LON_AT_EQUATOR * Math.cos((((lat1 + lat2) / 2) * Math.PI) / 180);
+  const dy = (lat2 - lat1) * METRES_PER_DEGREE_LAT;
+  return Math.hypot(dx, dy);
+}
+
+/**
+ * The detour and closure marks to draw at `now`, one per kind and place.
+ *
+ * Marks in effect (see `inEffect`) of one kind join when within
+ * SAME_PLACE_METRES of another mark of the group. A group is drawn at its
+ * first mark's point, a place phldetours.fyi placed, rather than at an
+ * average no one did.
+ *
+ * @param features `starts.geojson`'s features.
+ * @param {Date} now
+ * @returns a FeatureCollection of Points with `properties: {kind}`, in the
+ *   order of each group's first mark. A mark of another kind, or without
+ *   a readable point, is left off.
+ */
+export function markCollection(features, now) {
+  const groups = [];
+  for (const { geometry, properties } of features) {
+    const point = pointOf(geometry);
+    if (point === null || !KINDS.has(properties.kind) || !inEffect(properties, now)) continue;
+    const near = groups.filter(
+      (g) => g.kind === properties.kind && g.points.some((p) => metresApart(p, point) < SAME_PLACE_METRES),
+    );
+    if (near.length === 0) {
+      groups.push({ kind: properties.kind, points: [point] });
+      continue;
+    }
+    // A mark near two groups joins them, into the earlier one.
+    const [first, ...rest] = near;
+    first.points.push(point, ...rest.flatMap((g) => g.points));
+    for (const g of rest) groups.splice(groups.indexOf(g), 1);
+  }
+  return {
+    type: "FeatureCollection",
+    features: groups.map(({ kind, points }) => ({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: points[0] },
+      properties: { kind },
+    })),
+  };
 }

@@ -224,7 +224,7 @@ check is left with the user (see step 6). Step 8 has settled what the
 first features need. Step 9's first feature is done (see step 9).
 
 **Next:** the second feature, detours underneath (see step 9): the
-module that merges marks of one kind at one place.
+map layers.
 
 `node ingest/snapshot.js` (SEPTA's feeds) and `node ingest/snapshot.js
 detours` (phldetours.fyi's `status.json` and `routes.json`) must run
@@ -438,9 +438,8 @@ the Worker shows the failure notices.
    - **The second feature, detours underneath,** is designed (DESIGN.md,
      "The network overview"); tapping a mark does nothing until a
      route's view and the stop panel exist. The steps left, one commit
-     each (whether a detour is in effect is `web/detours.js`'s
-     `inEffect`): a pure module that merges
-     marks of one kind within about 30 m into one point; the layers,
+     each (`web/detours.js` holds `inEffect`, and `markCollection`,
+     which merges marks of one kind within 30 m into one point): the layers,
      magenta paths from zoom 13.5 and the marks at every zoom, under
      the vehicles; then the check by eye. The fixture is described in
      `tests/fixtures/README.md`. A path carries the same timing as its
