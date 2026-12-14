@@ -10,16 +10,33 @@ is polished. The route's view, the stop panel and the vehicle panel are
 good enough for the draft; their remaining work is in the backlog.
 In order:
 
-1. **Nearby: drafted** (`web/nearby.js`; its refinements are in the
-   backlog). Not yet seen on a real phone: the browser's prompt, the
-   remembered permission on a later visit, and a tap on the rider's mark.
-2. **Search** (DESIGN.md, "Search"): routes, then places. Decide while
-   building: a metro station named after its cross street alone ("Erie"
-   on the B1): join a station within 150 m of a corner to that place?; a
-   corner's signs repeat names (do the keys suffice?); "23" also matches
-   33 and 56 ("23rd"), kept below the exact match?; leaving search (a
-   back chevron beside the field, × clears the text). Code stripping
-   must allow loose spacing ("Erie Av & Broad St -  FS").
+1. **Nearby: drafted** (`web/nearby.js`, wired in `web/main.js`
+   `locate`, `showNearbyLive`, `refreshNearbyArrivals`; the sheet's
+   `showNearby`): the offer, the signs, the lettered keys (tappable on
+   the map), the rider's ring, the panels' × back to the overview, and a
+   followed vehicle framed with the rider's stop. Refinements are in the
+   backlog. Not yet seen on a real phone: the browser's prompt, the
+   remembered permission on a later visit, a tap on the rider's ring;
+   not yet seen with the live Worker: the refit as a followed vehicle
+   moves. `tools/shoot-nearby.mjs` shoots the rest.
+2. **Search, next** (DESIGN.md, "Search"): routes, then places. First
+   step: a pure `web/search.js` with route matching (exact number, then
+   a number that starts with what was typed, then the words of the
+   name) and place matching (each typed word starts a word of the name,
+   in any order; Ave, Avenue, Street, Road, Pike, Boulevard match Av,
+   St, Rd, Pk, Blvd; "and" and "at" ignored; stops naming the same
+   streets within 150 m grouped as one place), tested against
+   `detours-routes` and `detours-stops` fixtures. Then the field and the
+   results in the sheet. Ask the user first: where the field sits when
+   not typing (DESIGN.md says only that the sheet rises with the field
+   at its head while typing). Decide while building: a metro station
+   named after its cross street alone ("Erie" on the B1): join a
+   station within 150 m of a corner to that place?; a corner's signs
+   repeat names (do the keys suffice?); "23" also matches 33 and 56
+   ("23rd"), kept below the exact match?; leaving search (a back
+   chevron beside the field, × clears the text). Code stripping must
+   allow loose spacing ("Erie Av & Broad St -  FS"); `stopName`
+   (`web/directions.js`) strips the codes today.
 3. **Saved stops:** listed first in the stop list and in search before
    anything is typed, keyed with a star. Open: how a stop is saved and
    unsaved.
@@ -67,8 +84,9 @@ route's other direction (faded), and the 250 ms take-over
   cases by eye with `tools/shoot-vehicle-panel.mjs`.
 - **Waiting on the user's review** (built without a sketch): the follow
   button ("Follow bus 8601", a sheet-coloured plate with an ink keyline
-  above the attribution); the glide recentres on the vehicle within 60 px
-  (`FOLLOW_EDGE`) of the map's clear area; only a drag stops following;
+  above the attribution); within 60 px (`FOLLOW_EDGE`) of the map's
+  clear area the glide recentres on the vehicle, or, with a stop open
+  under it, refits the two (`glideTo`); only a drag stops following;
   the ringed mark's nose is the usual size and reads small; the dots'
   noses at 0.6 (`DOT_NOSE_SCALE`); the other direction faded the same as
   the way behind; the diagram's touch area (12 px above and below the
