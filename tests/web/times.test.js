@@ -142,6 +142,19 @@ test("a trip with a placeholder or no vehicle gives no times, but its skips coun
   assert.deepEqual([...next], [["16236", NOW + 300], ["16260", NOT_SERVED], ["16261", NOT_SERVED]]);
 });
 
+test("a stop another trip visits, with no live time, has no time rather than not served", () => {
+  const skips = trip(0, ["16236", "16237", "16238", "16239", "16240"].map((id) => visit(id, null, null, "SKIPPED")));
+  const next = nextTimes(
+    [
+      skips,
+      { ...trip(0, [visit("16236", NOW + 60)]), vehicle_id: "block_3345_schedBasedVehicle" },
+      trip(0, [visit("16237", null, null), visit("16238", NOW + 120, null, "NO_DATA"), visit("16239", NOW + 180, null, null)]),
+    ],
+    0,
+  );
+  assert.deepEqual([...next], [["16240", NOT_SERVED]]);
+});
+
 test("trips or stops that aren't lists give nothing", () => {
   assert.equal(nextTimes(null, 0).size, 0);
   assert.equal(nextTimes({}, 0).size, 0);

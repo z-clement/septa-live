@@ -28,15 +28,17 @@ export const hasVehicle = (trip) => {
  *
  * @param trips the Worker's `/bus/routes/<route_id>` trips.
  * @param directionId the direction's `direction_id`.
- * @returns a Map from `stop_id` to its earliest visit's time (`arrival`,
+ * @returns a Map from `stop_id` to its earliest live time (`arrival`,
  *   else `departure`, POSIX seconds), or NOT_SERVED when every visit to it
- *   is skipped. A stop with no visits, or only untimed ones, isn't in it.
+ *   is skipped. A stop with no visits, or with no live time, isn't in it.
  *   A trip whose direction can't be read is left out. Only a trip with a
- *   vehicle (hasVehicle) gives times; any running trip's skips count.
+ *   vehicle (hasVehicle) gives times, but any running trip's visit that
+ *   isn't skipped, timed or not, means the stop is served.
  */
 export function nextTimes(trips, directionId) {
   const next = new Map();
   const skipped = new Set();
+  const visited = new Set();
   for (const trip of Array.isArray(trips) ? trips : []) {
     if (trip?.direction_id !== directionId || !isRunning(trip)) continue;
     const live = hasVehicle(trip);
@@ -44,13 +46,14 @@ export function nextTimes(trips, directionId) {
       const id = stop?.stop_id;
       if (typeof id !== "string") continue;
       if (stop.schedule_relationship === "SKIPPED") skipped.add(id);
+      else visited.add(id);
       if (!live || !VISITED.has(stop.schedule_relationship)) continue;
       const at = isTime(stop.arrival) ? stop.arrival : isTime(stop.departure) ? stop.departure : null;
       const earliest = next.get(id);
       if (at !== null && (earliest === undefined || at < earliest)) next.set(id, at);
     }
   }
-  for (const id of skipped) if (!next.has(id)) next.set(id, NOT_SERVED);
+  for (const id of skipped) if (!visited.has(id)) next.set(id, NOT_SERVED);
   return next;
 }
 
