@@ -18,6 +18,7 @@ import {
   parseMarkId,
   pathCollection,
   pathLayers,
+  stopDetourLabels,
 } from "../../web/detours.js";
 import { routeDirections } from "../../web/directions.js";
 import { DETOUR, THEMES } from "../../web/theme.js";
@@ -535,6 +536,39 @@ test("detours whose stretches overlap or touch join, in stop order, and others s
     { first: 1, last: 5, labels: ["Detour via A St", "Detour via B St", "Detour via C St"], paths: [] },
     { first: 7, last: 7, labels: ["Detour via D St"], paths: [] },
   ]);
+});
+
+test("a stop's detours are those whose own stretch skips it, each label once", () => {
+  const real = (dir, id) => stopDetourLabels(ROUTE_47.detours, dir, id, ROUTE_47_TAKEN);
+  // 6th St & Venango St and 6th St & Glenwood Av, then 6th St & Erie Av, where the branch leaves.
+  assert.deepEqual(real(SOUTHBOUND, "16260"), ["Detour via Erie Av, 2nd St and Glenwood Av"]);
+  assert.deepEqual(real(SOUTHBOUND, SOUTHBOUND.stops[29].stop_id), ["Detour via Erie Av, 2nd St and Glenwood Av"]);
+  assert.deepEqual(real(SOUTHBOUND, SOUTHBOUND.stops[26].stop_id), []);
+  assert.deepEqual(real(NORTHBOUND, "16260"), []);
+  assert.deepEqual(stopDetourLabels(ROUTE_47.detours, SOUTHBOUND, "16260", new Date("2027-02-01T17:00:00Z")), []);
+
+  const now = new Date("2026-12-14T17:00:00Z");
+  const stops = direction(["10", "11", "12", "13", "14", "15", "16", "17", "18"]);
+  const via = (street) => [{ turn: "left", street }];
+  const detours = [
+    routeDetour(["17"], { route_steps: via("D St") }),
+    routeDetour(["13", "14"], { route_steps: via("B St") }),
+    routeDetour(["11", "12"], { route_steps: via("A St") }),
+    routeDetour(["14", "15"], { route_steps: via("C St") }),
+    routeDetour(["17", "18"], { route_steps: via("D St") }),
+  ];
+  const cases = [
+    ["10", []],
+    ["12", ["Detour via A St"]],
+    ["13", ["Detour via B St"]],
+    ["14", ["Detour via B St", "Detour via C St"]],
+    ["16", []],
+    ["17", ["Detour via D St"]],
+    ["99", []],
+  ];
+  for (const [id, labels] of cases) assert.deepEqual(stopDetourLabels(detours, stops, id, now), labels, id);
+  assert.deepEqual(stopDetourLabels(undefined, stops, "12", now), []);
+  assert.deepEqual(stopDetourLabels(detours, { direction_id: 0, stops: null }, "12", now), []);
 });
 
 test("a span keeps each of its detours' readable paths, in stop order", () => {

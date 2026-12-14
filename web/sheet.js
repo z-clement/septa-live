@@ -430,6 +430,13 @@ function panelRow({ row, display }) {
       text.append(line);
     }
   }
+  for (const label of row.detours) {
+    const line = element("span", "row-detour");
+    const diamond = element("span", "detour-diamond");
+    diamond.setAttribute("aria-hidden", "true");
+    line.append(diamond, element("span", null, label));
+    text.append(line);
+  }
   open.append(badge, text);
   item.append(open, rowTimes(display));
   return item;

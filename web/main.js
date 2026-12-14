@@ -97,10 +97,12 @@ let stopsFailed = false;
 /** The Worker's last arrivals at the open stop (`{stopId, feed_timestamp, arrivals}`); null until they come, or after a failed fetch. */
 let stopArrivals = null;
 // `Map` here is MapLibre's map.
-/** Route files loaded for the stop panel, by key: a promise of routeDirections()'s, or of null when the file can't be read. */
+/** Route files loaded for the stop panel, by key: a promise of loadRoute()'s, or of null when the file can't be read. */
 const stopRouteFiles = new globalThis.Map();
-/** The settled route files' directions by key, for stopRows. */
+/** The settled route files' directions by key, for stopRows: null when the file can't be read. */
 const stopDirections = new globalThis.Map();
+/** The settled route files' detours by key, for stopRows. */
+const stopDetours = new globalThis.Map();
 /** A stop to scroll the diagram to, once its direction is listed: the stop a panel row was opened from. */
 let scrollTarget = null;
 
@@ -423,16 +425,14 @@ function stopKeys() {
 function loadStopRoutes() {
   for (const key of stopKeys() ?? []) {
     if (stopRouteFiles.has(key)) continue;
-    const loading = loadRoute(key).then(
-      (loaded) => loaded.directions,
-      (error) => {
-        console.error(error);
-        return null;
-      },
-    );
+    const loading = loadRoute(key).catch((error) => {
+      console.error(error);
+      return null;
+    });
     stopRouteFiles.set(key, loading);
-    loading.then((directions) => {
-      stopDirections.set(key, directions);
+    loading.then((loaded) => {
+      stopDirections.set(key, loaded?.directions ?? null);
+      if (loaded !== null) stopDetours.set(key, loaded.routeDetours);
       showStopLive();
     });
   }
@@ -464,7 +464,17 @@ function showStopLive() {
   const known = stopArrivals !== null && stopArrivals.stopId === stopId;
   const now = Date.now() / 1000;
   const positioned = new Set(vehicles.filter((v) => positionOf(v) !== null).map((v) => v.vehicle_id));
-  const rows = stopRows({ stopId, keys, routes, directions: stopDirections, arrivals: known ? stopArrivals.arrivals : [], positioned });
+  // Redrawn every second, so a detour starting or ending shows within one.
+  const rows = stopRows({
+    stopId,
+    keys,
+    routes,
+    directions: stopDirections,
+    detours: stopDetours,
+    arrivals: known ? stopArrivals.arrivals : [],
+    positioned,
+    now: new Date(),
+  });
   // The feed's age says nothing about routes it doesn't carry.
   const live = known && rows.some((row) => !NO_LIVE_DATA.has(row.key));
   showStopPanel({

@@ -1,6 +1,7 @@
 // The stop panel's stop and rows: one per route and direction serving it, with its live times
 // (DESIGN.md, "The stop panel").
 
+import { stopDetourLabels } from "./detours.js";
 import { positionOf, stopName } from "./directions.js";
 import { listedOnce, routeBadge } from "./routes.js";
 import { hasVehicle, isRunning, timeLabel, visitTime } from "./times.js";
@@ -111,22 +112,27 @@ const byLabel = new Intl.Collator("en", { numeric: true }).compare;
  * @param routes phldetours.fyi's `routes.json`.
  * @param directions a Map from route key to routeDirections()'s, or null
  *   when that route's file can't be read.
+ * @param detours a Map from route key to its file's `detours`; a route
+ *   missing from it has none.
  * @param arrivals `/bus/arrivals`'s `arrivals` for this stop.
  * @param positioned the `vehicle_id`s with a position on the map.
+ * @param {Date} now the moment detours are checked against.
  * @returns `[{key, badge, direction_id, name, destination, compass, times,
- *   state}]` (`name`, `destination` and `compass` as routeDirections()
- *   gives them): a row for each direction that lists the stop or has a running trip's
- *   visit there; for a route whose file can't be read and that has no
- *   visits, one row with `direction_id`, `name` and `destination` null.
- *   `badge` is routeBadge()'s; a route routes.json doesn't list once is
- *   left out. `times` are the live times, soonest first, as `{at,
- *   trip_id, vehicle_id, dot}` (`dot`: the vehicle has a position).
- *   `state` is "times" when there are any, else "no-live-data" for a
- *   route in NO_LIVE_DATA, "not-served" when every running trip's visit
- *   skips the stop, or "no-live-time". Rows with times come first, by
- *   their first time; the rest in route-number order, then by direction.
+ *   detours, state}]` (`name`, `destination` and `compass` as
+ *   routeDirections() gives them): a row for each direction that lists the
+ *   stop or has a running trip's visit there; for a route whose file can't
+ *   be read and that has no visits, one row with `direction_id`, `name` and
+ *   `destination` null. `badge` is routeBadge()'s; a route routes.json
+ *   doesn't list once is left out. `times` are the live times, soonest
+ *   first, as `{at, trip_id, vehicle_id, dot}` (`dot`: the vehicle has a
+ *   position). `detours` is stopDetourLabels()'s for the row's direction.
+ *   `state` is "times" when there are any, else "not-served" when a detour
+ *   bypasses the stop, "no-live-data" for a route in NO_LIVE_DATA,
+ *   "not-served" when every running trip's visit skips the stop, or
+ *   "no-live-time". Rows with times come first, by their first time; the
+ *   rest in route-number order, then by direction.
  */
-export function stopRows({ stopId, keys, routes, directions, arrivals, positioned }) {
+export function stopRows({ stopId, keys, routes, directions, detours, arrivals, positioned, now }) {
   const byRouteId = keysByRouteId(routes);
   const badges = new Map(listedOnce(routes).map((r) => [r.key, routeBadge(r)]));
   const visits = visitsAt(stopId, arrivals);
@@ -151,6 +157,13 @@ export function stopRows({ stopId, keys, routes, directions, arrivals, positione
         .sort((a, b) => a.at - b.at)
         .map((t) => ({ ...t, dot: positioned.has(t.vehicle_id) }));
       const skipped = here.length > 0 && here.every((a) => a.status === "SKIPPED");
+      const bypassing = direction === null ? [] : stopDetourLabels(detours.get(key), direction, stopId, now);
+      const state =
+        times.length > 0 ? "times"
+        : bypassing.length > 0 ? "not-served"
+        : NO_LIVE_DATA.has(key) ? "no-live-data"
+        : skipped ? "not-served"
+        : "no-live-time";
       rows.push({
         key,
         badge,
@@ -159,7 +172,8 @@ export function stopRows({ stopId, keys, routes, directions, arrivals, positione
         destination: direction?.destination ?? null,
         compass: direction?.compass ?? null,
         times,
-        state: times.length > 0 ? "times" : NO_LIVE_DATA.has(key) ? "no-live-data" : skipped ? "not-served" : "no-live-time",
+        detours: bypassing,
+        state,
       });
     }
   }
@@ -178,7 +192,8 @@ export function stopRows({ stopId, keys, routes, directions, arrivals, positione
  * @param timesKnown whether the stop's arrivals have come: until then, or
  *   after a failed fetch, a row has no times and says why only when its
  *   route has no live data, since "No live time" or "Not served" would be
- *   a claim the page can't make.
+ *   a claim the page can't make. A route with no live data can gain no
+ *   times, so its reason shows either way.
  * @returns `{next, later, reason}`: `next` the first time as timeLabel()'s
  *   `{value, unit}` with `dot`, or null; `later` the rest the same way;
  *   `reason` `{text, quiet}` when there are no times and it is known, else
@@ -188,7 +203,7 @@ export function rowDisplay(row, now, timesKnown) {
   const [next = null, ...later] = row.times.map((t) => ({ ...timeLabel(t.at, now), dot: t.dot }));
   if (next !== null) return { next, later, reason: null };
   if (row.state === "no-live-data") return { next, later, reason: { text: "No live data", quiet: true } };
-  if (!timesKnown) return { next, later, reason: null };
+  if (!timesKnown && !NO_LIVE_DATA.has(row.key)) return { next, later, reason: null };
   if (row.state === "not-served") return { next, later, reason: { text: "Not served", quiet: false } };
   return { next, later, reason: { text: "No live time", quiet: true } };
 }

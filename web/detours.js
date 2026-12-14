@@ -146,23 +146,15 @@ function runIndex(stopIds, ids) {
 }
 
 /**
- * The stretches of a direction's stop list that detours in effect skip.
+ * The stretch of a direction's stops that each detour in effect skips, unjoined, in the detours' order.
  *
  * A detour counts when its `kind` is "detour", its `direction_id` is the
  * direction's (so not null), it is in effect (detourInEffect), and its
  * `bypassed_stops` run unbroken through the direction's stops in exactly
  * one place. Any other detour is left off: drawn on a guess, it would be
- * worse than missing. Stretches that overlap or touch are joined.
- *
- * @param detours a route file's `detours`.
- * @param direction routeDirections()'s `{direction_id, stops}`.
- * @param {Date} now
- * @returns `[{first, last, labels, paths}]` in stop order: the indices in
- *   `stops` of the first and last stop skipped, each detour's "Detour via
- *   …" text, in stop order, and each detour's `path` (`[lon, lat]` points),
- *   left out when it has fewer than two points or any that can't be read.
+ * worse than missing.
  */
-export function diagramSpans(detours, direction, now) {
+function bypassSpans(detours, direction, now) {
   if (!Array.isArray(detours) || !Array.isArray(direction.stops)) return [];
   const stopIds = direction.stops.map((s) => s.stop_id);
   const spans = [];
@@ -176,6 +168,40 @@ export function diagramSpans(detours, direction, now) {
     const path = pathOf(detour.path);
     spans.push({ first, last: first + ids.length - 1, labels: [detourLabel(detour.route_steps)], paths: path === null ? [] : [path] });
   }
+  return spans;
+}
+
+/**
+ * The "Detour via …" text of each detour in effect that skips a stop, as
+ * diagramSpans() counts them, each text once.
+ *
+ * @param detours a route file's `detours`.
+ * @param direction routeDirections()'s `{direction_id, stops}`.
+ * @param stopId the stop's `stop_id`.
+ * @param {Date} now
+ */
+export function stopDetourLabels(detours, direction, stopId, now) {
+  const stopIds = Array.isArray(direction.stops) ? direction.stops.map((s) => s.stop_id) : [];
+  const covers = ({ first, last }) => stopIds.slice(first, last + 1).includes(stopId);
+  return [...new Set(bypassSpans(detours, direction, now).filter(covers).flatMap((s) => s.labels))];
+}
+
+/**
+ * The stretches of a direction's stop list that detours in effect skip.
+ *
+ * Which detours count is set out at bypassSpans(). Stretches that overlap
+ * or touch are joined.
+ *
+ * @param detours a route file's `detours`.
+ * @param direction routeDirections()'s `{direction_id, stops}`.
+ * @param {Date} now
+ * @returns `[{first, last, labels, paths}]` in stop order: the indices in
+ *   `stops` of the first and last stop skipped, each detour's "Detour via
+ *   …" text, in stop order, and each detour's `path` (`[lon, lat]` points),
+ *   left out when it has fewer than two points or any that can't be read.
+ */
+export function diagramSpans(detours, direction, now) {
+  const spans = bypassSpans(detours, direction, now);
   spans.sort((a, b) => a.first - b.first || a.last - b.last);
   const joined = [];
   for (const span of spans) {
