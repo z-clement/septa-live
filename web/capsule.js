@@ -50,8 +50,8 @@ export const capsuleId = ({ label, fill, ink, edge }) => encode("capsule", [labe
  */
 export const hollowId = ({ label, fill, ink, edge }) => encode("hollow", [label, fill, ink, edge]);
 
-/** The image id of a nose: its fill and edge colours and its distance from the centre. */
-export const noseId = ({ fill, edge, distance }) => encode("nose", [fill, edge, distance]);
+/** The image id of a nose: its fill and edge colours, its distance from the centre, and its size against a capsule's (1 unless given). */
+export const noseId = ({ fill, edge, distance, scale = 1 }) => encode("nose", scale === 1 ? [fill, edge, distance] : [fill, edge, distance, scale]);
 
 /**
  * The image id of the followed vehicle's mark: its capsule ("capsule" or
@@ -74,6 +74,8 @@ export const RING_WIDTH = 2.4;
 /** How far the disc under the ring reaches past it. */
 export const RING_DISC = 2;
 export const DOT_RADIUS = 4.5;
+/** A dot's nose against a capsule's, so it doesn't outweigh the dot. */
+export const DOT_NOSE_SCALE = 0.6;
 
 /** The followed vehicle's ring, as the width and height of its centre line, for a capsule `capsuleW` wide. */
 export function leadRing(capsuleW) {
@@ -114,7 +116,7 @@ export function takeoverSize(elapsed, opening, id) {
  * @returns `{kind: "capsule" or "hollow", label, fill, ink, edge}`,
  *   `{kind: "ringed", inner, label, fill, ink, edge, ring, disc}`,
  *   `{kind: "dot", fill, rim, edge}`, `{kind: "nose", fill, edge,
- *   distance}`, or null for any other id.
+ *   distance, scale}`, or null for any other id.
  */
 export function parseImageId(id) {
   const [kind, ...raw] = id.split(SEP);
@@ -136,10 +138,11 @@ export function parseImageId(id) {
     const [fill, rim, edge] = parts;
     return { kind, fill, rim, edge };
   }
-  if (kind === "nose" && parts.length === 3) {
+  if (kind === "nose" && (parts.length === 3 || parts.length === 4)) {
     const distance = Number(parts[2]);
-    if (!Number.isFinite(distance) || distance <= 0) return null;
-    return { kind, fill: parts[0], edge: parts[1], distance };
+    const scale = parts.length === 4 ? Number(parts[3]) : 1;
+    if (!Number.isFinite(distance) || distance <= 0 || !Number.isFinite(scale) || scale <= 0) return null;
+    return { kind, fill: parts[0], edge: parts[1], distance, scale };
   }
   return null;
 }
@@ -193,8 +196,8 @@ function paler(spec, t) {
  * @returns one Point per vehicle with a position, with properties
  *   `vehicle_id`, `capsule` (its image id: hollow when the position is
  *   old), `paler: true` when it is drawn back (paler or a dot), and, when
- *   the feed gives a bearing, the position isn't old and it isn't a dot,
- *   `nose` (its image id) and `rotate` (degrees clockwise from east, the
+ *   the feed gives a bearing and the position isn't old, `nose` (its image
+ *   id: smaller on a dot) and `rotate` (degrees clockwise from east, the
  *   way the nose image points). A vehicle without a position is left off.
  */
 export function vehicleCollection(vehicles, t, measure, now, directionId = null, lead = null) {
@@ -211,6 +214,11 @@ export function vehicleCollection(vehicles, t, measure, now, directionId = null,
       const color = old ? full.ink : full.fill;
       properties.capsule = dotId({ fill: old ? page : color, rim: color, edge: t.mapKeyStroke });
       properties.paler = true;
+      if (!old && Number.isFinite(v.bearing)) {
+        // On the rim of the dot's fill, as a capsule's nose is on its rim.
+        properties.nose = noseId({ fill: color, edge: t.mapKeyStroke, distance: DOT_RADIUS + EDGE_WIDTH / 2, scale: DOT_NOSE_SCALE });
+        properties.rotate = v.bearing - 90;
+      }
       features.push({ type: "Feature", geometry, properties });
       continue;
     }

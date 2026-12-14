@@ -71,11 +71,14 @@ test("image ids read back, whatever the label holds", () => {
   assert.deepEqual(parseImageId(capsuleId({ ...capsule, label: "" })), { kind: "capsule", ...capsule, label: "" });
   assert.deepEqual(parseImageId(hollowId(capsule)), { kind: "hollow", ...capsule });
   const nose = { fill: "#FFD700", edge: "#E9E3D8", distance: 11.5 };
-  assert.deepEqual(parseImageId(noseId(nose)), { kind: "nose", ...nose });
+  assert.equal(noseId(nose), "nose|%23FFD700|%23E9E3D8|11.5");
+  assert.deepEqual(parseImageId(noseId(nose)), { kind: "nose", ...nose, scale: 1 });
+  assert.deepEqual(parseImageId(noseId({ ...nose, scale: 0.6 })), { kind: "nose", ...nose, scale: 0.6 });
 });
 
 test("any other image id is not ours", () => {
-  for (const id of ["", "capsule", "capsule|a|b|c", "hollow|a|b|c", "nose|a|b", "nose|a|b|0", "nose|a|b|x", "pin|a|b|c|d", "capsule|%E0%A4%A|b|c|d"]) {
+  const bad = ["", "capsule", "capsule|a|b|c", "hollow|a|b|c", "nose|a|b", "nose|a|b|0", "nose|a|b|x", "nose|a|b|3|0", "nose|a|b|3|x"];
+  for (const id of [...bad, "nose|a|b|3|1|2", "pin|a|b|c|d", "capsule|%E0%A4%A|b|c|d"]) {
     assert.equal(parseImageId(id), null, id);
   }
 });
@@ -201,8 +204,9 @@ test("with a vehicle leading, it is ringed, its nose on the ring, and every othe
     { ...v, vehicle_id: "4", direction_id: null, route: null },
   ];
   // The disc's rim is 30 * 1.3 / 2 + 4.5 + 1.2 + 2 = 27.2 from the centre, east: 27 to the half pixel.
+  // A dot's nose is 0.6 of a capsule's, on the rim of its fill, 4.5 + 1 from the centre; an old dot has none.
   assert.deepEqual(vehicleCollection(vehicles, THEMES.light, measure, NOW, 0, "2").features.map((f) => f.properties), [
-    { vehicle_id: "1", capsule: "dot|%23E6007E|%23E6007E|%23FFFFFF", paler: true },
+    { vehicle_id: "1", capsule: "dot|%23E6007E|%23E6007E|%23FFFFFF", paler: true, nose: "nose|%23E6007E|%23FFFFFF|5.5|0.6", rotate: 0 },
     {
       vehicle_id: "2",
       capsule: "ringed|capsule|47|%23E6007E|%23FFFFFF|%23FFFFFF|%23221F1A|%23FFFFFF",
@@ -210,7 +214,7 @@ test("with a vehicle leading, it is ringed, its nose on the ring, and every othe
       rotate: 0,
     },
     { vehicle_id: "3", capsule: "dot|%23FFFDF8|%23E6007E|%23FFFFFF", paler: true },
-    { vehicle_id: "4", capsule: "dot|%23A9A397|%23A9A397|%23FFFFFF", paler: true },
+    { vehicle_id: "4", capsule: "dot|%23A9A397|%23A9A397|%23FFFFFF", paler: true, nose: "nose|%23A9A397|%23FFFFFF|5.5|0.6", rotate: 0 },
   ]);
   // An old lead is hollow in its ring, without a nose; in dark mode the ring sits on the land.
   assert.deepEqual(vehicleCollection(vehicles, THEMES.dark, measure, NOW, null, "3").features[2].properties, {

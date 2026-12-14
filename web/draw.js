@@ -159,15 +159,15 @@ function dot({ fill, rim, edge }, ratio) {
   return ctx;
 }
 
-/** A nose pointing east, its base just inside the rim `distance` from the image's centre. */
-function nose({ fill, edge, distance }, ratio) {
-  const half = distance + NOSE_TIP + EDGE_WIDTH;
+/** A nose pointing east, `scale` times a capsule's, its base just inside the rim `distance` from the image's centre. */
+function nose({ fill, edge, distance, scale }, ratio) {
+  const half = distance + NOSE_TIP * scale + EDGE_WIDTH;
   const ctx = canvas(2 * half, 2 * half, ratio);
   ctx.translate(half, half);
   ctx.beginPath();
-  ctx.moveTo(distance - NOSE_BACK, -6);
-  ctx.lineTo(distance + NOSE_TIP, 0);
-  ctx.lineTo(distance - NOSE_BACK, 6);
+  ctx.moveTo(distance - NOSE_BACK * scale, -6 * scale);
+  ctx.lineTo(distance + NOSE_TIP * scale, 0);
+  ctx.lineTo(distance - NOSE_BACK * scale, 6 * scale);
   ctx.closePath();
   ctx.fillStyle = fill;
   ctx.fill();
