@@ -10,17 +10,16 @@ is polished. The route's view, the stop panel and the vehicle panel are
 good enough for the draft; their remaining work is in the backlog.
 In order:
 
-1. **Search** (DESIGN.md, "Search"): routes, then places. The
-   matching is in `web/search.js` (`matchRoutes`, `places`,
-   `matchPlaces`): "23" lists 23, then 33 and 56 by their "23rd". Next:
-   the search button (Sketch 14), then the field and the results in the
-   sheet. `places()` takes about 70 ms on the full stops file: build it
-   once, when the stops load. Decide while building: a metro station
-   named after its cross street alone ("Erie" on the B1, listed apart
-   from Erie Av & Broad St): join a station within 150 m of a corner to
-   that place?; a corner's signs repeat names (do the keys suffice?);
-   two same-named places with no location to tell them apart (State Rd &
-   Rhawn St).
+1. **Search, open questions** (DESIGN.md, "Search"; built in
+   `web/search.js`, `web/searchpanel.js` and `web/place.js`): a metro
+   station named after its cross street alone ("Erie" on the B1, listed
+   apart from Erie Av & Broad St): join a station within 150 m of a
+   corner to that place?; a corner's signs repeat names (do the keys
+   suffice?); same-named places with no location to tell them apart
+   ("broad st" lists Broad St & Main St three times, in three towns);
+   the place's title takes its street order from its first stop, not
+   from what the rider typed; the place's map has no lines or vehicles of
+   its own, only its keys.
 2. **Installable:** a manifest and a home-screen icon. The name, logo
    and icon need a design pass; a placeholder will do for the draft.
 3. **Saved routes** (DESIGN.md, "Near you", "The network overview",

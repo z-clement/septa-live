@@ -318,7 +318,9 @@ What the page shows without the rider's location.
   its name and its distance. Under it, one row per route and direction:
   the route's badge, the destination, the direction, and the next time
   and the one after it. A tap anywhere on the sign but a time with a dot
-  opens the stop panel.
+  opens the stop panel. The stops are keyed nearest the rider first, else
+  by name. A place of one stop opens that stop's panel straight away. The
+  place is in the address, so a link opens it and Back closes it.
 
 ## The stop panel
 
