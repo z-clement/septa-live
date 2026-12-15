@@ -10,19 +10,7 @@ is polished. The route's view, the stop panel and the vehicle panel are
 good enough for the draft; their remaining work is in the backlog.
 In order:
 
-1. **Scheduled times when there are no live ones.** The feed carries
-   trips not yet started, with the schedule's times (placeholder
-   vehicles, up to about 100 min ahead); `hasVehicle` (`web/times.js`)
-   keeps their times out today. Where a stop has no live time, show the
-   next of these, marked as scheduled so it never reads as live. No
-   static timetable: past the feed's reach the stop still says it has
-   no times. Designed (DESIGN.md, "Live times", Sketch 13); to build:
-   `web/times.js` (`nextTimes`, the route's view), the stop panel's
-   rows (`web/stop.js`), which Near you builds on, and the time's look
-   in `web/sheet.js` and `page.css`. Test against
-   `trip-updates/20261212T213011Z.pb` (it holds placeholder trips,
-   `block_<n>_schedBasedVehicle`).
-2. **Search** (DESIGN.md, "Search"): routes, then places. The
+1. **Search** (DESIGN.md, "Search"): routes, then places. The
    matching is in `web/search.js` (`matchRoutes`, `places`,
    `matchPlaces`): "23" lists 23, then 33 and 56 by their "23rd". Next:
    the search button, then the field and the results in the sheet.
@@ -34,13 +22,13 @@ In order:
    corner's signs repeat names (do the keys suffice?); two same-named
    places with no location to tell them apart (State Rd & Rhawn St);
    leaving search (a back chevron beside the field, × clears the text).
-3. **Installable:** a manifest and a home-screen icon. The name, logo
+2. **Installable:** a manifest and a home-screen icon. The name, logo
    and icon need a design pass; a placeholder will do for the draft.
-4. **Saved routes** (DESIGN.md, "Near you", "The network overview",
+3. **Saved routes** (DESIGN.md, "Near you", "The network overview",
    "A route's view"): listed first in Near you, the overview's sheet and
    search before anything is typed; saved and unsaved by a star in the
    route's view field.
-5. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
+4. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
    the left, the map on the right). The page is phone-first, so this
    comes last. Needs a quick design pass first.
 
@@ -174,8 +162,8 @@ route's other direction (faded), and the 250 ms take-over
 
 - A live bus map with fewer features than rider apps and no trip
   planning or alerts. Its own design (DESIGN.md). Scheduled times come
-  only from the live feed's trips not yet started, marked as such, and
-  only where a stop has no live time; there is no static timetable.
+  only from the live feed's trips not yet started, marked as such, in
+  time order among the live ones; there is no static timetable.
 - **Scope:** the bus feed (`septa-pa-us`), with its trolleys, trackless
   trolleys and M1. Regional Rail (`septarail-pa-us`, its own feeds)
   comes later.
@@ -195,7 +183,8 @@ route's other direction (faded), and the 250 ms take-over
   with `history.pushState`; the map's view is the `#zoom/lat/lon` hash.
   Zooms are MapLibre's (512 px tiles), one lower than the sketches'.
 - **Vehicles with no trip** are grey capsules. Placeholder vehicles
-  (`block_<n>_schedBasedVehicle`) count as no vehicle in the page.
+  (`block_<n>_schedBasedVehicle`) count as no vehicle in the page;
+  their trips' times show as scheduled.
 - **Failures:** data that can't be fetched is cleared, not kept, with a
   notice (routes, vehicles, live times each have their own).
 
