@@ -4,7 +4,7 @@ import { distanceLabel } from "./nearby.js";
 import { modeGroups, paintBadge } from "./sheet.js";
 
 /**
- * Make the button open search with the keyboard up, the chevron close it,
+ * Make the button, or the field where it shows, open search with the keyboard up, the chevron close it,
  * × clear the text, and a picked route open.
  *
  * @param onOpen called after search opens from its button.
@@ -20,6 +20,12 @@ export function setUpSearch({ onOpen, onBack, onQuery, onRoute, onPlace }) {
     // Focused within the tap, as a phone raises its keyboard only then.
     setSearchOpen(true);
     input.focus();
+    onOpen();
+  });
+  // On a wide screen the field shows in the panel's head while search is closed.
+  input.addEventListener("focus", () => {
+    if (!document.getElementById("search").hidden) return;
+    setSearchOpen(true);
     onOpen();
   });
   document.getElementById("search-back").addEventListener("click", onBack);

@@ -1977,21 +1977,25 @@ body {
     inset: 0 0 0 var(--panel);
   }
 
+  /* Its top is the head, which holds search or the route on view; the body scrolls below it. */
   #sheet,
   #sheet.expanded {
     top: 0;
     right: auto;
     width: var(--panel);
     height: auto;
+    box-sizing: border-box;
+    padding-top: 62px;
     box-shadow: 1px 0 0 var(--hairline);
   }
 
-  #sheet-handle {
+  #sheet-handle,
+  #search-open {
     display: none;
   }
 
   #sheet-body {
-    --body-top: 20px;
+    --body-top: 8px;
   }
 
   #notice,
@@ -2000,20 +2004,42 @@ body {
     left: calc(var(--panel) + 12px);
   }
 
-  /* At the head of the panel, which makes room for it. */
   #route-field {
+    top: 12px;
     right: auto;
     width: calc(var(--panel) - 24px);
   }
 
-  /* In the panel's place; the map stays in view, with room for it beside the keyboard. */
+  /* Open, in the panel's place; the map stays in view. */
   #search {
     right: auto;
     width: var(--panel);
     box-shadow: 1px 0 0 var(--hairline);
   }
 
-  .has-route #sheet-body {
-    --body-top: 74px;
+  /* Closed, only its field, in the panel's head; picking it opens search. */
+  #search[hidden] {
+    display: flex;
+    bottom: auto;
+    box-shadow: none;
+  }
+
+  #search[hidden] #search-back,
+  #search[hidden] #search-results,
+  .has-route #search[hidden] {
+    display: none;
+  }
+
+  #search-head {
+    padding-top: 12px;
+  }
+
+  #search[hidden] #search-head {
+    padding-left: 12px;
+  }
+
+  /* Plain, like the route field, until search opens. */
+  #search[hidden] #search-field {
+    box-shadow: inset 0 0 0 1px var(--field-stroke);
   }
 }
