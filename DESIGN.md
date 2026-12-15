@@ -391,7 +391,8 @@ What the page shows without the rider's location.
   says "A stop near here is closed", with SEPTA's own name for the place
   under it: the notice names no stop, so the rider judges which it is.
 - **The map** draws the stop with its key and the vehicles that have a
-  live time at it, framed to hold the stop and each row's next vehicle.
+  live time at it, centred on the stop and zoomed out just far enough to
+  hold each row's next vehicle.
   Those vehicles are drawn at any zoom, since there are few. A stop with
   no vehicles bound for it is shown at street scale.
 - **The stop's routes lead the map:** each row's route, in the row's

@@ -119,10 +119,6 @@ Esc (`escape`), and hover.
   Erie & Broad the four southwest plates pile up, and the 56's plate at
   21260 is hidden under the B1/B2/B3 one until the 56 is opened. Space
   the leaders, or move a plate to a free side.
-- **A stop picked from the list is centred:** the map centres the stop
-  in its clear area, zoomed out just far enough to take in each row's
-  next vehicle. Today `stopFrame` fits the stop and the vehicles
-  together, which can leave the stop off-centre.
 - **A far direction on a near route:** at City Hall
   (-75.1635, 39.9526) the 446 lists "29th-Allegheny 3.7 mi" (no live
   time) beside "Henry-Cinnaminson 300 ft". Check whether that direction's
