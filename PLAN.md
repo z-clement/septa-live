@@ -119,9 +119,6 @@ Esc (`escape`), and hover.
   Erie & Broad the four southwest plates pile up, and the 56's plate at
   21260 is hidden under the B1/B2/B3 one until the 56 is opened. Space
   the leaders, or move a plate to a free side.
-- **The distance column:** a line reading "No live time" puts its
-  distance further left than a line with a time (Erie & Broad's B1 OWL),
-  since the time's column takes the wider text's width.
 - **The sheet's resting height** showed about one and a half signs over
   a map framed on the stops; check it again with route items.
 - **While a new fix is taken** the old list stays with no sign of the
