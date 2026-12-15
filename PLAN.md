@@ -9,7 +9,12 @@ Every part of the page works end to end, on a phone, a tablet and a
 wide screen. Next is polishing what is built before any new feature;
 new features wait for 1.1 (the backlog's last group).
 
-Pick each next item with the user.
+Start with the quick check that "Now" works against the deployed Worker
+(Backlog, "Routes, stops and maps"). Then propose the locate and follow
+buttons together (Backlog, "The map's buttons, motion and the sheet"):
+they share a spot on the map; discovery questions first (the icons'
+look, the corner, how they sit with the attribution). Pick each later
+item with the user.
 
 Design work: discovery questions with a recommendation, then a rough
 board checked by eye (`look.mjs`), unless the user asks to go straight
@@ -139,10 +144,10 @@ Esc (`escape`), and hover.
   (`NO_LIVE_DATA`) say "No times", with no link; scheduled times, or a
   link to SEPTA's schedule once its address is checked, wait for a
   data source.
-- **"Now" waits on a Worker deploy:** the page reads `stop_id` and
-  `current_status` from `/bus/vehicles`, which the deployed Worker
-  doesn't send yet, so no stop says "Now" until the merged `worker.js`
-  is pasted again (README). Then check it against the live Worker.
+- **"Now" not yet seen live:** the Worker that sends `stop_id` and
+  `current_status` is deployed. Check that `/bus/vehicles` carries them
+  (`curl` the Worker) and that a route's view shows "Now" at a stop with
+  a bus at it (`stopsWithVehicle`, `web/placement.js`).
 - **The stop panel's map:** vehicles sit on the street's centre, so
   where routes run side by side one is a few pixels off its line.
 - **A detour's skipped stretch** dashed on the maps (DESIGN.md, "At
