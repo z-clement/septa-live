@@ -37,6 +37,7 @@ import {
   RIDER_RADIUS,
   RIDER_RING,
   RIDER_SOURCE,
+  centredOn,
   distanceLabel,
   framedStops,
   nearbyFrame,
@@ -511,7 +512,8 @@ function fitPadding() {
   const field = document.getElementById("route-field").getBoundingClientRect();
   const box = map.getContainer().getBoundingClientRect();
   const overMap = field.height > 0 && field.right > box.left && field.bottom > box.top;
-  const credit = map.getContainer().querySelector(".maplibregl-ctrl-bottom-right")?.getBoundingClientRect().height ?? 0;
+  // The attribution alone: the buttons stacked above it cover only the map's right edge.
+  const credit = map.getContainer().querySelector(".maplibregl-ctrl-attrib")?.getBoundingClientRect().height ?? 0;
   return {
     top: overMap ? field.bottom - box.top + FIT_PADDING / 2 : FIT_PADDING,
     right: FIT_PADDING,
@@ -543,6 +545,7 @@ addEventListener("resize", clearOfSheet);
 // A map the rider has moved stays where they put it: the stop's framing would undo their move.
 map.on("movestart", (e) => {
   if (e.originalEvent === undefined) return;
+  centreOnFix = false;
   if (stopId !== null) stopFramed = true;
   if (vehicleId !== null) vehicleFramed = true;
   if (nearbyShown()) nearbyFramed = true;
@@ -628,31 +631,77 @@ function glideTo(position) {
   else moveToFrame(vehicleFrame(position, stop), FOLLOW_EDGE);
 }
 
-/** The button that resumes following the open vehicle, on the map above the attribution. */
-const followBox = document.createElement("div");
-followBox.className = "maplibregl-ctrl follow";
-followBox.hidden = true;
-const followButton = document.createElement("button");
-followButton.type = "button";
-followBox.append(followButton);
-followButton.addEventListener("click", () => {
+/**
+ * A plate on the map holding one icon button, added to the bottom-right
+ * corner, where each one added stacks above the last.
+ *
+ * @param className the plate's class, for page.css.
+ * @param icon the button's SVG, on a 24 px grid.
+ */
+function mapButton(className, icon) {
+  const box = document.createElement("div");
+  box.className = `maplibregl-ctrl map-button ${className}`;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`;
+  box.append(button);
+  map.addControl({ onAdd: () => box, onRemove: () => box.remove() }, "bottom-right");
+  return { box, button };
+}
+
+// The locate button: a circle with four ticks.
+const locateControl = mapButton("locate", '<circle cx="12" cy="12" r="5.5"/><path d="M12 2.5v4M21.5 12h-4M12 21.5v-4M2.5 12h4"/>');
+locateControl.button.setAttribute("aria-label", "Show my location");
+
+// Set by a tap on locate: the next fix centres the map, rather than Near you framing its stops.
+let centreOnFix = false;
+
+/** Centre the map on `position`, at street scale if the map is zoomed out past the vehicles. */
+const centreOn = (position) => map.easeTo({ center: position, zoom: Math.max(map.getZoom(), VEHICLE_ZOOM) });
+
+locateControl.button.addEventListener("click", () => {
+  // The vehicle followed would pull the map back from the rider at its next reading.
+  if (vehicleId !== null && following) {
+    following = false;
+    showVehicleLive();
+  }
+  if (nearby?.position != null) centreOn(nearby.position);
+  centreOnFix = true;
+  locate();
+});
+
+/** Show whether the map is centred on the rider: the locate button's crosshair turns spruce. */
+function showCentred() {
+  const rider = nearby?.position == null ? null : map.project(nearby.position);
+  const centred = centredOn(rider, map.project(map.getCenter()));
+  locateControl.box.classList.toggle("centred", centred);
+}
+
+map.on("move", showCentred);
+
+// The follow button: a ring with a dot.
+const followControl = mapButton("follow", '<circle cx="12" cy="12" r="7.5"/><circle class="dot" cx="12" cy="12" r="3"/>');
+followControl.box.hidden = true;
+followControl.button.addEventListener("click", () => {
   const position = openVehiclePosition();
   following = true;
   showVehicleLive();
   if (position !== null) glideTo(position);
 });
-map.addControl({ onAdd: () => followBox, onRemove: () => followBox.remove() }, "bottom-right");
 
 /**
- * Show the follow button while the open vehicle is in the feed and not
- * followed, naming it as the panel does.
+ * Show the follow button while the open vehicle is in the feed, pressed
+ * while it is followed, named as the panel names it.
  *
  * @param fleet the panel's "Bus 3237", or null when the panel is closed.
  */
 function showFollow(fleet) {
-  const shown = fleet !== null && !following && openVehiclePosition() !== null;
-  if (shown) followButton.textContent = `Follow ${fleet.charAt(0).toLowerCase()}${fleet.slice(1)}`;
-  if (followBox.hidden === shown) followBox.hidden = !shown;
+  const shown = fleet !== null && openVehiclePosition() !== null;
+  if (shown) {
+    followControl.button.setAttribute("aria-label", `Follow ${fleet.charAt(0).toLowerCase()}${fleet.slice(1)}`);
+    followControl.button.setAttribute("aria-pressed", String(following));
+  }
+  if (followControl.box.hidden === shown) followControl.box.hidden = !shown;
 }
 
 /** Frame the map on the open stop and each row's next vehicle, once (stopFrame). */
@@ -1492,6 +1541,7 @@ const nearbyFilesSettled = () => nearbyListed().every((r) => fileDirections.has(
 
 /** Note that the location can't be had: "denied" or "unavailable". */
 function locationFailed(state) {
+  centreOnFix = false;
   nearby = { position: null, accuracy: null, listed: null, ...nearby, state };
   showNearbyLive();
   redraw();
@@ -1512,7 +1562,10 @@ function locate() {
         (loaded) => {
           stops = loaded;
           nearby = { state: "fixed", position, accuracy: fix.coords.accuracy, listed: nearbyRoutes(loaded, position) };
-          nearbyFramed = false;
+          nearbyFramed = centreOnFix;
+          if (centreOnFix) centreOn(position);
+          centreOnFix = false;
+          showCentred();
           loadNearbyRoutes();
           redraw();
           showNearbyLive();

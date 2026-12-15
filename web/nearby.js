@@ -284,6 +284,21 @@ export const NEARBY_PLATES_SOURCE = "nearby-plates";
 export const NEARBY_PLATES_LAYER = "nearby-plates";
 export const RIDER_LAYER = "rider";
 
+/** How near, in CSS pixels, the rider must be to the map's centre for the locate button to show the map centred there. */
+export const CENTRED_PIXELS = 4;
+
+/**
+ * Whether the map is centred on the rider: the rider's point on the screen
+ * is within CENTRED_PIXELS of the camera's centre.
+ *
+ * @param rider the rider on the screen, `{x, y}` in CSS pixels, or null
+ *   with no fix.
+ * @param centre the camera's centre on the screen, `{x, y}`.
+ */
+export function centredOn(rider, centre) {
+  return rider !== null && Math.hypot(rider.x - centre.x, rider.y - centre.y) <= CENTRED_PIXELS;
+}
+
 /** The rider's ring, in CSS pixels: its centre's radius, the ring's width, and the casing past it. */
 export const RIDER_RADIUS = 6;
 export const RIDER_RING = 3;

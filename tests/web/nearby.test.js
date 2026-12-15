@@ -4,6 +4,7 @@ import { test } from "node:test";
 
 import { routeDirections } from "../../web/directions.js";
 import {
+  centredOn,
   directionsNear,
   distanceLabel,
   metresBetween,
@@ -30,8 +31,15 @@ test("metresBetween measures a block in Philadelphia", () => {
   assert.equal(metresBetween([-75.15, 40.0], [-75.15, 40.0]), 0);
 });
 
+test("centredOn holds within 4 px of the camera's centre, and never without a fix", () => {
+  const centre = { x: 195, y: 213 };
+  assert.deepEqual(
+    [{ x: 195, y: 213 }, { x: 195, y: 217 }, { x: 198, y: 216 }, { x: 195, y: 230 }, null].map((r) => centredOn(r, centre)),
+    [true, true, false, false, false],
+  );
+});
 
-const roundedRoutes = (list) => list.map(({ key, metres }) => ({ key, metres: Math.round(metres * 10) / 10 }));
+const roundedRoutes =(list) => list.map(({ key, metres }) => ({ key, metres: Math.round(metres * 10) / 10 }));
 
 test("nearbyRoutes lists every route with a stop within 400 m, nearest first, the metro (no live data) last", () => {
   // Each route's nearest stop checked with an independent haversine over the raw stops.geojson.
