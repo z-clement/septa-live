@@ -30,20 +30,17 @@ import {
 } from "./detours.js";
 import { measure, paint } from "./draw.js";
 import {
-  NEARBY_KEYS_SOURCE,
   RIDER_CASING,
   RIDER_RADIUS,
   RIDER_RING,
   RIDER_SOURCE,
-  distanceLabel,
+  framedStops,
   nearbyFrame,
-  nearbyKeyCollection,
-  nearbyKeyLayers,
-  nearbyStops,
+  nearbyItemStops,
+  nearbyItems,
+  nearbyRoutes,
   riderCollection,
   riderLayers,
-  signDisplay,
-  tappedStop,
 } from "./nearby.js";
 import { NETWORK_SOURCE, networkLayers, networkSource } from "./network.js";
 import {
@@ -78,12 +75,10 @@ import { checkStatus } from "./status.js";
 import { NO_LIVE_DATA, rowDisplay, stopEntries, stopParam, stopRouteKeys, stopRows, withStop } from "./stop.js";
 import {
   KEY_OFFSET,
-  KEY_OUTLINE,
   KEY_SIDE,
   STOP_LINES_SOURCE,
   STOP_SOURCE,
   STREET_ZOOM,
-  letterKeyId,
   parseLetterKeyId,
   parseStopKeyId,
   stopCollection,
@@ -209,17 +204,14 @@ const RIDER_TAP = RIDER_RADIUS + RIDER_RING + RIDER_CASING;
 /** The open stop's `[lon, lat]`, once stops.geojson gives it; else null. */
 const stopPosition = () => (stopId === null ? null : stops?.get(stopId)?.position ?? null);
 
-/** The stops near the rider, once fixed; else empty. */
+/** The routes near the rider, nearbyRoutes()'s, once fixed; else empty. */
 const nearbyListed = () => nearby?.listed ?? [];
 
-/** Whether there are stops near the rider to show: a fix, or a new one being taken after it. */
+/** Whether there are routes near the rider to show: a fix, or a new one being taken after it. */
 const nearbyShownState = () => nearby?.listed != null && (nearby.state === "fixed" || nearby.state === "locating");
 
-/** Whether the overview shows the stops near the rider: nearbyShownState(), and no route, stop or vehicle open. */
+/** Whether the overview shows the routes near the rider: nearbyShownState(), and no route, stop or vehicle open. */
 const nearbyShown = () => focus === null && stopId === null && vehicleId === null && nearbyShownState();
-
-/** The open stop's letter when it was opened from the list near the rider, which only the overview shows; else null. */
-const stopLetter = () => (focus === null ? nearbyListed().find((s) => s.stop_id === stopId)?.key ?? null : null);
 
 /** The route on view's routes.json entry and badge, or null while routes.json isn't loaded or doesn't list it. */
 function focusRoute() {
@@ -305,23 +297,20 @@ function styleFor(t) {
   const marks = detours === null ? {} : { [MARKS_SOURCE]: { type: "geojson", data: markData() } };
   const position = stopPosition();
   const stop = position === null ? {} : { [STOP_SOURCE]: { type: "geojson", data: stopCollection(position) } };
-  const keyed = nearbyShown();
-  const keys = keyed ? { [NEARBY_KEYS_SOURCE]: { type: "geojson", data: nearbyKeyCollection(nearbyListed()) } } : {};
   const rider = nearby?.position == null ? {} : { [RIDER_SOURCE]: { type: "geojson", data: riderCollection(nearby.position, nearby.accuracy) } };
   const [riderDisc, riderRing] = nearby?.position == null ? [[], []] : [riderLayers(t).slice(0, 1), riderLayers(t).slice(1)];
   // A route, a stop or a vehicle's route has a handful of vehicles, so they show at every zoom.
   const vehicleZoom = focus === null && stopId === null && vehicleId === null ? VEHICLE_ZOOM : 0;
   return {
     ...style,
-    sources: { ...style.sources, ...marks, ...stop, ...keys, ...rider, [VEHICLES_SOURCE]: { type: "geojson", data: vehicleData(t) } },
+    sources: { ...style.sources, ...marks, ...stop, ...rider, [VEHICLES_SOURCE]: { type: "geojson", data: vehicleData(t) } },
     // Under the vehicles, so a vehicle at the stop isn't hidden by its key.
     layers: [
       ...style.layers,
       ...(detours === null ? [] : markLayers(t)),
       ...riderDisc,
-      ...(position === null ? [] : stopLayers(t, stopLetter())),
-      ...(keyed ? nearbyKeyLayers(letterKeyId(t, "")) : []),
-      // The rider's ring over the keys, so a stop's key at the rider's feet doesn't hide them.
+      ...(position === null ? [] : stopLayers(t)),
+      // The rider's ring over the stop's key, so a stop at the rider's feet doesn't hide them.
       ...riderRing,
       ...vehicleLayers(vehicleZoom),
     ],
@@ -489,8 +478,8 @@ const tapBox = ({ x, y }, half) => [
 ];
 
 // What a tap picks, where marks crowd a corner: what is drawn under the
-// finger, top first (a vehicle, the rider's ring, a stop's key), then the
-// nearest stop, then the nearest vehicle.
+// finger, top first (a vehicle, the rider's ring), then the nearest
+// vehicle.
 map.on("click", (e) => {
   const project = (lonLat) => map.project(lonLat);
   const capsules = map.getLayer(CAPSULES_LAYER) === undefined ? null : { layers: [CAPSULES_LAYER] };
@@ -504,18 +493,6 @@ map.on("click", (e) => {
   const rider = nearby?.position == null ? null : project(nearby.position);
   if (rider !== null && Math.hypot(e.point.x - rider.x, e.point.y - rider.y) <= RIDER_TAP) {
     locate();
-    return;
-  }
-  const keys = nearbyShown() ? nearbyListed() : [];
-  const geometry = { keyOffset: KEY_OFFSET, keyHalf: KEY_SIDE / 2 + KEY_OUTLINE, reach: 0 };
-  const onKey = tappedStop(keys, project, e.point, geometry);
-  if (onKey !== null) {
-    openStop(onKey);
-    return;
-  }
-  const nearStop = tappedStop(keys, project, e.point, { ...geometry, reach: TAP_SIZE / 2 });
-  if (nearStop !== null) {
-    openStop(nearStop);
     return;
   }
   if (capsules === null) return;
@@ -777,6 +754,7 @@ function loadRouteFiles(keys) {
       showStopLive();
       showVehicleLive();
       showNearbyLive();
+      if (nearbyListed().some((r) => r.key === key)) refreshNearbyArrivals();
     });
   }
 }
@@ -808,7 +786,7 @@ function showStopLive() {
   const entry = stops?.get(stopId) ?? null;
   // Until the stop is loaded nothing is said about access; a stop whose access is missing says it isn't known.
   const wheelchair = entry === null ? true : entry.wheelchair;
-  const base = { name: entry?.name ?? null, letter: stopLetter(), wheelchair, age: null, rows: null, note: null };
+  const base = { name: entry?.name ?? null, letter: null, wheelchair, age: null, rows: null, note: null };
   if (stopsFailed) {
     showPanel({ ...base, note: "This stop's details are unavailable right now." });
     return;
@@ -1230,8 +1208,14 @@ function vehicleBack() {
   else closeVehicleInPlace();
 }
 
-/** The `stop_id`s near the rider, joined, so arrivals for an older list aren't shown against a newer one. */
-const nearbyIds = () => nearbyListed().map((s) => s.stop_id).join(",");
+/** The stops Near you's routes read times at, so far as their files have loaded. */
+const nearbyStopsLoaded = () => (nearby?.position == null ? [] : nearbyItemStops(nearbyListed(), fileDirections, nearby.position));
+
+/** Those stops' `stop_id`s, joined, so arrivals for an older list aren't shown against a newer one. */
+const nearbyIds = () => nearbyStopsLoaded().map((s) => s.stop_id).join(",");
+
+/** Whether every listed route's file has loaded or failed. */
+const nearbyFilesSettled = () => nearbyListed().every((r) => fileDirections.has(r.key));
 
 /** Note that the location can't be had: "denied" or "unavailable". */
 function locationFailed(state) {
@@ -1240,7 +1224,7 @@ function locationFailed(state) {
   redraw();
 }
 
-/** Ask for the rider's location (the browser prompts the first time), then list the stops near it and frame them. */
+/** Ask for the rider's location (the browser prompts the first time), then list the routes near it and frame their stops. */
 function locate() {
   if (!("geolocation" in navigator)) {
     locationFailed("unavailable");
@@ -1254,7 +1238,7 @@ function locate() {
       loadStops().then(
         (loaded) => {
           stops = loaded;
-          nearby = { state: "fixed", position, accuracy: fix.coords.accuracy, listed: nearbyStops(loaded, position) };
+          nearby = { state: "fixed", position, accuracy: fix.coords.accuracy, listed: nearbyRoutes(loaded, position) };
           nearbyFramed = false;
           loadNearbyRoutes();
           redraw();
@@ -1277,22 +1261,19 @@ function locate() {
   );
 }
 
-/** The route keys of each stop near the rider, once stops.geojson and routes.json are loaded; null until then. */
-function nearbyRouteKeys(arrivals) {
-  if (stops === null || routes === null) return null;
-  return new globalThis.Map(
-    nearbyListed().map((s) => [s.stop_id, stopRouteKeys({ stopId: s.stop_id, entry: stops.get(s.stop_id) ?? null, arrivals, routes })]),
-  );
-}
+const loadNearbyRoutes = () => loadRouteFiles(nearbyListed().map((r) => r.key));
 
-const loadNearbyRoutes = () => loadRouteFiles([...(nearbyRouteKeys(nearbyArrivals?.arrivals ?? [])?.values() ?? [])].flat());
-
-/** Fetch the arrivals at the stops near the rider from the Worker, in one request, then load any route they add and draw the list. */
+/**
+ * Fetch the arrivals at the stops Near you's routes read times at, in one
+ * request, once every listed route's file has settled, so the list's
+ * times come at once rather than a request per file; then draw the list.
+ */
 async function refreshNearbyArrivals() {
+  if (!nearbyFilesSettled()) return;
   const ids = nearbyIds();
   if (ids === "") return;
   try {
-    const body = await loadArrivals(nearbyListed().map((s) => s.stop_id));
+    const body = await loadArrivals(nearbyStopsLoaded().map((s) => s.stop_id));
     // A new fix may have listed other stops meanwhile.
     if (nearbyIds() !== ids) return;
     nearbyArrivals = { ids, feed_timestamp: body.feed_timestamp, arrivals: body.arrivals };
@@ -1304,54 +1285,44 @@ async function refreshNearbyArrivals() {
     nearbyArrivals = null;
     setTimesFailed("nearby", true);
   }
-  loadNearbyRoutes();
   showNearbyLive();
 }
 
 /** Draw the Near you section from what is loaded, counted against the clock now, and frame the map on a new fix. */
 function showNearbyLive() {
   if (nearby === null) {
-    showNearby({ state: "offer", signs: [] });
+    showNearby({ state: "offer", items: [] });
     return;
   }
-  // A new fix keeps showing the last one's stops until it settles.
+  // A new fix keeps showing the last one's routes until it settles.
   if (!nearbyShownState()) {
-    showNearby({ state: nearby.state, signs: [] });
+    showNearby({ state: nearby.state, items: [] });
     return;
   }
   if (nearby.listed.length === 0) {
-    showNearby({ state: "none", signs: [] });
+    showNearby({ state: "none", items: [] });
     return;
   }
   const known = nearbyArrivals !== null && nearbyArrivals.ids === nearbyIds();
-  const arrivals = known ? nearbyArrivals.arrivals : [];
-  const keysByStop = nearbyRouteKeys(arrivals);
-  const now = Date.now() / 1000;
-  const positioned = new Set(vehicles.filter((v) => positionOf(v) !== null).map((v) => v.vehicle_id));
-  const signs = nearby.listed.map((s) => {
-    const entry = stops?.get(s.stop_id) ?? null;
-    const keys = keysByStop?.get(s.stop_id) ?? null;
-    // Rows wait for every route's file, so a row doesn't change direction as they come.
-    const ready = keys !== null && keys.every((key) => fileDirections.has(key));
-    const rows = !ready
-      ? null
-      : stopRows({
-          stopId: s.stop_id,
-          position: s.position,
-          keys,
+  const items =
+    routes === null
+      ? []
+      : nearbyItems({
+          listed: nearby.listed,
+          position: nearby.position,
           routes,
           directions: fileDirections,
           detours: fileDetours,
-          arrivals,
-          positioned,
+          arrivals: known ? nearbyArrivals.arrivals : [],
+          timesKnown: known,
+          positioned: new Set(vehicles.filter((v) => positionOf(v) !== null).map((v) => v.vehicle_id)),
           now: new Date(),
-        }).map((row) => ({ row, display: signDisplay(rowDisplay(row, now, known)) }));
-    return { stop_id: s.stop_id, key: s.key, name: entry?.name ?? null, distance: distanceLabel(s.metres), rows };
-  });
-  showNearby({ state: "list", signs });
-  if (nearbyShown() && !nearbyFramed) {
+        });
+  showNearby({ state: "list", items });
+  // Framed once the routes' files say where their stops are.
+  if (nearbyShown() && !nearbyFramed && nearbyFilesSettled()) {
     nearbyFramed = true;
-    moveToFrame(nearbyFrame(nearby.position, nearby.listed, { streetZoom: STREET_ZOOM, maxZoom: NEARBY_MAX_ZOOM }));
+    moveToFrame(nearbyFrame(nearby.position, framedStops(nearbyStopsLoaded()), { streetZoom: STREET_ZOOM, maxZoom: NEARBY_MAX_ZOOM }));
   }
 }
 

@@ -18,10 +18,10 @@ import { paintCanvas } from "./draw.js";
  * @param onFollow called with a `vehicle_id` when a time with a dot, or a
  *   vehicle on a route's diagram, is picked.
  * @param onVehicleBack called when the vehicle panel's back chevron is picked.
- * @param onNearby called when the offer to show the stops near the rider
+ * @param onNearby called when the offer to show the routes near the rider
  *   is picked.
  * @param onNearbyFollow called with a `stop_id` and a `vehicle_id` when a
- *   time with a dot on a nearby stop's sign is picked.
+ *   time with a dot on a nearby route's line is picked.
  * @param onClose called when a panel's × is picked.
  */
 export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, onStopRow, onFollow, onVehicleBack, onNearby, onNearbyFollow, onClose }) {
@@ -70,7 +70,7 @@ export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, o
     if (e.target.closest(".panel-close") !== null) onClose();
     else if (e.target.closest(".panel-back") !== null) onVehicleBack();
   });
-  // A sign opens its stop's panel, wherever it is tapped but a time with a dot.
+  // A direction's line opens its stop's panel, wherever it is tapped but a time with a dot.
   document.getElementById("nearby").addEventListener("click", (e) => {
     if (e.target.closest(".nearby-offer") !== null) {
       onNearby();
@@ -78,11 +78,11 @@ export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, o
     }
     const time = e.target.closest("[data-vehicle]");
     if (time !== null) {
-      onNearbyFollow(time.closest(".nearby-stop").dataset.stop, time.dataset.vehicle);
+      onNearbyFollow(time.closest(".nearby-line").dataset.stop, time.dataset.vehicle);
       return;
     }
-    const stop = e.target.closest(".nearby-stop");
-    if (stop !== null) onStop(stop.dataset.stop);
+    const line = e.target.closest(".nearby-line");
+    if (line !== null) onStop(line.dataset.stop);
   });
 }
 
@@ -573,39 +573,65 @@ export function showStopPanel(view) {
   if (opening) document.getElementById("sheet-body").scrollTop = 0;
 }
 
-/** What the Near you section says in place of its signs, by state. */
+/** What the Near you section says in place of its routes, by state. */
 const NEARBY_NOTES = {
   locating: "Finding your location…",
-  denied: "Location is turned off for this page. Allow it in your browser's settings to see the stops near you.",
+  denied: "Location is turned off for this page. Allow it in your browser's settings to see the routes near you.",
   unavailable: "Your location is unavailable right now.",
-  none: "No stops near you.",
+  none: "No routes near you.",
 };
 
-/** A stop near the rider: its sign (key, name, distance), then its rows, or a note while they load. */
-function nearbySign({ stop_id, key, name, distance, rows }) {
-  const item = element("li", "nearby-stop");
-  item.dataset.stop = stop_id;
-  const head = element("button", "panel-sign nearby-head");
-  head.type = "button";
-  head.append(stopKey(key), element("span", name === null ? "panel-name unnamed" : "panel-name", name ?? "Unnamed stop"), element("span", "nearby-distance", distance));
-  item.append(head);
-  if (rows !== null) {
-    const list = element("ul", "panel-rows");
-    list.append(...rows.map(panelRow));
-    item.append(list);
+/** A direction's line: its triangle, destination, its nearest stop's distance, and the next time there. */
+function nearbyLine({ compass, destination, stop_id, distance, display }) {
+  const line = element("li", "nearby-line");
+  line.dataset.stop = stop_id;
+  const arrow = element("span", "compass");
+  arrow.setAttribute("aria-hidden", "true");
+  if (compass !== null) arrow.dataset.compass = compass;
+  const next = display === null ? { next: null, later: [], reason: null } : { ...display, later: [] };
+  line.append(
+    arrow,
+    element("span", destination === null ? "nearby-destination quiet" : "nearby-destination", destination ?? "Unnamed direction"),
+    element("span", "nearby-distance", distance),
+    rowTimes(next),
+  );
+  return line;
+}
+
+/** A route near the rider: its badge, then a line per direction, a note when its file can't be read, or nothing while it loads. */
+function nearbyRoute({ key, badge, state, lines }) {
+  const item = element("li", "nearby-route");
+  item.dataset.route = key;
+  if (badge.color !== null) item.style.setProperty("--route", badge.color);
+  const mark = element("span");
+  paintBadge(mark, { ...badge, faded: false });
+  item.append(mark);
+  const body = element("div", "nearby-body");
+  if (state === "failed") body.append(element("p", "nearby-note", "Couldn't load this route's stops."));
+  if (lines.length > 0) {
+    const list = element("ul", "nearby-lines");
+    list.append(...lines.map(nearbyLine));
+    body.append(list);
   }
+  if (lines.some((l) => l.closed)) {
+    const line = element("p", "row-closure");
+    const closure = element("span", "closure-mark");
+    closure.setAttribute("aria-hidden", "true");
+    line.append(closure, element("span", "closure-text", "A stop near here is closed"));
+    body.append(line);
+  }
+  item.append(body);
   return item;
 }
 
 /**
- * Show the Near you section: the offer, a note, or the stops near the
+ * Show the Near you section: the offer, a note, or the routes near the
  * rider. The same view as the one shown changes nothing.
  *
- * @param view `{state, signs}`: `state` "offer" (the button that asks for
+ * @param view `{state, items}`: `state` "offer" (the button that asks for
  *   the location), "list", or a key of NEARBY_NOTES; an "unavailable"
- *   note keeps the offer, to try again. `signs` for "list" as
- *   `[{stop_id, key, name, distance, rows}]`, `rows` as showStopPanel()'s
- *   or null while they load.
+ *   note keeps the offer, to try again. `items` for "list" as
+ *   nearbyItems()'s.
  */
 export function showNearby(view) {
   const section = document.getElementById("nearby");
@@ -617,13 +643,13 @@ export function showNearby(view) {
   if (view.state !== "offer") section.append(element("h2", "section-label", "Near you"));
   if (view.state in NEARBY_NOTES) section.append(element("p", "direction-empty", NEARBY_NOTES[view.state]));
   if (view.state === "offer" || view.state === "unavailable") {
-    const offer = element("button", "nearby-offer", view.state === "offer" ? "Show stops near you" : "Try again");
+    const offer = element("button", "nearby-offer", view.state === "offer" ? "Show routes near you" : "Try again");
     offer.type = "button";
     section.append(offer);
   }
   if (view.state === "list") {
     const list = element("ul", "nearby-list");
-    list.append(...view.signs.map(nearbySign));
+    list.append(...view.items.map(nearbyRoute));
     section.append(list);
   }
 }

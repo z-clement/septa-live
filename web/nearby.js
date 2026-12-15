@@ -3,13 +3,11 @@
 import { listedOnce, routeBadge } from "./routes.js";
 import { NO_LIVE_DATA, rowDisplay, stopRows } from "./stop.js";
 
-/** The most stops listed near the rider; one key letter each. */
-export const NEARBY_COUNT = 8;
-/** A stop this close, in metres, is near. */
+/** A route with a stop this close, in metres, is near. */
 export const NEAR_METRES = 400;
-/** With no stop near, this many of the nearest are listed instead. */
+/** With no route near, this many of the nearest are listed instead. */
 export const FALLBACK_COUNT = 3;
-/** Past this distance, in metres, a stop is not listed at all. */
+/** Past this distance, in metres, a route is not listed at all. */
 export const FARTHEST_METRES = 3000;
 
 const EARTH_METRES = 6_371_008.8;
@@ -23,36 +21,6 @@ export function metresBetween([lon1, lat1], [lon2, lat2]) {
   const dLon = radians(lon2 - lon1);
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(radians(lat1)) * Math.cos(radians(lat2)) * Math.sin(dLon / 2) ** 2;
   return 2 * EARTH_METRES * Math.asin(Math.min(1, Math.sqrt(h)));
-}
-
-/** Whether every route a stop lists has no live data, as at a metro station. */
-const noLiveTimes = (entry) => entry.routes.length > 0 && entry.routes.every((key) => NO_LIVE_DATA.has(key));
-
-/**
- * The stops to list near the rider, nearest first, then those with no
- * live times.
- *
- * @param entries stopEntries()'s Map; stops with no position are skipped.
- * @param position the rider's `[lon, lat]`.
- * @returns `[{stop_id, key, metres, position}]`, `key` "A" onward in list
- *   order: up to NEARBY_COUNT within NEAR_METRES; else up to
- *   FALLBACK_COUNT within FARTHEST_METRES; else empty. A stop whose routes
- *   all lack live data keeps its place in the cut but is listed after the
- *   rest. Equal distances are ordered by `stop_id`, so the keys don't
- *   change between identical fixes.
- */
-export function nearbyStops(entries, position) {
-  const all = [];
-  for (const entry of entries.values()) {
-    if (entry.position === null) continue;
-    const metres = metresBetween(position, entry.position);
-    if (metres <= FARTHEST_METRES) all.push({ entry, metres });
-  }
-  all.sort((a, b) => a.metres - b.metres || (a.entry.stop_id < b.entry.stop_id ? -1 : a.entry.stop_id > b.entry.stop_id ? 1 : 0));
-  const near = all.filter((s) => s.metres <= NEAR_METRES);
-  const cut = near.length > 0 ? near.slice(0, NEARBY_COUNT) : all.slice(0, FALLBACK_COUNT);
-  const listed = [...cut.filter((s) => !noLiveTimes(s.entry)), ...cut.filter((s) => noLiveTimes(s.entry))];
-  return listed.map((s, i) => ({ stop_id: s.entry.stop_id, key: String.fromCharCode(65 + i), metres: s.metres, position: s.entry.position }));
 }
 
 /**
@@ -108,12 +76,20 @@ export function directionsNear(directions, position) {
   });
 }
 
-/** The stops Near you's items read times at: each listed route's directions' nearest, each once. */
-export function nearbyItemStopIds(listed, directions, position) {
-  const ids = new Set();
-  for (const { key } of listed) for (const d of directionsNear(directions.get(key), position) ?? []) if (d.stop !== null) ids.add(d.stop.stop_id);
-  return [...ids];
+/**
+ * The stops Near you's items read times at: each listed route's
+ * directions' nearest, each once, as directionsNear() gives them.
+ */
+export function nearbyItemStops(listed, directions, position) {
+  const stops = new Map();
+  for (const { key } of listed) {
+    for (const d of directionsNear(directions.get(key), position) ?? []) if (d.stop !== null && !stops.has(d.stop.stop_id)) stops.set(d.stop.stop_id, d.stop);
+  }
+  return [...stops.values()];
 }
+
+/** The stops the map frames around the rider: those within NEAR_METRES, else all, so a far direction doesn't pull the map out. */
+export const framedStops = (stops) => (stops.some((s) => s.metres <= NEAR_METRES) ? stops.filter((s) => s.metres <= NEAR_METRES) : stops);
 
 /**
  * Near you's route items, closed: each route's badge and a line per
@@ -125,7 +101,7 @@ export function nearbyItemStopIds(listed, directions, position) {
  * @param directions a Map from route key to routeDirections()'s, or null
  *   when that route's file can't be read; a key not in it is loading.
  * @param detours a Map from route key to its file's `detours`.
- * @param arrivals `/bus/arrivals`'s `arrivals` at nearbyItemStopIds().
+ * @param arrivals `/bus/arrivals`'s `arrivals` at nearbyItemStops().
  * @param timesKnown whether those arrivals have come, as rowDisplay() takes it.
  * @param positioned the `vehicle_id`s with a position on the map.
  * @param {Date} now
@@ -336,8 +312,6 @@ export function tappedStop(listed, project, point, { keyOffset, keyHalf, reach }
   return best;
 }
 
-/** The times a stop's sign shows on a row: the next, and one after it. */
-export const signDisplay = (display) => ({ ...display, later: display.later.slice(0, 1) });
 
 /**
  * A distance in metres as the rider reads it.

@@ -9,7 +9,7 @@ import { buildBody } from "../../worker/api.js";
 import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.js";
 
 // Imported after TZ is set: times.js makes its clock format on load.
-const { nearbyItemStopIds, nearbyItems, nearbyRoutes } = await import("../../web/nearby.js");
+const { framedStops, nearbyItemStops, nearbyItems, nearbyRoutes } = await import("../../web/nearby.js");
 const { stopEntries } = await import("../../web/stop.js");
 
 const fixture = (path) => new URL(`../fixtures/${path}`, import.meta.url);
@@ -35,7 +35,7 @@ const arrivalsAt = (stopIds) => buildBody({ kind: "arrivals", feed: "trips", sto
 function itemsAtErie({ timesKnown = true } = {}) {
   const listed = nearbyRoutes(ENTRIES, ERIE_AND_BROAD).filter((r) => ["bus-23", "bus-16", "bus-56", "bus-81", "bus-71", "bus-B1"].includes(r.key));
   const directions = new Map([...[...FILES].map(([key, file]) => [key, routeDirections(file)]), ["bus-71", null]]);
-  const ids = nearbyItemStopIds(listed, directions, ERIE_AND_BROAD);
+  const ids = nearbyItemStops(listed, directions, ERIE_AND_BROAD).map((s) => s.stop_id);
   return nearbyItems({
     listed,
     position: ERIE_AND_BROAD,
@@ -98,11 +98,22 @@ test("nearbyItems shows no time or reason before the arrivals come, but a route 
   assert.deepEqual(lines(items, "bus-B1"), [[null, "No live data"], [null, "No live data"]]);
 });
 
-test("nearbyItemStopIds lists each loaded direction's nearest stop once", () => {
+test("nearbyItemStops lists each loaded direction's nearest stop once", () => {
   const listed = [{ key: "bus-56" }, { key: "bus-53" }, { key: "bus-81" }];
   const directions = new Map([...FILES].map(([key, file]) => [key, routeDirections(file)]));
   // The 53 and 56 share both stops at Erie & Broad; the 81 isn't loaded.
-  assert.deepEqual(nearbyItemStopIds(listed, directions, ERIE_AND_BROAD), ["21261", "21260"]);
+  const stops = nearbyItemStops(listed, directions, ERIE_AND_BROAD).map((s) => ({ ...s, metres: Math.round(s.metres * 10) / 10 }));
+  assert.deepEqual(stops, [
+    { stop_id: "21261", name: "Erie Av & Germantown Av", position: [-75.150671, 40.009233], metres: 40.8 },
+    { stop_id: "21260", name: "Erie Av & Broad St", position: [-75.151439, 40.009208], metres: 49.5 },
+  ]);
+});
+
+test("framedStops keeps the stops within 400 m, or all when none is", () => {
+  const stop = (stop_id, metres) => ({ stop_id, metres });
+  assert.deepEqual(framedStops([stop("1", 40), stop("2", 620), stop("3", 400)]), [stop("1", 40), stop("3", 400)]);
+  assert.deepEqual(framedStops([stop("1", 1700), stop("2", 450)]), [stop("1", 1700), stop("2", 450)]);
+  assert.deepEqual(framedStops([]), []);
 });
 
 test("nearbyItems takes the direction's own row where both directions share the nearest stop", () => {

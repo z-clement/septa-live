@@ -309,8 +309,99 @@ body {
   list-style: none;
 }
 
-.nearby-stop + .nearby-stop {
-  margin-top: 14px;
+/* A route near the rider: its badge, then a line per direction. */
+.nearby-route {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0 11px;
+}
+
+/* The rule between routes starts at the lines, past the badges. */
+.nearby-route + .nearby-route::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 56px;
+  right: 0;
+  height: 1px;
+  background: var(--hairline);
+}
+
+.nearby-route > .badge {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 44px;
+  height: 34px;
+  font-size: 18px;
+  line-height: 34px;
+  text-align: center;
+}
+
+.nearby-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.nearby-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A direction: its triangle, destination (cut short, to keep a line), distance and next time. */
+.nearby-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  cursor: pointer;
+}
+
+.nearby-destination {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.nearby-destination.quiet {
+  color: var(--secondary);
+  font-weight: 500;
+}
+
+.nearby-distance {
+  flex: none;
+  color: var(--secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.nearby-line .row-times {
+  min-width: 58px;
+}
+
+.nearby-line .row-next .time-value {
+  font-size: 22px;
+  line-height: 24px;
+}
+
+.nearby-line .row-next .time-unit {
+  font-size: 12px;
+}
+
+.nearby-note {
+  margin: 8px 0 0;
+  color: var(--secondary);
+  font-size: 14px;
+}
+
+.nearby-route .row-closure {
+  margin: 4px 0 0;
 }
 
 #nearby button {
@@ -320,42 +411,12 @@ body {
   cursor: pointer;
 }
 
-/* A stop's sign is the button that opens its panel; the plate is .panel-sign's. */
-#nearby .nearby-head {
-  width: 100%;
-  border: 0;
-}
-
-.nearby-head .panel-name {
-  flex: 1;
-  min-width: 0;
-  font-size: 17px;
-}
-
-.nearby-distance {
-  flex: none;
-  color: var(--secondary);
-  font-size: 13.5px;
-  font-variant-numeric: tabular-nums;
-}
-
-#nearby .panel-row button {
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-#nearby .row-open {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-
 #nearby .time-follow {
   display: inline-flex;
   align-items: baseline;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
 #direction[hidden] {

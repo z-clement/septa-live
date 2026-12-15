@@ -12,14 +12,19 @@ In order:
 
 1. **Near you lists routes, not stops** (DESIGN.md, "Near you"; Sketch
    11, `tools/design-sketches/board11.mjs`). Replaces `nearbyStops` and
-   the signs in the sheet. Built: `nearbyRoutes` (which routes, in
-   what order, from the stop entries alone, so a route keeps its place
-   while its file loads) and `directionsNear` (each direction's nearest
-   stop, from the route's file). Next: the closed item in the sheet
-   (`web/main.js` `showNearbyLive`, the sheet's `showNearby`), loading
-   the listed routes' files with `loadRouteFiles`. Open: what a
-   direction shows while its file loads, and when the file fails. Then
-   the opened item, and the map's badge plates.
+   the signs in the sheet. Built: the closed items (`nearbyRoutes`,
+   `directionsNear`, `nearbyItems` in `web/nearby.js`; `showNearbyLive`
+   in `web/main.js`; `nearbyRoute` in `web/sheet.js`). A route's badge
+   shows alone while its file loads, with a note if it fails; the
+   arrivals are fetched in one request once every listed file has
+   settled, and the map is framed then. For now a tap on a direction's
+   line opens its stop's panel, and the map has no stop marks: the A to
+   H keys are gone, their code (`nearbyKeyCollection`,
+   `nearbyKeyLayers`, `tappedStop`) left for the badge plates to replace
+   or reuse. Next: the opened item; then the map's badge plates, and a
+   tap on one. Seen by eye at Erie & Broad (`tools/shoot-nearby.mjs`): a
+   badge wider than 44 px ("B1 OWL") pushes its lines right of the
+   others'.
 2. **The vehicle panel keeps the rider's stop in view.** Opened from a
    stop's time (a nearby stop, then the vehicle that's due), the panel
    scrolls its diagram to the vehicle's next stops, and the time at the
