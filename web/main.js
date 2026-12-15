@@ -1510,7 +1510,9 @@ function showVehicle() {
     setTimesFailed("vehicle", false);
     showVehicleLive();
     if (viewBeforeVehicle !== null) {
-      map.easeTo(viewBeforeVehicle);
+      // A stop under the vehicle not yet framed frames itself (showStopMap), so the map moves once.
+      if (stopId !== null && !stopFramed) showStopLive();
+      else map.easeTo(viewBeforeVehicle);
       viewBeforeVehicle = null;
     }
     return;
