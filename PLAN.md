@@ -10,13 +10,11 @@ is polished. The route's view, the stop panel and the vehicle panel are
 good enough for the draft; their remaining work is in the backlog.
 In order:
 
-1. **Saved routes** (DESIGN.md, "Near you", "The network overview",
-   "A route's view"): listed first in Near you, the overview's sheet and
-   search before anything is typed; saved and unsaved by a star in the
-   route's view field.
-2. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
+1. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
    the left, the map on the right). The page is phone-first, so this
    comes last. Needs a quick design pass first.
+2. **The backlog down to zero,** polishing what is built before any new
+   feature. New features wait for 1.1 (the backlog's last group).
 
 Design work: discovery questions with a recommendation, then a rough
 board checked by eye (`look.mjs`).
@@ -24,7 +22,7 @@ board checked by eye (`look.mjs`).
 ## Backlog
 
 Smaller work and ideas, for after the draft. Not in priority order
-within a group.
+within a group, except that 1.1 comes last.
 
 ### The vehicle panel
 
@@ -157,6 +155,15 @@ route's other direction (faded), and the 250 ms take-over
 - **Ideas:** flag vehicles off their route's shape near a detour, and
   the feed's `SKIPPED` stops, as evidence a detour is running or ended.
   Crowding (`occupancy_status`, 428 of 920 vehicles) is cheap to add.
+
+### 1.1: new features
+
+After the rest of the backlog, once what is built is polished.
+
+- **Saved routes** (DESIGN.md, "Near you", "The network overview",
+  "A route's view"): listed first in Near you, the overview's sheet and
+  search before anything is typed; saved and unsaved by a star in the
+  route's view field.
 
 ## Decisions
 
