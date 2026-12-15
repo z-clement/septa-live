@@ -16,7 +16,15 @@ In order:
    rider's stop scrolls out of sight. Show that time fixed at the panel's
    top, under the sign, while the diagram scrolls. Needs a quick sketch
    first (wording, and what shows once the vehicle has passed the stop),
-   then DESIGN.md's "The vehicle panel" updated.
+   then DESIGN.md's "The vehicle panel" updated. Where it lives: a time
+   with a dot opens the stop and then the vehicle (`openNearbyFollow`,
+   `openVehicle` in `web/main.js`), so the stop stays open underneath and
+   the address holds both. The panel is built by `showVehicleLive` (its
+   rows labelled by `tripStopLabel`, `web/vehicle.js`) and drawn by
+   `showVehiclePanel` in `web/sheet.js`, which today has no idea of the
+   rider's stop. First step: pass the open stop's id into the view, and
+   take its row's label for the fixed line. The address holds a vehicle
+   on its own too (a shared link), and then there is no rider's stop.
 2. **Scheduled times when there are no live ones.** The feed carries
    trips not yet started, with the schedule's times (placeholder
    vehicles, up to about 100 min ahead); `hasVehicle` (`web/times.js`)
