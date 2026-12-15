@@ -9,7 +9,12 @@ Every part of the page works end to end, on a phone, a tablet and a
 wide screen. Next is polishing what is built before any new feature;
 new features wait for 1.1 (the backlog's last group).
 
-Pick each item with the user.
+Next: the remaining backlog items, picked with the user. Start by
+listing the backlog below and proposing an order; the small ones that
+finish what is built are "Marks at a busy corner" (Near you), "The
+stops between the vehicle and the rider" (the vehicle panel) and
+"Vehicles glide" (the map's buttons, motion and the sheet); "The sheet
+drags and snaps" is a bigger design change and gets a board.
 
 Design work: discovery questions with a recommendation. A bigger change
 then gets a rough board checked by eye (`look.mjs`); a minor one (a
@@ -113,7 +118,14 @@ Esc (`escape`), and hover.
   (`spreadPlates`), but at Erie & Broad, nine stops within about 50 m,
   the northwest "16 B1 OWL 81" plate still covers most of the one with
   the 56 under it. Next: a longer leader as a fifth choice (its own
-  plate image), and keeping plates off vehicles' capsules.
+  plate image: the side is in `plateId`, the leader is `PLATE_LEADER`
+  in `web/nearby.js`, painted by `plate` in `web/draw.js`), and keeping
+  plates off vehicles' capsules. Not yet seen by eye: the sides chosen
+  again after a zoom (`zoomend` in `web/main.js`), and dark mode.
+- **An opened item's frame** (`frameOpenedItem` in `web/main.js`) and
+  `PLATE_ROOM`'s even 64 px around each stop: seen only on a phone. Not
+  yet seen on the tablet or wide layout; a plate of two or three badges
+  can still lose a little at the edge.
 - **The sheet's resting height** showed about one and a half signs over
   a map framed on the stops; check it again with route items.
 - **While a new fix is taken** the old list stays with no sign of the
@@ -298,6 +310,18 @@ order, shapes as pieces with `trip_count`, detours with
   between shots. A failed stop-panel run can leave `http.server` on port
   8765. A browser may run new modules against cached old ones: reload
   with Ctrl+Shift+R.
+- **Against the live Worker** (same setup, no fixtures; the vehicles
+  move, so the glide, "Passed" and "Now" can be checked):
+  `tools/shoot-live.mjs` (shots `name|scheme|?query|script`, the script
+  run after load, such as `location.hash='#15.6/39.9885/-75.1482'` to
+  zoom in); `tools/shoot-buttons.mjs` (location faked at Erie & Broad:
+  load, locate, drag, a vehicle, drag, follow, locate, printing both
+  buttons' state); `tools/shoot-open-item.mjs` (location faked near 6th
+  & Mercy: opens the 47 in Near you, a time, then back, printing the
+  map's hash each half second).
+- **A screen recording** from the user: `ffmpeg -i <file> -vf
+  "fps=2,scale=294:-1,tile=9x3" -frames:v 1 <out>.png` tiles it into one
+  image to read.
 - **Mutation checks:** the local `tools/mutate-<module>.mjs` apply a list
   of mutations and run the module's tests (`node tools/mutate-api.mjs
   .`); extend them as the code changes, or mutate by hand for new
