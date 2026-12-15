@@ -580,6 +580,16 @@ map.on("click", (e) => {
   if (id !== null) openVehicle(id);
 });
 
+// A pointer over what a click opens: a vehicle, the rider's ring or a stop's plate.
+map.on("mousemove", (e) => {
+  const rider = nearby?.position == null ? null : map.project(nearby.position);
+  const layers = [CAPSULES_LAYER, NEARBY_PLATES_LAYER].filter((id) => map.getLayer(id) !== undefined);
+  const over =
+    (rider !== null && Math.hypot(e.point.x - rider.x, e.point.y - rider.y) <= RIDER_TAP) ||
+    (layers.length > 0 && map.queryRenderedFeatures(e.point, { layers }).length > 0);
+  map.getCanvas().style.cursor = over ? "pointer" : "";
+});
+
 /** The open vehicle's `[lon, lat]`, while it is in the feed with a position; else null. */
 function openVehiclePosition() {
   const vehicle = vehicleId === null ? undefined : vehicles.find((v) => v.vehicle_id === vehicleId);

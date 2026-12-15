@@ -47,6 +47,8 @@
   --closure-ink: #221F1A;
   --field: #FFFDF8;
   --field-stroke: #DED5C3;
+  /* A row under the mouse: the ink, faint. */
+  --hover: rgb(34 31 26 / 0.045);
   /* Dark mode edges the badges, so a near-black one doesn't sink into the sheet. */
   --badge-edge: transparent;
   /* The sheet's resting height on a phone, and the panel's width on a wide screen. */
@@ -68,6 +70,7 @@
     --closure-ink: #11100E;
     --field: #1F1E1B;
     --field-stroke: #2E2C28;
+    --hover: rgb(241 236 226 / 0.06);
     --badge-edge: rgb(241 236 226 / 0.3);
   }
 }
@@ -1944,6 +1947,20 @@ body {
 @media (prefers-color-scheme: dark) {
   #map .maplibregl-ctrl-attrib-button {
     filter: invert(1);
+  }
+}
+
+/* A row under the mouse, the whole of what a click opens, out into the sheet's gutters. */
+@media (hover: hover) and (pointer: fine) {
+  #stop-panel .panel-row:hover,
+  #place-panel [data-stop]:hover,
+  .nearby-route:not(.open):hover,
+  .nearby-stop-row:hover,
+  #direction .stop:has(.stop-name:hover),
+  .search-route:hover,
+  .search-place:hover {
+    background: var(--hover);
+    box-shadow: -16px 0 0 var(--hover), 16px 0 0 var(--hover);
   }
 }
 
