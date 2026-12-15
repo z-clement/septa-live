@@ -51,8 +51,10 @@
   --hover: rgb(34 31 26 / 0.045);
   /* Dark mode edges the badges, so a near-black one doesn't sink into the sheet. */
   --badge-edge: transparent;
-  /* The sheet's resting height on a phone, and the panel's width on a wide screen. */
+  /* The sheet's heights on a phone (a peek, resting, nearly full), and the panel's width on a wide screen. */
+  --sheet-peek: 104px;
   --sheet-rest: 40dvh;
+  --sheet-full: 88dvh;
   --panel: clamp(360px, 30vw, 440px);
 }
 
@@ -109,7 +111,27 @@ body {
 }
 
 #sheet.expanded {
-  height: 88dvh;
+  height: var(--sheet-full);
+}
+
+.sheet-peek #sheet {
+  height: var(--sheet-peek);
+}
+
+/* Under the finger, with no lag. */
+.sheet-dragging #sheet {
+  transition: none;
+}
+
+/*
+ * On a phone the map ends at the sheet's top. While the sheet moves, and at
+ * the peek, it reaches down to the peek, so no gap opens above the sheet.
+ */
+@media (max-width: 599px) {
+  .map-extended #map,
+  .sheet-peek #map {
+    bottom: var(--sheet-peek);
+  }
 }
 
 #sheet-handle {
@@ -119,6 +141,8 @@ body {
   border: 0;
   background: none;
   cursor: pointer;
+  /* The handle's drags are the sheet's, never the page's scroll. */
+  touch-action: none;
 }
 
 #sheet-handle::before {
@@ -2032,6 +2056,10 @@ body {
     bottom: var(--sheet-rest);
   }
 
+  .sheet-peek #map .maplibregl-ctrl-bottom-right {
+    bottom: var(--sheet-peek);
+  }
+
   #sheet {
     left: calc(50% - 240px);
     right: auto;
@@ -2050,7 +2078,8 @@ body {
 
   /* Its top is the head, which holds search or the route on view; the body scrolls below it. */
   #sheet,
-  #sheet.expanded {
+  #sheet.expanded,
+  .sheet-peek #sheet {
     top: 0;
     right: auto;
     width: var(--panel);

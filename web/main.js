@@ -618,6 +618,18 @@ function clearOfSheet() {
 clearOfSheet();
 addEventListener("resize", clearOfSheet);
 
+/**
+ * Fit the map to its box after the sheet moves, its top left where it was:
+ * MapLibre keeps the centre, which would slide the map by half the change.
+ */
+function resizeKeepingTop() {
+  const before = map.getCanvas().clientHeight;
+  map.resize();
+  const change = map.getCanvas().clientHeight - before;
+  if (change !== 0) map.panBy([0, change / 2], { animate: false });
+  clearOfSheet();
+}
+
 // A map the rider has moved stays where they put it: the stop's framing would undo their move.
 map.on("movestart", (e) => {
   if (e.originalEvent === undefined) return;
@@ -1917,6 +1929,7 @@ setUpSheet({
   onFollow: openVehicle,
   onVehicleBack: vehicleBack,
   onPlaceBack: placeBack,
+  onMapArea: resizeKeepingTop,
 });
 
 setUpSearch({
