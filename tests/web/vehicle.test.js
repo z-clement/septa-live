@@ -15,6 +15,7 @@ const {
   goesOn,
   nextTrip,
   positionLabel,
+  riderPin,
   tripKey,
   tripStopLabel,
   tripStops,
@@ -288,6 +289,38 @@ test("the diagram joins the next trip on, and the rider's stop is marked on whic
   // A stop only the next trip reaches.
   const northbound = plain.next.rows[3].stop_id;
   assert.equal(marks(diagram(northbound)), `${"-".repeat(8)}---R${"a".repeat(46)}`);
+});
+
+test("the rider's stop is pinned from the trip that reaches it, and Passed only once seen ahead and then dropped", () => {
+  const diagram = (trips, riderStop) =>
+    vehicleDiagram({ vehicle: vehicle("3812"), trips, feedTime: TRIP_TIME, routes: ROUTES, directions: DIRECTIONS, stops: null, riderStop });
+  const pin = (d, riderStop, seenOn) => riderPin({ diagram: d, tripId: "869397", riderStop, name: "Broad St & Spring Garden St", seenOn });
+  const trips = tripsOf("3812");
+
+  // Broad St & Spring Garden St, ahead on the current trip: its row, and the trip it was seen on.
+  assert.deepEqual(pin(diagram(trips, "17168"), "17168", null), {
+    pin: { stop_id: "17168", name: "Broad St & Spring Garden St", at: 1797111108, skipped: false, rider: true, after: false, passed: false },
+    seenOn: "869397",
+  });
+  // Broad St & Vine St, on the next trip only: its row, and nothing seen on the current trip.
+  assert.deepEqual(pin(diagram(trips, "17263"), "17263", null), {
+    pin: { stop_id: "17263", name: "Broad St & Vine St", at: 1797112061, skipped: false, rider: true, after: false, passed: false },
+    seenOn: null,
+  });
+
+  // A later feed: the current trip has gone past Spring Garden St.
+  const later = trips.map((t) => (t.trip_id === "869397" ? { ...t, stops: t.stops.slice(3) } : t));
+  const dropped = diagram(later, "17168");
+  const unlisted = { stop_id: "17168", name: "Broad St & Spring Garden St", at: null, skipped: false };
+  assert.deepEqual(pin(dropped, "17168", "869397"), { pin: { ...unlisted, passed: true }, seenOn: "869397" });
+  // Never seen ahead (a reload after it passed): not listed, so no live time rather than a guess.
+  assert.deepEqual(pin(dropped, "17168", null), { pin: { ...unlisted, passed: false }, seenOn: null });
+  assert.deepEqual(tripStopLabel({ ...unlisted, passed: true }, NOW), { value: "Passed", unit: null, quiet: true });
+  assert.deepEqual(tripStopLabel({ ...unlisted, passed: false }, NOW), { value: "No live time", unit: null, quiet: true });
+
+  // Nothing is pinned with no rider's stop, nor while there is no diagram, and what was seen is kept.
+  assert.deepEqual(pin(diagram(trips, null), null, "869397"), { pin: null, seenOn: "869397" });
+  assert.deepEqual(pin(null, "17168", "869397"), { pin: null, seenOn: "869397" });
 });
 
 test("a next trip leaving from somewhere else keeps its first stop", () => {

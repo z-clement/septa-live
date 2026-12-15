@@ -257,14 +257,42 @@ export function vehicleDiagram({ vehicle, trips, feedTime, routes, directions, s
 }
 
 /**
+ * The rider's stop, pinned under the vehicle's sign.
+ *
+ * The trip feed lists only the stops still ahead, so a stop it doesn't
+ * list may be passed or may never have been listed; it is taken as passed
+ * only once an earlier call saw it ahead on the then-current trip.
+ *
+ * @param diagram vehicleDiagram()'s, or null.
+ * @param tripId the `trip_id` the vehicle's position names.
+ * @param riderStop the `stop_id` the panel was opened from, or null.
+ * @param name the stop's name, for when the diagram doesn't list it, or null.
+ * @param seenOn the last call's `seenOn`, or null for a newly opened panel.
+ * @returns `{pin, seenOn}`: `pin` null when there is no rider's stop or no
+ *   diagram; else the diagram's row for it with `passed: false`, or, when
+ *   the diagram lists none, `{stop_id, name, at: null, skipped: false,
+ *   passed}`. `seenOn` is `tripId` while the current trip lists the stop,
+ *   else unchanged: pass it to the next call.
+ */
+export function riderPin({ diagram, tripId, riderStop, name, seenOn }) {
+  if (riderStop === null || diagram === null) return { pin: null, seenOn };
+  const current = diagram.rows.find((r) => r.rider);
+  if (current !== undefined) return { pin: { ...current, passed: false }, seenOn: tripId };
+  const next = diagram.next?.rows.find((r) => r.rider);
+  if (next !== undefined) return { pin: { ...next, passed: false }, seenOn };
+  return { pin: { stop_id: riderStop, name, at: null, skipped: false, passed: seenOn !== null }, seenOn };
+}
+
+/**
  * What a stop on the trip says.
  *
- * @param row tripStops()'s.
+ * @param row tripStops()'s, or riderPin()'s `pin`.
  * @param now POSIX seconds.
- * @returns timeLabel()'s `{value, unit}` with `quiet: false`, or "Not
- *   served" or "No live time" with `unit: null, quiet: true`.
+ * @returns timeLabel()'s `{value, unit}` with `quiet: false`, or "Passed",
+ *   "Not served" or "No live time" with `unit: null, quiet: true`.
  */
 export function tripStopLabel(row, now) {
+  if (row.passed) return { value: "Passed", unit: null, quiet: true };
   if (row.skipped) return { value: "Not served", unit: null, quiet: true };
   if (row.at === null) return { value: "No live time", unit: null, quiet: true };
   return { ...timeLabel(row.at, now), quiet: false };
