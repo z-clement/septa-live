@@ -34,6 +34,8 @@ test("the real vehicles keep their order and fields, each with its route", () =>
     lat: 39.972991943359375,
     bearing: 262.75,
     timestamp: 1797110995,
+    stop_id: "30550",
+    current_status: "IN_TRANSIT_TO",
     vehicle_id: "2326",
     route: { key: "bus-G1", label: "G1", color: "#FFD700", text_color: "#1A1818" },
   });
@@ -53,6 +55,8 @@ test("the real vehicles keep their order and fields, each with its route", () =>
     lat: 39.966800689697266,
     bearing: null,
     timestamp: 1797110997,
+    stop_id: null,
+    current_status: null,
     vehicle_id: "3648",
     route: null,
   });

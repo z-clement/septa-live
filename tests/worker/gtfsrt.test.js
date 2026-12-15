@@ -45,6 +45,8 @@ const NO_VEHICLE = {
   lat: null,
   bearing: null,
   timestamp: null,
+  stop_id: null,
+  current_status: null,
   vehicle_id: null,
 };
 
@@ -84,6 +86,8 @@ function expectedFromProtoc(text) {
           lat: f32(one(pos, "latitude")),
           bearing: f32(one(pos, "bearing")),
           timestamp: int(one(v, "timestamp")),
+          stop_id: one(v, "stop_id") ?? null,
+          current_status: one(v, "current_status") ?? null,
           vehicle_id: one(one(v, "vehicle"), "id") ?? null,
         };
       }),
@@ -208,8 +212,22 @@ test("unknown fields of every wire type are skipped", () => {
     ),
   );
   assert.deepEqual(decodeVehiclePositions(bytes).vehicles, [
-    { route_id: "130", trip_id: "841300", direction_id: 1, lon: -74.75, lat: 40.5, bearing: 90, timestamp: 1797109677, vehicle_id: "3639" },
+    { ...NO_VEHICLE, route_id: "130", trip_id: "841300", direction_id: 1, lon: -74.75, lat: 40.5, bearing: 90, timestamp: 1797109677, stop_id: "1809", vehicle_id: "3639" },
   ]);
+});
+
+test("a vehicle's stop status is named, and one the spec doesn't name is null", () => {
+  const vehicle = (status) => msg(2, str(1, "e1"), msg(4, str(7, "21260"), vint(4, status), msg(8, str(1, "3237"))));
+  const decoded = decodeVehiclePositions(feed(HEADER, vehicle(1), vehicle(0), vehicle(2), vehicle(9))).vehicles;
+  assert.deepEqual(
+    decoded.map((v) => [v.stop_id, v.current_status]),
+    [
+      ["21260", "STOPPED_AT"],
+      ["21260", "INCOMING_AT"],
+      ["21260", "IN_TRANSIT_TO"],
+      ["21260", null],
+    ],
+  );
 });
 
 test("entities with no vehicle, and deleted ones, are left out", () => {

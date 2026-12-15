@@ -36,6 +36,12 @@ const STOP_RELATIONSHIPS = new Map([
   [3, "UNSCHEDULED"],
 ]);
 
+const STOP_STATUSES = new Map([
+  [0, "INCOMING_AT"],
+  [1, "STOPPED_AT"],
+  [2, "IN_TRANSIT_TO"],
+]);
+
 const utf8 = new TextDecoder("utf-8", { fatal: true });
 
 /**
@@ -188,8 +194,13 @@ function decodeVehiclePosition(src, start, end, out) {
     } else if (field === 2) {
       expectWire(wire, LEN, "vehicle.position");
       decodePosition(src, value, valueEnd, out);
+    } else if (field === 4) {
+      out.current_status = STOP_STATUSES.get(readInt(wire, value, "vehicle.current_status")) ?? null;
     } else if (field === 5) {
       out.timestamp = readInt(wire, value, "vehicle.timestamp");
+    } else if (field === 7) {
+      expectWire(wire, LEN, "vehicle.stop_id");
+      out.stop_id = readString(src, value, valueEnd);
     } else if (field === 8) {
       expectWire(wire, LEN, "vehicle.vehicle");
       decodeVehicleDescriptor(src, value, valueEnd, out);
@@ -255,6 +266,8 @@ function emptyVehicle() {
     lat: null,
     bearing: null,
     timestamp: null,
+    stop_id: null,
+    current_status: null,
     vehicle_id: null,
   };
 }
@@ -324,8 +337,12 @@ const TRIP_UPDATE = { field: 3, name: "trip_update", empty: emptyTripUpdate, dec
  * @param {Uint8Array} bytes the feed, as served.
  * @returns {{header: {version: string, timestamp: number|null},
  *   vehicles: Array<{route_id, trip_id, direction_id, lon, lat, bearing,
- *   timestamp, vehicle_id}>}} Any field the feed leaves out is null; a
- *   vehicle with no trip has null route_id, trip_id and direction_id.
+ *   timestamp, stop_id, current_status, vehicle_id}>}} Any field the feed
+ *   leaves out is null; a vehicle with no trip has null route_id, trip_id
+ *   and direction_id. `current_status` ("INCOMING_AT", "STOPPED_AT" or
+ *   "IN_TRANSIT_TO") is about `stop_id`; it is null when the feed leaves
+ *   it out or sends a value the spec doesn't name, though the spec reads
+ *   a missing one as IN_TRANSIT_TO.
  *   Entities that hold no vehicle (trip updates, alerts) and deleted ones
  *   are left out. Timestamps are POSIX seconds.
  * @throws {DecodeError} on malformed protobuf, a missing header, a
