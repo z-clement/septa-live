@@ -390,11 +390,19 @@ body {
 }
 
 .search-place {
+  display: block;
+  width: 100%;
   padding: 12px 0;
+  border: 0;
   border-bottom: 1px solid var(--hairline);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.search-place:last-child {
+.search-places li:last-child .search-place {
   border-bottom: 0;
 }
 
@@ -1203,6 +1211,49 @@ body {
   display: none;
 }
 
+/* A place takes the sheet as a stop does, and waits under a stop or vehicle opened from it. */
+#place-panel[hidden],
+.has-place #direction,
+.has-place #nearby,
+.has-place #routes,
+.has-place #route-note,
+.has-stop #place-panel,
+.has-vehicle #place-panel {
+  display: none;
+}
+
+/* The place's head: its name, with no key, since each of its stops has one. */
+.place-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.place-stop {
+  margin-top: 14px;
+}
+
+/* A stop's sign opens its panel; the plate is the stop panel's, kept from the panel's plain buttons. */
+#place-panel .place-sign {
+  width: 100%;
+  padding: 6px 12px 6px 11px;
+  background: var(--tint);
+}
+
+.place-sign .panel-name {
+  flex: 1;
+  font-size: 17px;
+}
+
+.place-distance {
+  flex: none;
+  color: var(--secondary);
+  font-size: 13px;
+}
+
 /* The vehicle panel takes the sheet in turn, over a stop panel it was opened from. */
 #vehicle-panel[hidden],
 .has-vehicle #stop-panel,
@@ -1214,6 +1265,7 @@ body {
 }
 
 #stop-panel button,
+#place-panel button,
 #vehicle-panel button {
   padding: 0;
   border: 0;
@@ -1231,6 +1283,7 @@ body {
 }
 
 #stop-panel .panel-back,
+#place-panel .panel-back,
 #vehicle-panel .panel-back {
   flex: none;
   width: 22px;
@@ -1240,6 +1293,7 @@ body {
 
 /* The × back to the overview, at the head's right. */
 #stop-panel .panel-close,
+#place-panel .panel-close,
 #vehicle-panel .panel-close {
   flex: none;
   width: 44px;
@@ -1404,7 +1458,8 @@ body {
   background: var(--hairline);
 }
 
-#stop-panel .row-open {
+#stop-panel .row-open,
+#place-panel .row-open {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -1581,7 +1636,8 @@ body {
 }
 
 /* A time with a dot follows its vehicle; the button keeps the time's own layout. */
-#stop-panel .time-follow {
+#stop-panel .time-follow,
+#place-panel .time-follow {
   display: inline-flex;
   align-items: baseline;
   color: inherit;

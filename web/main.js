@@ -36,6 +36,7 @@ import {
   RIDER_RADIUS,
   RIDER_RING,
   RIDER_SOURCE,
+  distanceLabel,
   framedStops,
   nearbyFrame,
   nearbyItemStops,
@@ -61,6 +62,7 @@ import {
 } from "./route.js";
 import { directionOnView, positionOf, routeDirections } from "./directions.js";
 import { listedOnce, routeBadge, routeGroups } from "./routes.js";
+import { PLACE_SOURCE, placeCollection, placeFrame, placeLayers, placeParam, placeSigns, placeTitle, withPlace } from "./place.js";
 import { placeVehicle } from "./placement.js";
 import { places, searchView } from "./search.js";
 import { searchText, setSearchOpen, setUpSearch, showSearchResults } from "./searchpanel.js";
@@ -72,6 +74,7 @@ import {
   showDiagramVehicles,
   showDirections,
   showNearby,
+  showPlacePanel,
   showRoute,
   showRoutes,
   showStopPanel,
@@ -230,8 +233,24 @@ function toggleNearby(key) {
 /** Whether there are routes near the rider to show: a fix, or a new one being taken after it. */
 const nearbyShownState = () => nearby?.listed != null && (nearby.state === "fixed" || nearby.state === "locating");
 
-/** Whether the overview shows the routes near the rider: nearbyShownState(), and no route, stop or vehicle open. */
-const nearbyShown = () => focus === null && stopId === null && vehicleId === null && nearbyShownState();
+/** Whether the overview shows the routes near the rider: nearbyShownState(), and no route, place, stop or vehicle open. */
+const nearbyShown = () => focus === null && placeIds === null && stopId === null && vehicleId === null && nearbyShownState();
+
+/** The `stop_id`s of the place the address names, or null. */
+let placeIds = placeParam(location.search);
+/** Whether this page put the open place in the address, so its chevron can go back. */
+let placePushed = false;
+/** The Worker's last arrivals at the place's stops (`{ids, feed_timestamp, arrivals}`); null until they come, or after a failed fetch. */
+let placeArrivals = null;
+/** Whether the map has been framed on the open place. */
+let placeFramed = false;
+/** Whether the place panel holds its stops, so the sheet can be fitted to it. */
+let placeFits = false;
+
+/** The open place's stops, keyed, once stops.geojson is loaded; else empty. */
+const placeSignsNow = () => (placeIds === null || stops === null ? [] : placeSigns(placeIds, stops, nearby?.position ?? null));
+/** Whether the place panel is the sheet's top panel, with no stop or vehicle opened over it. */
+const placeOnTop = () => placeIds !== null && stopId === null && vehicleId === null;
 
 /** The route on view's routes.json entry and badge, or null while routes.json isn't loaded or doesn't list it. */
 function focusRoute() {
@@ -324,6 +343,8 @@ function styleFor(t) {
   const marks = detours === null ? {} : { [MARKS_SOURCE]: { type: "geojson", data: markData() } };
   const position = stopPosition();
   const stop = position === null ? {} : { [STOP_SOURCE]: { type: "geojson", data: stopCollection(position) } };
+  const signs = placeOnTop() ? placeSignsNow() : [];
+  const place = signs.length === 0 ? {} : { [PLACE_SOURCE]: { type: "geojson", data: placeCollection(t, signs) } };
   const rider = nearby?.position == null ? {} : { [RIDER_SOURCE]: { type: "geojson", data: riderCollection(nearby.position, nearby.accuracy) } };
   const [riderDisc, riderRing] = nearby?.position == null ? [[], []] : [riderLayers(t).slice(0, 1), riderLayers(t).slice(1)];
   const plates = nearbyShown() ? { [NEARBY_PLATES_SOURCE]: { type: "geojson", data: plateData(t) } } : {};
@@ -331,13 +352,14 @@ function styleFor(t) {
   const vehicleZoom = focus === null && stopId === null && vehicleId === null ? VEHICLE_ZOOM : 0;
   return {
     ...style,
-    sources: { ...style.sources, ...marks, ...stop, ...plates, ...rider, [VEHICLES_SOURCE]: { type: "geojson", data: vehicleData(t) } },
+    sources: { ...style.sources, ...marks, ...stop, ...place, ...plates, ...rider, [VEHICLES_SOURCE]: { type: "geojson", data: vehicleData(t) } },
     // Under the vehicles, so a vehicle at the stop isn't hidden by its key.
     layers: [
       ...style.layers,
       ...(detours === null ? [] : markLayers(t)),
       ...riderDisc,
       ...(position === null ? [] : stopLayers(t)),
+      ...(signs.length === 0 ? [] : placeLayers()),
       ...(nearbyShown() ? nearbyPlateLayers() : []),
       // The rider's ring over the stops' marks, so a stop at the rider's feet doesn't hide them.
       ...riderRing,
@@ -430,7 +452,7 @@ function setNotice(text, shown) {
   notice.hidden = notices.size === 0;
 }
 
-/** What failed to fetch live times: "route" (a route's trips), "stop" (a stop's arrivals), "nearby" (the stops near the rider's), "vehicle" (a vehicle's trips). */
+/** What failed to fetch live times: "route" (a route's trips), "stop" (a stop's arrivals), "place" (a place's stops'), "nearby" (the stops near the rider's), "vehicle" (a vehicle's trips). */
 const timesFailed = new Set();
 
 /** Note whether `source`'s times failed; the notice shows while any has. */
@@ -698,6 +720,7 @@ function showLive() {
   showTimes();
   showVehiclesOnDiagram();
   showStopLive();
+  showPlaceLive();
   showVehicleLive();
   showNearbyLive();
 }
@@ -787,6 +810,7 @@ function loadRouteFiles(keys) {
       fileLines.set(key, loaded?.lines ?? null);
       if (loaded !== null) fileDetours.set(key, loaded.routeDetours);
       showStopLive();
+      showPlaceLive();
       showVehicleLive();
       showNearbyLive();
       if (nearbyListed().some((r) => r.key === key)) refreshNearbyArrivals();
@@ -798,7 +822,9 @@ const loadStopRoutes = () => loadRouteFiles(stopKeys() ?? []);
 
 /** Fit the sheet to the panel on top, once it holds its rows or a note, and give the map the rest. */
 function fitPanels() {
-  const id = vehicleId !== null ? (vehicleFits ? "vehicle-panel" : null) : stopId !== null && stopFits ? "stop-panel" : null;
+  const id = vehicleId !== null ? (vehicleFits ? "vehicle-panel" : null)
+    : stopId !== null ? (stopFits ? "stop-panel" : null)
+    : placeIds !== null && placeFits ? "place-panel" : null;
   if (fitSheet(id)) map.resize();
 }
 
@@ -970,6 +996,157 @@ function stopBack() {
   else closeStopInPlace();
 }
 
+/** The route keys of each of the place's stops, by `stop_id`, once routes.json is loaded; null until then. */
+function placeKeys(signs) {
+  if (routes === null) return null;
+  const arrivals = placeArrivals?.ids === placeIds?.join(",") ? placeArrivals.arrivals : [];
+  return new globalThis.Map(signs.map((s) => [s.stop_id, stopRouteKeys({ stopId: s.stop_id, entry: stops.get(s.stop_id) ?? null, arrivals, routes })]));
+}
+
+const loadPlaceRoutes = () => loadRouteFiles([...(placeKeys(placeSignsNow())?.values() ?? [])].flat());
+
+/** Show the place panel in a sheet fitted to it, and the map in the rest. */
+function showPlace(view) {
+  showPlacePanel(view);
+  placeFits = view !== null && (view.stops !== null || view.note !== null);
+  fitPanels();
+}
+
+/** Draw the place panel from what is loaded, counted against the clock now; or hide it when no place is open. */
+function showPlaceLive() {
+  if (placeIds === null) {
+    showPlace(null);
+    return;
+  }
+  const base = { title: null, facts: null, stops: null, note: null };
+  if (stopsFailed) {
+    showPlace({ ...base, note: "This place's stops are unavailable right now." });
+    return;
+  }
+  if (stops === null) {
+    showPlace(base);
+    return;
+  }
+  const signs = placeSignsNow();
+  const keys = placeKeys(signs);
+  const known = placeArrivals !== null && placeArrivals.ids === placeIds.join(",");
+  const now = Date.now() / 1000;
+  const positioned = new Set(vehicles.filter((v) => positionOf(v) !== null).map((v) => v.vehicle_id));
+  let live = false;
+  const shown = signs.map((sign) => {
+    const stopKeys = keys?.get(sign.stop_id) ?? null;
+    const view = { stop_id: sign.stop_id, letter: sign.letter, name: sign.name, distance: sign.metres === null ? null : distanceLabel(sign.metres), rows: null, note: null };
+    // Rows wait for every route's file, so a row doesn't change direction as they come.
+    if (stopKeys === null || !stopKeys.every((key) => fileDirections.has(key))) return view;
+    const rows = stopRows({
+      stopId: sign.stop_id,
+      position: sign.position,
+      keys: stopKeys,
+      routes,
+      directions: fileDirections,
+      detours: fileDetours,
+      arrivals: known ? placeArrivals.arrivals : [],
+      positioned,
+      now: new Date(),
+    });
+    // The feed's age says nothing about routes it doesn't carry.
+    live ||= known && rows.some((row) => !NO_LIVE_DATA.has(row.key));
+    if (rows.length === 0) return { ...view, note: "No routes are listed for this stop." };
+    // A place shows the next time and the one after; the stop's own panel has the rest.
+    return { ...view, rows: rows.map((row) => { const d = rowDisplay(row, now, known); return { row, display: { ...d, later: d.later.slice(0, 1) } }; }) };
+  });
+  const count = `${signs.length} ${signs.length === 1 ? "stop" : "stops"}`;
+  showPlace({
+    ...base,
+    title: placeTitle(signs),
+    facts: live ? `${count} · ${ageLabel(placeArrivals.feed_timestamp, now)}` : count,
+    stops: shown,
+  });
+  if (placeOnTop() && !placeFramed) {
+    const frame = placeFrame(signs);
+    if (frame !== null) {
+      placeFramed = true;
+      moveToFrame(frame);
+    }
+  }
+}
+
+/** Fetch the place's arrivals from the Worker, then load any route they add and draw the panel. */
+async function refreshPlaceArrivals() {
+  if (placeIds === null) return;
+  const ids = placeIds.join(",");
+  try {
+    const body = await loadArrivals(placeIds);
+    // The rider may have closed the place or opened another meanwhile.
+    if (placeIds?.join(",") !== ids) return;
+    placeArrivals = { ids, feed_timestamp: body.feed_timestamp, arrivals: body.arrivals };
+    setTimesFailed("place", false);
+  } catch (error) {
+    console.error(error);
+    if (placeIds?.join(",") !== ids) return;
+    // An old time is a wrong one, so the times go rather than stay.
+    placeArrivals = null;
+    setTimesFailed("place", true);
+  }
+  loadPlaceRoutes();
+  showPlaceLive();
+}
+
+/** Open the place named in the address, or close it: load what it needs and draw it. */
+function showPlaceView() {
+  placeArrivals = null;
+  placeFramed = false;
+  setTimesFailed("place", false);
+  showPlaceLive();
+  redraw();
+  if (placeIds === null) return;
+  refreshPlaceArrivals();
+  const ids = placeIds;
+  loadStops().then(
+    (loaded) => {
+      stops = loaded;
+      if (placeIds !== ids) return;
+      if (placeSignsNow().length === 0) {
+        // Stops stops.geojson doesn't list close the place, rather than showing stops that may not exist.
+        closePlaceInPlace();
+        return;
+      }
+      // The keys, now their positions are known.
+      redraw();
+      loadPlaceRoutes();
+      showPlaceLive();
+    },
+    (error) => {
+      console.error(error);
+      stopsFailed = true;
+      showPlaceLive();
+    },
+  );
+}
+
+/** Close the place without a history entry: it goes from the address. */
+function closePlaceInPlace() {
+  placeIds = null;
+  placePushed = false;
+  history.replaceState(null, "", address(withPlace(location.search, null)));
+  showPlaceView();
+}
+
+/** The place's back chevron: back to where it was opened, or, when it was opened from a link, close it in place. */
+function placeBack() {
+  if (placePushed) history.back();
+  else closePlaceInPlace();
+}
+
+/** Clear the place when a route opens in its stead; returns the `location.search` without it. */
+function dropPlace(search) {
+  if (placeIds === null) return search;
+  placeIds = null;
+  placePushed = false;
+  showPlaceView();
+  return withPlace(search, null);
+}
+
 /** A panel row: the route's view in the row's direction, at the stop. */
 function openStopRow(key, id) {
   const from = stopId;
@@ -979,7 +1156,7 @@ function openStopRow(key, id) {
   focus = key;
   direction = id;
   scrollTarget = from;
-  history.pushState(null, "", address(withStop(withDirection(withRoute(location.search, key), id), null)));
+  history.pushState(null, "", address(withStop(withDirection(withRoute(dropPlace(location.search), key), id), null)));
   showStop();
   if (routeChanged) showFocus();
   else showDirection();
@@ -990,7 +1167,7 @@ function openRoute(key) {
   if (key === focus) return;
   focus = key;
   direction = null;
-  history.pushState(null, "", address(withRoute(location.search, key)));
+  history.pushState(null, "", address(withRoute(key === null ? location.search : dropPlace(location.search), key)));
   showFocus();
 }
 
@@ -1384,20 +1561,23 @@ function showNearbyLive() {
  * returns to what was open.
  */
 function closeToOverview() {
-  const [hadVehicle, hadStop, hadRoute] = [vehicleId !== null, stopId !== null, focus !== null];
+  const [hadVehicle, hadStop, hadRoute, hadPlace] = [vehicleId !== null, stopId !== null, focus !== null, placeIds !== null];
   vehicleId = null;
   vehiclePushed = false;
   stopId = null;
   stopPushed = false;
   focus = null;
   direction = null;
+  placeIds = null;
+  placePushed = false;
   // The views to return to are those panels', not the overview's.
   viewBeforeVehicle = null;
   viewBeforeStop = null;
-  history.pushState(null, "", address(withVehicle(withStop(withRoute(location.search, null), null), null)));
+  history.pushState(null, "", address(withPlace(withVehicle(withStop(withRoute(location.search, null), null), null), null)));
   if (hadVehicle) showVehicle();
   if (hadStop) showStop();
   if (hadRoute) showFocus();
+  if (hadPlace) showPlaceView();
   // showStop redraws only when it has a view to return to.
   redraw();
   if (nearbyShownState()) {
@@ -1418,7 +1598,8 @@ let placesFailed = false;
 /** The search results for the field's text, places nearest the rider's last fix first when there is one. */
 function showSearch() {
   const text = searchText();
-  showSearchResults(searchView(routes, allPlaces, text, nearby?.position ?? null), text, placesFailed);
+  searchShown = searchView(routes, allPlaces, text, nearby?.position ?? null);
+  showSearchResults(searchShown, text, placesFailed);
 }
 
 /** Start loading the stops search finds places among, and list the places once they're in. */
@@ -1458,33 +1639,50 @@ function searchBack() {
 }
 
 /**
- * A route picked in search: its view in place of whatever was open, the
- * search's history entry becoming the route's, so Back skips the search.
+ * A result picked in search: a route, a stop or a place, in place of
+ * whatever was open, the search's history entry becoming the result's, so
+ * Back skips the search.
  */
-function pickRoute(key) {
+function pickResult({ route = null, stop = null, place = null }) {
   const fromSearch = history.state?.search === true;
   setSearchOpen(false);
   searchPushed = false;
-  const [hadVehicle, hadStop, routeChanged] = [vehicleId !== null, stopId !== null, key !== focus];
+  const placeKey = place?.join(",") ?? null;
+  const [hadVehicle, stopChanged, routeChanged, placeChanged] = [vehicleId !== null, stop !== stopId, route !== focus, placeKey !== (placeIds?.join(",") ?? null)];
   vehicleId = null;
   vehiclePushed = false;
-  stopId = null;
-  stopPushed = false;
   viewBeforeVehicle = null;
   viewBeforeStop = null;
-  focus = key;
+  stopId = stop;
+  // The panel's chevron goes back to before the search.
+  stopPushed = stop !== null && fromSearch;
+  focus = route;
   direction = null;
-  const url = address(withVehicle(withStop(withDirection(withRoute(location.search, key), null), null), null));
+  placeIds = place;
+  placePushed = place !== null && fromSearch;
+  const url = address(withPlace(withVehicle(withStop(withDirection(withRoute(location.search, route), null), stop), null), place));
   if (fromSearch) history.replaceState(null, "", url);
   else history.pushState(null, "", url);
   if (hadVehicle) showVehicle();
-  if (hadStop) showStop();
+  if (stopChanged) showStop();
+  if (placeChanged) showPlaceView();
   if (routeChanged) {
     showFocus();
   } else {
     showDirection();
     redraw();
   }
+}
+
+/** The results last shown, so a picked place's index finds it. */
+let searchShown = null;
+
+/** A place picked in search: a place of one stop opens that stop's panel, since a place view would only repeat it. */
+function pickPlace(index) {
+  const stopsThere = searchShown?.places?.[index]?.place.stops;
+  if (stopsThere === undefined) return;
+  if (stopsThere.length === 1) pickResult({ stop: stopsThere[0] });
+  else pickResult({ place: stopsThere });
 }
 
 /** A time on a nearby stop's sign: open the stop, then follow the vehicle over it, so the map keeps both in view. */
@@ -1506,13 +1704,15 @@ setUpSheet({
   onStopRow: openStopRow,
   onFollow: openVehicle,
   onVehicleBack: vehicleBack,
+  onPlaceBack: placeBack,
 });
 
 setUpSearch({
   onOpen: openSearch,
   onBack: searchBack,
   onQuery: showSearch,
-  onRoute: pickRoute,
+  onRoute: (key) => pickResult({ route: key }),
+  onPlace: pickPlace,
 });
 
 addEventListener("popstate", () => {
@@ -1540,6 +1740,16 @@ addEventListener("popstate", () => {
     stopPushed = false;
     showStop();
   }
+  const place = placeParam(location.search);
+  if ((place?.join(",") ?? null) !== (placeIds?.join(",") ?? null)) {
+    placeIds = place;
+    // History may hold no entry before this one, so the chevron closes the place in place.
+    placePushed = false;
+    showPlaceView();
+  } else if (placeIds !== null) {
+    // Back from a stop opened over the place: its keys return to the map.
+    redraw();
+  }
   if (key !== focus) {
     focus = key;
     direction = id;
@@ -1564,8 +1774,10 @@ loadRoutes().then(
     showFocus();
     showSearch();
     loadStopRoutes();
+    loadPlaceRoutes();
     loadNearbyRoutes();
     showStopLive();
+    showPlaceLive();
     showVehicleLive();
     showNearbyLive();
   },
@@ -1607,16 +1819,19 @@ async function poll() {
   followVehicle();
   showVehiclesOnDiagram();
   showStopLive();
+  showPlaceLive();
   showVehicleLive();
 }
 
 setInterval(() => {
   if (focus !== null) refreshTimes();
   refreshArrivals();
+  refreshPlaceArrivals();
   refreshNearbyArrivals();
   refreshVehicleTrips();
 }, POLL_MS);
 showStop();
+showPlaceView();
 showVehicle();
 showNearbyLive();
 // A reload keeps the history entry's state, so search reopens where it was.

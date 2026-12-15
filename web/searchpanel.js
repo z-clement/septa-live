@@ -11,8 +11,9 @@ import { modeGroups, paintBadge } from "./sheet.js";
  * @param onBack called when the chevron is picked; the caller closes search.
  * @param onQuery called with the field's text whenever it changes.
  * @param onRoute called with a route's key when one is picked.
+ * @param onPlace called with a place's index in the results shown when one is picked.
  */
-export function setUpSearch({ onOpen, onBack, onQuery, onRoute }) {
+export function setUpSearch({ onOpen, onBack, onQuery, onRoute, onPlace }) {
   const input = document.getElementById("search-input");
   const clear = document.getElementById("search-clear");
   document.getElementById("search-open").addEventListener("click", () => {
@@ -39,7 +40,12 @@ export function setUpSearch({ onOpen, onBack, onQuery, onRoute }) {
   });
   document.getElementById("search-results").addEventListener("click", (e) => {
     const route = e.target.closest("[data-route]");
-    if (route !== null) onRoute(route.dataset.route);
+    if (route !== null) {
+      onRoute(route.dataset.route);
+      return;
+    }
+    const place = e.target.closest("[data-place]");
+    if (place !== null) onPlace(Number(place.dataset.place));
   });
 }
 
@@ -81,9 +87,13 @@ function routeRow(route) {
   return item;
 }
 
-/** A matching place: a stop's square, its name, its distance when known, and the badges of its routes. */
-function placeRow({ name, metres, badges }) {
-  const item = element("li", "search-place");
+/** A matching place: a stop's square, its name, its distance when known, and the badges of its routes; the whole row opens it. */
+function placeRow({ name, metres, badges }, index) {
+  const row = element("li");
+  const item = element("button", "search-place");
+  item.type = "button";
+  item.dataset.place = String(index);
+  row.append(item);
   const square = element("span", "place-square");
   square.setAttribute("aria-hidden", "true");
   const head = element("span", "search-place-head");
@@ -101,7 +111,7 @@ function placeRow({ name, metres, badges }) {
     }
     item.append(list);
   }
-  return item;
+  return row;
 }
 
 /** The stops section's head: its label, and how many places and in what order. */

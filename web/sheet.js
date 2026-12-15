@@ -11,7 +11,8 @@ import { paintCanvas } from "./draw.js";
  * @param onPick called with a route's key when its badge is picked.
  * @param onClear called when the route on view is cleared.
  * @param onDirection called with a `direction_id` when a direction is picked.
- * @param onStop called with a `stop_id` when a stop on the diagram is picked.
+ * @param onStop called with a `stop_id` when a stop on the diagram, a
+ *   nearby stop's row or a place's stop is picked.
  * @param onStopBack called when the stop panel's back chevron is picked.
  * @param onStopRow called with a route key and `direction_id` (or null) when
  *   a row of the stop panel is picked.
@@ -21,12 +22,13 @@ import { paintCanvas } from "./draw.js";
  * @param onNearby called when the offer to show the routes near the rider
  *   is picked.
  * @param onNearbyFollow called with a `stop_id` and a `vehicle_id` when a
- *   time with a dot on a nearby route is picked.
+ *   time with a dot on a nearby route or a place's stop is picked.
  * @param onNearbyOpen called with a route key when a nearby route is
  *   picked anywhere but a time with a dot or its stop's row.
  * @param onClose called when a panel's × is picked.
+ * @param onPlaceBack called when the place's back chevron is picked.
  */
-export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, onStopRow, onFollow, onVehicleBack, onNearby, onNearbyFollow, onNearbyOpen, onClose }) {
+export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, onStopRow, onFollow, onVehicleBack, onNearby, onNearbyFollow, onNearbyOpen, onClose, onPlaceBack }) {
   const sheet = document.getElementById("sheet");
   const handle = document.getElementById("sheet-handle");
   handle.addEventListener("click", () => {
@@ -67,6 +69,22 @@ export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, o
     // The whole row opens the route; its button is the way in for a keyboard or screen reader.
     const row = e.target.closest(".panel-row");
     if (row !== null) onStopRow(row.dataset.route, row.dataset.direction === "" ? null : Number(row.dataset.direction));
+  });
+  // A place's stop opens wherever it is tapped but a time with a dot.
+  document.getElementById("place-panel").addEventListener("click", (e) => {
+    if (e.target.closest(".panel-close") !== null) {
+      onClose();
+      return;
+    }
+    if (e.target.closest(".panel-back") !== null) {
+      onPlaceBack();
+      return;
+    }
+    const stop = e.target.closest("[data-stop]");
+    if (stop === null) return;
+    const time = e.target.closest("[data-vehicle]");
+    if (time !== null) onNearbyFollow(stop.dataset.stop, time.dataset.vehicle);
+    else onStop(stop.dataset.stop);
   });
   document.getElementById("vehicle-panel").addEventListener("click", (e) => {
     if (e.target.closest(".panel-close") !== null) onClose();
@@ -595,6 +613,57 @@ export function showStopPanel(view) {
     panel.append(list);
   }
   // A stop opens at the panel's head.
+  if (opening) document.getElementById("sheet-body").scrollTop = 0;
+}
+
+/** One of a place's stops: its sign (key, name, distance), which opens its panel, then its rows. */
+function placeStop({ stop_id, letter, name, distance, rows, note }) {
+  const stop = element("div", "place-stop");
+  stop.dataset.stop = stop_id;
+  const sign = element("button", "panel-sign place-sign");
+  sign.type = "button";
+  sign.append(stopKey(letter), element("span", name === null ? "panel-name unnamed" : "panel-name", name ?? "Unnamed stop"));
+  if (distance !== null) sign.append(element("span", "place-distance", distance));
+  stop.append(sign);
+  if (note !== null) stop.append(element("p", "direction-empty", note));
+  if (rows !== null) {
+    const list = element("ul", "panel-rows");
+    list.append(...rows.map(panelRow));
+    stop.append(list);
+  }
+  return stop;
+}
+
+/**
+ * Show a place's stops in the sheet, or hide them; the same view as the
+ * one shown changes nothing.
+ *
+ * @param view `{title, facts, stops, note}`: the place's name (null when
+ *   unknown), a line under it or null, and `stops` as `[{stop_id, letter,
+ *   name, distance, rows, note}]` (`rows` as showStopPanel()'s, or null
+ *   while they load; `note` text or null), or null while they load; `note`
+ *   text in place of the stops, or null. Or null to hide the panel.
+ */
+export function showPlacePanel(view) {
+  const panel = document.getElementById("place-panel");
+  document.body.classList.toggle("has-place", view !== null);
+  panel.hidden = view === null;
+  const key = JSON.stringify(view);
+  if (panel.dataset.shown === key) return;
+  const opening = panel.dataset.shown === undefined || panel.dataset.shown === "null";
+  panel.dataset.shown = key;
+  panel.replaceChildren();
+  if (view === null) return;
+  const head = element("div", "panel-head");
+  head.append(backButton(), element("h2", view.title === null ? "place-title unnamed" : "place-title", view.title ?? "Stops here"), closeButton());
+  panel.append(head);
+  if (view.facts !== null) {
+    const facts = element("div", "panel-facts");
+    facts.append(element("p", "panel-age", view.facts));
+    panel.append(facts);
+  }
+  if (view.note !== null) panel.append(element("p", "direction-empty", view.note));
+  if (view.stops !== null) panel.append(...view.stops.map(placeStop));
   if (opening) document.getElementById("sheet-body").scrollTop = 0;
 }
 
