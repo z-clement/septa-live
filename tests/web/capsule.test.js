@@ -124,6 +124,8 @@ test("a capsule's look takes the page and edge it sits on: hollow in the page's 
   const at = (timestamp, changes = {}) => capsuleSpec({ timestamp, route, ...changes }, THEMES.light, on, NOW);
   assert.deepEqual(at(NOW - 119), { kind: "capsule", label: "47", fill: "#E6007E", ink: "#FFFFFF", edge: "#11100E" });
   assert.deepEqual(at(NOW - 120), { kind: "hollow", label: "47", fill: "#FFFDF8", ink: "#E6007E", edge: "#11100E" });
+  // Gone from the feed, however recent its last position.
+  assert.deepEqual(at(NOW - 5, { gone: true }), { kind: "hollow", label: "47", fill: "#FFFDF8", ink: "#E6007E", edge: "#11100E" });
   assert.deepEqual(at(NOW, { route: null }), { kind: "capsule", label: "", fill: "#A9A397", ink: "#A9A397", edge: "#11100E" });
 });
 

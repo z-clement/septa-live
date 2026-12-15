@@ -14,6 +14,7 @@ const {
   currentTrip,
   goesOn,
   nextTrip,
+  keptVehicle,
   positionLabel,
   riderPin,
   tripKey,
@@ -52,6 +53,22 @@ test("the address names the vehicle beside what else it holds", () => {
   assert.equal(withVehicle("?route=bus-53&stop=21261", "3336"), "?route=bus-53&stop=21261&vehicle=3336");
   assert.equal(withVehicle("?stop=21261&vehicle=3336", null), "?stop=21261");
   assert.equal(withVehicle("?vehicle=3336", null), "");
+});
+
+test("keptVehicle keeps the open vehicle's last entry once the feed drops it", () => {
+  const all = vehicleFeed.vehicles;
+  const without = all.filter((v) => v.vehicle_id !== "3812");
+  assert.ok(without.length === all.length - 1);
+  const seen = keptVehicle(all, "3812", null);
+  assert.equal(seen, vehicle("3812"));
+  const gone = keptVehicle(without, "3812", seen);
+  assert.deepEqual(gone, { ...vehicle("3812"), gone: true });
+  // Still gone on the next poll, and back once the feed lists it again.
+  assert.deepEqual(keptVehicle(without, "3812", gone), gone);
+  assert.equal(keptVehicle(all, "3812", gone), vehicle("3812"));
+  // Never seen since it was opened, or last seen as another vehicle.
+  assert.equal(keptVehicle(without, "3812", null), null);
+  assert.equal(keptVehicle(without, "3812", vehicle("2326")), null);
 });
 
 test("a vehicle's sign: its route's badge, the direction its position names, its mode and fleet number", () => {

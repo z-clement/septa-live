@@ -23,6 +23,23 @@ export function withVehicle(search, id) {
   return text === "" ? "" : `?${text}`;
 }
 
+/**
+ * The open vehicle: its entry in the feed, else, once the feed has
+ * dropped it, the entry last seen while it was open.
+ *
+ * @param vehicles the Worker's vehicles.
+ * @param last this function's previous result, or null; one for another
+ *   vehicle is ignored.
+ * @returns the vehicle, with `gone: true` when the feed no longer lists
+ *   it; or null when the feed hasn't listed it since it was opened.
+ */
+export function keptVehicle(vehicles, id, last) {
+  const live = vehicles.find((v) => v.vehicle_id === id);
+  if (live !== undefined) return live;
+  if (last === null || last.vehicle_id !== id) return null;
+  return last.gone === true ? last : { ...last, gone: true };
+}
+
 /** How a vehicle of each mode is named; the metro is in neither live feed. */
 const MODE_WORDS = new Map([
   ["bus", "Bus"],

@@ -158,19 +158,19 @@ export function isOld(timestamp, now) {
 /**
  * What a vehicle's capsule looks like, for `paint`.
  *
- * @param vehicle one of `joinVehicles`'s.
+ * @param vehicle one of `joinVehicles`'s, or keptVehicle()'s.
  * @param page the colour around the capsule: a hollow capsule's fill.
  * @param edge the colour of the capsule's casing.
  * @param now POSIX seconds, to tell an old position.
  * @returns `{kind, label, fill, ink, edge}`: kind "hollow" when the
- *   position is old, else "capsule"; grey with no number for a vehicle
+ *   position is old or the vehicle is `gone` from the feed, else "capsule"; grey with no number for a vehicle
  *   without a route.
  */
 export function capsuleSpec(vehicle, t, { page, edge }, now) {
   const label = vehicle.route?.label ?? "";
   const fill = vehicle.route?.color ?? t.noTrip;
   const ink = vehicle.route?.text_color ?? t.noTrip;
-  if (isOld(vehicle.timestamp, now)) return { kind: "hollow", label, fill: page, ink: fill, edge };
+  if (vehicle.gone === true || isOld(vehicle.timestamp, now)) return { kind: "hollow", label, fill: page, ink: fill, edge };
   return { kind: "capsule", label, fill, ink, edge };
 }
 

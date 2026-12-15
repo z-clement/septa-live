@@ -102,7 +102,7 @@ import {
 } from "./stopmap.js";
 import { THEMES } from "./theme.js";
 import { ageLabel, clockTime, nextTimes, stopLabel } from "./times.js";
-import { positionLabel, riderPin, tripKey, tripStopLabel, vehicleDiagram, vehicleParam, vehicleSign, withVehicle } from "./vehicle.js";
+import { keptVehicle, positionLabel, riderPin, tripKey, tripStopLabel, vehicleDiagram, vehicleParam, vehicleSign, withVehicle } from "./vehicle.js";
 import { FOLLOW_EDGE, VEHICLE_LINES_SOURCE, nearEdge, vehicleFrame, vehicleLineLayers, vehicleLines } from "./vehiclemap.js";
 import { joinVehicles } from "./vehicles.js";
 
@@ -187,7 +187,11 @@ let vehicleId = vehicleParam(location.search);
 let vehiclePushed = false;
 /** The Worker's last trips naming the open vehicle (`{vehicleId, feed_timestamp, trips}`); null until they come, or after a failed fetch. */
 let vehicleTrips = null;
-/** Whether the vehicle panel is complete (its rows, a note, or a sign with nothing under it), so the sheet can fit it. */
+/** The open vehicle as last polled (keptVehicle()'s), so it stays at its last position once the feed drops it; null after a failed poll. */
+let keptOpen = null;
+/** The open vehicle: in the feed, or `gone` from it (keptVehicle); null when none is open or the feed hasn't listed it. */
+const shownOpen = () => (vehicleId === null ? null : keptVehicle(vehicles, vehicleId, keptOpen));
+/** Whether the vehicle panel is complete (its rows, a note, a sign with nothing under it, or a vehicle gone from the feed), so the sheet can fit it. */
 let vehicleFits = false;
 /** The trip the rider's stop was last seen ahead on (`{vehicleId, stopId, tripId}`, riderPin()'s `seenOn`), or null. */
 let riderSeen = null;
@@ -277,10 +281,12 @@ function ofFocus(features) {
  * The vehicles to draw, joined to their routes: with a vehicle open, it
  * and its route's others; with a stop open, only those with a live time
  * there (none until its rows are ready); else only the route on view's,
- * when there is one.
+ * when there is one. An open vehicle gone from the feed is drawn at its
+ * last position.
  */
 function shownVehicles() {
-  const joined = joinVehicles(vehicles, routes ?? []);
+  const open = shownOpen();
+  const joined = joinVehicles(open?.gone ? [...vehicles, open] : vehicles, routes ?? []);
   if (vehicleId !== null) {
     const open = joined.find((v) => v.vehicle_id === vehicleId);
     const key = open?.route?.key ?? null;
@@ -660,13 +666,13 @@ function frameStop(rows) {
 /**
  * Frame the open vehicle, and the rider's stop under it, once: when its
  * position is in and, with a stop open, stops.geojson has settled. A
- * vehicle not in the feed isn't framed.
+ * vehicle the feed hasn't listed isn't framed.
  */
 function frameVehicle() {
   if (vehicleId === null || vehicleFramed || !vehiclesPolled) return;
   if (stopId !== null && stops === null && !stopsFailed) return;
-  const vehicle = vehicles.find((v) => v.vehicle_id === vehicleId);
-  const frame = vehicle === undefined ? null : vehicleFrame(positionOf(vehicle), stopPosition());
+  const vehicle = shownOpen();
+  const frame = vehicle === null ? null : vehicleFrame(positionOf(vehicle), stopPosition());
   if (frame === null) return;
   vehicleFramed = true;
   // Clear of the edge nearEdge watches, so following doesn't frame again at once.
@@ -1226,7 +1232,7 @@ function openDirection(id) {
 function showVehicleView(view) {
   showVehiclePanel(view);
   showFollow(view?.fleet ?? null);
-  vehicleFits = view !== null && (view.diagram !== null || view.note !== null || Boolean(view.sign?.plain));
+  vehicleFits = view !== null && (view.diagram !== null || view.note !== null || Boolean(view.sign?.plain) || view.gone === true);
   fitPanels();
   // Once the sheet fits the panel, so the map doesn't change size under the frame.
   if (vehicleFits) frameVehicle();
@@ -1247,7 +1253,7 @@ function showVehicleLive() {
     return;
   }
   showVehicleMap();
-  const vehicle = vehicles.find((v) => v.vehicle_id === vehicleId) ?? null;
+  const vehicle = shownOpen();
   if (vehicle === null) {
     showVehicleView({ ...waiting, note: "This vehicle isn't in the live feed right now." });
     return;
@@ -1275,8 +1281,14 @@ function showVehicleLive() {
     diagram: null,
     note: null,
   };
+  if (vehicle.trip_id === null) view.sign.plain = { title: fleet, under: "No trip listed" };
+  if (vehicle.gone) {
+    // Its times go, since nothing updates them.
+    showVehicleView({ ...view, age: "No longer in the live feed", gone: true });
+    return;
+  }
   if (vehicle.trip_id === null) {
-    showVehicleView({ ...view, sign: { ...view.sign, plain: { title: fleet, under: "No trip listed" } } });
+    showVehicleView(view);
     return;
   }
   if (vehicleTrips === null || vehicleTrips.vehicleId !== vehicleId) {
@@ -1327,11 +1339,11 @@ function showVehicleLive() {
  * changes, else only the lines' data is replaced.
  */
 function showVehicleMap() {
-  const from = [vehicles, vehicleTrips, routes, fileLines.size];
+  const from = [vehicles, keptOpen, vehicleTrips, routes, fileLines.size];
   if (vehicleDrawnFrom !== null && from.every((x, i) => x === vehicleDrawnFrom[i])) return;
   vehicleDrawnFrom = from;
-  const vehicle = vehicles.find((v) => v.vehicle_id === vehicleId);
-  const ready = vehicle !== undefined && routes !== null && vehicleTrips?.vehicleId === vehicleId;
+  const vehicle = shownOpen();
+  const ready = vehicle !== null && routes !== null && vehicleTrips?.vehicleId === vehicleId;
   const drawn = !ready
     ? null
     : vehicleLines({
@@ -1869,12 +1881,16 @@ loadDetours().then(
 
 async function poll() {
   try {
+    const before = shownOpen();
     vehicles = await loadVehicles();
+    keptOpen = vehicleId === null ? null : keptVehicle(vehicles, vehicleId, before);
     setNotice(VEHICLES_UNAVAILABLE, false);
   } catch (error) {
     // An old position is a wrong one, so the vehicles go rather than stay put.
     console.error(error);
     vehicles = [];
+    // A failed poll isn't the feed dropping the vehicle.
+    keptOpen = null;
     setNotice(VEHICLES_UNAVAILABLE, true);
   }
   vehiclesPolled = true;
