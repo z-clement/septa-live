@@ -97,8 +97,9 @@ Esc (`escape`), and hover.
   time) beside "Henry-Cinnaminson 300 ft". Check whether that direction's
   nearest stop is really that far, and whether a direction past the
   route's 400 m reach belongs in the item at all.
-- **A wide badge in the list:** a badge wider than 44 px ("B1 OWL")
-  pushes its item's lines right of the other items' lines.
+- **The distance column:** a line reading "No live time" puts its
+  distance further left than a line with a time (Erie & Broad's B1 OWL),
+  since the time's column takes the wider text's width.
 - **The sheet's resting height** showed about one and a half signs over
   a map framed on the stops; check it again with route items.
 - **While a new fix is taken** the old list stays with no sign of the
