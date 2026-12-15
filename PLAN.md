@@ -10,32 +10,29 @@ is polished. The route's view, the stop panel and the vehicle panel are
 good enough for the draft; their remaining work is in the backlog.
 In order:
 
-1. **Start here: the user's findings from testing the live page on a
-   phone.** The page is published by `.github/workflows/pages.yml` on
-   each push to `main`, served whole at `https://www.live.phldetours.fyi/`.
-   Ask the user for what they found, then sort each finding into this
-   list or the backlog before fixing anything. Things the phone test
-   was to cover, never yet seen:
-   - Nearby (`web/nearby.js`; in `web/main.js` `locate`,
-     `showNearbyLive`, `refreshNearbyArrivals`; the sheet's
-     `showNearby`): the browser's location prompt, the remembered
-     permission on a later visit, a tap on the rider's ring, and the
-     map refitting as a followed vehicle moves.
-   - The bare domain: `live.phldetours.fyi` redirected to the `www`
-     address over http and had no certificate over https; the fix is
-     Pages' custom domain set to `live.phldetours.fyi` (README,
-     "Publishing the page"). Ask whether it was changed, then check
-     both addresses with `curl -I`.
-   - The Worker's logs (Cloudflare dashboard, the user's to read):
-     "different request context" warnings or hung requests.
-     `createFeedCache` (`worker/feeds.js`) shares one fetch between
-     requests; if the logs show either, hand the shared fetch to
-     `ctx.waitUntil` so it outlives the request that started it.
-
-   Near you is to be redesigned around routes (backlog, "Near you"),
-   so its findings may wait for that design pass rather than be fixed
-   in place.
-2. **Search** (DESIGN.md, "Search"): routes, then places. The
+1. **Near you lists routes, not stops** (the user's call). One item per
+   nearby route, its two directions (northbound and southbound, or the
+   route's own pair) folded into it; the item expands or is picked to
+   show the details: each direction's times and where its nearest stop
+   is. Needs a design pass (discovery questions, a rough board) before
+   code, and then DESIGN.md's "The stop list" rewritten to match. It
+   replaces the nearest-8-stops rule and may settle the backlog's other
+   "Near you" items.
+2. **The vehicle panel keeps the rider's stop in view.** Opened from a
+   stop's time (a nearby stop, then the vehicle that's due), the panel
+   scrolls its diagram to the vehicle's next stops, and the time at the
+   rider's stop scrolls out of sight. Show that time fixed at the panel's
+   top, under the sign, while the diagram scrolls. Needs a quick sketch
+   first (wording, and what shows once the vehicle has passed the stop),
+   then DESIGN.md's "The vehicle panel" updated.
+3. **Scheduled times when there are no live ones.** The feed carries
+   trips not yet started, with the schedule's times (placeholder
+   vehicles, up to about 100 min ahead); `hasVehicle` (`web/times.js`)
+   keeps their times out today. Where a stop has no live time, show the
+   next of these, marked as scheduled so it never reads as live. No
+   static timetable: past the feed's reach the stop still says it has
+   no times. Needs the mark designed (DESIGN.md, "Live times").
+4. **Search** (DESIGN.md, "Search"): routes, then places. The
    matching is in `web/search.js` (`matchRoutes`, `places`,
    `matchPlaces`): "23" lists 23, then 33 and 56 by their "23rd". Next:
    the search button, then the field and the results in the sheet.
@@ -47,12 +44,12 @@ In order:
    corner's signs repeat names (do the keys suffice?); two same-named
    places with no location to tell them apart (State Rd & Rhawn St);
    leaving search (a back chevron beside the field, × clears the text).
-3. **Installable:** a manifest and a home-screen icon. The name, logo
+5. **Installable:** a manifest and a home-screen icon. The name, logo
    and icon need a design pass; a placeholder will do for the draft.
-4. **Saved stops:** listed first in the stop list and in search before
+6. **Saved stops:** listed first in the stop list and in search before
    anything is typed, keyed with a star. Open: how a stop is saved and
-   unsaved. Waits until the page has been tried on a phone.
-5. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
+   unsaved.
+7. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
    the left, the map on the right). The page is phone-first, so this
    comes last. Needs a quick design pass first.
 
@@ -115,14 +112,11 @@ route's other direction (faded), and the 250 ms take-over
 
 ### Near you
 
-- **To change: Near you lists routes, not stops** (the user's call).
-  One item per nearby route, its two directions (northbound and
-  southbound, or the route's own pair) folded into it; the item expands
-  or is picked to show the details: each direction's times and where
-  its nearest stop is. Needs a design pass (discovery questions, a
-  rough board) before code, and then DESIGN.md's "The stop list"
-  rewritten to match. It replaces the nearest-8-stops rule and may
-  settle the two items below.
+- **Not yet seen on a phone** (`web/nearby.js`; in `web/main.js`
+  `locate`, `showNearbyLive`, `refreshNearbyArrivals`; the sheet's
+  `showNearby`): the browser's location prompt, the remembered
+  permission on a later visit, a tap on the rider's ring, and the map
+  refitting as a followed vehicle moves. Check again after the redesign.
 - **Keys collide at a busy corner:** at Erie & Broad the 8 keys share
   one intersection, so keys overlap (C over B, H beside G) and the
   rider's ring can sit on a key. Place leaders in more than one
@@ -147,6 +141,19 @@ route's other direction (faded), and the 250 ms take-over
   where routes run side by side one is a few pixels off its line.
 - **A detour's skipped stretch** dashed on the maps (DESIGN.md, "At
   street scale").
+
+### Publishing
+
+- **The bare domain:** `live.phldetours.fyi` redirected to the `www`
+  address over http and had no certificate over https; the fix is Pages'
+  custom domain set to `live.phldetours.fyi` (README, "Publishing the
+  page"). Ask whether it was changed, then check both addresses with
+  `curl -I`.
+- **The Worker's logs** (Cloudflare dashboard, the user's to read):
+  "different request context" warnings or hung requests.
+  `createFeedCache` (`worker/feeds.js`) shares one fetch between
+  requests; if the logs show either, hand the shared fetch to
+  `ctx.waitUntil` so it outlives the request that started it.
 
 ### Still to design
 
@@ -175,7 +182,9 @@ route's other direction (faded), and the 250 ms take-over
 ## Decisions
 
 - A live bus map with fewer features than rider apps and no trip
-  planning, alerts or scheduled-only times. Its own design (DESIGN.md).
+  planning or alerts. Its own design (DESIGN.md). Scheduled times come
+  only from the live feed's trips not yet started, marked as such, and
+  only where a stop has no live time; there is no static timetable.
 - **Scope:** the bus feed (`septa-pa-us`), with its trolleys, trackless
   trolleys and M1. Regional Rail (`septarail-pa-us`, its own feeds)
   comes later.
