@@ -30,6 +30,8 @@ import {
 } from "./detours.js";
 import { measure, paint } from "./draw.js";
 import {
+  NEARBY_PLATES_LAYER,
+  NEARBY_PLATES_SOURCE,
   RIDER_CASING,
   RIDER_RADIUS,
   RIDER_RING,
@@ -38,7 +40,10 @@ import {
   nearbyFrame,
   nearbyItemStops,
   nearbyItems,
+  nearbyPlateLayers,
+  nearbyPlates,
   nearbyRoutes,
+  parsePlateId,
   riderCollection,
   riderLayers,
 } from "./nearby.js";
@@ -214,6 +219,8 @@ let nearbyOpen = null;
 function toggleNearby(key) {
   nearbyOpen = nearbyOpen === key ? null : key;
   showNearbyLive();
+  // The opened route's line is part of the map's style.
+  redraw();
 }
 
 /** Whether there are routes near the rider to show: a fix, or a new one being taken after it. */
@@ -280,9 +287,10 @@ function styleFor(t) {
   const lineLayers = [];
   const vehicleBadge = vehicleId !== null && vehicleDrawn !== null ? badgeOf(vehicleDrawn.key) : null;
   const stopLeads = stopId !== null && stopLineRows !== null;
+  const nearbyLeads = nearbyShown() && nearbyOpen !== null && fileLines.get(nearbyOpen) != null;
   if (routes !== null) {
     Object.assign(sources, networkSource(`${DETOURS_DATA}/network.geojson`));
-    const faint = vehicleBadge !== null || stopLeads ? { except: null, web: true } : focus !== null ? { except: focus, web: false } : null;
+    const faint = vehicleBadge !== null || stopLeads || nearbyLeads ? { except: null, web: true } : focus !== null ? { except: focus, web: false } : null;
     lineLayers.push(...networkLayers(t, routes, faint));
   }
   const route = focusRoute();
@@ -292,6 +300,12 @@ function styleFor(t) {
   } else if (stopLeads) {
     // The route the panel was opened from stays on top where the stop's routes share a street.
     sources[STOP_LINES_SOURCE] = { type: "geojson", data: stopLines(t, stopLineRows, fileLines, focus) };
+    lineLayers.push(...stopLineLayers());
+  } else if (nearbyLeads) {
+    // The route opened in Near you, both directions, drawn as a stop's lines are.
+    const badge = badgeOf(nearbyOpen);
+    const rows = badge === null ? [] : (fileDirections.get(nearbyOpen) ?? []).map((d) => ({ key: nearbyOpen, direction_id: d.direction_id, badge }));
+    sources[STOP_LINES_SOURCE] = { type: "geojson", data: stopLines(t, rows, fileLines, nearbyOpen) };
     lineLayers.push(...stopLineLayers());
   } else if (route !== null && lines !== null) {
     sources[ROUTE_SOURCE] = { type: "geojson", data: lines };
@@ -308,18 +322,20 @@ function styleFor(t) {
   const stop = position === null ? {} : { [STOP_SOURCE]: { type: "geojson", data: stopCollection(position) } };
   const rider = nearby?.position == null ? {} : { [RIDER_SOURCE]: { type: "geojson", data: riderCollection(nearby.position, nearby.accuracy) } };
   const [riderDisc, riderRing] = nearby?.position == null ? [[], []] : [riderLayers(t).slice(0, 1), riderLayers(t).slice(1)];
+  const plates = nearbyShown() ? { [NEARBY_PLATES_SOURCE]: { type: "geojson", data: plateData(t) } } : {};
   // A route, a stop or a vehicle's route has a handful of vehicles, so they show at every zoom.
   const vehicleZoom = focus === null && stopId === null && vehicleId === null ? VEHICLE_ZOOM : 0;
   return {
     ...style,
-    sources: { ...style.sources, ...marks, ...stop, ...rider, [VEHICLES_SOURCE]: { type: "geojson", data: vehicleData(t) } },
+    sources: { ...style.sources, ...marks, ...stop, ...plates, ...rider, [VEHICLES_SOURCE]: { type: "geojson", data: vehicleData(t) } },
     // Under the vehicles, so a vehicle at the stop isn't hidden by its key.
     layers: [
       ...style.layers,
       ...(detours === null ? [] : markLayers(t)),
       ...riderDisc,
       ...(position === null ? [] : stopLayers(t)),
-      // The rider's ring over the stop's key, so a stop at the rider's feet doesn't hide them.
+      ...(nearbyShown() ? nearbyPlateLayers() : []),
+      // The rider's ring over the stops' marks, so a stop at the rider's feet doesn't hide them.
       ...riderRing,
       ...vehicleLayers(vehicleZoom),
     ],
@@ -440,7 +456,7 @@ const refreshVehicles = () => map.getSource(VEHICLES_SOURCE)?.setData(vehicleDat
 darkScheme.addEventListener("change", redraw);
 
 map.setMissingStyleImageResolver((id) => {
-  const spec = parseImageId(id) ?? parseMarkId(id) ?? parseStopKeyId(id) ?? parseLetterKeyId(id);
+  const spec = parseImageId(id) ?? parseMarkId(id) ?? parseStopKeyId(id) ?? parseLetterKeyId(id) ?? parsePlateId(id);
   if (spec === null || map.hasImage(id)) return;
   const ratio = window.devicePixelRatio || 1;
   map.addImage(id, paint(spec, ratio), { pixelRatio: ratio });
@@ -487,8 +503,8 @@ const tapBox = ({ x, y }, half) => [
 ];
 
 // What a tap picks, where marks crowd a corner: what is drawn under the
-// finger, top first (a vehicle, the rider's ring), then the nearest
-// vehicle.
+// finger, top first (a vehicle, the rider's ring, a stop's plate), then
+// the nearest vehicle.
 map.on("click", (e) => {
   const project = (lonLat) => map.project(lonLat);
   const capsules = map.getLayer(CAPSULES_LAYER) === undefined ? null : { layers: [CAPSULES_LAYER] };
@@ -502,6 +518,12 @@ map.on("click", (e) => {
   const rider = nearby?.position == null ? null : project(nearby.position);
   if (rider !== null && Math.hypot(e.point.x - rider.x, e.point.y - rider.y) <= RIDER_TAP) {
     locate();
+    return;
+  }
+  // Nearer stops' plates draw on top, and the first feature found is the top one.
+  const plate = map.getLayer(NEARBY_PLATES_LAYER) === undefined ? undefined : map.queryRenderedFeatures(e.point, { layers: [NEARBY_PLATES_LAYER] })[0];
+  if (plate !== undefined) {
+    openStop(plate.properties.stop_id);
     return;
   }
   if (capsules === null) return;
@@ -1297,6 +1319,29 @@ async function refreshNearbyArrivals() {
   showNearbyLive();
 }
 
+/** Near you's route items from what is loaded, counted against the clock now; empty until there is a fix and routes.json. */
+function nearbyItemsNow() {
+  if (nearby?.position == null || nearby.listed == null || routes === null) return [];
+  const known = nearbyArrivals !== null && nearbyArrivals.ids === nearbyIds();
+  return nearbyItems({
+    listed: nearby.listed,
+    position: nearby.position,
+    routes,
+    directions: fileDirections,
+    detours: fileDetours,
+    arrivals: known ? nearbyArrivals.arrivals : [],
+    timesKnown: known,
+    positioned: new Set(vehicles.filter((v) => positionOf(v) !== null).map((v) => v.vehicle_id)),
+    now: new Date(),
+  });
+}
+
+/** The map's plates for the routes near the rider, while the overview shows them and the plates' font has loaded; else none. */
+function plateData(t) {
+  if (!nearbyShown() || !fontReady) return { type: "FeatureCollection", features: [] };
+  return nearbyPlates(t, nearbyItemsNow(), nearbyStopsLoaded(), nearby.position, nearbyOpen);
+}
+
 /** Draw the Near you section from what is loaded, counted against the clock now, and frame the map on a new fix. */
 function showNearbyLive() {
   if (nearby === null) {
@@ -1312,24 +1357,10 @@ function showNearbyLive() {
     showNearby({ state: "none", items: [], open: null });
     return;
   }
-  const known = nearbyArrivals !== null && nearbyArrivals.ids === nearbyIds();
-  const items =
-    routes === null
-      ? []
-      : nearbyItems({
-          listed: nearby.listed,
-          position: nearby.position,
-          routes,
-          directions: fileDirections,
-          detours: fileDetours,
-          arrivals: known ? nearbyArrivals.arrivals : [],
-          timesKnown: known,
-          positioned: new Set(vehicles.filter((v) => positionOf(v) !== null).map((v) => v.vehicle_id)),
-          now: new Date(),
-        });
   // A new fix that no longer lists the opened route folds it.
   if (nearbyOpen !== null && !nearby.listed.some((r) => r.key === nearbyOpen)) nearbyOpen = null;
-  showNearby({ state: "list", items, open: nearbyOpen });
+  showNearby({ state: "list", items: nearbyItemsNow(), open: nearbyOpen });
+  map.getSource(NEARBY_PLATES_SOURCE)?.setData(plateData(theme()));
   // Framed once the routes' files say where their stops are.
   if (nearbyShown() && !nearbyFramed && nearbyFilesSettled()) {
     nearbyFramed = true;
@@ -1499,6 +1530,7 @@ setInterval(showLive, 1000);
 document.fonts.load(CAPSULE_FONT).then(
   () => {
     fontReady = true;
+    map.getSource(NEARBY_PLATES_SOURCE)?.setData(plateData(theme()));
     poll();
     setInterval(poll, POLL_MS);
   },

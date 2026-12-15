@@ -14,6 +14,7 @@ import {
   leadRing,
 } from "./capsule.js";
 import { CLOSURE_SIDE, DIAMOND_SPAN } from "./detours.js";
+import { PLATE_MARGIN } from "./nearby.js";
 import { KEY_INNER, KEY_OFFSET, KEY_OUTLINE, KEY_RADIUS, KEY_SIDE, LEADER_WIDTH, STOP_EDGE, STOP_SIDE } from "./stopmap.js";
 
 const KEYLINE_INSET = 2.5;
@@ -292,8 +293,77 @@ function stopKey({ fill, stroke, leader, accent, onAccent, edge, letter = null }
   return ctx;
 }
 
+/** A stop's plate, in CSS pixels: the leader's run on each axis, and the plate around its badges. */
+const PLATE_LEADER = 20;
+const PLATE_BADGE_HEIGHT = 18;
+const PLATE_BADGE_MIN = 22;
+const PLATE_PAD = 3;
+const PLATE_GAP = 3;
+const PLATE_EDGE = 1.2;
+const PLATE_RADIUS = 5;
+
+/**
+ * A stop near the rider: its square, a leader out to `side`, and a plate
+ * of its routes' badges, with "+N" for more. The square sits PLATE_MARGIN
+ * in from the image's corner on the stop, where the layer anchors it.
+ */
+function plate({ fill, stroke, leader, plate: plateFill, side, more, badges }, ratio) {
+  scratch.font = CAPSULE_FONT;
+  const widths = badges.map((b) => Math.max(PLATE_BADGE_MIN, scratch.measureText(b.label).width + 10));
+  const moreText = more > 0 ? `+${more}` : null;
+  const moreWidth = moreText === null ? 0 : scratch.measureText(moreText).width + 7;
+  const w = 2 * PLATE_PAD + widths.reduce((sum, bw) => sum + bw, 0) + PLATE_GAP * (widths.length - 1) + moreWidth;
+  const h = PLATE_BADGE_HEIGHT + 2 * PLATE_PAD;
+  const width = PLATE_MARGIN + PLATE_LEADER + w + PLATE_EDGE;
+  const height = PLATE_MARGIN + PLATE_LEADER + h + PLATE_EDGE;
+  const ctx = canvas(width, height, ratio);
+  const east = side.endsWith("e");
+  const north = side.startsWith("n");
+  const sx = east ? PLATE_MARGIN : width - PLATE_MARGIN;
+  const sy = north ? height - PLATE_MARGIN : PLATE_MARGIN;
+  const lx = sx + (east ? PLATE_LEADER : -PLATE_LEADER);
+  const ly = sy + (north ? -PLATE_LEADER : PLATE_LEADER);
+  const px = east ? lx : lx - w;
+  const py = north ? ly - h : ly;
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  ctx.lineTo(lx, ly);
+  ctx.lineWidth = LEADER_WIDTH;
+  ctx.strokeStyle = leader;
+  ctx.stroke();
+  ctx.fillStyle = fill;
+  ctx.fillRect(sx - STOP_SIDE / 2, sy - STOP_SIDE / 2, STOP_SIDE, STOP_SIDE);
+  ctx.lineWidth = STOP_EDGE;
+  ctx.strokeStyle = stroke;
+  ctx.strokeRect(sx - STOP_SIDE / 2, sy - STOP_SIDE / 2, STOP_SIDE, STOP_SIDE);
+  ctx.beginPath();
+  ctx.roundRect(px, py, w, h, PLATE_RADIUS);
+  ctx.fillStyle = plateFill;
+  ctx.fill();
+  ctx.lineWidth = PLATE_EDGE;
+  ctx.strokeStyle = stroke;
+  ctx.stroke();
+  ctx.font = CAPSULE_FONT;
+  ctx.textAlign = "center";
+  let x = px + PLATE_PAD;
+  badges.forEach((b, i) => {
+    ctx.beginPath();
+    ctx.roundRect(x, py + PLATE_PAD, widths[i], PLATE_BADGE_HEIGHT, 4);
+    ctx.fillStyle = b.color;
+    ctx.fill();
+    ctx.fillStyle = b.text_color;
+    ctx.fillText(b.label, x + widths[i] / 2, py + PLATE_PAD + PLATE_BADGE_HEIGHT / 2 + BASELINE);
+    x += widths[i] + PLATE_GAP;
+  });
+  if (moreText !== null) {
+    ctx.fillStyle = leader;
+    ctx.fillText(moreText, x - PLATE_GAP + moreWidth / 2, py + PLATE_PAD + PLATE_BADGE_HEIGHT / 2 + BASELINE);
+  }
+  return ctx;
+}
+
 function painted(spec, ratio) {
-  const painters = { capsule, hollow, ringed, dot, nose, diamond, closure, stopkey: stopKey, letterkey: stopKey };
+  const painters = { capsule, hollow, ringed, dot, nose, diamond, closure, stopkey: stopKey, letterkey: stopKey, plate };
   return painters[spec.kind](spec, ratio);
 }
 

@@ -10,38 +10,21 @@ is polished. The route's view, the stop panel and the vehicle panel are
 good enough for the draft; their remaining work is in the backlog.
 In order:
 
-1. **Near you lists routes, not stops** (DESIGN.md, "Near you"; Sketch
-   11, `tools/design-sketches/board11.mjs`). Replaces `nearbyStops` and
-   the signs in the sheet. Built: the closed items (`nearbyRoutes`,
-   `directionsNear`, `nearbyItems` in `web/nearby.js`; `showNearbyLive`
-   in `web/main.js`; `nearbyRoute` in `web/sheet.js`). A route's badge
-   shows alone while its file loads, with a note if it fails; the
-   arrivals are fetched in one request once every listed file has
-   settled, and the map is framed then. The opened item is built too
-   (`nearbyDirection` in `web/sheet.js`; the open route's key is
-   `nearbyOpen` in `web/main.js`, not in the address). For now the map
-   has no stop marks: the A to H keys are gone, their code
-   (`nearbyKeyCollection`, `nearbyKeyLayers`, `tappedStop`) left for the
-   badge plates to replace or reuse. Next: the map's badge plates and a
-   tap on one; then the opened route's line on the map, the others'
-   marks faded. Seen by eye at Erie & Broad (`tools/shoot-nearby.mjs`): a
-   badge wider than 44 px ("B1 OWL") pushes its lines right of the
-   others'.
-2. **The vehicle panel keeps the rider's stop in view.** Opened from a
+1. **The vehicle panel keeps the rider's stop in view.** Opened from a
    stop's time (a nearby stop, then the vehicle that's due), the panel
    scrolls its diagram to the vehicle's next stops, and the time at the
    rider's stop scrolls out of sight. Show that time fixed at the panel's
    top, under the sign, while the diagram scrolls. Needs a quick sketch
    first (wording, and what shows once the vehicle has passed the stop),
    then DESIGN.md's "The vehicle panel" updated.
-3. **Scheduled times when there are no live ones.** The feed carries
+2. **Scheduled times when there are no live ones.** The feed carries
    trips not yet started, with the schedule's times (placeholder
    vehicles, up to about 100 min ahead); `hasVehicle` (`web/times.js`)
    keeps their times out today. Where a stop has no live time, show the
    next of these, marked as scheduled so it never reads as live. No
    static timetable: past the feed's reach the stop still says it has
    no times. Needs the mark designed (DESIGN.md, "Live times").
-4. **Search** (DESIGN.md, "Search"): routes, then places. The
+3. **Search** (DESIGN.md, "Search"): routes, then places. The
    matching is in `web/search.js` (`matchRoutes`, `places`,
    `matchPlaces`): "23" lists 23, then 33 and 56 by their "23rd". Next:
    the search button, then the field and the results in the sheet.
@@ -53,13 +36,13 @@ In order:
    corner's signs repeat names (do the keys suffice?); two same-named
    places with no location to tell them apart (State Rd & Rhawn St);
    leaving search (a back chevron beside the field, × clears the text).
-5. **Installable:** a manifest and a home-screen icon. The name, logo
+4. **Installable:** a manifest and a home-screen icon. The name, logo
    and icon need a design pass; a placeholder will do for the draft.
-6. **Saved routes** (DESIGN.md, "Near you", "The network overview",
+5. **Saved routes** (DESIGN.md, "Near you", "The network overview",
    "A route's view"): listed first in Near you, the overview's sheet and
    search before anything is typed; saved and unsaved by a star in the
    route's view field.
-7. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
+6. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
    the left, the map on the right). The page is phone-first, so this
    comes last. Needs a quick design pass first.
 
@@ -127,10 +110,13 @@ route's other direction (faded), and the 250 ms take-over
   `showNearby`): the browser's location prompt, the remembered
   permission on a later visit, a tap on the rider's ring, and the map
   refitting as a followed vehicle moves. Check again after the redesign.
-- **Marks at a busy corner:** one badge plate per stop has fewer marks
-  than A to H keys, but at Erie & Broad the plates can still overlap
-  each other or the rider's ring. Place leaders in more than one
-  direction.
+- **Marks at a busy corner:** every plate's leader runs the same length
+  away from the rider, so stops close together on one side overlap. At
+  Erie & Broad the four southwest plates pile up, and the 56's plate at
+  21260 is hidden under the B1/B2/B3 one until the 56 is opened. Space
+  the leaders, or move a plate to a free side.
+- **A wide badge in the list:** a badge wider than 44 px ("B1 OWL")
+  pushes its item's lines right of the other items' lines.
 - **The sheet's resting height** showed about one and a half signs over
   a map framed on the stops; check it again with route items.
 - **While a new fix is taken** the old list stays with no sign of the

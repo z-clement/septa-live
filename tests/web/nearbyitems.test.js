@@ -9,7 +9,8 @@ import { buildBody } from "../../worker/api.js";
 import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.js";
 
 // Imported after TZ is set: times.js makes its clock format on load.
-const { framedStops, nearbyItemStops, nearbyItems, nearbyRoutes } = await import("../../web/nearby.js");
+const { framedStops, nearbyItemStops, nearbyItems, nearbyPlates, nearbyRoutes, parsePlateId } = await import("../../web/nearby.js");
+const { THEMES } = await import("../../web/theme.js");
 const { stopEntries } = await import("../../web/stop.js");
 
 const fixture = (path) => new URL(`../fixtures/${path}`, import.meta.url);
@@ -132,6 +133,62 @@ test("nearbyItemStops lists each loaded direction's nearest stop once", () => {
     { stop_id: "21261", name: "Erie Av & Germantown Av", position: [-75.150671, 40.009233], metres: 40.8 },
     { stop_id: "21260", name: "Erie Av & Broad St", position: [-75.151439, 40.009208], metres: 49.5 },
   ]);
+});
+
+/** Plates as [stop_id, side, badge labels, more, faded, order]. */
+const platesOf = (collection) =>
+  collection.features.map(({ properties: p }) => {
+    const spec = parsePlateId(p.image);
+    return [p.stop_id, p.side, spec.badges.map((b) => b.label), spec.more, p.faded, p.order];
+  });
+
+function platesAtErie(open) {
+  const listed = nearbyRoutes(ENTRIES, ERIE_AND_BROAD).filter((r) => ["bus-23", "bus-16", "bus-56", "bus-81", "bus-71", "bus-B1"].includes(r.key));
+  const directions = new Map([...[...FILES].map(([key, file]) => [key, routeDirections(file)]), ["bus-71", null]]);
+  return nearbyPlates(THEMES.light, itemsAtErie(), nearbyItemStops(listed, directions, ERIE_AND_BROAD), ERIE_AND_BROAD, open);
+}
+
+test("nearbyPlates puts a plate at each listed stop, holding the routes whose nearest stop it is, nearest on top", () => {
+  // Every stop is south of the rider; sides checked against the route files' coordinates.
+  assert.deepEqual(platesOf(platesAtErie(null)), [
+    ["31613", "se", ["23"], 0, false, 8],
+    ["30285", "sw", ["16"], 0, false, 7],
+    ["29964", "sw", ["16"], 0, false, 6],
+    ["32152", "sw", ["B1"], 0, false, 5],
+    ["140", "sw", ["B1"], 0, false, 4],
+    ["21261", "se", ["56"], 0, false, 3],
+    ["21260", "sw", ["56"], 0, false, 2],
+    ["1188", "se", ["23"], 0, false, 1],
+  ]);
+  assert.deepEqual(platesAtErie(null).features[0].geometry, { type: "Point", coordinates: [-75.150954, 40.009403] });
+});
+
+test("nearbyPlates shows the opened route's badge alone at its stops, on top, and fades the rest", () => {
+  assert.deepEqual(platesOf(platesAtErie("bus-56")), [
+    ["31613", "se", ["23"], 0, true, 8],
+    ["30285", "sw", ["16"], 0, true, 7],
+    ["29964", "sw", ["16"], 0, true, 6],
+    ["32152", "sw", ["B1"], 0, true, 5],
+    ["140", "sw", ["B1"], 0, true, 4],
+    ["21261", "se", ["56"], 0, false, 11],
+    ["21260", "sw", ["56"], 0, false, 10],
+    ["1188", "se", ["23"], 0, true, 1],
+  ]);
+});
+
+test("nearbyPlates holds 3 badges then counts the rest, in the list's order, and leaves off a route it can't colour", () => {
+  const badge = (label, color = "#1A1818") => ({ key: `bus-${label}`, label, color, text_color: color === null ? null : "#FFFFFF", faded: false });
+  const item = (label, color) => ({ key: `bus-${label}`, badge: badge(label, color), lines: [{ stop_id: "9" }] });
+  const items = [item("4"), item("16"), item("Q", null), item("71"), item("81"), item("53")];
+  const stops = [{ stop_id: "9", position: [-75.1515, 40.0099], metres: 50 }];
+  assert.deepEqual(platesOf(nearbyPlates(THEMES.light, items, stops, ERIE_AND_BROAD, null)), [["9", "nw", ["4", "16", "71"], 2, false, 1]]);
+  // An opened route at a busy stop shows alone.
+  assert.deepEqual(platesOf(nearbyPlates(THEMES.light, items, stops, ERIE_AND_BROAD, "bus-81")), [["9", "nw", ["81"], 0, false, 2]]);
+  // A route whose two directions share the stop, as the 71 does at Broad-Erie, shows once.
+  const both = { ...item("71"), lines: [{ stop_id: "9" }, { stop_id: "9" }] };
+  assert.deepEqual(platesOf(nearbyPlates(THEMES.light, [both, item("4")], stops, ERIE_AND_BROAD, null)), [["9", "nw", ["71", "4"], 0, false, 1]]);
+  // A stop whose only route has no colours has no plate.
+  assert.deepEqual(nearbyPlates(THEMES.light, [item("Q", null)], stops, ERIE_AND_BROAD, null).features, []);
 });
 
 test("framedStops keeps the stops within 400 m, or all when none is", () => {

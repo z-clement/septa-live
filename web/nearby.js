@@ -178,19 +178,76 @@ export function riderCollection(position, accuracy) {
   return { type: "FeatureCollection", features };
 }
 
+/** The most badges a stop's plate holds before "+N". */
+export const PLATE_BADGES = 3;
+
+const SEP = "|";
+const HEX = /^#[0-9A-Fa-f]{6}$/;
+
+/** The image id of a stop's plate: the map's colours, the side its leader runs to, the badges, and how many more. */
+export function plateId(t, side, badges, more) {
+  return ["plate", t.stopFill, t.stopStroke, t.ink, t.sheet, side, String(more), ...badges.map((b) => `${b.label}~${b.color}~${b.text_color}`)].join(SEP);
+}
+
 /**
- * The listed stops' keys as a FeatureCollection, A drawn on top.
+ * Read a plate's image id back.
  *
- * @param listed nearbyStops()'s.
- * @returns Points with `key` (the letter) and `order` (its place, for a
- *   sort key that puts A last, so on top).
+ * @returns `{kind: "plate", fill, stroke, leader, plate, side, more,
+ *   badges: [{label, color, text_color}]}`, or null for any other id, an
+ *   unknown side, or a badge whose colours aren't both `#rrggbb`.
  */
-export function nearbyKeyCollection(listed) {
-  const features = listed.map((s, i) => ({
-    type: "Feature",
-    geometry: { type: "Point", coordinates: s.position },
-    properties: { key: s.key, order: listed.length - i },
-  }));
+export function parsePlateId(id) {
+  const [kind, fill, stroke, leader, plate, side, more, ...parts] = id.split(SEP);
+  if (kind !== "plate" || !["ne", "nw", "se", "sw"].includes(side) || !/^\d+$/.test(more ?? "") || parts.length === 0) return null;
+  const badges = parts.map((p) => {
+    const [label, color, text_color, ...rest] = p.split("~");
+    return rest.length === 0 && label !== "" && HEX.test(color) && HEX.test(text_color) ? { label, color, text_color } : null;
+  });
+  if (badges.includes(null)) return null;
+  return { kind, fill, stroke, leader, plate, side, more: Number(more), badges };
+}
+
+/** The side a stop's leader runs to: away from the rider, so plates spread out from the rider's mark. */
+export const plateSide = ([lon, lat], [riderLon, riderLat]) => `${lat >= riderLat ? "n" : "s"}${lon >= riderLon ? "e" : "w"}`;
+
+/**
+ * The listed stops' plates as a FeatureCollection: one per stop, holding
+ * the badges of the listed routes whose direction's nearest stop it is.
+ *
+ * @param items nearbyItems()'s.
+ * @param stops nearbyItemStops()'s.
+ * @param position the rider's `[lon, lat]`.
+ * @param open the key of the opened route, or null: its stops' plates
+ *   hold its badge alone, and the rest are faded.
+ * @returns Points with `stop_id`, `image` (plateId()'s), `side`, `faded`
+ *   and `order` (higher for the opened route's stops, then for nearer
+ *   stops, so they draw on top). A stop
+ *   whose routes have no colours to draw is left off.
+ */
+export function nearbyPlates(t, items, stops, position, open) {
+  const byStop = new Map();
+  for (const item of items) {
+    for (const line of item.lines) {
+      const list = byStop.get(line.stop_id) ?? [];
+      if (!list.includes(item)) list.push(item);
+      byStop.set(line.stop_id, list);
+    }
+  }
+  const features = [];
+  const nearestFirst = [...stops].sort((a, b) => a.metres - b.metres || (a.stop_id < b.stop_id ? -1 : a.stop_id > b.stop_id ? 1 : 0));
+  nearestFirst.forEach((stop, i) => {
+    const serving = (byStop.get(stop.stop_id) ?? []).filter((item) => item.badge.color !== null);
+    if (serving.length === 0) return;
+    const opened = open !== null && serving.some((item) => item.key === open);
+    const shown = opened ? serving.filter((item) => item.key === open) : serving;
+    const side = plateSide(stop.position, position);
+    const badges = shown.slice(0, PLATE_BADGES).map((item) => item.badge);
+    features.push({
+      type: "Feature",
+      geometry: { type: "Point", coordinates: stop.position },
+      properties: { stop_id: stop.stop_id, image: plateId(t, side, badges, shown.length - badges.length), side, faded: open !== null && !opened, order: stops.length - i + (opened ? stops.length : 0) },
+    });
+  });
   return { type: "FeatureCollection", features };
 }
 
@@ -216,7 +273,8 @@ export function nearbyFrame(position, listed, { streetZoom, maxZoom }) {
 }
 
 export const RIDER_SOURCE = "rider";
-export const NEARBY_KEYS_SOURCE = "nearby-keys";
+export const NEARBY_PLATES_SOURCE = "nearby-plates";
+export const NEARBY_PLATES_LAYER = "nearby-plates";
 export const RIDER_LAYER = "rider";
 
 /** The rider's ring, in CSS pixels: its centre's radius, the ring's width, and the casing past it. */
@@ -256,66 +314,40 @@ export function riderLayers(t) {
   ];
 }
 
+/** How far past the stop's centre a plate's image reaches on the stop's side, in CSS pixels: room for its square. */
+export const PLATE_MARGIN = 6;
+
+/** Each side's image anchor: the image's corner at the stop. */
+const PLATE_ANCHORS = { ne: "bottom-left", nw: "bottom-right", se: "top-left", sw: "top-right" };
+
 /**
- * The layer of the listed stops' keys (nearbyKeyCollection()'s): each
- * stop's mark and lettered key, at every zoom, never hidden by a name,
- * A on top.
- *
- * @param keyIdPrefix letterKeyId() with an empty letter: the id each
- *   stop's letter completes.
+ * The layer of the listed stops' plates (nearbyPlates()'s), at every
+ * zoom, never hidden by a name, nearer stops on top. Each image is
+ * anchored at its corner on the stop and nudged by PLATE_MARGIN so the
+ * stop's square sits on the stop; a tap on the map finds a plate by its
+ * image's box.
  */
-export function nearbyKeyLayers(keyIdPrefix) {
+export function nearbyPlateLayers() {
+  const m = PLATE_MARGIN;
+  const offsets = { ne: [-m, m], nw: [m, m], se: [-m, -m], sw: [m, -m] };
+  const bySide = (values) => ["match", ["get", "side"], ...Object.entries(values).flat(), values.ne];
   return [
     {
-      id: "nearby-keys",
+      id: NEARBY_PLATES_LAYER,
       type: "symbol",
-      source: NEARBY_KEYS_SOURCE,
+      source: NEARBY_PLATES_SOURCE,
       layout: {
-        "icon-image": ["concat", keyIdPrefix, ["get", "key"]],
+        "icon-image": ["get", "image"],
+        "icon-anchor": bySide(PLATE_ANCHORS),
+        "icon-offset": bySide(Object.fromEntries(Object.entries(offsets).map(([side, xy]) => [side, ["literal", xy]]))),
         "icon-allow-overlap": true,
         "icon-ignore-placement": true,
         "icon-rotation-alignment": "viewport",
         "symbol-sort-key": ["get", "order"],
       },
+      paint: { "icon-opacity": ["case", ["get", "faded"], 0.35, 1] },
     },
   ];
-}
-
-/**
- * The listed stop a tap on the map picks.
- *
- * A key the tap lands on wins, A first, since A is drawn on top; else,
- * when `reach` is above 0, the stop whose key or square is nearest the
- * tap within `reach`.
- *
- * @param listed nearbyStops()'s.
- * @param project from `[lon, lat]` to `{x, y}` on the screen.
- * @param point the tap, `{x, y}`.
- * @param keyOffset how far a key's centre sits right of and above its
- *   stop, in CSS pixels.
- * @param keyHalf half a key's side, its outline included.
- * @param reach the farthest a tap may be from a key's centre or a stop.
- * @returns the stop's `stop_id`, or null.
- */
-export function tappedStop(listed, project, point, { keyOffset, keyHalf, reach }) {
-  const marks = listed.map((s) => {
-    const stop = project(s.position);
-    return { stop_id: s.stop_id, stop, key: { x: stop.x + keyOffset, y: stop.y - keyOffset } };
-  });
-  const on = marks.find(({ key }) => Math.abs(point.x - key.x) <= keyHalf && Math.abs(point.y - key.y) <= keyHalf);
-  if (on !== undefined) return on.stop_id;
-  if (reach <= 0) return null;
-  let best = null;
-  let bestDistance = Infinity;
-  for (const { stop_id, stop, key } of marks) {
-    // Strictly nearer, so on a tie the stop drawn on top wins.
-    const distance = Math.min(Math.hypot(point.x - key.x, point.y - key.y), Math.hypot(point.x - stop.x, point.y - stop.y));
-    if (distance <= reach && distance < bestDistance) {
-      best = stop_id;
-      bestDistance = distance;
-    }
-  }
-  return best;
 }
 
 

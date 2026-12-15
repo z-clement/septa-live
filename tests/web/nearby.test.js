@@ -8,14 +8,14 @@ import {
   distanceLabel,
   metresBetween,
   nearbyFrame,
-  nearbyKeyCollection,
-  nearbyKeyLayers,
+  nearbyPlateLayers,
   nearbyRoutes,
+  parsePlateId,
+  plateId,
+  plateSide,
   riderCollection,
   riderLayers,
-  tappedStop,
 } from "../../web/nearby.js";
-import { letterKeyId } from "../../web/stopmap.js";
 import { THEMES } from "../../web/theme.js";
 import { stopEntries } from "../../web/stop.js";
 
@@ -149,20 +149,41 @@ test("riderCollection has no disc for an accuracy it can't use, and nothing with
   assert.deepEqual(riderCollection(null, 50), { type: "FeatureCollection", features: [] });
 });
 
-test("nearbyKeyCollection puts each key at its stop, A on top", () => {
-  const listed = [
-    { stop_id: "31613", key: "A", metres: 11.5, position: [-75.150954, 40.009403] },
-    { stop_id: "30285", key: "B", metres: 14.8, position: [-75.151107, 40.009395] },
-    { stop_id: "140", key: "C", metres: 36.4, position: [-75.15125, 40.009234] },
+test("a plate's image id carries the map's colours, its side, its badges and how many more, and reads back", () => {
+  const t = THEMES.light;
+  const badges = [
+    { label: "56", color: "#EF3340", text_color: "#FFFFFF" },
+    { label: "B1 OWL", color: "#F26100", text_color: "#FFFFFF" },
   ];
-  assert.deepEqual(nearbyKeyCollection(listed), {
-    type: "FeatureCollection",
-    features: [
-      { type: "Feature", geometry: { type: "Point", coordinates: [-75.150954, 40.009403] }, properties: { key: "A", order: 3 } },
-      { type: "Feature", geometry: { type: "Point", coordinates: [-75.151107, 40.009395] }, properties: { key: "B", order: 2 } },
-      { type: "Feature", geometry: { type: "Point", coordinates: [-75.15125, 40.009234] }, properties: { key: "C", order: 1 } },
-    ],
-  });
+  const id = plateId(t, "sw", badges, 2);
+  assert.equal(id, `plate|${t.stopFill}|${t.stopStroke}|${t.ink}|${t.sheet}|sw|2|56~#EF3340~#FFFFFF|B1 OWL~#F26100~#FFFFFF`);
+  assert.deepEqual(parsePlateId(id), { kind: "plate", fill: t.stopFill, stroke: t.stopStroke, leader: t.ink, plate: t.sheet, side: "sw", more: 2, badges });
+});
+
+test("parsePlateId refuses another kind, an unknown side, no badges, or a badge it can't colour", () => {
+  const t = THEMES.light;
+  const ok = plateId(t, "ne", [{ label: "4", color: "#1A1818", text_color: "#FFFFFF" }], 0);
+  assert.notEqual(parsePlateId(ok), null);
+  assert.equal(parsePlateId(ok.replace("plate|", "letterkey|")), null);
+  assert.equal(parsePlateId(ok.replace("|ne|", "|up|")), null);
+  assert.equal(parsePlateId(ok.replace("|0|", "|x|")), null);
+  assert.equal(parsePlateId(ok.replace("|4~#1A1818~#FFFFFF", "")), null);
+  assert.equal(parsePlateId(ok.replace("#1A1818", "black")), null);
+  assert.equal(parsePlateId(ok.replace("~#FFFFFF", "~#FFFFFF~#000000")), null);
+});
+
+test("a plate's leader runs away from the rider", () => {
+  const rider = [-75.151, 40.0095];
+  assert.deepEqual(
+    [
+      [-75.1505, 40.0099],
+      [-75.1515, 40.0099],
+      [-75.1505, 40.0091],
+      [-75.1515, 40.0091],
+      [-75.151, 40.0095],
+    ].map((p) => plateSide(p, rider)),
+    ["ne", "nw", "se", "sw", "ne"],
+  );
 });
 
 test("nearbyFrame holds the rider and every listed stop, or shows the rider at street scale", () => {
@@ -204,52 +225,25 @@ test("the rider is an ink ring around the sheet's colour, cased in the land's, o
   ]);
 });
 
-test("each listed stop's key is its letter's image, at every zoom, A on top", () => {
-  const prefix = letterKeyId(THEMES.light, "");
-  assert.deepEqual(nearbyKeyLayers(prefix), [
+test("each stop's plate is its own image, anchored at its corner on the stop, nearer stops on top, the rest faded while a route is open", () => {
+  const side = (values) => ["match", ["get", "side"], "ne", values.ne, "nw", values.nw, "se", values.se, "sw", values.sw, values.ne];
+  assert.deepEqual(nearbyPlateLayers(), [
     {
-      id: "nearby-keys",
+      id: "nearby-plates",
       type: "symbol",
-      source: "nearby-keys",
+      source: "nearby-plates",
       layout: {
-        "icon-image": ["concat", prefix, ["get", "key"]],
+        "icon-image": ["get", "image"],
+        "icon-anchor": side({ ne: "bottom-left", nw: "bottom-right", se: "top-left", sw: "top-right" }),
+        "icon-offset": side({ ne: ["literal", [-6, 6]], nw: ["literal", [6, 6]], se: ["literal", [-6, -6]], sw: ["literal", [6, -6]] }),
         "icon-allow-overlap": true,
         "icon-ignore-placement": true,
         "icon-rotation-alignment": "viewport",
         "symbol-sort-key": ["get", "order"],
       },
+      paint: { "icon-opacity": ["case", ["get", "faded"], 0.35, 1] },
     },
   ]);
-  assert.equal(`${prefix}B`, letterKeyId(THEMES.light, "B"));
-});
-
-// A screen 100000 px to a degree, so stops 0.0001 degrees apart sit 10 px apart; y grows southward.
-const project = ([lon, lat]) => ({ x: (lon + 75.152) * 100000, y: (40.011 - lat) * 100000 });
-const TAPPED = [
-  { stop_id: "31613", key: "A", metres: 11.5, position: [-75.151, 40.0095] }, // stop at (100, 150), key at (124, 126)
-  { stop_id: "30285", key: "B", metres: 14.8, position: [-75.1509, 40.0094] }, // stop at (110, 160), key at (134, 136)
-  { stop_id: "21260", key: "C", metres: 49.5, position: [-75.1505, 40.0085] }, // stop at (150, 250), key at (174, 226)
-];
-const geometry = { keyOffset: 24, keyHalf: 12.5, reach: 22 };
-
-test("tappedStop picks the key under the tap, A over B where they overlap", () => {
-  assert.equal(tappedStop(TAPPED, project, { x: 124, y: 126 }, geometry), "31613");
-  // Inside both A's and B's keys: A is drawn on top.
-  assert.equal(tappedStop(TAPPED, project, { x: 130, y: 131 }, geometry), "31613");
-  // Inside B's key alone.
-  assert.equal(tappedStop(TAPPED, project, { x: 145, y: 140 }, geometry), "30285");
-  assert.equal(tappedStop(TAPPED, project, { x: 180, y: 220 }, geometry), "21260");
-});
-
-test("tappedStop falls back to the nearest key or stop square within reach, and only when reach allows", () => {
-  // 15 px left of C's stop square, 39 px from its key.
-  assert.equal(tappedStop(TAPPED, project, { x: 135, y: 250 }, geometry), "21260");
-  assert.equal(tappedStop(TAPPED, project, { x: 135, y: 250 }, { ...geometry, reach: 0 }), null);
-  // 20 px below B's square, 30 px below A's: B is nearer.
-  assert.equal(tappedStop(TAPPED, project, { x: 110, y: 180 }, geometry), "30285");
-  // Out of reach of everything.
-  assert.equal(tappedStop(TAPPED, project, { x: 300, y: 400 }, geometry), null);
-  assert.equal(tappedStop([], project, { x: 124, y: 126 }, geometry), null);
 });
 
 test("distanceLabel rounds to 10 ft, then to a tenth of a mile from 1,000 ft, and never says 0", () => {
