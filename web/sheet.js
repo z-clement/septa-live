@@ -750,6 +750,12 @@ function nearbyRoute({ key, badge, long_name, state, lines }, open) {
   toggle.setAttribute("aria-label", `Route ${badge.label}`);
   const mark = element("span");
   paintBadge(mark, { ...badge, faded: false });
+  // A label too wide for the list's badge column ("B1 OWL") stacks its words, so every route's lines start at one edge.
+  const [first, ...rest] = badge.label.split(" ");
+  if (rest.length > 0) {
+    mark.classList.add("stacked");
+    mark.replaceChildren(element("span", null, first), element("span", "badge-under", rest.join(" ")));
+  }
   toggle.append(mark);
   item.append(toggle);
   const body = element("div", "nearby-body");

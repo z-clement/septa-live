@@ -625,6 +625,20 @@ body {
   text-align: center;
 }
 
+.nearby-toggle .badge.stacked {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  line-height: 1;
+}
+
+.nearby-toggle .badge-under {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
 .nearby-body {
   flex: 1;
   min-width: 0;
