@@ -10,29 +10,14 @@ is polished. The route's view, the stop panel and the vehicle panel are
 good enough for the draft; their remaining work is in the backlog.
 In order:
 
-1. **The vehicle panel keeps the rider's stop in view.** Opened from a
-   stop's time (a nearby stop, then the vehicle that's due), the panel
-   scrolls its diagram to the vehicle's next stops, and the time at the
-   rider's stop scrolls out of sight. Show that time fixed at the panel's
-   top, under the sign, while the diagram scrolls. Needs a quick sketch
-   first (wording, and what shows once the vehicle has passed the stop),
-   then DESIGN.md's "The vehicle panel" updated. Where it lives: a time
-   with a dot opens the stop and then the vehicle (`openNearbyFollow`,
-   `openVehicle` in `web/main.js`), so the stop stays open underneath and
-   the address holds both. The panel is built by `showVehicleLive` (its
-   rows labelled by `tripStopLabel`, `web/vehicle.js`) and drawn by
-   `showVehiclePanel` in `web/sheet.js`, which today has no idea of the
-   rider's stop. First step: pass the open stop's id into the view, and
-   take its row's label for the fixed line. The address holds a vehicle
-   on its own too (a shared link), and then there is no rider's stop.
-2. **Scheduled times when there are no live ones.** The feed carries
+1. **Scheduled times when there are no live ones.** The feed carries
    trips not yet started, with the schedule's times (placeholder
    vehicles, up to about 100 min ahead); `hasVehicle` (`web/times.js`)
    keeps their times out today. Where a stop has no live time, show the
    next of these, marked as scheduled so it never reads as live. No
    static timetable: past the feed's reach the stop still says it has
    no times. Needs the mark designed (DESIGN.md, "Live times").
-3. **Search** (DESIGN.md, "Search"): routes, then places. The
+2. **Search** (DESIGN.md, "Search"): routes, then places. The
    matching is in `web/search.js` (`matchRoutes`, `places`,
    `matchPlaces`): "23" lists 23, then 33 and 56 by their "23rd". Next:
    the search button, then the field and the results in the sheet.
@@ -44,13 +29,13 @@ In order:
    corner's signs repeat names (do the keys suffice?); two same-named
    places with no location to tell them apart (State Rd & Rhawn St);
    leaving search (a back chevron beside the field, × clears the text).
-4. **Installable:** a manifest and a home-screen icon. The name, logo
+3. **Installable:** a manifest and a home-screen icon. The name, logo
    and icon need a design pass; a placeholder will do for the draft.
-5. **Saved routes** (DESIGN.md, "Near you", "The network overview",
+4. **Saved routes** (DESIGN.md, "Near you", "The network overview",
    "A route's view"): listed first in Near you, the overview's sheet and
    search before anything is typed; saved and unsaved by a star in the
    route's view field.
-6. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
+5. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
    the left, the map on the right). The page is phone-first, so this
    comes last. Needs a quick design pass first.
 
@@ -66,8 +51,9 @@ within a group.
 
 Built: the panel from a stop's time, from a tap on the map (the capsule
 under the finger, else the nearest within 44 px) and from a route's
-diagram; the next trip joined on, "Later stops", and the map
-(`web/vehicle.js`, `web/vehiclemap.js`). Following looks unlike a route's
+diagram; the next trip joined on, "Later stops", the rider's stop
+pinned under the sign (`riderPin`), and the map (`web/vehicle.js`,
+`web/vehiclemap.js`). Following looks unlike a route's
 view (Sketch 10, option A): the ringed capsule on the map and leading
 the sign, the route's other vehicles as dots with small noses on the
 route's other direction (faded), and the 250 ms take-over
@@ -103,8 +89,11 @@ route's other direction (faded), and the 250 ms take-over
   map; a grey ringed capsule (no trip); the glide (the fixtures don't
   move: check against the live Worker); a turn row with no destination;
   a next trip whose route file can't be read; the sheet on a wide
-  screen; a vehicle whose trips fail to load (the map falls back to the
-  stop's or route's lines).
+  screen (there the panel's sticky top also covers the route field's
+  74 px of padding); a vehicle whose trips fail to load (the map falls
+  back to the stop's or route's lines); the pinned stop's "Passed" (the
+  fixtures don't move: check against the live Worker, opening a vehicle
+  a minute or two from the stop).
 - **Ideas:** the detour branch beside skipped stops in the panel's
   diagram (now hollow stops on a dashed line, no magenta branch); the
   age in minutes, and capsules' words for screen readers; check the

@@ -416,7 +416,7 @@ What the page shows without the rider's location.
   open, even while its row in the diagram is on screen. The sign, the
   facts and the pinned row stay at the sheet's top while the diagram
   scrolls under them. A tap on the pinned row scrolls the diagram to the
-  stop's row. Once the vehicle has passed the stop, the pinned row is
+  stop's row, at the sheet's foot, so the stops before it show. Once the vehicle has passed the stop, the pinned row is
   faded and says "Passed" where the time was; the feed doesn't say
   when, so no time is given. "Passed" needs the page to have seen the
   stop ahead on the vehicle's current trip and then seen it drop out;
