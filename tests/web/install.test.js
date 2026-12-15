@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import { THEMES } from "../../web/theme.js";
+
 const WEB = new URL("../../web/", import.meta.url);
 const html = readFileSync(new URL("index.html", WEB), "utf8");
 
@@ -18,6 +20,46 @@ function pngSize(bytes) {
   assert.equal(bytes.toString("latin1", 1, 4), "PNG");
   return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
 }
+
+const manifestLinks = tags("link").filter((l) => l.rel === "manifest");
+const manifest = () => JSON.parse(readFileSync(new URL(manifestLinks[0].href, WEB), "utf8"));
+
+test("the page links one manifest, which opens the page itself without the browser's bars", () => {
+  assert.equal(manifestLinks.length, 1);
+  const { name, short_name, start_url, scope, display } = manifest();
+  // Relative, so it works wherever web/ is served from.
+  assert.deepEqual({ name, short_name, start_url, scope, display }, {
+    name: "septa-live",
+    short_name: "septa-live",
+    start_url: "./",
+    scope: "./",
+    display: "standalone",
+  });
+});
+
+test("the browser's bars and the splash screen take the map's land colour, light and dark", () => {
+  const { background_color, theme_color } = manifest();
+  assert.deepEqual({ background_color, theme_color }, { background_color: THEMES.light.land, theme_color: THEMES.light.land });
+  assert.deepEqual(
+    tags("meta").filter((m) => m.name === "theme-color"),
+    [
+      { name: "theme-color", content: THEMES.light.land, media: "(prefers-color-scheme: light)" },
+      { name: "theme-color", content: THEMES.dark.land, media: "(prefers-color-scheme: dark)" },
+    ],
+  );
+});
+
+test("the manifest's icons exist at the sizes it gives, with a maskable one", () => {
+  const icons = manifest().icons;
+  assert.deepEqual(
+    icons.map(({ sizes, purpose }) => `${sizes} ${purpose}`),
+    ["192x192 any", "512x512 any", "512x512 maskable"],
+  );
+  for (const { src, sizes, type } of icons) {
+    assert.equal(type, "image/png");
+    assert.equal(pngSize(readFileSync(new URL(src, WEB))).join("x"), sizes, src);
+  }
+});
 
 test("the page links a vector icon and a 180 px home-screen icon for iOS", () => {
   const links = tags("link").filter((l) => /icon/.test(l.rel));
