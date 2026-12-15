@@ -9,10 +9,23 @@ Every part of the page works end to end, on a phone, a tablet and a
 wide screen. Next is polishing what is built before any new feature;
 new features wait for 1.1 (the backlog's last group).
 
-Next: the remaining backlog items, picked with the user. Start by
-listing the backlog below and proposing an order; most of what is left
-is checks by eye (several on a real phone or against the live Worker)
-and open questions for the user.
+Next: the remaining backlog, in this order unless the user picks
+otherwise.
+
+1. **The open questions, asked together** (one round of questions, a
+   recommendation first): the vehicle panel's "Waiting on the user's
+   review" and "Open" items; "Search while a route is on view" and
+   whether a click on the map closes search on a wide screen; "Search's
+   open questions". Build what the answers settle, one commit each.
+2. **Checks Claude can make against the live Worker** (`shoot-live.mjs`,
+   `shoot-buttons.mjs`, under "Tools and checks"): vehicles gliding,
+   the map's follow glide, the stops before the rider's dropping off,
+   "Passed", a vehicle gone from the feed. A still shot can't show
+   motion: a check reads positions from the page over time.
+3. **Checks only the user can make** (a real phone or tablet, a real
+   mouse, installing): gathered from the "Not yet seen" items into one
+   short list for the user, with what to look for in each.
+4. Then "Still to design" (the look, revisited), "Data", and last 1.1.
 
 Design work: discovery questions with a recommendation. A bigger change
 then gets a rough board checked by eye (`look.mjs`); a minor one (a
