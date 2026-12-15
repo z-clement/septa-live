@@ -301,6 +301,8 @@ What the page shows without the rider's location.
 - **A detour on the diagram** is a magenta branch beside the stretch it
   skips, which is faded and dashed with its stops hollow, as on the map.
   A row where the branch leaves names the streets it takes.
+- **A vehicle at a stop sits on that stop's row,** beside its "Now", by
+  the same rule (a stop a loop lists twice leaves it to the stretches).
 - **A vehicle on the diagram is where the map shows it:** on the stretch
   between two stops nearest its reported position, or on a detour's
   branch when it is on the detour's path. The trip feed lags the

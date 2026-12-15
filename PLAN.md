@@ -134,12 +134,6 @@ Esc (`escape`), and hover.
   (`NO_LIVE_DATA`) say "No times", with no link; scheduled times, or a
   link to SEPTA's schedule once its address is checked, wait for a
   data source.
-- **A vehicle at a stop on the diagram:** a stop reads "Now" while its
-  bus's capsule sits on the stretch after it (a bus stopped at Chestnut
-  Hill Loop on the 23 is drawn between the Loop and Bethlehem Pk), since
-  `placeVehicle` places on stretches only. Open: whether a vehicle that
-  `stopsWithVehicle` counts as at a stop sits on that stop's row instead
-  (a DESIGN.md change).
 - **The stop panel's map:** vehicles sit on the street's centre, so
   where routes run side by side one is a few pixels off its line.
 - **A detour's skipped stretch** dashed on the maps (DESIGN.md, "At
