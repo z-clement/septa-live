@@ -284,6 +284,20 @@ export const NEARBY_PLATES_SOURCE = "nearby-plates";
 export const NEARBY_PLATES_LAYER = "nearby-plates";
 export const RIDER_LAYER = "rider";
 
+/**
+ * Whether every point is inside the map's clear area, so an opened item's
+ * stops need no move to be seen.
+ *
+ * @param points `[{x, y}]` on the screen, in CSS pixels from the map's top left.
+ * @param size the map's `{width, height}`.
+ * @param padding `{top, right, bottom, left}`: what covers the map's edges.
+ */
+export function allInView(points, size, padding) {
+  return points.every(
+    ({ x, y }) => x >= padding.left && x <= size.width - padding.right && y >= padding.top && y <= size.height - padding.bottom,
+  );
+}
+
 /** How near, in CSS pixels, the rider must be to the map's centre for the locate button to show the map centred there. */
 export const CENTRED_PIXELS = 4;
 
@@ -335,6 +349,13 @@ export function riderLayers(t) {
     },
   ];
 }
+
+/**
+ * The room a frame keeps on every side of a listed stop, in CSS pixels, so
+ * its plate shows whichever side its leader runs to: a plate of one badge
+ * whole, a wider one mostly.
+ */
+export const PLATE_ROOM = 64;
 
 /** How far past the stop's centre a plate's image reaches on the stop's side, in CSS pixels: room for its square. */
 export const PLATE_MARGIN = 6;

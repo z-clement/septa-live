@@ -33,10 +33,12 @@ import { measure, paint } from "./draw.js";
 import {
   NEARBY_PLATES_LAYER,
   NEARBY_PLATES_SOURCE,
+  PLATE_ROOM,
   RIDER_CASING,
   RIDER_RADIUS,
   RIDER_RING,
   RIDER_SOURCE,
+  allInView,
   centredOn,
   distanceLabel,
   framedStops,
@@ -237,6 +239,26 @@ function toggleNearby(key) {
   showNearbyLive();
   // The opened route's line is part of the map's style.
   redraw();
+  if (nearbyOpen !== null) frameOpenedItem();
+}
+
+/**
+ * Bring the rider and the opened item's stops into view, when any is
+ * outside the map's clear area; a fit never zooms in past where the
+ * rider has the map.
+ */
+function frameOpenedItem() {
+  if (nearby?.position == null) return;
+  const itemStops = nearbyItemStops([{ key: nearbyOpen }], fileDirections, nearby.position);
+  if (itemStops.length === 0) return;
+  const box = map.getContainer();
+  const { top, right, bottom, left } = fitPadding();
+  const clear = { top: top + PLATE_ROOM, right: right + PLATE_ROOM, bottom: bottom + map.getPadding().bottom + PLATE_ROOM, left: left + PLATE_ROOM };
+  const points = [nearby.position, ...itemStops.map((s) => s.position)].map((p) => map.project(p));
+  if (allInView(points, { width: box.clientWidth, height: box.clientHeight }, clear)) return;
+  const out = matchMedia(WIDE).matches ? WIDE_ZOOM_OUT : 0;
+  const frame = nearbyFrame(nearby.position, itemStops, { streetZoom: STREET_ZOOM, maxZoom: NEARBY_MAX_ZOOM });
+  moveToFrame({ ...frame, maxZoom: Math.min(frame.maxZoom, map.getZoom() + out) }, PLATE_ROOM);
 }
 
 /** Whether there are routes near the rider to show: a fix, or a new one being taken after it. */
@@ -1659,7 +1681,7 @@ function showNearbyLive() {
   // Framed once the routes' files say where their stops are.
   if (nearbyShown() && !nearbyFramed && nearbyFilesSettled()) {
     nearbyFramed = true;
-    moveToFrame(nearbyFrame(nearby.position, framedStops(nearbyStopsLoaded()), { streetZoom: STREET_ZOOM, maxZoom: NEARBY_MAX_ZOOM }));
+    moveToFrame(nearbyFrame(nearby.position, framedStops(nearbyStopsLoaded()), { streetZoom: STREET_ZOOM, maxZoom: NEARBY_MAX_ZOOM }), PLATE_ROOM);
   }
 }
 

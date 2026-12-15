@@ -4,6 +4,7 @@ import { test } from "node:test";
 
 import { routeDirections } from "../../web/directions.js";
 import {
+  allInView,
   centredOn,
   directionsNear,
   distanceLabel,
@@ -29,6 +30,23 @@ test("metresBetween measures a block in Philadelphia", () => {
   // City Hall to Broad & Spring Garden, checked with an independent haversine.
   assert.equal(Math.round(metresBetween([-75.1636, 39.9526], [-75.1608, 39.9625])), 1126);
   assert.equal(metresBetween([-75.15, 40.0], [-75.15, 40.0]), 0);
+});
+
+test("allInView holds while every point is inside the clear area, edges included", () => {
+  const size = { width: 390, height: 520 };
+  const padding = { top: 110, right: 50, bottom: 70, left: 30 };
+  const inside = [{ x: 30, y: 110 }, { x: 340, y: 450 }, { x: 195, y: 260 }];
+  assert.deepEqual(
+    [
+      inside,
+      [...inside, { x: 29, y: 260 }],
+      [...inside, { x: 341, y: 260 }],
+      [...inside, { x: 195, y: 109 }],
+      [...inside, { x: 195, y: 451 }],
+      [],
+    ].map((points) => allInView(points, size, padding)),
+    [true, false, false, false, false, true],
+  );
 });
 
 test("centredOn holds within 4 px of the camera's centre, and never without a fix", () => {
