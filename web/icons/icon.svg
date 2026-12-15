@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- A vehicle's capsule (web/capsule.js, web/draw.js) in its own units, heading east.
+       The PNGs beside it are rendered from it and icon-maskable.svg:
+       rsvg-convert -w 512 -h 512 icon.svg -o icon-512.png (likewise 192, and 180 for apple-touch-icon). -->
+  <rect width="512" height="512" fill="#F3EEE3"/>
+  <g transform="translate(256 256) scale(12) translate(-3.5 0)">
+    <polygon points="13,-6 22,0 13,6" fill="#221F1A"/>
+    <rect x="-15" y="-8.5" width="30" height="17" rx="8.5" fill="#221F1A"/>
+    <rect x="-12.5" y="-6" width="25" height="12" rx="6" fill="none" stroke="#F3EEE3" stroke-opacity="0.8"/>
+  </g>
+</svg>
