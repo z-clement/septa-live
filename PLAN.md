@@ -102,6 +102,11 @@ Esc (`escape`), and hover.
   Erie & Broad the four southwest plates pile up, and the 56's plate at
   21260 is hidden under the B1/B2/B3 one until the 56 is opened. Space
   the leaders, or move a plate to a free side.
+- **A far direction on a near route:** at City Hall
+  (-75.1635, 39.9526) the 446 lists "29th-Allegheny 3.7 mi" (no live
+  time) beside "Henry-Cinnaminson 300 ft". Check whether that direction's
+  nearest stop is really that far, and whether a direction past the
+  route's 400 m reach belongs in the item at all.
 - **A wide badge in the list:** a badge wider than 44 px ("B1 OWL")
   pushes its item's lines right of the other items' lines.
 - **The sheet's resting height** showed about one and a half signs over
