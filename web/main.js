@@ -62,7 +62,8 @@ import {
 import { directionOnView, positionOf, routeDirections } from "./directions.js";
 import { listedOnce, routeBadge, routeGroups } from "./routes.js";
 import { placeVehicle } from "./placement.js";
-import { setSearchOpen, setUpSearch, showSearchResults } from "./searchpanel.js";
+import { searchView } from "./search.js";
+import { searchText, setSearchOpen, setUpSearch, showSearchResults } from "./searchpanel.js";
 import {
   fitSheet,
   scrollToStop,
@@ -1412,7 +1413,8 @@ let searchPushed = false;
 
 /** The search results for the field's text. */
 function showSearch() {
-  showSearchResults({ groups: routes === null ? [] : routeGroups(routes) });
+  const text = searchText();
+  showSearchResults(searchView(routes, null, text, null), text);
 }
 
 /** Search opened from its button: a history entry of its own, so Back closes it. */

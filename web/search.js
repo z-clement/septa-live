@@ -1,7 +1,7 @@
 // Search: routes by number or name, and places by the streets their stops name (DESIGN.md, "Search").
 
 import { metresBetween } from "./nearby.js";
-import { listedOnce, MODES, routeBadge } from "./routes.js";
+import { listedOnce, MODES, routeBadge, routeGroups } from "./routes.js";
 
 /** Stops naming the same streets this close, in metres, are one place. */
 export const PLACE_METRES = 150;
@@ -176,4 +176,25 @@ export function matchPlaces(all, query, position) {
     .map((place) => ({ place, name: placeName(place, query), metres: position === null ? null : metresBetween(position, place.position) }));
   found.sort((a, b) => (position !== null ? a.metres - b.metres : 0) || byName(a.name, b.name) || byName(a.place.stops[0], b.place.stops[0]));
   return found;
+}
+
+/**
+ * What search lists for the field's text.
+ *
+ * @param routes phldetours.fyi's `routes.json`, or null while it loads.
+ * @param all places()'s, or null while the stops load.
+ * @param position the rider's `[lon, lat]`, or null when unknown.
+ * @returns `{typed: false, groups}` when the text is blank: routeGroups()'s,
+ *   to pick from. Else `{typed: true, routes, places, placesLoaded}`:
+ *   matchRoutes()'s and matchPlaces()'s, each empty while its data loads;
+ *   `placesLoaded` false until the places are built.
+ */
+export function searchView(routes, all, query, position) {
+  if (typeof query !== "string" || query.trim() === "") return { typed: false, groups: routes === null ? [] : routeGroups(routes) };
+  return {
+    typed: true,
+    routes: routes === null ? [] : matchRoutes(routes, query),
+    places: all === null ? [] : matchPlaces(all, query, position),
+    placesLoaded: all !== null,
+  };
 }

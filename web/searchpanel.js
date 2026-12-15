@@ -1,6 +1,6 @@
 // The search screen: its button on the map, the field, and the results.
 
-import { modeGroups } from "./sheet.js";
+import { modeGroups, paintBadge } from "./sheet.js";
 
 /**
  * Make the button open search with the keyboard up, the chevron close it,
@@ -59,16 +59,48 @@ export function setSearchOpen(open) {
 /** The field's text. */
 export const searchText = () => document.getElementById("search-input").value;
 
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+/** A matching route: its badge and long name, the whole row a button that opens it. */
+function routeRow(route) {
+  const item = element("li");
+  const button = element("button", "search-route");
+  button.type = "button";
+  button.dataset.route = route.key;
+  const badge = element("span");
+  paintBadge(badge, route);
+  button.append(badge);
+  if (route.name !== null) button.append(element("span", "search-route-name", route.name));
+  item.append(button);
+  return item;
+}
+
 /**
  * Show the results.
  *
- * @param view `{groups}`: routeGroups()'s, every route by mode, for before
- *   anything is typed.
+ * @param view searchView()'s.
+ * @param text the field's text, quoted when nothing matches it.
  */
-export function showSearchResults({ groups }) {
+export function showSearchResults(view, text) {
   const results = document.getElementById("search-results");
-  const label = document.createElement("h2");
-  label.className = "section-label";
-  label.textContent = "Routes";
-  results.replaceChildren(label, ...modeGroups(groups, "search-mode"));
+  if (!view.typed) {
+    results.replaceChildren(element("h2", "section-label", "Routes"), ...modeGroups(view.groups, "search-mode"));
+    return;
+  }
+  const nodes = [];
+  if (view.routes.length > 0) {
+    const list = element("ul", "search-routes");
+    list.append(...view.routes.map(routeRow));
+    nodes.push(element("h2", "section-label", "Routes"), list);
+  }
+  if (view.placesLoaded && view.routes.length === 0 && view.places.length === 0) {
+    nodes.push(element("p", "search-empty", `No route or stop matches “${text.trim()}”.`));
+  }
+  results.replaceChildren(...nodes);
+  results.scrollTop = 0;
 }

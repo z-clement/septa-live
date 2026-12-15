@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { matchPlaces, matchRoutes, nameParts, placeName, places, PLACE_METRES, queryWords } from "../../web/search.js";
+import { routeGroups } from "../../web/routes.js";
+import { matchPlaces, matchRoutes, nameParts, placeName, places, PLACE_METRES, queryWords, searchView } from "../../web/search.js";
 import { stopEntries } from "../../web/stop.js";
 
 const fixture = (path) => JSON.parse(readFileSync(new URL(`../fixtures/${path}`, import.meta.url), "utf8"));
@@ -142,4 +143,17 @@ test("a street nothing typed matches keeps its place after those that do", () =>
   assert.equal(placeName(place, "church"), "Church Rd & Lancaster Av & Ardmore Av");
   assert.equal(placeName(place, "ardmore church"), "Ardmore Av & Church Rd & Lancaster Av");
   assert.equal(placeName(place, "station"), "Lancaster Av & Church Rd & Ardmore Av");
+});
+
+test("search lists every route until something is typed, then the routes and places that match", () => {
+  assert.deepEqual(searchView(ROUTES, PLACES, " ", CITY_HALL), { typed: false, groups: routeGroups(ROUTES) });
+  const typed = searchView(ROUTES, PLACES, "23", CITY_HALL);
+  assert.deepEqual(typed, { typed: true, routes: matchRoutes(ROUTES, "23"), places: matchPlaces(PLACES, "23", CITY_HALL), placesLoaded: true });
+  assert.deepEqual([typed.routes.length > 0, typed.places.length > 0], [true, true]);
+});
+
+test("search lists what has loaded: no routes before routes.json, no places before the stops", () => {
+  assert.deepEqual(searchView(null, null, "", null), { typed: false, groups: [] });
+  assert.deepEqual(searchView(null, PLACES, "47", null), { typed: true, routes: [], places: matchPlaces(PLACES, "47", null), placesLoaded: true });
+  assert.deepEqual(searchView(ROUTES, null, "47", null), { typed: true, routes: matchRoutes(ROUTES, "47"), places: [], placesLoaded: false });
 });
