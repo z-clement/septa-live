@@ -19,6 +19,7 @@ import {
   vehicleCollection,
   vehicleLayers,
 } from "./capsule.js";
+import { GLIDE_MS, glideCollection, glideEase, glideProgress, moved } from "./glide.js";
 import {
   MARKS_SOURCE,
   PATHS_SOURCE,
@@ -230,6 +231,11 @@ let following = true;
 let nearby = null;
 /** The Worker's last arrivals at the stops near the rider (`{ids, feed_timestamp, arrivals}`); null until they come, or after a failed fetch. */
 let nearbyArrivals = null;
+/** The vehicles as last drawn, part way through a glide included; null before any. */
+let vehiclesShown = null;
+/** The glide running, or null; a newer one starts from where an older one has got to. */
+let glide = null;
+
 /** The plates' sides last drawn (spreadPlates()'s), to tell when a zoom changes them; null before any. */
 let plateSides = null;
 /** Whether the map has been framed on the latest fix, or the rider moved it first. */
@@ -398,11 +404,14 @@ function styleFor(t) {
   const [riderDisc, riderRing] = nearby?.position == null ? [[], []] : [riderLayers(t).slice(0, 1), riderLayers(t).slice(1)];
   const plates = nearbyShown() ? { [NEARBY_PLATES_SOURCE]: { type: "geojson", data: plateData(t) } } : {};
   const wayStops = vehicleBadge === null ? {} : { [WAY_STOPS_SOURCE]: { type: "geojson", data: vehicleDrawn.stops } };
+  // A new style (a new theme's looks, say) ends a glide where it is headed, so the glide's later frames don't bring the old looks back.
+  glide = null;
+  vehiclesShown = vehicleData(t);
   // A route, a stop or a vehicle's route has a handful of vehicles, so they show at every zoom.
   const vehicleZoom = focus === null && stopId === null && vehicleId === null ? VEHICLE_ZOOM : 0;
   return {
     ...style,
-    sources: { ...style.sources, ...marks, ...wayStops, ...stop, ...place, ...plates, ...rider, [VEHICLES_SOURCE]: { type: "geojson", data: vehicleData(t) } },
+    sources: { ...style.sources, ...marks, ...wayStops, ...stop, ...place, ...plates, ...rider, [VEHICLES_SOURCE]: { type: "geojson", data: vehiclesShown } },
     // Under the vehicles, so a vehicle at the stop isn't hidden by its key.
     layers: [
       ...style.layers,
@@ -531,7 +540,34 @@ map.touchZoomRotate.disableRotation();
 map.keyboard.disableRotation();
 
 const redraw = () => map.setStyle(styleFor(theme()));
-const refreshVehicles = () => map.getSource(VEHICLES_SOURCE)?.setData(vehicleData(theme()));
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+function setVehicles(collection) {
+  vehiclesShown = collection;
+  map.getSource(VEHICLES_SOURCE)?.setData(collection);
+}
+
+/** Draw the vehicles as they are now, each that has moved gliding there (with reduced motion, a jump). */
+function refreshVehicles() {
+  const target = vehicleData(theme());
+  const from = vehiclesShown;
+  glide = null;
+  if (from === null || reducedMotion.matches || !moved(from, target)) {
+    setVehicles(target);
+    return;
+  }
+  const start = performance.now();
+  const run = {};
+  glide = run;
+  const step = () => {
+    if (glide !== run) return;
+    const progress = glideProgress(performance.now() - start);
+    setVehicles(glideCollection(from, target, progress));
+    if (progress === 1) glide = null;
+    else requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 
 darkScheme.addEventListener("change", redraw);
 
@@ -666,9 +702,11 @@ function followVehicle() {
  */
 function glideTo(position) {
   const stop = stopPosition();
-  if (stop === null) map.easeTo({ center: position });
+  // In step with the vehicle's own glide, so it moves smoothly on the screen.
+  const motion = { duration: GLIDE_MS, easing: glideEase };
+  if (stop === null) map.easeTo({ center: position, ...motion });
   // Framed clear of the edge nearEdge watches, so the next reading doesn't frame again.
-  else moveToFrame(vehicleFrame(position, stop), FOLLOW_EDGE);
+  else moveToFrame(vehicleFrame(position, stop), FOLLOW_EDGE, motion);
 }
 
 /**
@@ -773,11 +811,12 @@ function frameVehicle() {
  * frame, with room for the stop's key.
  *
  * @param margin more room on every side of a frame's bounds, in CSS pixels.
+ * @param motion the move's `duration` and `easing`, MapLibre's by default.
  */
-function moveToFrame(frame, margin = 0) {
+function moveToFrame(frame, margin = 0, motion = {}) {
   const out = matchMedia(WIDE).matches ? WIDE_ZOOM_OUT : 0;
   if (frame.bounds === undefined) {
-    map.easeTo({ center: frame.center, zoom: frame.zoom - out });
+    map.easeTo({ center: frame.center, zoom: frame.zoom - out, ...motion });
     return;
   }
   // Room up and to the right for the key on its leader; on every side for a centred frame, so its middle stays the clear area's.
@@ -785,7 +824,7 @@ function moveToFrame(frame, margin = 0) {
   const key = KEY_OFFSET + KEY_SIDE / 2;
   const even = frame.centred === true ? key : 0;
   const padding = { top: top + key + margin, right: right + key + margin, bottom: bottom + even + margin, left: left + even + margin };
-  map.fitBounds(frame.bounds, { padding, maxZoom: frame.maxZoom - out });
+  map.fitBounds(frame.bounds, { padding, maxZoom: frame.maxZoom - out, ...motion });
 }
 
 /** This page's address with the query `search`, keeping the map's hash. */
@@ -1485,7 +1524,6 @@ async function refreshVehicleTrips() {
   showVehicleLive();
 }
 
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 /** The take-over running, or null; a newer one stops an older one. */
 let takeover = null;
 /** The vehicle last followed, whose mark shrinks back as following stops. */
