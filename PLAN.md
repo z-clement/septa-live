@@ -246,7 +246,9 @@ order, shapes as pieces with `trip_count`, detours with
   ignores its proxy. `curl` works inside.
 - **Screenshots** (local, gitignored, run outside the sandbox since Brave
   can't start in it): `tools/shoot-stop-panel.mjs`,
-  `tools/shoot-vehicle-panel.mjs` and `tools/shoot-nearby.mjs` (which
+  `tools/shoot-vehicle-panel.mjs`, `tools/shoot-times.mjs` (any page
+  address, a route's view included, with a script run before the shot)
+  and `tools/shoot-nearby.mjs` (which
   fakes the location and its permission; usage in their head comments; quote
   arguments holding `?`). They drive headless `/usr/bin/brave` over
   `--remote-debugging-pipe` with `--use-angle=swiftshader
@@ -258,7 +260,9 @@ order, shapes as pieces with `trip_count`, detours with
 - **Mutation checks:** the local `tools/mutate-<module>.mjs` apply a list
   of mutations and run the module's tests (`node tools/mutate-api.mjs
   .`); extend them as the code changes, or mutate by hand for new
-  modules.
+  modules. A pattern the code no longer holds prints SKIP: four in
+  `mutate-stop.mjs` (the row states and reasons) are stale. "street zoom"
+  in `mutate-stopmap.mjs` survives, since the tests import the constant.
 - **Design sketches** (local, `tools/design-sketches/`): Sketch N is
   `boardN.mjs`, drawn by `render-boardN.sh` to `sketchN-*.png`, with its
   data from `prepare-*.mjs` and the `get-*.sh` downloads. New boards
