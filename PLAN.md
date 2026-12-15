@@ -17,6 +17,19 @@ In order:
    next of these, marked as scheduled so it never reads as live. No
    static timetable: past the feed's reach the stop still says it has
    no times. Needs the mark designed (DESIGN.md, "Live times").
+   Where placeholder trips are dropped: `nextTimes` (`web/times.js`,
+   the route's view) skips their times; the stop panel's
+   `.filter((a) => hasVehicle(a))` (`web/stop.js`) drops them, and Near
+   you (`web/nearby.js`) builds on the stop panel's times. A placeholder
+   has no vehicle, so a scheduled time has no dot and opens no vehicle
+   panel. First step: discovery questions, then a quick sketch board
+   (a `boardN-tail.mjs` on board8's pieces, as Sketch 12): the mark
+   (wording such as "sched.", a clock face, a hollow figure), which
+   views show it (stop panel, sign, route's view, Near you), and
+   whether a stop with live times also shows a scheduled one sooner
+   than its first live time. Then DESIGN.md, then a pure function in
+   `web/times.js` tested against `trip-updates/20261212T213011Z.pb`
+   (it holds placeholder trips, `block_<n>_schedBasedVehicle`).
 2. **Search** (DESIGN.md, "Search"): routes, then places. The
    matching is in `web/search.js` (`matchRoutes`, `places`,
    `matchPlaces`): "23" lists 23, then 33 and 56 by their "23rd". Next:
