@@ -137,7 +137,10 @@ The routes near the rider, each once, its directions folded in (Sketch
   direction's name and its next three times, and a tinted row naming
   its nearest stop with its distance, which opens the stop panel. One
   item is open at a time; the others keep their place and shape. The
-  map draws the opened route's line and fades the other routes' marks.
+  map draws the opened route's line and fades the other routes' marks,
+  and, when the rider or the route's stops are out of view, frames them
+  together, never zooming in past where the rider has the map. Near
+  you's frames keep room on every side of a stop for its plate.
 - **The map marks each listed stop once:** the stop's square, a leader,
   and a plate holding the badges of the listed routes that stop there,
   up to 3, then "+2". A corner's stops share no letters, so marks don't
