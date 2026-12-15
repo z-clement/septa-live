@@ -62,6 +62,7 @@ import {
 import { directionOnView, positionOf, routeDirections } from "./directions.js";
 import { listedOnce, routeBadge, routeGroups } from "./routes.js";
 import { placeVehicle } from "./placement.js";
+import { setSearchOpen, setUpSearch, showSearchResults } from "./searchpanel.js";
 import {
   fitSheet,
   scrollToStop,
@@ -1406,6 +1407,61 @@ function closeToOverview() {
   }
 }
 
+/** Whether this page put the open search's history entry there, so Back can close it. */
+let searchPushed = false;
+
+/** The search results for the field's text. */
+function showSearch() {
+  showSearchResults({ groups: routes === null ? [] : routeGroups(routes) });
+}
+
+/** Search opened from its button: a history entry of its own, so Back closes it. */
+function openSearch() {
+  searchPushed = true;
+  history.pushState({ search: true }, "", location.href);
+  showSearch();
+}
+
+/** The chevron: back to before search, or, when the page opened on it, close it in place. */
+function searchBack() {
+  if (searchPushed) {
+    history.back();
+    return;
+  }
+  setSearchOpen(false);
+  history.replaceState(null, "", location.href);
+}
+
+/**
+ * A route picked in search: its view in place of whatever was open, the
+ * search's history entry becoming the route's, so Back skips the search.
+ */
+function pickRoute(key) {
+  const fromSearch = history.state?.search === true;
+  setSearchOpen(false);
+  searchPushed = false;
+  const [hadVehicle, hadStop, routeChanged] = [vehicleId !== null, stopId !== null, key !== focus];
+  vehicleId = null;
+  vehiclePushed = false;
+  stopId = null;
+  stopPushed = false;
+  viewBeforeVehicle = null;
+  viewBeforeStop = null;
+  focus = key;
+  direction = null;
+  const url = address(withVehicle(withStop(withDirection(withRoute(location.search, key), null), null), null));
+  if (fromSearch) history.replaceState(null, "", url);
+  else history.pushState(null, "", url);
+  if (hadVehicle) showVehicle();
+  if (hadStop) showStop();
+  if (routeChanged) {
+    showFocus();
+  } else {
+    showDirection();
+    redraw();
+  }
+}
+
 /** A time on a nearby stop's sign: open the stop, then follow the vehicle over it, so the map keeps both in view. */
 function openNearbyFollow(stop, vehicle) {
   openStop(stop);
@@ -1427,7 +1483,19 @@ setUpSheet({
   onVehicleBack: vehicleBack,
 });
 
+setUpSearch({
+  onOpen: openSearch,
+  onBack: searchBack,
+  onQuery: showSearch,
+  onRoute: pickRoute,
+});
+
 addEventListener("popstate", () => {
+  const searching = history.state?.search === true;
+  // History may hold no entry before this one, so the chevron closes search in place.
+  searchPushed = false;
+  setSearchOpen(searching);
+  if (searching) showSearch();
   const key = routeParam(location.search);
   const id = directionParam(location.search);
   const stop = stopParam(location.search);
@@ -1466,6 +1534,7 @@ loadRoutes().then(
       history.replaceState(null, "", address(withRoute(location.search, null)));
     }
     showFocus();
+    showSearch();
     loadStopRoutes();
     loadNearbyRoutes();
     showStopLive();
@@ -1522,6 +1591,8 @@ setInterval(() => {
 showStop();
 showVehicle();
 showNearbyLive();
+// A reload keeps the history entry's state, so search reopens where it was.
+if (history.state?.search === true) setSearchOpen(true);
 // Once the rider has allowed the location, the page opens on the stops near them.
 navigator.permissions?.query({ name: "geolocation" }).then(
   (status) => {

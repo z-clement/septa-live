@@ -95,7 +95,7 @@ export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, o
 }
 
 /** A badge's look: the route's colours, or the stylesheet's neutral grey when they can't be read. */
-function paintBadge(element, { label, color, text_color, faded }) {
+export function paintBadge(element, { label, color, text_color, faded }) {
   element.classList.add("badge");
   element.classList.toggle("faded", faded);
   element.textContent = label;
@@ -116,15 +116,17 @@ function badgeButton(route) {
   return button;
 }
 
-/** Fill the routes list from routeGroups()'s groups, and show it. */
-export function showRoutes(groups) {
-  const section = document.getElementById("routes");
-  section.querySelectorAll(".mode").forEach((old) => old.remove());
-  for (const { mode, name, routes } of groups) {
+/**
+ * routeGroups()'s groups as a heading and a row of badge buttons each.
+ *
+ * @param idPrefix starts each heading's id, which must be unique on the page.
+ */
+export function modeGroups(groups, idPrefix) {
+  return groups.map(({ mode, name, routes }) => {
     const group = document.createElement("div");
     group.className = "mode";
     const heading = document.createElement("h3");
-    heading.id = `mode-${mode}`;
+    heading.id = `${idPrefix}-${mode}`;
     heading.textContent = name;
     const list = document.createElement("div");
     list.className = "badges";
@@ -132,8 +134,15 @@ export function showRoutes(groups) {
     list.setAttribute("aria-labelledby", heading.id);
     list.append(...routes.map(badgeButton));
     group.append(heading, list);
-    section.append(group);
-  }
+    return group;
+  });
+}
+
+/** Fill the routes list from routeGroups()'s groups, and show it. */
+export function showRoutes(groups) {
+  const section = document.getElementById("routes");
+  section.querySelectorAll(".mode").forEach((old) => old.remove());
+  section.append(...modeGroups(groups, "mode"));
   section.hidden = false;
 }
 
