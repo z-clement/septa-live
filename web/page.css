@@ -2104,10 +2104,18 @@ body {
     left: calc(var(--panel) + 12px);
   }
 
+  /* The route on view hides the head's field, so the search button stands beside it as the way into search. */
+  .has-route #search-open {
+    display: block;
+    top: 12px;
+    right: auto;
+    left: calc(var(--panel) - 54px);
+  }
+
   #route-field {
     top: 12px;
     right: auto;
-    width: calc(var(--panel) - 24px);
+    width: calc(var(--panel) - 74px);
   }
 
   /* Open, in the panel's place; the map stays in view. */

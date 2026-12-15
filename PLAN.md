@@ -103,9 +103,8 @@ sheet over the map from 600 px (`sheetCover`, `clearOfSheet` in
 `web/main.js`), search in the panel's head, `WIDE_ZOOM_OUT`, `/` and
 Esc (`escape`), and hover.
 
-- **Search while a route is on view:** on a wide screen the route takes
-  the head's place, so search is reached only with `/` or by closing the
-  route. Open: whether the route field needs a way into search.
+- **The search button beside a wide route header** (the `.has-route
+  #search-open` rule in `web/page.css`): not yet seen by eye.
 - **Not yet seen:** a real tablet (the sheet's drag, the keyboard over
   it, the rider's location); a real mouse (headless Brave reports no
   fine pointer, so the tint was seen only with its rules lifted out of
