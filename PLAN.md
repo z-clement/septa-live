@@ -10,10 +10,9 @@ wide screen. Next is polishing what is built before any new feature;
 new features wait for 1.1 (the backlog's last group).
 
 Next: the remaining backlog items, picked with the user. Start by
-listing the backlog below and proposing an order; the small ones that
-finish what is built are "Vehicles glide" (the map's buttons, motion
-and the sheet); "The sheet drags and snaps" is a bigger design change
-and gets a board.
+listing the backlog below and proposing an order. "The sheet drags and
+snaps" is a bigger design change and gets a board; most of the rest are
+checks by eye and open questions for the user.
 
 Design work: discovery questions with a recommendation. A bigger change
 then gets a rough board checked by eye (`look.mjs`); a minor one (a
@@ -77,10 +76,11 @@ route's other direction (faded), and the 250 ms take-over
   locate button's first tap on a real phone, with the browser's prompt;
   a locate tap with the location denied (Near you says so, the map
   stays).
-- **Vehicles glide to each new position** in under a second, then rest
-  (DESIGN.md, "The map"); today they jump at each poll.
-  Open: how the ringed vehicle's glide and the map's follow glide run
-  together, and reduced motion (a jump).
+- **Vehicles glide, not yet seen by eye** (`web/glide.js`,
+  `refreshVehicles` in `web/main.js`; the fixtures don't move: check
+  against the live Worker): the glide itself, the followed vehicle's
+  glide with the map's, a redraw mid-glide (it ends the glide where it
+  is headed), and reduced motion.
 
 ### The laptop, desktop and tablet layout
 

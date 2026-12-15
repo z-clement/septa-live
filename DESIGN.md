@@ -203,7 +203,8 @@ The routes near the rider, each once, its directions folded in (Sketch
   places the feed never reported; a short glide only takes the jolt out
   of the jump.
 - **Following a vehicle,** the map glides to keep it in view, so its
-  movement has a frame of reference.
+  movement has a frame of reference; the map's glide runs with the
+  vehicle's, the same length and easing. With reduced motion both jump.
 - **The map's buttons** stack at its bottom-right, above the
   attribution, as plates of the search button's family: locate, always
   shown, and follow above it while a vehicle is open. Locate is an ink
