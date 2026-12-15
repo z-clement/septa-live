@@ -91,6 +91,31 @@ test("nearbyItems gives each route a line per direction at its nearest stop, wit
   ]);
 });
 
+test("nearbyItems gives the route's long name, and each direction's name and stop name, for the opened item", () => {
+  const item = itemsAtErie().find((i) => i.key === "bus-56");
+  assert.equal(item.long_name, "23rd-Venango to Torresdale-Cottman");
+  assert.deepEqual(
+    item.lines.map((l) => [l.name, l.stop_name]),
+    [
+      ["Westbound", "Erie Av & Germantown Av"],
+      ["Eastbound", "Erie Av & Broad St"],
+    ],
+  );
+  const blank = ROUTES.map((r) => (r.key === "bus-56" ? { ...r, long_name: "  " } : r));
+  const items = nearbyItems({
+    listed: [{ key: "bus-56" }],
+    position: ERIE_AND_BROAD,
+    routes: blank,
+    directions: new Map(),
+    detours: DETOURS,
+    arrivals: [],
+    timesKnown: false,
+    positioned: POSITIONED,
+    now: NOW,
+  });
+  assert.deepEqual(items.map((i) => [i.key, i.long_name, i.state]), [["bus-56", null, "loading"]]);
+});
+
 test("nearbyItems shows no time or reason before the arrivals come, but a route with no live data says so", () => {
   const lines = (items, key) => compact(items).find(([k]) => k === key)[3].map((l) => [l[5], l[6]]);
   const items = itemsAtErie({ timesKnown: false });

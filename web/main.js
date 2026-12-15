@@ -207,6 +207,15 @@ const stopPosition = () => (stopId === null ? null : stops?.get(stopId)?.positio
 /** The routes near the rider, nearbyRoutes()'s, once fixed; else empty. */
 const nearbyListed = () => nearby?.listed ?? [];
 
+/** The key of the route opened in place in Near you, or null: one at a time. */
+let nearbyOpen = null;
+
+/** Open a route in Near you, or fold it when it is the one open. */
+function toggleNearby(key) {
+  nearbyOpen = nearbyOpen === key ? null : key;
+  showNearbyLive();
+}
+
 /** Whether there are routes near the rider to show: a fix, or a new one being taken after it. */
 const nearbyShownState = () => nearby?.listed != null && (nearby.state === "fixed" || nearby.state === "locating");
 
@@ -1291,16 +1300,16 @@ async function refreshNearbyArrivals() {
 /** Draw the Near you section from what is loaded, counted against the clock now, and frame the map on a new fix. */
 function showNearbyLive() {
   if (nearby === null) {
-    showNearby({ state: "offer", items: [] });
+    showNearby({ state: "offer", items: [], open: null });
     return;
   }
   // A new fix keeps showing the last one's routes until it settles.
   if (!nearbyShownState()) {
-    showNearby({ state: nearby.state, items: [] });
+    showNearby({ state: nearby.state, items: [], open: null });
     return;
   }
   if (nearby.listed.length === 0) {
-    showNearby({ state: "none", items: [] });
+    showNearby({ state: "none", items: [], open: null });
     return;
   }
   const known = nearbyArrivals !== null && nearbyArrivals.ids === nearbyIds();
@@ -1318,7 +1327,9 @@ function showNearbyLive() {
           positioned: new Set(vehicles.filter((v) => positionOf(v) !== null).map((v) => v.vehicle_id)),
           now: new Date(),
         });
-  showNearby({ state: "list", items });
+  // A new fix that no longer lists the opened route folds it.
+  if (nearbyOpen !== null && !nearby.listed.some((r) => r.key === nearbyOpen)) nearbyOpen = null;
+  showNearby({ state: "list", items, open: nearbyOpen });
   // Framed once the routes' files say where their stops are.
   if (nearbyShown() && !nearbyFramed && nearbyFilesSettled()) {
     nearbyFramed = true;
@@ -1366,6 +1377,7 @@ function openNearbyFollow(stop, vehicle) {
 setUpSheet({
   onClose: closeToOverview,
   onNearbyFollow: openNearbyFollow,
+  onNearbyOpen: toggleNearby,
   onNearby: locate,
   onPick: openRoute,
   onClear: () => openRoute(null),

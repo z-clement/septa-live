@@ -329,8 +329,19 @@ body {
   background: var(--hairline);
 }
 
-.nearby-route > .badge {
+.nearby-route {
+  cursor: pointer;
+}
+
+#nearby .nearby-toggle {
   flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.nearby-toggle .badge {
+  display: block;
   box-sizing: border-box;
   min-width: 44px;
   height: 34px;
@@ -392,6 +403,99 @@ body {
 
 .nearby-line .row-next .time-unit {
   font-size: 12px;
+}
+
+/* An opened route: its long name and a chevron to fold it, then each direction in full. */
+.nearby-open-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+}
+
+.nearby-long-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--secondary);
+  font-size: 15px;
+  line-height: 18px;
+}
+
+.nearby-fold {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: 0 4px 0 0;
+  border-top: 2px solid var(--secondary);
+  border-left: 2px solid var(--secondary);
+  rotate: 45deg;
+  translate: 0 3px;
+}
+
+.nearby-directions {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nearby-direction {
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--hairline);
+}
+
+.nearby-direction-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.nearby-direction-head .direction-text {
+  flex: 1;
+}
+
+/* The direction's nearest stop: a tinted row that opens the stop's panel. */
+#nearby .nearby-stop-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 10px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--tint);
+}
+
+.nearby-stop-square {
+  flex: none;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--ink);
+  background: var(--sheet);
+}
+
+.nearby-stop-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.nearby-stop-name.unnamed {
+  color: var(--secondary);
+  font-weight: 500;
+}
+
+.nearby-stop-chevron {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid var(--accent-text);
+  border-right: 2px solid var(--accent-text);
+  rotate: 45deg;
+  margin-right: 3px;
 }
 
 .nearby-note {

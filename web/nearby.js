@@ -105,36 +105,42 @@ export const framedStops = (stops) => (stops.some((s) => s.metres <= NEAR_METRES
  * @param timesKnown whether those arrivals have come, as rowDisplay() takes it.
  * @param positioned the `vehicle_id`s with a position on the map.
  * @param {Date} now
- * @returns `[{key, badge, state, lines}]` in `listed`'s order: `state`
- *   "loading", "failed" or "ready"; `lines` (empty unless ready) as
- *   `[{direction_id, destination, compass, stop_id, distance, display,
- *   closed}]`, `display` rowDisplay()'s at that direction's nearest stop
- *   and `closed` whether a closure is near it. A route routes.json
+ * @returns `[{key, badge, long_name, state, lines}]` in `listed`'s order:
+ *   `long_name` as routes.json gives it, or null when missing or blank;
+ *   `state` "loading", "failed" or "ready"; `lines` (empty unless ready)
+ *   as `[{direction_id, name, destination, compass, stop_id, stop_name,
+ *   distance, display, closed}]`, `name`, `destination` and `compass` as
+ *   routeDirections() gives them, `display` rowDisplay()'s at that
+ *   direction's nearest stop and `closed` whether a closure is near it. A route routes.json
  *   doesn't list once is left out; a direction with no placed stop is
  *   left off.
  */
 export function nearbyItems({ listed, position, routes, directions, detours, arrivals, timesKnown, positioned, now }) {
-  const badges = new Map(listedOnce(routes).map((r) => [r.key, routeBadge(r)]));
+  const entries = new Map(listedOnce(routes).map((r) => [r.key, r]));
   return listed.flatMap(({ key }) => {
-    const badge = badges.get(key);
+    const entry = entries.get(key);
+    const badge = entry === undefined ? null : routeBadge(entry);
     if (!badge) return [];
-    if (!directions.has(key)) return [{ key, badge, state: "loading", lines: [] }];
+    const longName = typeof entry.long_name === "string" && entry.long_name.trim() !== "" ? entry.long_name.trim() : null;
+    if (!directions.has(key)) return [{ key, badge, long_name: longName, state: "loading", lines: [] }];
     const near = directionsNear(directions.get(key), position);
-    if (near === null) return [{ key, badge, state: "failed", lines: [] }];
+    if (near === null) return [{ key, badge, long_name: longName, state: "failed", lines: [] }];
     const lines = near.filter((d) => d.stop !== null).map((d) => {
       const rows = stopRows({ stopId: d.stop.stop_id, position: d.stop.position, keys: [key], routes, directions, detours, arrivals, positioned, now });
       const row = rows.find((r) => r.direction_id === d.direction_id) ?? null;
       return {
         direction_id: d.direction_id,
+        name: d.name,
         destination: d.destination,
         compass: d.compass,
         stop_id: d.stop.stop_id,
+        stop_name: d.stop.name,
         distance: distanceLabel(d.stop.metres),
         display: row === null ? null : rowDisplay(row, now.getTime() / 1000, timesKnown),
         closed: row !== null && row.closures.length > 0,
       };
     });
-    return [{ key, badge, state: "ready", lines }];
+    return [{ key, badge, long_name: longName, state: "ready", lines }];
   });
 }
 

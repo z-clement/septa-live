@@ -17,12 +17,14 @@ In order:
    in `web/main.js`; `nearbyRoute` in `web/sheet.js`). A route's badge
    shows alone while its file loads, with a note if it fails; the
    arrivals are fetched in one request once every listed file has
-   settled, and the map is framed then. For now a tap on a direction's
-   line opens its stop's panel, and the map has no stop marks: the A to
-   H keys are gone, their code (`nearbyKeyCollection`,
-   `nearbyKeyLayers`, `tappedStop`) left for the badge plates to replace
-   or reuse. Next: the opened item; then the map's badge plates, and a
-   tap on one. Seen by eye at Erie & Broad (`tools/shoot-nearby.mjs`): a
+   settled, and the map is framed then. The opened item is built too
+   (`nearbyDirection` in `web/sheet.js`; the open route's key is
+   `nearbyOpen` in `web/main.js`, not in the address). For now the map
+   has no stop marks: the A to H keys are gone, their code
+   (`nearbyKeyCollection`, `nearbyKeyLayers`, `tappedStop`) left for the
+   badge plates to replace or reuse. Next: the map's badge plates and a
+   tap on one; then the opened route's line on the map, the others'
+   marks faded. Seen by eye at Erie & Broad (`tools/shoot-nearby.mjs`): a
    badge wider than 44 px ("B1 OWL") pushes its lines right of the
    others'.
 2. **The vehicle panel keeps the rider's stop in view.** Opened from a
