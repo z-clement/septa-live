@@ -1,6 +1,7 @@
 /** The routes and stops near the rider: which, in what order, their keys, and the rider's mark (DESIGN.md, "Near you"). */
 
-import { NO_LIVE_DATA } from "./stop.js";
+import { listedOnce, routeBadge } from "./routes.js";
+import { NO_LIVE_DATA, rowDisplay, stopRows } from "./stop.js";
 
 /** The most stops listed near the rider; one key letter each. */
 export const NEARBY_COUNT = 8;
@@ -104,6 +105,60 @@ export function directionsNear(directions, position) {
       }
     }
     return { ...direction, stop };
+  });
+}
+
+/** The stops Near you's items read times at: each listed route's directions' nearest, each once. */
+export function nearbyItemStopIds(listed, directions, position) {
+  const ids = new Set();
+  for (const { key } of listed) for (const d of directionsNear(directions.get(key), position) ?? []) if (d.stop !== null) ids.add(d.stop.stop_id);
+  return [...ids];
+}
+
+/**
+ * Near you's route items, closed: each route's badge and a line per
+ * direction.
+ *
+ * @param listed nearbyRoutes()'s.
+ * @param position the rider's `[lon, lat]`.
+ * @param routes phldetours.fyi's `routes.json`.
+ * @param directions a Map from route key to routeDirections()'s, or null
+ *   when that route's file can't be read; a key not in it is loading.
+ * @param detours a Map from route key to its file's `detours`.
+ * @param arrivals `/bus/arrivals`'s `arrivals` at nearbyItemStopIds().
+ * @param timesKnown whether those arrivals have come, as rowDisplay() takes it.
+ * @param positioned the `vehicle_id`s with a position on the map.
+ * @param {Date} now
+ * @returns `[{key, badge, state, lines}]` in `listed`'s order: `state`
+ *   "loading", "failed" or "ready"; `lines` (empty unless ready) as
+ *   `[{direction_id, destination, compass, stop_id, distance, display,
+ *   closed}]`, `display` rowDisplay()'s at that direction's nearest stop
+ *   and `closed` whether a closure is near it. A route routes.json
+ *   doesn't list once is left out; a direction with no placed stop is
+ *   left off.
+ */
+export function nearbyItems({ listed, position, routes, directions, detours, arrivals, timesKnown, positioned, now }) {
+  const badges = new Map(listedOnce(routes).map((r) => [r.key, routeBadge(r)]));
+  return listed.flatMap(({ key }) => {
+    const badge = badges.get(key);
+    if (!badge) return [];
+    if (!directions.has(key)) return [{ key, badge, state: "loading", lines: [] }];
+    const near = directionsNear(directions.get(key), position);
+    if (near === null) return [{ key, badge, state: "failed", lines: [] }];
+    const lines = near.filter((d) => d.stop !== null).map((d) => {
+      const rows = stopRows({ stopId: d.stop.stop_id, position: d.stop.position, keys: [key], routes, directions, detours, arrivals, positioned, now });
+      const row = rows.find((r) => r.direction_id === d.direction_id) ?? null;
+      return {
+        direction_id: d.direction_id,
+        destination: d.destination,
+        compass: d.compass,
+        stop_id: d.stop.stop_id,
+        distance: distanceLabel(d.stop.metres),
+        display: row === null ? null : rowDisplay(row, now.getTime() / 1000, timesKnown),
+        closed: row !== null && row.closures.length > 0,
+      };
+    });
+    return [{ key, badge, state: "ready", lines }];
   });
 }
 
