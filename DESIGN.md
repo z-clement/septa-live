@@ -255,9 +255,9 @@ What the page shows without the rider's location.
 - **A stop's time** is "Now" when a vehicle is at the stop, rather than
   the next vehicle's time; "Not served" when no upcoming trip stops
   there, whether a detour bypasses it or the feed skips it on every
-  trip; and "No live time" when the feed gives none. Unlike the stop
-  panel, the diagram counts every timed trip, a trip not yet started
-  (timed by the schedule) included, so the whole route reads as served.
+  trip; and "No live time" when the feed gives none. The next time is
+  the soonest, live or scheduled (see Live times), so a stop that only
+  a trip not yet started reaches shows that trip's scheduled time.
   The age of the data ("Updated 8 s ago") sits across from the "Stops"
   label. When the times can't be fetched they are cleared, not kept.
 - **A detour on the diagram** is a magenta branch beside the stretch it
@@ -343,16 +343,20 @@ What the page shows without the rider's location.
   detour bypasses it. Trips that skip the stop while others serve it
   aren't mentioned: the feed lists skipped visits for trips far ahead
   too, so a count would say little.
-- **Only live times:** a time from a trip with no vehicle behind it is
-  the schedule, so it is left out, as is one whose vehicle is a
-  placeholder. A time whose vehicle is still on an earlier trip is
-  shown like any other; the vehicle panel shows why it is far off.
-  Live predictions reach about 45 minutes ahead, so the panel adds only
-  a time or two to the sign.
+- **Live times, and scheduled ones where no vehicle is yet:** a trip
+  not yet started gives its time marked as scheduled (see Live times),
+  in time order among the live ones, even before the first. A row
+  whose times are all scheduled follows the rows with a live time,
+  before the rows with none. A time whose vehicle is still on an
+  earlier trip is shown like any other; the vehicle panel shows why it
+  is far off. Live predictions reach about 45 minutes ahead, so the
+  panel adds only a time or two to the sign, which shows live times
+  only.
   Times read as in Live times.
 - **A time whose vehicle is on the map has a dot** in the route's
   colour: tapping it follows that vehicle. A time whose vehicle has no
-  position has no dot, and tapping it does nothing. Tapping a row opens
+  position, or that is scheduled, has no dot, and tapping it does
+  nothing. Tapping a row opens
   the route's view at this stop, in the row's direction.
 - **Under its row,** a detour that bypasses the stop names the streets
   it takes, beside a magenta diamond ("Detour via Erie Av, 2nd St and
@@ -469,6 +473,16 @@ view and the vehicle panel.
   predicted time as a moment and counts again at every minute boundary
   and on each update, so a number never sits a minute too high between
   polls.
+- **Scheduled times:** a trip not yet started has a placeholder for its
+  vehicle and the schedule's times, up to about 100 minutes ahead. Its
+  time is always a clock time with "sched." after it ("5:12 sched."),
+  lighter and smaller than a live time, so it never reads as live: a
+  countdown would suggest a vehicle is being tracked. It is never "Due",
+  has no dot and doesn't tick, and once it has passed it is dropped,
+  since no vehicle says the trip is late. The stop panel, Near you and
+  a route's view show them (Sketch 13); signs and the vehicle panel
+  don't. Past the feed's reach a stop still has no time: no timetable
+  is read.
 - **Cancelled trips aren't shown yet** (see `PLAN.md`).
 
 ## Words

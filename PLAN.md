@@ -16,20 +16,12 @@ In order:
    keeps their times out today. Where a stop has no live time, show the
    next of these, marked as scheduled so it never reads as live. No
    static timetable: past the feed's reach the stop still says it has
-   no times. Needs the mark designed (DESIGN.md, "Live times").
-   Where placeholder trips are dropped: `nextTimes` (`web/times.js`,
-   the route's view) skips their times; the stop panel's
-   `.filter((a) => hasVehicle(a))` (`web/stop.js`) drops them, and Near
-   you (`web/nearby.js`) builds on the stop panel's times. A placeholder
-   has no vehicle, so a scheduled time has no dot and opens no vehicle
-   panel. First step: discovery questions, then a quick sketch board
-   (a `boardN-tail.mjs` on board8's pieces, as Sketch 12): the mark
-   (wording such as "sched.", a clock face, a hollow figure), which
-   views show it (stop panel, sign, route's view, Near you), and
-   whether a stop with live times also shows a scheduled one sooner
-   than its first live time. Then DESIGN.md, then a pure function in
-   `web/times.js` tested against `trip-updates/20261212T213011Z.pb`
-   (it holds placeholder trips, `block_<n>_schedBasedVehicle`).
+   no times. Designed (DESIGN.md, "Live times", Sketch 13); to build:
+   `web/times.js` (`nextTimes`, the route's view), the stop panel's
+   rows (`web/stop.js`), which Near you builds on, and the time's look
+   in `web/sheet.js` and `page.css`. Test against
+   `trip-updates/20261212T213011Z.pb` (it holds placeholder trips,
+   `block_<n>_schedBasedVehicle`).
 2. **Search** (DESIGN.md, "Search"): routes, then places. The
    matching is in `web/search.js` (`matchRoutes`, `places`,
    `matchPlaces`): "23" lists 23, then 33 and 56 by their "23rd". Next:
@@ -285,4 +277,6 @@ order, shapes as pieces with `trip_count`, detours with
   Sketches 5-8 predate the capsule. Sketch 10 is board8's pieces with
   its own board on the end (`board10-tail.mjs`, joined by
   `render-board10.sh assemble`). Sketch 12 (the rider's stop pinned in
-  the vehicle panel) is built the same way by `render-board12.sh`.
+  the vehicle panel) is built the same way by `render-board12.sh`, and
+  Sketch 13 (scheduled times) on board7's pieces by `render-board13.sh`,
+  after `get-stop-routes.sh stop-routes bus-6 bus-51 bus-55 bus-25`.
