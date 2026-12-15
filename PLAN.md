@@ -9,14 +9,12 @@ Every part of the page works end to end, on a phone, a tablet and a
 wide screen. Next is polishing what is built before any new feature;
 new features wait for 1.1 (the backlog's last group).
 
-Next, propose the locate and follow buttons together (Backlog, "The map's buttons, motion and the sheet"):
-they share a spot on the map; discovery questions first (the icons'
-look, the corner, how they sit with the attribution). Pick each later
-item with the user.
+Pick each item with the user.
 
-Design work: discovery questions with a recommendation, then a rough
-board checked by eye (`look.mjs`), unless the user asks to go straight
-to code.
+Design work: discovery questions with a recommendation. A bigger change
+then gets a rough board checked by eye (`look.mjs`); a minor one (a
+button, an icon, a state) goes straight to code, checked by eye in the
+page.
 
 ## Backlog
 
@@ -44,9 +42,7 @@ route's other direction (faded), and the 250 ms take-over
   hides, since it follows only a vehicle in the feed, and the trip's
   line stays drawn from the last position. Not yet seen against the
   live Worker, only with `tools/shoot-vehicle-panel.mjs`'s `drop:` step.
-- **Waiting on the user's review** (built without a sketch): the follow
-  button ("Follow bus 8601", a sheet-coloured plate with an ink keyline
-  above the attribution); within 60 px (`FOLLOW_EDGE`) of the map's
+- **Waiting on the user's review** (built without a sketch): within 60 px (`FOLLOW_EDGE`) of the map's
   clear area the glide recentres on the vehicle, or, with a stop open
   under it, refits the two (`glideTo`); only a drag stops following;
   the ringed mark's nose is the usual size and reads small; the dots'
@@ -76,15 +72,11 @@ route's other direction (faded), and the 250 ms take-over
   resting and nearly full. Today the handle only switches between the
   two (`web/sheet.js`). Open: the peek's height, and how a drag inside a
   scrolled list hands over to the sheet.
-- **A locate button on the map**, always shown: a tap centres the map on
-  the rider; without permission yet it asks, as Near you's offer does
-  (`locate` in `web/main.js`). Its look follows DESIGN.md, not another
-  app's.
-- **The follow button becomes an icon beside the locate button**
-  (DESIGN.md, "The vehicle panel"), shown while a vehicle is open:
-  filled while following, outlined once a drag stops it; a tap follows
-  again. Replaces today's "Follow bus 8601" text button, which shows
-  only after a drag (`showFollow`, `followBox`).
+- **The locate and follow buttons, not yet seen by eye:** on the tablet
+  layout, where the map's bottom-right corner stands on the sheet; the
+  locate button's first tap on a real phone, with the browser's prompt;
+  a locate tap with the location denied (Near you says so, the map
+  stays).
 - **Vehicles glide to each new position** in under a second, then rest
   (DESIGN.md, "The map"); today they jump at each poll.
   Open: how the ringed vehicle's glide and the map's follow glide run
@@ -331,4 +323,6 @@ order, shapes as pieces with `trip_count`, detours with
   Sketch 13 (scheduled times) on board7's pieces by `render-board13.sh`,
   after `get-stop-routes.sh stop-routes bus-6 bus-51 bus-55 bus-25`.
   Sketch 14 (the search button) is board13's pieces with its own board
-  on the end, by `render-board14.sh` after `render-board13.sh`.
+  on the end, by `render-board14.sh` after `render-board13.sh`; Sketch
+  15 (the locate and follow buttons) on board14's, by
+  `render-board15.sh` after `render-board14.sh`.

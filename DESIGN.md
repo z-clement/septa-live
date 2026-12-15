@@ -194,6 +194,17 @@ The routes near the rider, each once, its directions folded in (Sketch
   of the jump.
 - **Following a vehicle,** the map glides to keep it in view, so its
   movement has a frame of reference.
+- **The map's buttons** stack at its bottom-right, above the
+  attribution, as plates of the search button's family: locate, always
+  shown, and follow above it while a vehicle is open. Locate is an ink
+  crosshair (a circle with four ticks); a tap centres the map on the
+  rider (zooming in to street scale only from farther out), asking for
+  the location first if the page has none, then on a fresh fix; the
+  crosshair turns spruce while the map stays centred there. Follow is a
+  ring with a dot, its plate ink while following.
+- **The attribution** is MapLibre's compact one: the credit shows at
+  load and folds into its ⓘ at the first drag, as OpenStreetMap's
+  attribution guidelines allow.
 
 ## The network overview
 
@@ -479,8 +490,8 @@ What the page shows without the rider's location.
   The map glides only when the vehicle nears the frame's edge: with the
   rider's stop open under it, to frame the vehicle and the stop
   together, so the rider sees it coming; else to centre it. A pan by
-  the rider stops following. A follow button on the map, beside the
-  locate button, shows while a vehicle is open: filled while following,
+  the rider stops following, as does a tap on locate. The follow button, above the locate
+  button, shows while a vehicle is open: filled while following,
   outlined once the rider pans away; a tap follows again.
 - **An old position** (2 minutes or more) is hollow on the map and the
   diagram, and the line under the sign reads "Last position 6 min
