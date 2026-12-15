@@ -187,7 +187,7 @@ let vehicleId = vehicleParam(location.search);
 let vehiclePushed = false;
 /** The Worker's last trips naming the open vehicle (`{vehicleId, feed_timestamp, trips}`); null until they come, or after a failed fetch. */
 let vehicleTrips = null;
-/** Whether the vehicle panel holds its rows or a note, so the sheet can fit it. */
+/** Whether the vehicle panel is complete (its rows, a note, or a sign with nothing under it), so the sheet can fit it. */
 let vehicleFits = false;
 /** The trip the rider's stop was last seen ahead on (`{vehicleId, stopId, tripId}`, riderPin()'s `seenOn`), or null. */
 let riderSeen = null;
@@ -1226,7 +1226,7 @@ function openDirection(id) {
 function showVehicleView(view) {
   showVehiclePanel(view);
   showFollow(view?.fleet ?? null);
-  vehicleFits = view !== null && (view.diagram !== null || view.note !== null);
+  vehicleFits = view !== null && (view.diagram !== null || view.note !== null || Boolean(view.sign?.plain));
   fitPanels();
   // Once the sheet fits the panel, so the map doesn't change size under the frame.
   if (vehicleFits) frameVehicle();
@@ -1276,7 +1276,7 @@ function showVehicleLive() {
     note: null,
   };
   if (vehicle.trip_id === null) {
-    showVehicleView({ ...view, note: "No trip listed." });
+    showVehicleView({ ...view, sign: { ...view.sign, plain: { title: fleet, under: "No trip listed" } } });
     return;
   }
   if (vehicleTrips === null || vehicleTrips.vehicleId !== vehicleId) {

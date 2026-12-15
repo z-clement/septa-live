@@ -813,7 +813,7 @@ export function showNearby(view) {
 }
 
 /** The vehicle panel's head: the back chevron and the vehicle's sign, on a neutral plate keyed in the route's colour. */
-function vehicleHead({ badge, direction, ringed }) {
+function vehicleHead({ badge, direction, ringed, plain }) {
   const head = element("div", "panel-head");
   const sign = element("div", "panel-sign vehicle-sign");
   if (ringed !== null) {
@@ -836,7 +836,9 @@ function vehicleHead({ badge, direction, ringed }) {
     sign.append(plate);
   }
   const text = element("div", "direction-text");
-  if (direction === null) {
+  if (plain) {
+    text.append(element("h2", "vehicle-title", plain.title), element("span", "row-under", plain.under));
+  } else if (direction === null) {
     text.append(element("h2", "vehicle-title quiet", badge === null ? "No route listed" : "Direction unavailable right now"));
   } else {
     const { title, under } = directionLabel(direction);
@@ -964,8 +966,9 @@ function tripDiagram({ rows, next, later }, capsule) {
  *
  * @param view `{sign, fleet, age, capsule, pinned, diagram, note}`: `sign`
  *   vehicleSign()'s `{badge, direction}` with `ringed`, ringedSpec()'s
- *   look to lead it (the badge leads while it is null), or null while
- *   unknown; the
+ *   look to lead it (the badge leads while it is null), and optional
+ *   `plain` `{title, under}` written in place of the direction, or null
+ *   while unknown; the
  *   vehicle's mode and number; the position's age (positionLabel()'s
  *   text), or null; capsuleSpec()'s look for the top of the diagram, or
  *   null; `pinned` the rider's stop under the sign as `{name, label,
@@ -1008,7 +1011,9 @@ export function showVehiclePanel(view) {
     if (opening) document.getElementById("sheet-body").scrollTop = 0;
   }
   if (view === null) return;
-  setText(panel.querySelector(".panel-age"), view.age === null ? view.fleet : `${view.fleet} · ${view.age}`);
+  // A sign that names the vehicle (`plain`) leaves the facts to the age alone.
+  const fleet = view.sign?.plain ? null : view.fleet;
+  setText(panel.querySelector(".panel-age"), [fleet, view.age].filter((x) => x !== null).join(" · "));
 }
 
 /**
