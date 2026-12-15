@@ -128,7 +128,9 @@ The routes near the rider, each once, its directions folded in (Sketch
   route's view), the destination, the distance to that direction's
   nearest stop, and its next time. A direction's nearest stop can be
   far past 400 m (a one-way pair, a loop's end): it is listed with its
-  real distance all the same. A tap on a time with a dot opens that
+  real distance all the same, unless it is more than 1 km farther than
+  the route's nearest direction: a route that passes the rider one way
+  only lists that way. A tap on a time with a dot opens that
   vehicle; a tap anywhere else opens the item in place.
 - **An opened item** shows the route's long name as SEPTA gives it, in
   grey, never rewritten; then for each direction the destination, the

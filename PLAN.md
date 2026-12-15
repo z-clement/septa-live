@@ -119,11 +119,6 @@ Esc (`escape`), and hover.
   Erie & Broad the four southwest plates pile up, and the 56's plate at
   21260 is hidden under the B1/B2/B3 one until the 56 is opened. Space
   the leaders, or move a plate to a free side.
-- **A far direction on a near route:** at City Hall
-  (-75.1635, 39.9526) the 446 lists "29th-Allegheny 3.7 mi" (no live
-  time) beside "Henry-Cinnaminson 300 ft". Check whether that direction's
-  nearest stop is really that far, and whether a direction past the
-  route's 400 m reach belongs in the item at all.
 - **The distance column:** a line reading "No live time" puts its
   distance further left than a line with a time (Erie & Broad's B1 OWL),
   since the time's column takes the wider text's width.
