@@ -11,8 +11,19 @@ good enough for the draft; their remaining work is in the backlog.
 In order:
 
 1. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
-   the left, the map on the right). The page is phone-first, so this
-   comes last. Needs a quick design pass first.
+   the left, the map on the right). A rough version exists: at
+   `min-width: 768px` (the end of `web/page.css`) the sheet becomes a
+   full-height panel `--panel` wide on the left, with no handle, and the
+   map, notice and route field move right of it. It was never designed
+   or checked by eye; the vehicle panel's "Not yet seen by eye" list
+   names one known flaw (the panel's sticky top covering the route
+   field's 74 px of padding). First step: screenshot every panel (the
+   overview, Near you, search, a place, a route's view, the stop and
+   vehicle panels) at a laptop width and at 768 px with the local
+   `tools/shoot-*.mjs`, list what breaks, then ask the design questions
+   (panel width, what the map frames beside the panel, keyboard and
+   hover, any breakpoint between tablet and desktop) with a
+   recommendation, and sketch a rough board before changing the CSS.
 2. **The backlog down to zero,** polishing what is built before any new
    feature. New features wait for 1.1 (the backlog's last group).
 
