@@ -10,9 +10,9 @@ wide screen. Next is polishing what is built before any new feature;
 new features wait for 1.1 (the backlog's last group).
 
 Next: the remaining backlog items, picked with the user. Start by
-listing the backlog below and proposing an order. "The sheet drags and
-snaps" is a bigger design change and gets a board; most of the rest are
-checks by eye and open questions for the user.
+listing the backlog below and proposing an order; most of what is left
+is checks by eye (several on a real phone or against the live Worker)
+and open questions for the user.
 
 Design work: discovery questions with a recommendation. A bigger change
 then gets a rough board checked by eye (`look.mjs`); a minor one (a
@@ -65,12 +65,12 @@ route's other direction (faded), and the 250 ms take-over
 
 ### The map's buttons, motion and the sheet
 
-- **The sheet drags and snaps to three heights:** it follows the finger
-  and settles at the nearest of a low peek (the map nearly full), the
-  resting height and nearly full; a tap on the handle still toggles
-  resting and nearly full. Today the handle only switches between the
-  two (`web/sheet.js`). Open: the peek's height, and how a drag inside a
-  scrolled list hands over to the sheet.
+- **The sheet's drag, not yet seen on a real phone** (`setUpDrag` in
+  `web/sheet.js`, `web/snap.js`; headless Brave's emulated touches come
+  too slowly to show a short flick): a flick's feel and `FLICK`'s speed,
+  the list coasting after a drag down that only scrolled it, the map
+  keeping its top as it resizes (`resizeKeepingTop`), and a drag while
+  the map glides to a followed vehicle.
 - **The locate and follow buttons, not yet seen by eye:** on the tablet
   layout, where the map's bottom-right corner stands on the sheet; the
   locate button's first tap on a real phone, with the browser's prompt;
@@ -290,7 +290,8 @@ order, shapes as pieces with `trip_count`, detours with
   stops; it prints only the page's text, so a check writes what it
   found into the page)
   and `tools/shoot-nearby.mjs` (which
-  fakes the location and its permission; usage in their head comments; quote
+  fakes the location and its permission, and drags a finger over the
+  sheet with `touch:`; usage in their head comments; quote
   arguments holding `?`). `SHOOT_SIZE=1280x800` makes `shoot-nearby.mjs`
   and `shoot-vehicle-panel.mjs` shoot a desktop window at 1x;
   `shoot-vehicle-panel.mjs` also takes `key:<name>`, `hover:<x>:<y>`
@@ -332,4 +333,5 @@ order, shapes as pieces with `trip_count`, detours with
   Sketch 14 (the search button) is board13's pieces with its own board
   on the end, by `render-board14.sh` after `render-board13.sh`; Sketch
   15 (the locate and follow buttons) on board14's, by
-  `render-board15.sh` after `render-board14.sh`.
+  `render-board15.sh` after `render-board14.sh`; Sketch 16 (the sheet's
+  three heights) on board15's, by `render-board16.sh`.

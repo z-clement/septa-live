@@ -80,7 +80,14 @@ data belong to septa-live alone. Each app keeps its own name and logo.
 ## Layout
 
 - **Phone:** the map above, and the list below in a sheet that drags up
-  over the map.
+  over the map. It follows the finger and settles at the nearest of
+  three heights (Sketch 16): a 104 px peek (the handle and the top of
+  the list, the map nearly full), resting, and nearly full, just under
+  the search button. A flick goes one height on its way. A tap on the
+  handle switches between resting and nearly full (from the peek, to
+  resting). In the list a drag up raises the sheet until it is nearly
+  full, then scrolls; a drag down scrolls the list to its top, then
+  takes the sheet down. A panel opened from the peek lifts it to resting.
 - **Tablet in portrait** (600 px to 1023 px wide): the phone's sheet,
   480 px wide and centred over the map, so the map keeps the whole
   width; a side panel would leave it little wider than a phone.
