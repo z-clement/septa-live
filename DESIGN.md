@@ -83,45 +83,65 @@ data belong to septa-live alone. Each app keeps its own name and logo.
   over the map.
 - **Laptop and desktop:** the panel on the left, the map on the right.
 
-## The stop list
+## Near you
 
-- **Saved stops come first**, then the stops near the rider.
+The routes near the rider, each once, its directions folded in (Sketch
+11).
+
+- **Saved routes come first,** then the routes near the rider. A saved
+  route far from the rider is still listed, with its nearest stops'
+  distances, so the rider sees what the walk would be.
 - **The location is asked for only when the rider taps the offer** in
   the overview's sheet, since a prompt nobody asked for is often
   refused, and the browser keeps the refusal. Once allowed, later visits
-  open on the stops near the rider.
-- **Near you is the nearest 8 stops within 400 m,** nearest first, keyed
-  A to H. With none that close, the nearest 3, so a rider between stops
-  still sees where to walk; with none within 3 km, the list says there
-  are no stops near the rider.
+  open on the routes near the rider.
+- **Near you is every route with a stop within 400 m,** with no cap: the
+  sheet scrolls. Ordered by the route's nearest stop, nearest first;
+  routes with no live time follow the rest. With none within 400 m, the
+  nearest 3 routes, so a rider between stops still sees where to walk;
+  with none within 3 km, the list says there are no routes near the
+  rider.
 - **One fix, not a watch:** the location is taken when the list opens,
   and again when the rider taps their mark on the map. Between fixes the
-  keys and the order stay put, so a sign doesn't move under a finger.
-- **Each stop is a sign:** a plate tinted with the accent, with a faint
-  keyline, holding the stop's key (the same letter as its label on the
-  map, on a solid accent square; a star for a saved stop), its name and
-  its distance. Under it, one row per route and direction: the route's
-  badge, the destination, the direction, and the next time and the one
-  after it; the stop panel has the rest. A tap anywhere on the sign but
-  a time with a dot opens the stop panel.
+  order stays put, so an item doesn't move under a finger as times
+  change.
+- **Each route is an item:** its badge, then one line per direction:
+  a triangle for the way it runs (compass directions only, as in a
+  route's view), the destination, the distance to that direction's
+  nearest stop, and its next time. A direction's nearest stop can be
+  far past 400 m (a one-way pair, a loop's end): it is listed with its
+  real distance all the same. A tap on a time with a dot opens that
+  vehicle; a tap anywhere else opens the item in place.
+- **An opened item** shows the route's long name as SEPTA gives it, in
+  grey, never rewritten; then for each direction the destination, the
+  direction's name and its next three times, and a tinted row naming
+  its nearest stop with its distance, which opens the stop panel. One
+  item is open at a time; the others keep their place and shape. The
+  map draws the opened route's line and fades the other routes' marks.
+- **The map marks each listed stop once:** the stop's square, a leader,
+  and a plate holding the badges of the listed routes that stop there,
+  up to 3, then "+2". A corner's stops share no letters, so marks don't
+  collide as A to H keys did. A metro station is its own small mark in
+  the line's colour.
 - **Stop names are in mixed case**, which reads faster than capitals.
   Section labels (Saved, Near you) are small spaced capitals in the
   accent.
 - **A route's badge is a rounded square** in the route's colour: it
   names a route, so it never takes a vehicle's shape.
-- **Destinations wrap** to a second line rather than being cut short.
+- **Destinations are cut with an ellipsis** on a closed item, to keep it
+  a line per direction; an opened item wraps them.
 - **Stop names leave out SEPTA's suffix codes** (the letter codes FS,
   NS, MBFS and MBNS), which riders don't know. A midblock code becomes
   "(midblock)" after the name, since a corner stop and a midblock one
   often sit next to each other on a route. A number or place that tells
   stops apart ("- 1", "- Rt 18") stays. Two stops can still share a
-  name; their keys tell them apart.
+  name; their distances, or their keys in search, tell them apart.
 - **Distances are in feet:** the straight-line distance is exact, where a
   walking time would be a guess.
-- **A station with no live times** (such as Erie on the B1) is listed
-  after the stops that have times.
+- **A route with no live time** (the B1, not in the feed; any route at
+  night) says "No live time" in grey in place of each time.
 - **A closure shows twice:** a mark on the map where the detour data
-  places it, and a line under each route it affects. When the data
+  places it, and a line under each route's item it affects. When the data
   doesn't name the closed stop, that line says only that a stop nearby
   is closed.
 
@@ -171,8 +191,8 @@ What the page shows without the rider's location.
   striped square for the closures there, since which routes they affect
   is for a route's view and the stop panel.
 - **Detour marks sit under the vehicles,** above the lines.
-- **The sheet:** saved stops first (with no distance, since there is
-  no location), then an offer to show the stops near the rider, in the
+- **The sheet:** saved routes first (with no distance, since there is
+  no location), then an offer to show the routes near the rider, in the
   accent, then every route as a plain badge, grouped by mode (metro,
   trolley, trackless trolley, bus) and in number order. The badges carry
   no detour mark: the list is for picking a route. A route with no
@@ -187,7 +207,8 @@ What the page shows without the rider's location.
   intersection, so a street finds its stops. There is no address
   lookup: it would need a third-party service that sees every search.
   The field then holds the route on view (its badge and name), with a
-  button that clears it. The route is in the address, so a link opens
+  star that adds the route to Saved or takes it out, and a button that
+  clears it. The route is in the address, so a link opens
   it and Back closes it.
 - **Opening a route fits the map to it;** clearing it leaves the map
   where it is.
@@ -264,7 +285,7 @@ What the page shows without the rider's location.
 - **While the rider types, the sheet rises to the top,** with the field
   at its head and the results under it. The map is hidden: the keyboard
   leaves too little of it to use.
-- **Before anything is typed:** saved stops, then every route as a badge
+- **Before anything is typed:** saved routes, then every route as a badge
   grouped by mode, as in the overview's sheet. Searches are not kept.
 - **Routes come first, then stops:** few routes match, and a typed
   number is almost always a route. A route ranks by its exact number,
@@ -285,23 +306,28 @@ What the page shows without the rider's location.
 - **A long list is shown whole,** under a count ("149 places"), nearest
   first when the location is known, else by name.
 - **Picking a place** centres the map on it at street scale with its
-  stops keyed, and the sheet shows their signs, as in the stop list. A
-  sign opens the stop panel.
+  stops keyed A, B and on, and the sheet shows a sign for each: a plate
+  tinted with the accent, with a faint keyline, holding the stop's key
+  (the same letter as its label on the map, on a solid accent square),
+  its name and its distance. Under it, one row per route and direction:
+  the route's badge, the destination, the direction, and the next time
+  and the one after it. A tap anywhere on the sign but a time with a dot
+  opens the stop panel.
 
 ## The stop panel
 
-- **The way in** is a sign (in the stop list, or after picking a place
-  in search), its key on the map, or a stop on a route's diagram. The
+- **The way in** is a stop's row in an opened Near you item, a sign
+  after picking a place in search, a stop's mark on the map, or a stop
+  on a route's diagram. The
   panel is the same from each; a back chevron beside its sign returns
   to where it was opened, and a × at the head's right returns to the
   overview, however many panels deep, since a chain of backs can lead
   through panels the rider has already left.
 - **A sheet over the map** that fits its rows, never taller than half
   the screen. The map keeps the rest.
-- **Its head is the stop's sign:** the key it had where it was opened
-  (the star for a saved stop; a stop's square on the accent when opened
-  from a route's diagram, which has no letters), the name, and a star
-  that adds the stop to Saved or takes it out.
+- **Its head is the stop's sign:** the key it had in search, else a
+  stop's square on the accent (Near you and a route's diagram have no
+  letters), and the name.
 - **Under the sign:** the distance and the age of the live data
   ("Updated 8 s ago"). The age is left out when no route at the stop
   has live data, since it would say nothing about them. Wheelchair

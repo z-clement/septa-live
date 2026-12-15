@@ -10,14 +10,18 @@ is polished. The route's view, the stop panel and the vehicle panel are
 good enough for the draft; their remaining work is in the backlog.
 In order:
 
-1. **Near you lists routes, not stops** (the user's call). One item per
-   nearby route, its two directions (northbound and southbound, or the
-   route's own pair) folded into it; the item expands or is picked to
-   show the details: each direction's times and where its nearest stop
-   is. Needs a design pass (discovery questions, a rough board) before
-   code, and then DESIGN.md's "The stop list" rewritten to match. It
-   replaces the nearest-8-stops rule and may settle the backlog's other
-   "Near you" items.
+1. **Near you lists routes, not stops** (DESIGN.md, "Near you"; Sketch
+   11, `tools/design-sketches/board11.mjs`). Replaces `nearbyStops` and
+   the signs in `web/nearby.js` and the sheet. The stop entries list a
+   stop's routes but not their directions, so a direction's nearest stop
+   comes from the route files' stops per direction. First step: a pure
+   function from the entries, the route files and the rider's position
+   to the listed routes, each direction with its nearest stop and
+   distance, tested against the Erie & Broad fixtures. Then the closed
+   item, the opened item, and the map's badge plates. Open: miles past
+   some distance ("0.3 mi" in the sketch; `feetLabel` gives feet only);
+   when the route files load (a route can't be placed in the list until
+   its file says where its directions stop).
 2. **The vehicle panel keeps the rider's stop in view.** Opened from a
    stop's time (a nearby stop, then the vehicle that's due), the panel
    scrolls its diagram to the vehicle's next stops, and the time at the
@@ -46,9 +50,10 @@ In order:
    leaving search (a back chevron beside the field, × clears the text).
 5. **Installable:** a manifest and a home-screen icon. The name, logo
    and icon need a design pass; a placeholder will do for the draft.
-6. **Saved stops:** listed first in the stop list and in search before
-   anything is typed, keyed with a star. Open: how a stop is saved and
-   unsaved.
+6. **Saved routes** (DESIGN.md, "Near you", "The network overview",
+   "A route's view"): listed first in Near you, the overview's sheet and
+   search before anything is typed; saved and unsaved by a star in the
+   route's view field.
 7. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
    the left, the map on the right). The page is phone-first, so this
    comes last. Needs a quick design pass first.
@@ -117,21 +122,14 @@ route's other direction (faded), and the 250 ms take-over
   `showNearby`): the browser's location prompt, the remembered
   permission on a later visit, a tap on the rider's ring, and the map
   refitting as a followed vehicle moves. Check again after the redesign.
-- **Keys collide at a busy corner:** at Erie & Broad the 8 keys share
-  one intersection, so keys overlap (C over B, H beside G) and the
-  rider's ring can sit on a key. Place leaders in more than one
-  direction, or group a corner's stops.
-- **Which 8:** the nearest 8 at Erie & Broad are all one corner's (36
-  stops are within 400 m).
-- **The sheet's resting height** shows about one and a half signs over
-  a map framed on the stops; the map could take less.
-- **A row on a sign** opens the stop panel like the rest of the sign;
-  the stop panel's rows open the route's view. Decide whether a sign's
-  row should too.
+- **Marks at a busy corner:** one badge plate per stop has fewer marks
+  than A to H keys, but at Erie & Broad the plates can still overlap
+  each other or the rider's ring. Place leaders in more than one
+  direction.
+- **The sheet's resting height** showed about one and a half signs over
+  a map framed on the stops; check it again with route items.
 - **While a new fix is taken** the old list stays with no sign of the
   wait.
-- **Route files:** the signs wait for every listed route's file (about
-  ten at a busy corner) before showing rows.
 
 ### Routes, stops and maps
 
