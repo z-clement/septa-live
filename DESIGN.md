@@ -186,8 +186,10 @@ The routes near the rider, each once, its directions folded in (Sketch
   magenta line, where the vehicles go; on a route's view, the stretch it
   skips stays in the line's own colour, faded and dashed, with its stops
   hollow.
-- **A vehicle jumps to each reported position.** Sliding between readings
-  would show places the feed never reported.
+- **A vehicle glides to each reported position** in under a second, then
+  rests there. Sliding over the whole time between readings would show
+  places the feed never reported; a short glide only takes the jolt out
+  of the jump.
 - **Following a vehicle,** the map glides to keep it in view, so its
   movement has a frame of reference.
 
@@ -469,7 +471,9 @@ What the page shows without the rider's location.
   The map glides only when the vehicle nears the frame's edge: with the
   rider's stop open under it, to frame the vehicle and the stop
   together, so the rider sees it coming; else to centre it. A pan by
-  the rider stops following; a button on the map resumes it.
+  the rider stops following. A follow button on the map, beside the
+  locate button, shows while a vehicle is open: filled while following,
+  outlined once the rider pans away; a tap follows again.
 - **An old position** (2 minutes or more) is hollow on the map and the
   diagram, and the line under the sign reads "Last position 6 min
   ago", in ink. Its times stay while the trip feed gives them.

@@ -32,6 +32,11 @@ the sign, the route's other vehicles as dots with small noses on the
 route's other direction (faded), and the 250 ms take-over
 (`takeoverSize`, `startTakeover`).
 
+- **The stops between the vehicle and the rider on the map:** on the
+  vehicle panel's map only, at street zoom, a small mark for each stop
+  the trip still has to serve before the rider's stop, so the rider can
+  count them. Open: the zoom they appear from, and their look beside the
+  rider's stop's key.
 - **A vehicle gone from the feed** (`keptVehicle`): the follow button
   hides, since it follows only a vehicle in the feed, and the trip's
   line stays drawn from the last position. Not yet seen against the
@@ -59,6 +64,28 @@ route's other direction (faded), and the 250 ms take-over
   age in minutes, and capsules' words for screen readers; check the
   2-minute old-position threshold against more snapshots; a near-black
   route's diagram line is hard to see in dark mode.
+
+### The map's buttons, motion and the sheet
+
+- **The sheet drags and snaps to three heights:** it follows the finger
+  and settles at the nearest of a low peek (the map nearly full), the
+  resting height and nearly full; a tap on the handle still toggles
+  resting and nearly full. Today the handle only switches between the
+  two (`web/sheet.js`). Open: the peek's height, and how a drag inside a
+  scrolled list hands over to the sheet.
+- **A locate button on the map**, always shown: a tap centres the map on
+  the rider; without permission yet it asks, as Near you's offer does
+  (`locate` in `web/main.js`). Its look follows DESIGN.md, not another
+  app's.
+- **The follow button becomes an icon beside the locate button**
+  (DESIGN.md, "The vehicle panel"), shown while a vehicle is open:
+  filled while following, outlined once a drag stops it; a tap follows
+  again. Replaces today's "Follow bus 8601" text button, which shows
+  only after a drag (`showFollow`, `followBox`).
+- **Vehicles glide to each new position** in under a second, then rest
+  (DESIGN.md, "The map"); today they jump at each poll.
+  Open: how the ringed vehicle's glide and the map's follow glide run
+  together, and reduced motion (a jump).
 
 ### The laptop, desktop and tablet layout
 
@@ -92,6 +119,10 @@ Esc (`escape`), and hover.
   Erie & Broad the four southwest plates pile up, and the 56's plate at
   21260 is hidden under the B1/B2/B3 one until the 56 is opened. Space
   the leaders, or move a plate to a free side.
+- **A stop picked from the list is centred:** the map centres the stop
+  in its clear area, zoomed out just far enough to take in each row's
+  next vehicle. Today `stopFrame` fits the stop and the vehicles
+  together, which can leave the stop off-centre.
 - **A far direction on a near route:** at City Hall
   (-75.1635, 39.9526) the 446 lists "29th-Allegheny 3.7 mi" (no live
   time) beside "Henry-Cinnaminson 300 ft". Check whether that direction's
@@ -116,6 +147,11 @@ Esc (`escape`), and hover.
   St three times, in three towns); the place's title takes its street
   order from its first stop, not from what the rider typed; the place's
   map draws only its keys, no lines of its own.
+- **The metro's wording:** the L1, B1, B2, B3, D1 and D2 are in neither
+  live feed, and there is no timetable, so they show "No live data"
+  (`NO_LIVE_DATA`, `web/stop.js`). Say plainly that neither live nor
+  scheduled times are shown for the metro, perhaps with a link to
+  SEPTA's schedule. Scheduled metro times wait for a data source.
 - **A route's view:** a stop's time reads "Now" when a vehicle is at the
   stop (DESIGN.md, "A stop's time").
 - **The stop panel's map:** vehicles sit on the street's centre, so
