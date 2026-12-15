@@ -9,12 +9,7 @@ Every part of the page works end to end, on a phone, a tablet and a
 wide screen. Next is polishing what is built before any new feature;
 new features wait for 1.1 (the backlog's last group).
 
-Start with **more than 20 stops near the rider** (Backlog, "Near you"):
-a bug on every screen size, not polish. First step: ask the user whether
-to split the request on the page or raise the Worker's cap, recommending
-the split (`loadArrivals` in `web/main.js` asks in chunks of at most
-`MAX_STOPS` and joins the arrivals, so the Worker's limit stays). Then
-pick the next item with the user.
+Pick each next item with the user.
 
 Design work: discovery questions with a recommendation, then a rough
 board checked by eye (`look.mjs`), unless the user asks to go straight
@@ -97,11 +92,6 @@ Esc (`escape`), and hover.
 
 ### Near you
 
-- **More than 20 stops near the rider:** at City Hall
-  (-75.1635, 39.9526) Near you asks `/bus/arrivals` for 24 stops in one
-  request; the Worker refuses more than `MAX_STOPS` (20) with a 400, and
-  the list says "Live times are unavailable right now." Open: split the
-  request on the page, or raise the Worker's cap.
 - **Not yet seen on a phone** (`web/nearby.js`; in `web/main.js`
   `locate`, `showNearbyLive`, `refreshNearbyArrivals`; the sheet's
   `showNearby`): the browser's location prompt, the remembered
