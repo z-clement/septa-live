@@ -10,20 +10,24 @@ is polished. The route's view, the stop panel and the vehicle panel are
 good enough for the draft; their remaining work is in the backlog.
 In order:
 
-1. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
-   the left, the map on the right). A rough version exists: at
-   `min-width: 768px` (the end of `web/page.css`) the sheet becomes a
-   full-height panel `--panel` wide on the left, with no handle, and the
-   map, notice and route field move right of it. It was never designed
-   or checked by eye; the vehicle panel's "Not yet seen by eye" list
-   names one known flaw (the panel's sticky top covering the route
-   field's 74 px of padding). First step: screenshot every panel (the
-   overview, Near you, search, a place, a route's view, the stop and
-   vehicle panels) at a laptop width and at 768 px with the local
-   `tools/shoot-*.mjs`, list what breaks, then ask the design questions
-   (panel width, what the map frames beside the panel, keyboard and
-   hover, any breakpoint between tablet and desktop) with a
-   recommendation, and sketch a rough board before changing the CSS.
+1. **The laptop and desktop layout** (DESIGN.md, "Layout", settled). A
+   rough version exists: at `min-width: 768px` (the end of
+   `web/page.css`) the sheet becomes a full-height panel `--panel` wide
+   on the left, with no handle, and the map, notice and route field move
+   right of it. Seen at 1280x800 and 768x1024 (`SHOOT_SIZE=1280x800` in
+   `shoot-nearby.mjs` and `shoot-vehicle-panel.mjs`), it breaks in these
+   ways:
+   - the notice shows as an empty plate: the base `#notice` rule follows
+     the media query and puts `left: 12px` back, under the panel;
+   - the route field floats over the panel's head, and the panel scrolls
+     under it;
+   - the search button stays on the map while search fills the panel;
+   - the map frames at phone zooms: a stop or place shows a few streets,
+     and following a vehicle at 1280 leaves the rider's stop off the map
+     (at 768 both fit).
+
+   Next step: a rough board (the overview, a route's view and the
+   vehicle panel at 1280, and the tablet sheet at 768), then the CSS.
 2. **The backlog down to zero,** polishing what is built before any new
    feature. New features wait for 1.1 (the backlog's last group).
 
@@ -70,8 +74,7 @@ route's other direction (faded), and the 250 ms take-over
   noses at 0.6 (`DOT_NOSE_SCALE`); the other direction faded the same as
   the way behind; the diagram's touch area (12 px above and below the
   capsule, 4 px beside).
-- **Open:** whether the diagram's top capsule wears the ring too; a
-  pointer cursor over the map's capsules on a desktop.
+- **Open:** whether the diagram's top capsule wears the ring too.
 - **Not yet seen by eye:** the take-over's motion (shots show only its
   end); a tap on the map on a phone; two capsules close together on the
   map; a grey ringed capsule (no trip); the glide (the fixtures don't
@@ -90,6 +93,11 @@ route's other direction (faded), and the 250 ms take-over
 
 ### Near you
 
+- **More than 20 stops near the rider:** at City Hall
+  (-75.1635, 39.9526) Near you asks `/bus/arrivals` for 24 stops in one
+  request; the Worker refuses more than `MAX_STOPS` (20) with a 400, and
+  the list says "Live times are unavailable right now." Open: split the
+  request on the page, or raise the Worker's cap.
 - **Not yet seen on a phone** (`web/nearby.js`; in `web/main.js`
   `locate`, `showNearbyLive`, `refreshNearbyArrivals`; the sheet's
   `showNearby`): the browser's location prompt, the remembered
@@ -274,7 +282,8 @@ order, shapes as pieces with `trip_count`, detours with
   found into the page)
   and `tools/shoot-nearby.mjs` (which
   fakes the location and its permission; usage in their head comments; quote
-  arguments holding `?`). They drive headless `/usr/bin/brave` over
+  arguments holding `?`). `SHOOT_SIZE=1280x800` makes `shoot-nearby.mjs`
+  and `shoot-vehicle-panel.mjs` shoot a desktop window at 1x. They drive headless `/usr/bin/brave` over
   `--remote-debugging-pipe` with `--use-angle=swiftshader
   --enable-unsafe-swiftshader`, answer the Worker from the fixtures moved
   to the present (`Fetch.fulfillRequest`), and navigate to `about:blank`

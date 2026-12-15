@@ -81,7 +81,25 @@ data belong to septa-live alone. Each app keeps its own name and logo.
 
 - **Phone:** the map above, and the list below in a sheet that drags up
   over the map.
-- **Laptop and desktop:** the panel on the left, the map on the right.
+- **Tablet in portrait** (under 1024 px wide): the phone's sheet, about
+  480 px wide and centred, so the map keeps the whole width; a side
+  panel would leave it little wider than a phone.
+- **Laptop and desktop** (1024 px and wider): the panel on the left, the
+  map on the right.
+  - **The panel grows with the window,** from 360 px to 440 px (30% of
+    the width), so fewer names are cut short and the map stays the
+    larger part.
+  - **The panel's head holds search,** as a field always shown, so the
+    map has no search button. A route on view takes the head's place as
+    the panel's own header, in its flow: nothing scrolls under it.
+  - **The map shows more around what it frames:** the same fits as on a
+    phone (a stop, a place, a vehicle and the rider's stop), with a
+    maximum zoom about one level lower, so the neighbourhood shows.
+  - **Keyboard:** everything is reached with Tab; `/` puts the cursor in
+    search, and Esc closes the top panel, as its back chevron does.
+  - **Hover:** a pointer cursor over the map's capsules and stops, and a
+    faint tint on the panel's rows under the mouse. The map has no
+    tooltips: a click opens the panel.
 
 ## Near you
 
