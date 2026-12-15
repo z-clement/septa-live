@@ -8,6 +8,7 @@ import {
   nearbyFrame,
   nearbyKeyCollection,
   nearbyKeyLayers,
+  nearbyRoutes,
   nearbyStops,
   riderCollection,
   riderLayers,
@@ -86,6 +87,51 @@ test("nearbyStops lists fewer than 8 when fewer are near, skips stops with no po
       { stop_id: "10", key: "A" },
       { stop_id: "9", key: "B" },
     ],
+  );
+});
+
+const roundedRoutes = (list) => list.map(({ key, metres }) => ({ key, metres: Math.round(metres * 10) / 10 }));
+
+test("nearbyRoutes lists every route with a stop within 400 m, nearest first, the metro (no live data) last", () => {
+  // Each route's nearest stop checked with an independent haversine over the raw stops.geojson.
+  assert.deepEqual(roundedRoutes(nearbyRoutes(ENTRIES, ERIE_AND_BROAD)), [
+    { key: "bus-23", metres: 11.5 },
+    { key: "bus-16", metres: 14.8 },
+    { key: "bus-B1_OWL", metres: 14.8 },
+    { key: "bus-53", metres: 40.8 },
+    { key: "bus-56", metres: 40.8 },
+    { key: "bus-81", metres: 63.4 },
+    { key: "bus-71", metres: 90.3 },
+    { key: "bus-B1", metres: 32.4 },
+    { key: "bus-B2", metres: 32.4 },
+    { key: "bus-B3", metres: 32.4 },
+  ]);
+});
+
+test("nearbyRoutes falls back to the nearest 3 routes when none is within 400 m, and lists nothing past 3 km", () => {
+  assert.deepEqual(roundedRoutes(nearbyRoutes(ENTRIES, [-75.206, 40.035])), [
+    { key: "bus-32", metres: 421.9 },
+    { key: "bus-446", metres: 421.9 },
+    { key: "bus-448", metres: 421.9 },
+  ]);
+  assert.deepEqual(roundedRoutes(nearbyRoutes(ENTRIES, [-75.13, 39.9])), [
+    { key: "bus-63", metres: 1673.5 },
+    { key: "bus-76", metres: 1673.5 },
+    { key: "bus-7", metres: 1729.0 },
+  ]);
+  assert.deepEqual(nearbyRoutes(ENTRIES, [-74.006, 40.7128]), []);
+});
+
+test("nearbyRoutes takes each route's nearest stop, skips stops with no position, and breaks ties by key", () => {
+  const entries = new Map([
+    ["9", { stop_id: "9", position: [-75.1502, 40.0], routes: ["bus-47", "bus-23"] }],
+    ["10", { stop_id: "10", position: [-75.1501, 40.0], routes: ["bus-47"] }],
+    ["11", { stop_id: "11", position: null, routes: ["bus-5"] }],
+    ["12", { stop_id: "12", position: [-75.1502, 40.0], routes: ["bus-12"] }],
+  ]);
+  assert.deepEqual(
+    nearbyRoutes(entries, [-75.15, 40.0]).map(({ key }) => key),
+    ["bus-47", "bus-12", "bus-23"],
   );
 });
 

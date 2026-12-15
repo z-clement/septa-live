@@ -1,4 +1,4 @@
-/** The stops near the rider: which, in what order, their keys, and the rider's mark (DESIGN.md, "The stop list"). */
+/** The routes and stops near the rider: which, in what order, their keys, and the rider's mark (DESIGN.md, "Near you"). */
 
 import { NO_LIVE_DATA } from "./stop.js";
 
@@ -52,6 +52,33 @@ export function nearbyStops(entries, position) {
   const cut = near.length > 0 ? near.slice(0, NEARBY_COUNT) : all.slice(0, FALLBACK_COUNT);
   const listed = [...cut.filter((s) => !noLiveTimes(s.entry)), ...cut.filter((s) => noLiveTimes(s.entry))];
   return listed.map((s, i) => ({ stop_id: s.entry.stop_id, key: String.fromCharCode(65 + i), metres: s.metres, position: s.entry.position }));
+}
+
+/**
+ * The routes to list near the rider, by each route's nearest stop that
+ * lists it, then those with no live data.
+ *
+ * @param entries stopEntries()'s Map; stops with no position are skipped.
+ * @param position the rider's `[lon, lat]`.
+ * @returns `[{key, metres}]`: every route with a stop within NEAR_METRES;
+ *   else the nearest FALLBACK_COUNT within FARTHEST_METRES; else empty.
+ *   A route with no live data keeps its place in the cut but is listed
+ *   after the rest. Equal distances are ordered by key, so the order
+ *   doesn't change between identical fixes.
+ */
+export function nearbyRoutes(entries, position) {
+  const nearest = new Map();
+  for (const entry of entries.values()) {
+    if (entry.position === null) continue;
+    const metres = metresBetween(position, entry.position);
+    if (metres > FARTHEST_METRES) continue;
+    for (const key of entry.routes) if (!(nearest.get(key) <= metres)) nearest.set(key, metres);
+  }
+  const all = [...nearest].map(([key, metres]) => ({ key, metres }));
+  all.sort((a, b) => a.metres - b.metres || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  const near = all.filter((r) => r.metres <= NEAR_METRES);
+  const cut = near.length > 0 ? near : all.slice(0, FALLBACK_COUNT);
+  return [...cut.filter((r) => !NO_LIVE_DATA.has(r.key)), ...cut.filter((r) => NO_LIVE_DATA.has(r.key))];
 }
 
 /** The vertices of the accuracy disc's outline. */
