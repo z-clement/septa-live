@@ -14,7 +14,7 @@ import {
   leadRing,
 } from "./capsule.js";
 import { CLOSURE_SIDE, DIAMOND_SPAN } from "./detours.js";
-import { PLATE_MARGIN } from "./nearby.js";
+import { PLATE_BADGE_HEIGHT, PLATE_GAP, PLATE_LEADER, PLATE_MARGIN, PLATE_PAD, plateSize } from "./nearby.js";
 import { KEY_INNER, KEY_OFFSET, KEY_OUTLINE, KEY_RADIUS, KEY_SIDE, LEADER_WIDTH, STOP_EDGE, STOP_SIDE } from "./stopmap.js";
 
 const KEYLINE_INSET = 2.5;
@@ -293,12 +293,7 @@ function stopKey({ fill, stroke, leader, accent, onAccent, edge, letter = null }
   return ctx;
 }
 
-/** A stop's plate, in CSS pixels: the leader's run on each axis, and the plate around its badges. */
-const PLATE_LEADER = 20;
-const PLATE_BADGE_HEIGHT = 18;
-const PLATE_BADGE_MIN = 22;
-const PLATE_PAD = 3;
-const PLATE_GAP = 3;
+/** A plate's keyline and corners, in CSS pixels; its sizes are plateSize()'s. */
 const PLATE_EDGE = 1.2;
 const PLATE_RADIUS = 5;
 
@@ -308,12 +303,12 @@ const PLATE_RADIUS = 5;
  * in from the image's corner on the stop, where the layer anchors it.
  */
 function plate({ fill, stroke, leader, plate: plateFill, side, more, badges }, ratio) {
-  scratch.font = CAPSULE_FONT;
-  const widths = badges.map((b) => Math.max(PLATE_BADGE_MIN, scratch.measureText(b.label).width + 10));
+  const { widths, moreWidth, w, h } = plateSize(
+    badges.map((b) => b.label),
+    more,
+    measure,
+  );
   const moreText = more > 0 ? `+${more}` : null;
-  const moreWidth = moreText === null ? 0 : scratch.measureText(moreText).width + 7;
-  const w = 2 * PLATE_PAD + widths.reduce((sum, bw) => sum + bw, 0) + PLATE_GAP * (widths.length - 1) + moreWidth;
-  const h = PLATE_BADGE_HEIGHT + 2 * PLATE_PAD;
   const width = PLATE_MARGIN + PLATE_LEADER + w + PLATE_EDGE;
   const height = PLATE_MARGIN + PLATE_LEADER + h + PLATE_EDGE;
   const ctx = canvas(width, height, ratio);

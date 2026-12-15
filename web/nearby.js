@@ -217,6 +217,76 @@ export function parsePlateId(id) {
 /** The side a stop's leader runs to: away from the rider, so plates spread out from the rider's mark. */
 export const plateSide = ([lon, lat], [riderLon, riderLat]) => `${lat >= riderLat ? "n" : "s"}${lon >= riderLon ? "e" : "w"}`;
 
+/** A stop's plate, in CSS pixels: the leader's run on each axis, and the plate around its badges. */
+export const PLATE_LEADER = 20;
+export const PLATE_BADGE_HEIGHT = 18;
+const PLATE_BADGE_MIN = 22;
+export const PLATE_PAD = 3;
+export const PLATE_GAP = 3;
+
+/**
+ * A plate's size, as draw.js paints it.
+ *
+ * @param labels the badges' labels.
+ * @param more how many routes "+N" counts, 0 for none.
+ * @param measure the width in CSS pixels of a text in the badges' font.
+ * @returns `{widths, moreWidth, w, h}`: each badge's width, the "+N"'s
+ *   (0 without), and the plate's.
+ */
+export function plateSize(labels, more, measure) {
+  const widths = labels.map((label) => Math.max(PLATE_BADGE_MIN, measure(label) + 10));
+  const moreWidth = more > 0 ? measure(`+${more}`) + 7 : 0;
+  const w = 2 * PLATE_PAD + widths.reduce((sum, bw) => sum + bw, 0) + PLATE_GAP * (widths.length - 1) + moreWidth;
+  return { widths, moreWidth, w, h: PLATE_BADGE_HEIGHT + 2 * PLATE_PAD };
+}
+
+/** The screen box of a plate of size `{w, h}` on its leader from `point` to `side`, y down: `{x0, y0, x1, y1}`. */
+export function plateBox({ x, y }, side, { w, h }) {
+  const lx = side.endsWith("e") ? x + PLATE_LEADER : x - PLATE_LEADER;
+  const ly = side.startsWith("n") ? y - PLATE_LEADER : y + PLATE_LEADER;
+  const x0 = side.endsWith("e") ? lx : lx - w;
+  const y0 = side.startsWith("n") ? ly - h : ly;
+  return { x0, y0, x1: x0 + w, y1: y0 + h };
+}
+
+const overlap = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+
+/** The room the rider's mark keeps clear of plates, in CSS pixels from its centre. */
+const RIDER_CLEAR = 12;
+
+/**
+ * Sides for the plates that keep them off each other and the rider's mark
+ * on the screen, where a busy corner's stops would pile their plates up.
+ *
+ * Plates are placed in the order given, each on the first side that
+ * overlaps nothing placed: away from the rider, then turned east-west,
+ * then north-south, then opposite; with none clear, the side that
+ * overlaps least, the first tried on a tie.
+ *
+ * @param plates `[{stop_id, point, size}]`, the first placed first:
+ *   `point` the stop on the screen (`{x, y}`, y down), `size` plateSize()'s.
+ * @param rider the rider on the screen.
+ * @returns a Map from `stop_id` to its side.
+ */
+export function spreadPlates(plates, rider) {
+  const placed = [{ x0: rider.x - RIDER_CLEAR, y0: rider.y - RIDER_CLEAR, x1: rider.x + RIDER_CLEAR, y1: rider.y + RIDER_CLEAR }];
+  const sides = new Map();
+  for (const { stop_id, point, size } of plates) {
+    const ns = point.y <= rider.y ? "n" : "s";
+    const ew = point.x >= rider.x ? "e" : "w";
+    const flip = { n: "s", s: "n", e: "w", w: "e" };
+    const order = [ns + ew, ns + flip[ew], flip[ns] + ew, flip[ns] + flip[ew]];
+    const scored = order.map((side) => {
+      const box = plateBox(point, side, size);
+      return { side, box, covered: placed.reduce((sum, other) => sum + overlap(box, other), 0) };
+    });
+    const best = scored.find((s) => s.covered === 0) ?? scored.reduce((a, b) => (b.covered < a.covered ? b : a));
+    sides.set(stop_id, best.side);
+    placed.push(best.box);
+  }
+  return sides;
+}
+
 /**
  * The listed stops' plates as a FeatureCollection: one per stop, holding
  * the badges of the listed routes whose direction's nearest stop it is.
@@ -226,12 +296,14 @@ export const plateSide = ([lon, lat], [riderLon, riderLat]) => `${lat >= riderLa
  * @param position the rider's `[lon, lat]`.
  * @param open the key of the opened route, or null: its stops' plates
  *   hold its badge alone, and the rest are faded.
+ * @param sides spreadPlates()'s Map from `stop_id` to side, or null; a
+ *   stop not in it takes plateSide()'s.
  * @returns Points with `stop_id`, `image` (plateId()'s), `side`, `faded`
  *   and `order` (higher for the opened route's stops, then for nearer
  *   stops, so they draw on top). A stop
  *   whose routes have no colours to draw is left off.
  */
-export function nearbyPlates(t, items, stops, position, open) {
+export function nearbyPlates(t, items, stops, position, open, sides = null) {
   const byStop = new Map();
   for (const item of items) {
     for (const line of item.lines) {
@@ -247,7 +319,7 @@ export function nearbyPlates(t, items, stops, position, open) {
     if (serving.length === 0) return;
     const opened = open !== null && serving.some((item) => item.key === open);
     const shown = opened ? serving.filter((item) => item.key === open) : serving;
-    const side = plateSide(stop.position, position);
+    const side = sides?.get(stop.stop_id) ?? plateSide(stop.position, position);
     const badges = shown.slice(0, PLATE_BADGES).map((item) => item.badge);
     features.push({
       type: "Feature",

@@ -13,10 +13,13 @@ import {
   nearbyPlateLayers,
   nearbyRoutes,
   parsePlateId,
+  plateBox,
   plateId,
   plateSide,
+  plateSize,
   riderCollection,
   riderLayers,
+  spreadPlates,
 } from "../../web/nearby.js";
 import { THEMES } from "../../web/theme.js";
 import { stopEntries } from "../../web/stop.js";
@@ -30,6 +33,45 @@ test("metresBetween measures a block in Philadelphia", () => {
   // City Hall to Broad & Spring Garden, checked with an independent haversine.
   assert.equal(Math.round(metresBetween([-75.1636, 39.9526], [-75.1608, 39.9625])), 1126);
   assert.equal(metresBetween([-75.15, 40.0], [-75.15, 40.0]), 0);
+});
+
+// Eight pixels a character stands in for the badges' font.
+const measure = (text) => text.length * 8;
+
+test("plateSize fits each badge's label, never under 22 px, and the +N; plateBox puts the plate at its leader's end", () => {
+  assert.deepEqual(plateSize(["47"], 0, measure), { widths: [26], moreWidth: 0, w: 32, h: 24 });
+  assert.deepEqual(plateSize(["B1 OWL", "2"], 3, measure), { widths: [58, 22], moreWidth: 23, w: 112, h: 24 });
+  const size = { w: 32, h: 24 };
+  assert.deepEqual(
+    ["ne", "nw", "se", "sw"].map((side) => plateBox({ x: 150, y: 300 }, side, size)),
+    [
+      { x0: 170, y0: 256, x1: 202, y1: 280 },
+      { x0: 98, y0: 256, x1: 130, y1: 280 },
+      { x0: 170, y0: 320, x1: 202, y1: 344 },
+      { x0: 98, y0: 320, x1: 130, y1: 344 },
+    ],
+  );
+});
+
+test("spreadPlates turns a plate that would land on one placed before it, then takes the side that overlaps least", () => {
+  const rider = { x: 195, y: 260 };
+  const size = { w: 32, h: 24 };
+  // Two stops south-west of the rider, 10 px apart: the second turns east.
+  const corner = [
+    { stop_id: "21260", point: { x: 150, y: 300 }, size },
+    { stop_id: "21261", point: { x: 140, y: 305 }, size },
+  ];
+  assert.deepEqual([...spreadPlates(corner, rider)], [["21260", "sw"], ["21261", "se"]]);
+  // A fifth stop by the same spot finds every side taken. North-east also covers the rider's mark;
+  // the other three cover a plate each alike, and a tie goes to the side tried first, away from the rider.
+  const crowd = [
+    { stop_id: "a", point: { x: 150, y: 300 }, size },
+    { stop_id: "b", point: { x: 150, y: 300 }, size },
+    { stop_id: "c", point: { x: 150, y: 300 }, size },
+    { stop_id: "d", point: { x: 150, y: 300 }, size },
+    { stop_id: "e", point: { x: 151, y: 300 }, size },
+  ];
+  assert.deepEqual([...spreadPlates(crowd, rider)], [["a", "sw"], ["b", "se"], ["c", "nw"], ["d", "ne"], ["e", "sw"]]);
 });
 
 test("allInView holds while every point is inside the clear area, edges included", () => {

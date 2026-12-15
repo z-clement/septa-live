@@ -50,8 +50,10 @@ import {
   nearbyPlates,
   nearbyRoutes,
   parsePlateId,
+  plateSize,
   riderCollection,
   riderLayers,
+  spreadPlates,
 } from "./nearby.js";
 import { NETWORK_SOURCE, networkLayers, networkSource } from "./network.js";
 import {
@@ -218,6 +220,8 @@ let following = true;
 let nearby = null;
 /** The Worker's last arrivals at the stops near the rider (`{ids, feed_timestamp, arrivals}`); null until they come, or after a failed fetch. */
 let nearbyArrivals = null;
+/** The plates' sides last drawn (spreadPlates()'s), to tell when a zoom changes them; null before any. */
+let plateSides = null;
 /** Whether the map has been framed on the latest fix, or the rider moved it first. */
 let nearbyFramed = false;
 /** The closest a framing of the rider and their stops comes. */
@@ -1661,8 +1665,26 @@ function nearbyItemsNow() {
 /** The map's plates for the routes near the rider, while the overview shows them and the plates' font has loaded; else none. */
 function plateData(t) {
   if (!nearbyShown() || !fontReady) return { type: "FeatureCollection", features: [] };
-  return nearbyPlates(t, nearbyItemsNow(), nearbyStopsLoaded(), nearby.position, nearbyOpen);
+  const [items, listed] = [nearbyItemsNow(), nearbyStopsLoaded()];
+  const plain = nearbyPlates(t, items, listed, nearby.position, nearbyOpen);
+  // Spread at the map's zoom now, the plates drawn on top placed first.
+  const plates = [...plain.features]
+    .sort((a, b) => b.properties.order - a.properties.order)
+    .map(({ geometry, properties }) => {
+      const { badges, more } = parsePlateId(properties.image);
+      return { stop_id: properties.stop_id, point: map.project(geometry.coordinates), size: plateSize(badges.map((b) => b.label), more, measure) };
+    });
+  plateSides = spreadPlates(plates, map.project(nearby.position));
+  return nearbyPlates(t, items, listed, nearby.position, nearbyOpen, plateSides);
 }
+
+// A zoom changes how close plates sit on the screen, so it can change their sides.
+map.on("zoomend", () => {
+  if (!nearbyShown() || plateSides === null) return;
+  const before = JSON.stringify([...plateSides]);
+  const data = plateData(theme());
+  if (JSON.stringify([...plateSides]) !== before) map.getSource(NEARBY_PLATES_SOURCE)?.setData(data);
+});
 
 /** Draw the Near you section from what is loaded, counted against the clock now, and frame the map on a new fix. */
 function showNearbyLive() {
