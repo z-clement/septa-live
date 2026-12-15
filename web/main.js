@@ -35,7 +35,7 @@ import {
   RIDER_RADIUS,
   RIDER_RING,
   RIDER_SOURCE,
-  feetLabel,
+  distanceLabel,
   nearbyFrame,
   nearbyKeyCollection,
   nearbyKeyLayers,
@@ -1346,7 +1346,7 @@ function showNearbyLive() {
           positioned,
           now: new Date(),
         }).map((row) => ({ row, display: signDisplay(rowDisplay(row, now, known)) }));
-    return { stop_id: s.stop_id, key: s.key, name: entry?.name ?? null, distance: feetLabel(s.metres), rows };
+    return { stop_id: s.stop_id, key: s.key, name: entry?.name ?? null, distance: distanceLabel(s.metres), rows };
   });
   showNearby({ state: "list", signs });
   if (nearbyShown() && !nearbyFramed) {

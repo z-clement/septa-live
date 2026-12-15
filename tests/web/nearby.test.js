@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
-  feetLabel,
+  distanceLabel,
   metresBetween,
   nearbyFrame,
   nearbyKeyCollection,
@@ -228,9 +228,9 @@ test("signDisplay keeps the next time and one after it", () => {
   assert.deepEqual(signDisplay(none), none);
 });
 
-test("feetLabel rounds to 10 ft, then to 50 ft from 1,000 ft, and never says 0", () => {
+test("distanceLabel rounds to 10 ft, then to a tenth of a mile from 1,000 ft, and never says 0", () => {
   assert.deepEqual(
-    [0, 1, 11.5, 49.5, 302.9, 303.5, 399, 1600].map(feetLabel),
-    ["10 ft", "10 ft", "40 ft", "160 ft", "990 ft", "1,000 ft", "1,300 ft", "5,250 ft"],
+    [0, 1, 11.5, 49.5, 302.9, 303.5, 482, 563, 1600, 32187].map(distanceLabel),
+    ["10 ft", "10 ft", "40 ft", "160 ft", "990 ft", "0.2 mi", "0.3 mi", "0.3 mi", "1.0 mi", "20.0 mi"],
   );
 });

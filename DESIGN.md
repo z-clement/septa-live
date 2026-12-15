@@ -136,8 +136,9 @@ The routes near the rider, each once, its directions folded in (Sketch
   often sit next to each other on a route. A number or place that tells
   stops apart ("- 1", "- Rt 18") stays. Two stops can still share a
   name; their distances, or their keys in search, tell them apart.
-- **Distances are in feet:** the straight-line distance is exact, where a
-  walking time would be a guess.
+- **Distances are in feet, then miles:** to 10 ft under 1,000 ft, then
+  to a tenth of a mile ("0.2 mi"). The straight-line distance is exact,
+  where a walking time would be a guess.
 - **A route with no live time** (the B1, not in the feed; any route at
   night) says "No live time" in grey in place of each time.
 - **A closure shows twice:** a mark on the map where the detour data

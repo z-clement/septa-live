@@ -18,9 +18,8 @@ In order:
    function from the entries, the route files and the rider's position
    to the listed routes, each direction with its nearest stop and
    distance, tested against the Erie & Broad fixtures. Then the closed
-   item, the opened item, and the map's badge plates. Open: miles past
-   some distance ("0.3 mi" in the sketch; `feetLabel` gives feet only);
-   when the route files load (a route can't be placed in the list until
+   item, the opened item, and the map's badge plates. Open: when the
+   route files load (a route can't be placed in the list until
    its file says where its directions stop).
 2. **The vehicle panel keeps the rider's stop in view.** Opened from a
    stop's time (a nearby stop, then the vehicle that's due), the panel

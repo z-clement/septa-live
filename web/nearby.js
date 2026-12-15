@@ -13,6 +13,7 @@ export const FARTHEST_METRES = 3000;
 
 const EARTH_METRES = 6_371_008.8;
 const FEET_PER_METRE = 1 / 0.3048;
+const FEET_PER_MILE = 5280;
 const radians = (degrees) => (degrees * Math.PI) / 180;
 
 /** The great-circle distance in metres between two `[lon, lat]` points. */
@@ -231,14 +232,13 @@ export function tappedStop(listed, project, point, { keyOffset, keyHalf, reach }
 export const signDisplay = (display) => ({ ...display, later: display.later.slice(0, 1) });
 
 /**
- * A distance in metres as the rider reads it, in feet.
+ * A distance in metres as the rider reads it.
  *
- * @returns "40 ft", rounded to 10 ft under 1,000 ft and to 50 ft from
- *   there; "0 ft" never shows, the least is "10 ft".
+ * @returns "40 ft", rounded to 10 ft, under 1,000 ft ("0 ft" never shows,
+ *   the least is "10 ft"); from there "0.2 mi", to a tenth of a mile.
  */
-export function feetLabel(metres) {
+export function distanceLabel(metres) {
   const feet = metres * FEET_PER_METRE;
-  const step = feet < 995 ? 10 : 50;
-  const rounded = Math.max(10, Math.round(feet / step) * step);
-  return `${rounded.toLocaleString("en-US")} ft`;
+  if (feet >= 995) return `${(feet / FEET_PER_MILE).toFixed(1)} mi`;
+  return `${Math.max(10, Math.round(feet / 10) * 10)} ft`;
 }
