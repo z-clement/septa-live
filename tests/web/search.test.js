@@ -145,15 +145,30 @@ test("a street nothing typed matches keeps its place after those that do", () =>
   assert.equal(placeName(place, "station"), "Lancaster Av & Church Rd & Ardmore Av");
 });
 
+const badgeLabels = (view) => view.places.map((p) => p.badges.map((b) => b.label));
+
 test("search lists every route until something is typed, then the routes and places that match", () => {
   assert.deepEqual(searchView(ROUTES, PLACES, " ", CITY_HALL), { typed: false, groups: routeGroups(ROUTES) });
   const typed = searchView(ROUTES, PLACES, "23", CITY_HALL);
-  assert.deepEqual(typed, { typed: true, routes: matchRoutes(ROUTES, "23"), places: matchPlaces(PLACES, "23", CITY_HALL), placesLoaded: true });
+  const bare = (view) => ({ ...view, places: view.places.map(({ badges, ...found }) => found) });
+  assert.deepEqual(bare(typed), { typed: true, routes: matchRoutes(ROUTES, "23"), places: matchPlaces(PLACES, "23", CITY_HALL), placesLoaded: true });
   assert.deepEqual([typed.routes.length > 0, typed.places.length > 0], [true, true]);
+});
+
+test("a place found carries the badges of the routes that stop there, in label order", () => {
+  const view = searchView(ROUTES, PLACES, "broad erie", CITY_HALL);
+  assert.deepEqual(badgeLabels(view), [["16", "53", "56", "71", "81", "B1 OWL"]]);
+  assert.deepEqual(view.places[0].badges[0], { key: "bus-16", label: "16", color: "#1A1818", text_color: "#FFFFFF", faded: false });
+  // A route routes.json doesn't list has no badge to show.
+  const unlisted = ROUTES.filter((r) => r.key !== "bus-84");
+  assert.deepEqual(badgeLabels(searchView(unlisted, PLACES, "rhawn state", CITY_HALL)), [["70"], ["70"]]);
+  assert.deepEqual(badgeLabels(searchView(ROUTES, PLACES, "rhawn state", CITY_HALL)), [["70"], ["70", "84"]]);
 });
 
 test("search lists what has loaded: no routes before routes.json, no places before the stops", () => {
   assert.deepEqual(searchView(null, null, "", null), { typed: false, groups: [] });
-  assert.deepEqual(searchView(null, PLACES, "47", null), { typed: true, routes: [], places: matchPlaces(PLACES, "47", null), placesLoaded: true });
+  const noRoutes = searchView(null, PLACES, "47", null);
+  assert.deepEqual([noRoutes.routes, noRoutes.places.length, noRoutes.placesLoaded], [[], matchPlaces(PLACES, "47", null).length, true]);
+  assert.ok(noRoutes.places.every((p) => p.badges.length === 0));
   assert.deepEqual(searchView(ROUTES, null, "47", null), { typed: true, routes: matchRoutes(ROUTES, "47"), places: [], placesLoaded: false });
 });

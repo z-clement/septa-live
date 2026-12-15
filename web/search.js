@@ -178,6 +178,17 @@ export function matchPlaces(all, query, position) {
   return found;
 }
 
+/** The routeBadge()s of the routes the routes list shows, by key. */
+function listedBadges(routes) {
+  const modes = new Set(MODES.map(([mode]) => mode));
+  const badges = new Map();
+  for (const entry of listedOnce(routes)) {
+    const badge = modes.has(entry.mode) ? routeBadge(entry) : null;
+    if (badge !== null) badges.set(entry.key, badge);
+  }
+  return badges;
+}
+
 /**
  * What search lists for the field's text.
  *
@@ -186,15 +197,19 @@ export function matchPlaces(all, query, position) {
  * @param position the rider's `[lon, lat]`, or null when unknown.
  * @returns `{typed: false, groups}` when the text is blank: routeGroups()'s,
  *   to pick from. Else `{typed: true, routes, places, placesLoaded}`:
- *   matchRoutes()'s and matchPlaces()'s, each empty while its data loads;
- *   `placesLoaded` false until the places are built.
+ *   matchRoutes()'s, and matchPlaces()'s each with `badges`, the
+ *   routeBadge()s of the routes listed that stop there, in label order;
+ *   each list empty while its data loads; `placesLoaded` false until the
+ *   places are built.
  */
 export function searchView(routes, all, query, position) {
   if (typeof query !== "string" || query.trim() === "") return { typed: false, groups: routes === null ? [] : routeGroups(routes) };
+  const badges = routes === null ? new Map() : listedBadges(routes);
+  const badgesAt = (place) => place.routes.filter((key) => badges.has(key)).map((key) => badges.get(key)).sort((a, b) => byName(a.label, b.label));
   return {
     typed: true,
     routes: routes === null ? [] : matchRoutes(routes, query),
-    places: all === null ? [] : matchPlaces(all, query, position),
+    places: all === null ? [] : matchPlaces(all, query, position).map((found) => ({ ...found, badges: badgesAt(found.place) })),
     placesLoaded: all !== null,
   };
 }

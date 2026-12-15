@@ -1,5 +1,6 @@
 // The search screen: its button on the map, the field, and the results.
 
+import { distanceLabel } from "./nearby.js";
 import { modeGroups, paintBadge } from "./sheet.js";
 
 /**
@@ -80,13 +81,45 @@ function routeRow(route) {
   return item;
 }
 
+/** A matching place: a stop's square, its name, its distance when known, and the badges of its routes. */
+function placeRow({ name, metres, badges }) {
+  const item = element("li", "search-place");
+  const square = element("span", "place-square");
+  square.setAttribute("aria-hidden", "true");
+  const head = element("span", "search-place-head");
+  head.append(square, element("span", "search-place-name", name));
+  if (metres !== null) head.append(element("span", "search-place-distance", distanceLabel(metres)));
+  item.append(head);
+  if (badges.length > 0) {
+    const list = element("span", "search-place-badges");
+    list.setAttribute("aria-label", `Routes ${badges.map((b) => b.label).join(", ")}`);
+    for (const b of badges) {
+      const badge = element("span");
+      paintBadge(badge, b);
+      badge.setAttribute("aria-hidden", "true");
+      list.append(badge);
+    }
+    item.append(list);
+  }
+  return item;
+}
+
+/** The stops section's head: its label, and how many places and in what order. */
+function placesHead(places, nearestFirst) {
+  const head = element("div", "search-places-head");
+  const count = `${places.length} ${places.length === 1 ? "place" : "places"}`;
+  head.append(element("h2", "section-label", "Stops"), element("span", "search-count", nearestFirst ? `${count} · nearest first` : count));
+  return head;
+}
+
 /**
  * Show the results.
  *
  * @param view searchView()'s.
  * @param text the field's text, quoted when nothing matches it.
+ * @param placesFailed whether the stops couldn't be loaded, so places can't be searched.
  */
-export function showSearchResults(view, text) {
+export function showSearchResults(view, text, placesFailed) {
   const results = document.getElementById("search-results");
   if (!view.typed) {
     results.replaceChildren(element("h2", "section-label", "Routes"), ...modeGroups(view.groups, "search-mode"));
@@ -98,7 +131,16 @@ export function showSearchResults(view, text) {
     list.append(...view.routes.map(routeRow));
     nodes.push(element("h2", "section-label", "Routes"), list);
   }
-  if (view.placesLoaded && view.routes.length === 0 && view.places.length === 0) {
+  if (view.places.length > 0) {
+    const list = element("ul", "search-places");
+    list.append(...view.places.map(placeRow));
+    nodes.push(placesHead(view.places, view.places[0].metres !== null), list);
+  }
+  if (placesFailed) {
+    nodes.push(element("p", "search-empty", "Stops can't be searched right now."));
+  } else if (!view.placesLoaded) {
+    nodes.push(element("p", "search-empty", "Loading stops…"));
+  } else if (view.routes.length === 0 && view.places.length === 0) {
     nodes.push(element("p", "search-empty", `No route or stop matches “${text.trim()}”.`));
   }
   results.replaceChildren(...nodes);

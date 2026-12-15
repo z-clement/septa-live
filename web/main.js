@@ -62,7 +62,7 @@ import {
 import { directionOnView, positionOf, routeDirections } from "./directions.js";
 import { listedOnce, routeBadge, routeGroups } from "./routes.js";
 import { placeVehicle } from "./placement.js";
-import { searchView } from "./search.js";
+import { places, searchView } from "./search.js";
 import { searchText, setSearchOpen, setUpSearch, showSearchResults } from "./searchpanel.js";
 import {
   fitSheet,
@@ -1411,10 +1411,32 @@ function closeToOverview() {
 /** Whether this page put the open search's history entry there, so Back can close it. */
 let searchPushed = false;
 
-/** The search results for the field's text. */
+/** The stops grouped into places for search, built once the stops load: about 70 ms, too slow for each keystroke. */
+let allPlaces = null;
+let placesFailed = false;
+
+/** The search results for the field's text, places nearest the rider's last fix first when there is one. */
 function showSearch() {
   const text = searchText();
-  showSearchResults(searchView(routes, null, text, null), text);
+  showSearchResults(searchView(routes, allPlaces, text, nearby?.position ?? null), text, placesFailed);
+}
+
+/** Start loading the stops search finds places among, and list the places once they're in. */
+function loadPlaces() {
+  if (allPlaces !== null) return;
+  loadStops().then(
+    (loaded) => {
+      stops = loaded;
+      allPlaces ??= places(loaded);
+      placesFailed = false;
+      showSearch();
+    },
+    (error) => {
+      console.error(error);
+      placesFailed = true;
+      showSearch();
+    },
+  );
 }
 
 /** Search opened from its button: a history entry of its own, so Back closes it. */
@@ -1422,6 +1444,7 @@ function openSearch() {
   searchPushed = true;
   history.pushState({ search: true }, "", location.href);
   showSearch();
+  loadPlaces();
 }
 
 /** The chevron: back to before search, or, when the page opened on it, close it in place. */
@@ -1497,7 +1520,10 @@ addEventListener("popstate", () => {
   // History may hold no entry before this one, so the chevron closes search in place.
   searchPushed = false;
   setSearchOpen(searching);
-  if (searching) showSearch();
+  if (searching) {
+    showSearch();
+    loadPlaces();
+  }
   const key = routeParam(location.search);
   const id = directionParam(location.search);
   const stop = stopParam(location.search);
@@ -1594,7 +1620,10 @@ showStop();
 showVehicle();
 showNearbyLive();
 // A reload keeps the history entry's state, so search reopens where it was.
-if (history.state?.search === true) setSearchOpen(true);
+if (history.state?.search === true) {
+  setSearchOpen(true);
+  loadPlaces();
+}
 // Once the rider has allowed the location, the page opens on the stops near them.
 navigator.permissions?.query({ name: "geolocation" }).then(
   (status) => {
