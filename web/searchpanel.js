@@ -69,6 +69,14 @@ export function setSearchOpen(open) {
   document.getElementById("search-clear").hidden = true;
 }
 
+/** Put the cursor in search's field, opening search as its button or the field itself would. */
+export function focusSearch() {
+  const input = document.getElementById("search-input");
+  // Hidden with search closed on a phone, where the button opens it.
+  if (input.offsetParent === null) document.getElementById("search-open").click();
+  else input.focus();
+}
+
 /** The field's text. */
 export const searchText = () => document.getElementById("search-input").value;
 

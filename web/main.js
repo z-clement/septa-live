@@ -65,7 +65,7 @@ import { listedOnce, routeBadge, routeGroups } from "./routes.js";
 import { PLACE_SOURCE, placeCollection, placeFrame, placeLayers, placeParam, placeSigns, placeTitle, withPlace } from "./place.js";
 import { placeVehicle } from "./placement.js";
 import { places, searchView } from "./search.js";
-import { searchText, setSearchOpen, setUpSearch, showSearchResults } from "./searchpanel.js";
+import { focusSearch, searchText, setSearchOpen, setUpSearch, showSearchResults } from "./searchpanel.js";
 import {
   fitSheet,
   scrollToStop,
@@ -1741,6 +1741,27 @@ setUpSearch({
   onQuery: showSearch,
   onRoute: (key) => pickResult({ route: key }),
   onPlace: pickPlace,
+});
+
+/** Esc: close search, else the top panel, as its back chevron does, else the route on view. */
+function escape() {
+  if (!document.getElementById("search").hidden) searchBack();
+  else if (vehicleId !== null) vehicleBack();
+  else if (stopId !== null) stopBack();
+  else if (placeIds !== null) placeBack();
+  else if (focus !== null) openRoute(null);
+}
+
+addEventListener("keydown", (e) => {
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+  // A field keeps its keys; search's own field closes search on Esc.
+  if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
+  if (e.key === "/") {
+    e.preventDefault();
+    focusSearch();
+  } else if (e.key === "Escape") {
+    escape();
+  }
 });
 
 addEventListener("popstate", () => {
