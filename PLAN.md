@@ -32,20 +32,10 @@ the sign, the route's other vehicles as dots with small noses on the
 route's other direction (faded), and the 250 ms take-over
 (`takeoverSize`, `startTakeover`).
 
-- **A vehicle that leaves the feed while open** (DESIGN.md, "The vehicle
-  panel"): keep its last position (hollow) on the map and in the sign,
-  write "No longer in the live feed" under the sign, and drop its times.
-  Today `showVehicleLive` (`web/main.js`) shows "This vehicle isn't in
-  the live feed right now." First step: keep the last joined vehicle
-  when `vehicles.find` misses it, and build the view with a pure
-  function tested against a fixture vehicle removed from the feed.
-  Open: whether following stops when the vehicle drops out.
-- **A vehicle with no trip:** the short panel, with the grey capsule in
-  its ring, "Vehicle 3813", "No trip listed" and the position's age; no
-  diagram. Today it shows the note "No trip listed." Fixture: 3813 in
-  `vehicle-positions/20261212T213011Z.pb`; Sketch 8
-  (`tools/design-sketches/sketch8-vehicle.png`) shows it. Check both
-  cases by eye with `tools/shoot-vehicle-panel.mjs`.
+- **A vehicle gone from the feed** (`keptVehicle`): the follow button
+  hides, since it follows only a vehicle in the feed, and the trip's
+  line stays drawn from the last position. Not yet seen against the
+  live Worker, only with `tools/shoot-vehicle-panel.mjs`'s `drop:` step.
 - **Waiting on the user's review** (built without a sketch): the follow
   button ("Follow bus 8601", a sheet-coloured plate with an ink keyline
   above the attribution); within 60 px (`FOLLOW_EDGE`) of the map's
@@ -58,7 +48,7 @@ route's other direction (faded), and the 250 ms take-over
 - **Open:** whether the diagram's top capsule wears the ring too.
 - **Not yet seen by eye:** the take-over's motion (shots show only its
   end); a tap on the map on a phone; two capsules close together on the
-  map; a grey ringed capsule (no trip); the glide (the fixtures don't
+  map; the glide (the fixtures don't
   move: check against the live Worker); a turn row with no destination;
   a next trip whose route file can't be read; a vehicle whose trips fail to load (the map falls
   back to the stop's or route's lines); the pinned stop's "Passed" (the
