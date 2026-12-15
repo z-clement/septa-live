@@ -181,18 +181,41 @@ export function lineLayers(prefix, source, paint, layout = {}, where = null) {
   ];
 }
 
+/** A skipped stretch's dashes and gaps, in line widths. */
+const SKIPPED_DASHES = [1.5, 1.2];
+
 /**
  * The route on view's layers (lineLayers) in its colours (routePaint).
  *
  * With a direction on view, the other direction goes under it, uncased
  * and faded (OTHER_DIRECTION_ALPHA), its rare pieces as rare as ever; on
- * a street both share, the direction on view covers it.
+ * a street both share, the direction on view covers it. From
+ * `skippedFrom` on, a piece a detour skips (skippedPieces()'s `skipped`)
+ * is drawn faded and dashed, under the rest, so a street the route still
+ * runs on stays solid.
  *
  * @param directionId the `direction_id` on view, or null for both alike.
+ * @param skippedFrom the zoom a skipped piece turns dashed at, or null to
+ *   draw every piece solid.
  */
-export function routeLayers(t, route, directionId = null) {
-  if (directionId === null) return lineLayers("route", ROUTE_SOURCE, routePaint(t, route));
-  return leadingLayers(t, "route", ROUTE_SOURCE, route, ["==", ["get", "direction_id"], directionId]);
+export function routeLayers(t, route, directionId = null, skippedFrom = null) {
+  const base =
+    directionId === null
+      ? lineLayers("route", ROUTE_SOURCE, routePaint(t, route))
+      : leadingLayers(t, "route", ROUTE_SOURCE, route, ["==", ["get", "direction_id"], directionId]);
+  if (skippedFrom === null) return base;
+  const skipped = ["==", ["get", "skipped"], true];
+  const solidUntil = ["step", ["zoom"], 1, skippedFrom, ["case", skipped, 0, 1]];
+  const dashed = {
+    id: "route-skipped",
+    type: "line",
+    source: ROUTE_SOURCE,
+    minzoom: skippedFrom,
+    filter: skipped,
+    layout: { "line-join": "round" },
+    paint: { "line-color": fade(routePaint(t, route).line, OTHER_DIRECTION_ALPHA, t.land), "line-width": LINE_WIDTH, "line-dasharray": SKIPPED_DASHES },
+  };
+  return [dashed, ...base.map((layer) => ({ ...layer, paint: { ...layer.paint, "line-opacity": solidUntil } }))];
 }
 
 /**

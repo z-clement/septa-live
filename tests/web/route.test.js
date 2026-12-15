@@ -249,6 +249,25 @@ test("with a direction on view, the other goes under it, uncased and paler, its 
   assert.deepEqual(routeLayers(THEMES.light, route, null), routeLayers(THEMES.light, route));
 });
 
+test("from street scale a skipped piece is dashed and faded under the rest, its solid line hidden", () => {
+  const route = { key: "bus-23", label: "23", color: "#EF3340", text_color: "#FFFFFF", faded: false };
+  const skipped = ["==", ["get", "skipped"], true];
+  const solidUntil = ["step", ["zoom"], 1, 13.5, ["case", skipped, 0, 1]];
+  const lineWidth = ["interpolate", ["linear"], ["zoom"], 11, 3.4, 15, 4.5, 18, 7];
+  assert.deepEqual(routeLayers(THEMES.light, route, 1, 13.5), [
+    {
+      id: "route-skipped",
+      type: "line",
+      source: "route",
+      minzoom: 13.5,
+      filter: skipped,
+      layout: { "line-join": "round" },
+      paint: { "line-color": "#F17E81", "line-width": lineWidth, "line-dasharray": [1.5, 1.2] },
+    },
+    ...routeLayers(THEMES.light, route, 1).map((layer) => ({ ...layer, paint: { ...layer.paint, "line-opacity": solidUntil } })),
+  ]);
+});
+
 test("the other direction fades over the dark land in dark mode", () => {
   const g1 = { key: "bus-G1", label: "G1", color: "#FFD700", text_color: "#1A1818", faded: false };
   // #FFD700 at 0.6 over #171614: 0.6*255+0.4*23, 0.6*215+0.4*22, 0.6*0+0.4*20.

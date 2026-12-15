@@ -238,6 +238,72 @@ function pointOf(geometry) {
   return [lon, lat];
 }
 
+/** How near, in metres, each end of a detour's skipped stretch must be to the route's line for the line to be cut there. */
+export const SKIP_MATCH_METRES = 30;
+
+/** The nearest point of the line `coords` to `point`: `{i, at, point, metres}`, on the segment from `coords[i]`, `at` its distance along in segments. */
+function nearestOnLine(point, coords) {
+  const east = METRES_PER_DEGREE_LON_AT_EQUATOR * Math.cos((point[1] * Math.PI) / 180);
+  const xy = ([lon, lat]) => [(lon - point[0]) * east, (lat - point[1]) * METRES_PER_DEGREE_LAT];
+  let best = null;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const [ax, ay] = xy(coords[i]);
+    const [bx, by] = xy(coords[i + 1]);
+    const [dx, dy] = [bx - ax, by - ay];
+    const length2 = dx * dx + dy * dy;
+    const t = length2 === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / length2));
+    const metres = Math.hypot(ax + t * dx, ay + t * dy);
+    if (best === null || metres < best.metres) {
+      const [lon0, lat0] = coords[i];
+      const [lon1, lat1] = coords[i + 1];
+      best = { i, at: i + t, point: [lon0 + t * (lon1 - lon0), lat0 + t * (lat1 - lat0)], metres };
+    }
+  }
+  return best;
+}
+
+/** Whether a line's coordinates hold two different points, so it draws as a line. */
+const drawsAsLine = (coords) => coords.some(([lon, lat]) => lon !== coords[0][0] || lat !== coords[0][1]);
+
+/** `feature`'s line cut where it passes `from` and `to`, the piece between marked skipped; uncut when either end is off it or they run backwards. */
+function cutSkipped(feature, from, to) {
+  const coords = feature.geometry.coordinates;
+  const a = nearestOnLine(from, coords);
+  const b = nearestOnLine(to, coords);
+  if (a === null || b === null || a.metres > SKIP_MATCH_METRES || b.metres > SKIP_MATCH_METRES || a.at >= b.at) return [feature];
+  const pieces = [
+    { coordinates: [...coords.slice(0, a.i + 1), a.point], skipped: false },
+    { coordinates: [a.point, ...coords.slice(a.i + 1, b.i + 1), b.point], skipped: true },
+    { coordinates: [b.point, ...coords.slice(b.i + 1)], skipped: false },
+  ];
+  return pieces
+    .filter(({ coordinates }) => drawsAsLine(coordinates))
+    .map(({ coordinates, skipped }) => ({ type: "Feature", geometry: { type: "LineString", coordinates }, properties: { ...feature.properties, skipped } }));
+}
+
+/**
+ * A route's lines with the stretches its detours in effect skip cut out
+ * and marked, for the route's view to draw dashed.
+ *
+ * @param lines routeLines()'s FeatureCollection.
+ * @param detours the route file's `detours`.
+ * @param {Date} now
+ * @returns the same lines, each feature with `skipped`: true on a piece a
+ *   detour skips. A detour with no `direction_id`, no readable `skipped`
+ *   line, or an end more than SKIP_MATCH_METRES off its direction's line
+ *   cuts nothing, so the line stays solid rather than dashed on a guess.
+ */
+export function skippedPieces(lines, detours, now) {
+  const skipping = (Array.isArray(detours) ? detours : []).filter(
+    (d) => Number.isInteger(d?.direction_id) && Array.isArray(d.skipped) && d.skipped.length >= 2 && d.skipped.every(isPosition) && detourInEffect(d, now),
+  );
+  let features = lines.features.map((f) => ({ ...f, properties: { ...f.properties, skipped: false } }));
+  for (const { direction_id, skipped } of skipping) {
+    features = features.flatMap((f) => (f.properties.skipped || f.properties.direction_id !== direction_id ? [f] : cutSkipped(f, skipped[0], skipped.at(-1))));
+  }
+  return { type: "FeatureCollection", features };
+}
+
 /** A closure this close to a stop, in metres, is said to be near it. */
 export const CLOSURE_NEAR_METRES = 40;
 

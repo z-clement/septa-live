@@ -28,6 +28,7 @@ import {
   parseMarkId,
   pathCollection,
   pathLayers,
+  skippedPieces,
 } from "./detours.js";
 import { measure, paint } from "./draw.js";
 import {
@@ -364,8 +365,9 @@ function styleFor(t) {
     sources[STOP_LINES_SOURCE] = { type: "geojson", data: stopLines(t, rows, fileLines, nearbyOpen) };
     lineLayers.push(...stopLineLayers());
   } else if (route !== null && lines !== null) {
-    sources[ROUTE_SOURCE] = { type: "geojson", data: lines };
-    lineLayers.push(...routeLayers(t, route.badge, directionShown()));
+    sources[ROUTE_SOURCE] = { type: "geojson", data: skippedPieces(lines, routeDetours, new Date()) };
+    // Dashed from where the detours' own paths appear.
+    lineLayers.push(...routeLayers(t, route.badge, directionShown(), VEHICLE_ZOOM));
   }
   if (detours !== null) {
     sources[PATHS_SOURCE] = { type: "geojson", data: pathData() };

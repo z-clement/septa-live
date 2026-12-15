@@ -12,6 +12,7 @@ import {
   METRES_PER_DEGREE_LON_AT_EQUATOR,
   PATHS_SOURCE,
   SAME_PLACE_METRES,
+  SKIP_MATCH_METRES,
   detourInEffect,
   diagramSpans,
   inEffect,
@@ -20,10 +21,12 @@ import {
   parseMarkId,
   pathCollection,
   pathLayers,
+  skippedPieces,
   stopClosurePlaces,
   stopDetourLabels,
 } from "../../web/detours.js";
 import { routeDirections } from "../../web/directions.js";
+import { routeLines } from "../../web/route.js";
 import { DETOUR, THEMES } from "../../web/theme.js";
 
 const fixture = (name) =>
@@ -662,4 +665,40 @@ test("a detour's label names the streets it takes off its route", () => {
     [null, "Detour"],
   ];
   for (const [steps, expected] of cases) assert.equal(label(steps), expected, JSON.stringify(steps));
+});
+
+const ROUTE_23 = JSON.parse(readFileSync(new URL("../fixtures/detours-route-bus-23/20261214T143904Z.json", import.meta.url), "utf8"));
+/** skippedPieces()'s features as `[direction_id, skipped, how many points]`. */
+const pieces = (collection) => collection.features.map((f) => [f.properties.direction_id, f.properties.skipped, f.geometry.coordinates.length]);
+
+test("skippedPieces cuts out the stretch each detour in effect skips, in its own direction only", () => {
+  const lines = routeLines(ROUTE_23);
+  // 10:00 in Philadelphia: only the 8th and Susquehanna detour; 16:00: the Germantown Av one too.
+  const morning = skippedPieces(lines, ROUTE_23.detours, new Date("2026-12-14T15:00:00Z"));
+  assert.deepEqual(pieces(morning), [[0, false, 60], [0, true, 4], [0, false, 12], [1, false, 63]]);
+  assert.deepEqual(morning.features[1].geometry.coordinates, [
+    [-75.14823279673293, 39.990528982216105],
+    [-75.14824, 39.99048],
+    [-75.14934, 39.98539],
+    [-75.14934603979117, 39.985390827105164],
+  ]);
+  assert.deepEqual(pieces(skippedPieces(lines, ROUTE_23.detours, new Date("2026-12-14T21:00:00Z"))), [
+    [0, false, 19], [0, true, 7], [0, false, 38], [0, true, 4], [0, false, 12], [1, false, 63],
+  ]);
+  // After the long one ends, nothing is cut.
+  assert.deepEqual(pieces(skippedPieces(lines, ROUTE_23.detours, new Date("2027-01-02T15:00:00Z"))), [[0, false, 72], [1, false, 63]]);
+});
+
+test(`skippedPieces leaves the line solid when an end is more than ${SKIP_MATCH_METRES} m off it, or the ends run backwards`, () => {
+  const lines = routeLines(ROUTE_23);
+  const now = new Date("2026-12-14T15:00:00Z");
+  const [long] = ROUTE_23.detours;
+  const metresEast = (m) => m / (METRES_PER_DEGREE_LON_AT_EQUATOR * Math.cos((39.99 * Math.PI) / 180));
+  const moved = (m) => [{ ...long, skipped: [[long.skipped[0][0] + metresEast(m), long.skipped[0][1]], ...long.skipped.slice(1)] }];
+  // 10th St runs a little west of north here, so 25 m east is under 30 m from it and 40 m east is over.
+  assert.deepEqual(pieces(skippedPieces(lines, moved(25), now)), [[0, false, 60], [0, true, 4], [0, false, 12], [1, false, 63]]);
+  assert.deepEqual(pieces(skippedPieces(lines, moved(40), now)), [[0, false, 72], [1, false, 63]]);
+  assert.deepEqual(pieces(skippedPieces(lines, [{ ...long, skipped: [...long.skipped].reverse() }], now)), [[0, false, 72], [1, false, 63]]);
+  assert.deepEqual(pieces(skippedPieces(lines, [{ ...long, direction_id: null }], now)), [[0, false, 72], [1, false, 63]]);
+  assert.deepEqual(pieces(skippedPieces(lines, null, now)), [[0, false, 72], [1, false, 63]]);
 });
