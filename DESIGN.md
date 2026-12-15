@@ -250,6 +250,9 @@ What the page shows without the rider's location.
   detour's skipped stretch.
 - **A route with no shapes** says in words, at the head of the sheet,
   that SEPTA publishes no line or stops for it, and the map doesn't move.
+- **A line in neither live feed** (the metro, the D1 and D2) says so in
+  the same place: "SEPTA's live feeds don't include this line, so no
+  times are shown." Its stops list with no times and no data age.
 - **The sheet lists one direction,** with a switch: two plates side by
   side, each naming a direction by its destination with the direction
   under it; the one on view has a keyline (`direction_id` 0 is a
@@ -365,8 +368,8 @@ What the page shows without the rider's location.
 - **One row per route and direction that serves the stop,** as on the
   sign, with every live time. Rows with times come first, soonest
   first; the rest follow, saying why they have none: "No live time"
-  when the feed has none for this stop, "No live data" for a route in
-  neither feed, and "Not served" when every trip skips the stop or a
+  when the feed has none for this stop, "No times" for a route in
+  neither feed (the metro, the D1 and D2), and "Not served" when every trip skips the stop or a
   detour bypasses it. Trips that skip the stop while others serve it
   aren't mentioned: the feed lists skipped visits for trips far ahead
   too, so a count would say little.

@@ -143,11 +143,10 @@ Esc (`escape`), and hover.
   St three times, in three towns); the place's title takes its street
   order from its first stop, not from what the rider typed; the place's
   map draws only its keys, no lines of its own.
-- **The metro's wording:** the L1, B1, B2, B3, D1 and D2 are in neither
-  live feed, and there is no timetable, so they show "No live data"
-  (`NO_LIVE_DATA`, `web/stop.js`). Say plainly that neither live nor
-  scheduled times are shown for the metro, perhaps with a link to
-  SEPTA's schedule. Scheduled metro times wait for a data source.
+- **The metro's schedule:** the lines in neither live feed
+  (`NO_LIVE_DATA`) say "No times", with no link; scheduled times, or a
+  link to SEPTA's schedule once its address is checked, wait for a
+  data source.
 - **A route's view:** a stop's time reads "Now" when a vehicle is at the
   stop (DESIGN.md, "A stop's time").
 - **The stop panel's map:** vehicles sit on the street's centre, so
