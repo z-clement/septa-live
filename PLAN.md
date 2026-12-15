@@ -136,8 +136,6 @@ Esc (`escape`), and hover.
   data source.
 - **The stop panel's map:** vehicles sit on the street's centre, so
   where routes run side by side one is a few pixels off its line.
-- **A detour's skipped stretch** dashed on the maps (DESIGN.md, "At
-  street scale").
 
 ### Publishing
 

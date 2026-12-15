@@ -189,8 +189,10 @@ The routes near the rider, each once, its directions folded in (Sketch
   a magenta-striped square for a closed stop.
 - **At street scale, a detour draws its lines:** its path is a solid
   magenta line, where the vehicles go; on a route's view, the stretch it
-  skips stays in the line's own colour, faded and dashed, with its stops
-  hollow.
+  skips stays in the line's own colour, faded and dashed, under the rest
+  of the route, so a street the route still runs on stays solid. A
+  stretch whose ends don't meet the route's line within 30 m stays solid
+  rather than dashed on a guess.
 - **A vehicle glides to each reported position** in under a second, then
   rests there. Sliding over the whole time between readings would show
   places the feed never reported; a short glide only takes the jolt out
