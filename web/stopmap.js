@@ -135,7 +135,8 @@ export function stopVehicleIds(rows) {
 }
 
 /**
- * How the map frames the stop: on the stop and each row's next vehicle.
+ * How the map frames the stop: centred on it, wide enough for each row's
+ * next vehicle.
  *
  * Only a row's next live time counts: framing a later vehicle when the next
  * has no position would zoom out for the wrong trip. A scheduled time has
@@ -146,7 +147,9 @@ export function stopVehicleIds(rows) {
  * @param positions a Map from `vehicle_id` to `[lon, lat]`.
  * @returns null when the stop's position is unknown; `{center, zoom}` at
  *   STREET_ZOOM when no row's next vehicle has a position; else
- *   `{bounds: [[west, south], [east, north]], maxZoom}`.
+ *   `{bounds: [[west, south], [east, north]], maxZoom, centred: true}`,
+ *   the bounds even on each side of the stop, so the map keeps the same
+ *   room on every side to leave it in the middle.
  */
 export function stopFrame(position, rows, positions) {
   if (position === null) return null;
@@ -157,13 +160,15 @@ export function stopFrame(position, rows, positions) {
     })
     .filter((p) => p !== undefined);
   if (points.length === 0) return { center: position, zoom: STREET_ZOOM };
-  const lons = [position[0], ...points.map((p) => p[0])];
-  const lats = [position[1], ...points.map((p) => p[1])];
+  const [lon, lat] = position;
+  const dLon = Math.max(...points.map((p) => Math.abs(p[0] - lon)));
+  const dLat = Math.max(...points.map((p) => Math.abs(p[1] - lat)));
   return {
     bounds: [
-      [Math.min(...lons), Math.min(...lats)],
-      [Math.max(...lons), Math.max(...lats)],
+      [lon - dLon, lat - dLat],
+      [lon + dLon, lat + dLat],
     ],
     maxZoom: FRAME_MAX_ZOOM,
+    centred: true,
   };
 }

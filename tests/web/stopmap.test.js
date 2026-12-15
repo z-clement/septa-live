@@ -64,41 +64,36 @@ test("the map draws every vehicle with a live time at the stop", () => {
   assert.deepEqual(stopVehicleIds(rowsAt("140")), new Set());
 });
 
-test("Erie Av & Broad St: framed on the stop and each row's next vehicle, not the later ones", () => {
-  // Route 56's next, 3237, to the west; route 53's, 3335, far to the north-west. Route 56's 3794 is
-  // farther west than 3237 but isn't next.
-  assert.deepEqual(frameAt("21260"), {
-    bounds: [
-      [-75.19436645507812, 40.009208],
-      [-75.151439, 40.0512809753418],
-    ],
-    maxZoom: FRAME_MAX_ZOOM,
-  });
+/** A centred frame: the stop at `[lon, lat]` with `dLon` and `dLat` to each side. */
+const around = ([lon, lat], dLon, dLat) => ({
+  bounds: [
+    [lon - dLon, lat - dLat],
+    [lon + dLon, lat + dLat],
+  ],
+  maxZoom: FRAME_MAX_ZOOM,
+  centred: true,
+});
+
+test("Erie Av & Broad St: centred on the stop, wide enough for each row's next vehicle, not the later ones", () => {
+  // Route 56's next, 3237, is due west at -75.19436645507812; route 53's, 3335, far to the north at
+  // 40.0512809753418. Route 56's 3794 is farther west than 3237 but isn't next.
+  const stop = [-75.151439, 40.009208];
+  assert.deepEqual(frameAt("21260"), around(stop, stop[0] - -75.19436645507812, 40.0512809753418 - stop[1]));
 });
 
 test("Erie Av & Germantown Av: a next vehicle with no position isn't framed, nor is the one after it", () => {
   // Route 53's next, 3336, is a few metres from the stop; route 56's next, 3819, has no position, and
   // its 3311 in Frankford would zoom out for the wrong trip.
-  assert.deepEqual(frameAt("21261"), {
-    bounds: [
-      [-75.150671, 40.009193420410156],
-      [-75.15062713623047, 40.009233],
-    ],
-    maxZoom: FRAME_MAX_ZOOM,
-  });
+  const stop = [-75.150671, 40.009233];
+  assert.deepEqual(frameAt("21261"), around(stop, -75.15062713623047 - stop[0], stop[1] - 40.009193420410156));
 });
 
 test("Aramingo Av & Venango St: a scheduled time draws and frames nothing; the first live time after it is framed", () => {
   assert.deepEqual(stopVehicleIds(rowsAt("24019")), new Set(["3299", "3522"]));
-  // Route 25's next time is a trip not yet started; its bus 3522, to the north-east, is framed with
-  // route 53's 3299, to the north-west.
-  assert.deepEqual(frameAt("24019"), {
-    bounds: [
-      [-75.14124298095703, 39.99351],
-      [-75.0794906616211, 40.023319244384766],
-    ],
-    maxZoom: FRAME_MAX_ZOOM,
-  });
+  // Route 25's next time is a trip not yet started; its bus 3522, to the north-east at
+  // 40.023319244384766, is framed with route 53's 3299, farther away to the west at -75.14124298095703.
+  const stop = [-75.096958, 39.99351];
+  assert.deepEqual(frameAt("24019"), around(stop, stop[0] - -75.14124298095703, 40.023319244384766 - stop[1]));
 });
 
 test("a stop with no vehicle to frame is shown at street scale; one with no position isn't framed", () => {

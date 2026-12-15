@@ -691,10 +691,11 @@ function moveToFrame(frame, margin = 0) {
     map.easeTo({ center: frame.center, zoom: frame.zoom - out });
     return;
   }
-  // Room up and to the right for the key on its leader.
+  // Room up and to the right for the key on its leader; on every side for a centred frame, so its middle stays the clear area's.
   const { top, right, bottom, left } = fitPadding();
   const key = KEY_OFFSET + KEY_SIDE / 2;
-  const padding = { top: top + key + margin, right: right + key + margin, bottom: bottom + margin, left: left + margin };
+  const even = frame.centred === true ? key : 0;
+  const padding = { top: top + key + margin, right: right + key + margin, bottom: bottom + even + margin, left: left + even + margin };
   map.fitBounds(frame.bounds, { padding, maxZoom: frame.maxZoom - out });
 }
 
