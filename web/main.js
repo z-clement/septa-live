@@ -738,8 +738,8 @@ function showTimes() {
   }
   const onView = directionOnView(directions, direction);
   if (onView === null) return;
-  const next = nextTimes(routeTrips.trips, onView.direction_id);
   const now = Date.now() / 1000;
+  const next = nextTimes(routeTrips.trips, onView.direction_id, now);
   showStopTimes((id) => stopLabel(next, id, now), ageLabel(routeTrips.feed_timestamp, now));
 }
 

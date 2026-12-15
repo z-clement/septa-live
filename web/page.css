@@ -712,6 +712,20 @@ body {
   font-weight: 500;
 }
 
+/* A scheduled time: lighter and smaller than a live one, so it never reads as live. */
+.scheduled .time-value {
+  color: var(--secondary);
+  font-weight: 500;
+}
+
+.stop-time.scheduled .time-value {
+  font-size: 16px;
+}
+
+.scheduled .time-unit {
+  margin-left: 3px;
+}
+
 .stop::before {
   content: "";
   position: absolute;

@@ -347,7 +347,7 @@ function setText(node, text) {
  * Show each listed stop's time and the data's age, or clear them.
  *
  * @param labelFor called with a `stop_id`, returning stopLabel()'s
- *   `{value, unit, quiet}`; or null to clear the times.
+ *   `{value, unit, quiet, scheduled}`; or null to clear the times.
  * @param age ageLabel()'s text, or null to leave it out.
  */
 export function showStopTimes(labelFor, age) {
@@ -357,6 +357,7 @@ export function showStopTimes(labelFor, age) {
     const cell = row.querySelector(".stop-time");
     const label = labelFor === null ? null : labelFor(row.dataset.stop);
     cell.classList.toggle("quiet", label?.quiet ?? false);
+    cell.classList.toggle("scheduled", label?.scheduled ?? false);
     const key = label === null ? "" : `${label.value}|${label.unit ?? ""}`;
     if (cell.dataset.shown === key) continue;
     cell.dataset.shown = key;

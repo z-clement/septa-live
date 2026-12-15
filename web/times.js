@@ -37,33 +37,54 @@ export const hasVehicle = (trip) => {
 };
 
 /**
+ * Whether a trip's time at a stop is shown, and as what.
+ *
+ * @param at the visit's time (visitTime()'s), POSIX seconds, or null.
+ * @param now POSIX seconds.
+ * @returns "live" for a trip with a vehicle (a passed time stays, since the
+ *   feed lags); "scheduled" for a placeholder trip's time not yet passed,
+ *   since no vehicle says the trip is late; else null, as for a trip with
+ *   no vehicle id at all.
+ */
+export function timeKind(trip, at, now) {
+  if (at === null) return null;
+  if (hasVehicle(trip)) return "live";
+  return PLACEHOLDER.test(trip?.vehicle_id ?? "") && at >= now ? "scheduled" : null;
+}
+
+/**
  * The next time at each stop of one direction.
  *
  * @param trips the Worker's `/bus/routes/<route_id>` trips.
  * @param directionId the direction's `direction_id`.
- * @returns a Map from `stop_id` to its earliest live time (`arrival`,
- *   else `departure`, POSIX seconds), or NOT_SERVED when every visit to it
- *   is skipped. A stop with no visits, or with no live time, isn't in it.
- *   A trip whose direction can't be read is left out. Only a trip with a
- *   vehicle (hasVehicle) gives times, but any running trip's visit that
- *   isn't skipped, timed or not, means the stop is served.
+ * @param now POSIX seconds, for timeKind().
+ * @returns a Map from `stop_id` to its earliest time as `{at, scheduled}`
+ *   (`at` the `arrival`, else `departure`, POSIX seconds; `scheduled` when
+ *   timeKind() says so, a live time winning a tie), or NOT_SERVED when
+ *   every visit to it is skipped. A stop with no visits, or with no time,
+ *   isn't in it. A trip whose direction can't be read is left out. Any
+ *   running trip's visit that isn't skipped, timed or not, means the stop
+ *   is served.
  */
-export function nextTimes(trips, directionId) {
+export function nextTimes(trips, directionId, now) {
   const next = new Map();
   const skipped = new Set();
   const visited = new Set();
   for (const trip of Array.isArray(trips) ? trips : []) {
     if (trip?.direction_id !== directionId || !isRunning(trip)) continue;
-    const live = hasVehicle(trip);
     for (const stop of Array.isArray(trip.stops) ? trip.stops : []) {
       const id = stop?.stop_id;
       if (typeof id !== "string") continue;
       if (stop.schedule_relationship === "SKIPPED") skipped.add(id);
       else visited.add(id);
-      if (!live) continue;
       const at = visitTime(stop.schedule_relationship, stop.arrival, stop.departure);
+      const kind = timeKind(trip, at, now);
+      if (kind === null) continue;
+      const scheduled = kind === "scheduled";
       const earliest = next.get(id);
-      if (at !== null && (earliest === undefined || at < earliest)) next.set(id, at);
+      if (earliest === undefined || at < earliest.at || (at === earliest.at && earliest.scheduled && !scheduled)) {
+        next.set(id, { at, scheduled });
+      }
     }
   }
   for (const id of skipped) if (!visited.has(id)) next.set(id, NOT_SERVED);
@@ -92,6 +113,12 @@ export function timeLabel(at, now) {
   return { value: clockTime(at), unit: null };
 }
 
+/**
+ * How a scheduled time reads: always a clock time, marked, so it never
+ * reads as live: `{value: "5:12", unit: "sched."}`.
+ */
+export const scheduledLabel = (at) => ({ value: clockTime(at), unit: "sched." });
+
 /** A moment (POSIX seconds) as Philadelphia's clock reads it, without am or pm: "5:42". */
 export function clockTime(at) {
   const parts = clock.formatToParts(new Date(at * 1000));
@@ -103,14 +130,16 @@ export function clockTime(at) {
  * What a stop's row says.
  *
  * @param next nextTimes()'s Map.
- * @returns timeLabel()'s `{value, unit}` with `quiet: false`, or "Not
- *   served" or "No live time" with `unit: null, quiet: true`.
+ * @returns `{value, unit, quiet, scheduled}`: timeLabel()'s, or
+ *   scheduledLabel()'s with `scheduled: true`, with `quiet: false`; or
+ *   "Not served" or "No live time" with `unit: null, quiet: true`.
  */
 export function stopLabel(next, stopId, now) {
-  const at = next.get(stopId);
-  if (at === undefined) return { value: "No live time", unit: null, quiet: true };
-  if (at === NOT_SERVED) return { value: "Not served", unit: null, quiet: true };
-  return { ...timeLabel(at, now), quiet: false };
+  const time = next.get(stopId);
+  if (time === undefined) return { value: "No live time", unit: null, quiet: true, scheduled: false };
+  if (time === NOT_SERVED) return { value: "Not served", unit: null, quiet: true, scheduled: false };
+  if (time.scheduled) return { ...scheduledLabel(time.at), quiet: false, scheduled: true };
+  return { ...timeLabel(time.at, now), quiet: false, scheduled: false };
 }
 
 /**
