@@ -10,23 +10,27 @@ is polished. The route's view, the stop panel and the vehicle panel are
 good enough for the draft; their remaining work is in the backlog.
 In order:
 
-1. **Search, open questions** (DESIGN.md, "Search"; built in
-   `web/search.js`, `web/searchpanel.js` and `web/place.js`): a metro
-   station named after its cross street alone ("Erie" on the B1, listed
-   apart from Erie Av & Broad St): join a station within 150 m of a
-   corner to that place?; a corner's signs repeat names (do the keys
-   suffice?); same-named places with no location to tell them apart
-   ("broad st" lists Broad St & Main St three times, in three towns);
-   the place's title takes its street order from its first stop, not
-   from what the rider typed; the place's map has no lines or vehicles of
-   its own, only its keys.
-2. **Installable:** a manifest and a home-screen icon. The name, logo
-   and icon need a design pass; a placeholder will do for the draft.
-3. **Saved routes** (DESIGN.md, "Near you", "The network overview",
+1. **Installable:** a manifest and a home-screen icon, so the page can
+   be added to a phone's home screen and opens without the browser's
+   bars. `web/index.html` has none yet: no manifest link, icon,
+   `apple-touch-icon` or `theme-color`. To add: `web/manifest.webmanifest`
+   (name, short name, `start_url` and `scope` relative to the page,
+   `display: standalone`, background and theme colours from `page.css`'s
+   `--sheet`/`--land`, light and dark), icons at 192 and 512 px plus a
+   maskable one, and the links and `theme-color` metas (one per colour
+   scheme) in `index.html`. The name ("septa-live" is a working title),
+   logo and icon need a design pass; a placeholder will do for the
+   draft, drawn in septa-live's own look (DESIGN.md, "Foundations"),
+   never another app's. First step: ask whether offline use (a service
+   worker) is in scope; it must never serve old times or positions as
+   current ("an old time is a wrong one"). Check: a test that the
+   manifest parses and names icons that exist; the install prompt and
+   the home-screen icon by eye on a phone.
+2. **Saved routes** (DESIGN.md, "Near you", "The network overview",
    "A route's view"): listed first in Near you, the overview's sheet and
    search before anything is typed; saved and unsaved by a star in the
    route's view field.
-4. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
+3. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
    the left, the map on the right). The page is phone-first, so this
    comes last. Needs a quick design pass first.
 
@@ -112,6 +116,15 @@ route's other direction (faded), and the 250 ms take-over
 
 ### Routes, stops and maps
 
+- **Search's open questions** (DESIGN.md, "Search"; `web/search.js`,
+  `web/searchpanel.js`, `web/place.js`): a metro station named after
+  its cross street alone ("Erie" on the B1, listed apart from Erie Av &
+  Broad St): join a station within 150 m of a corner to that place?; a
+  corner's signs repeat names (do the keys suffice?); same-named places
+  with no location to tell them apart ("broad st" lists Broad St & Main
+  St three times, in three towns); the place's title takes its street
+  order from its first stop, not from what the rider typed; the place's
+  map draws only its keys, no lines of its own.
 - **A route's view:** a stop's time reads "Now" when a vehicle is at the
   stop (DESIGN.md, "A stop's time").
 - **The stop panel's map:** vehicles sit on the street's centre, so
@@ -245,7 +258,10 @@ order, shapes as pieces with `trip_count`, detours with
 - **Screenshots** (local, gitignored, run outside the sandbox since Brave
   can't start in it): `tools/shoot-stop-panel.mjs`,
   `tools/shoot-vehicle-panel.mjs`, `tools/shoot-times.mjs` (any page
-  address, a route's view included, with a script run before the shot)
+  address, a route's view included, with a script run before the shot
+  and an optional wait after it, long enough for search to load the
+  stops; it prints only the page's text, so a check writes what it
+  found into the page)
   and `tools/shoot-nearby.mjs` (which
   fakes the location and its permission; usage in their head comments; quote
   arguments holding `?`). They drive headless `/usr/bin/brave` over
