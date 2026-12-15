@@ -12,15 +12,14 @@ In order:
 
 1. **Near you lists routes, not stops** (DESIGN.md, "Near you"; Sketch
    11, `tools/design-sketches/board11.mjs`). Replaces `nearbyStops` and
-   the signs in `web/nearby.js` and the sheet. The stop entries list a
-   stop's routes but not their directions, so a direction's nearest stop
-   comes from the route files' stops per direction. First step: a pure
-   function from the entries, the route files and the rider's position
-   to the listed routes, each direction with its nearest stop and
-   distance, tested against the Erie & Broad fixtures. Then the closed
-   item, the opened item, and the map's badge plates. Open: when the
-   route files load (a route can't be placed in the list until
-   its file says where its directions stop).
+   the signs in the sheet. Built: `nearbyRoutes` (which routes, in
+   what order, from the stop entries alone, so a route keeps its place
+   while its file loads) and `directionsNear` (each direction's nearest
+   stop, from the route's file). Next: the closed item in the sheet
+   (`web/main.js` `showNearbyLive`, the sheet's `showNearby`), loading
+   the listed routes' files with `loadRouteFiles`. Open: what a
+   direction shows while its file loads, and when the file fails. Then
+   the opened item, and the map's badge plates.
 2. **The vehicle panel keeps the rider's stop in view.** Opened from a
    stop's time (a nearby stop, then the vehicle that's due), the panel
    scrolls its diagram to the vehicle's next stops, and the time at the

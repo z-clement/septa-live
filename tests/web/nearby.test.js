@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import { routeDirections } from "../../web/directions.js";
 import {
+  directionsNear,
   distanceLabel,
   metresBetween,
   nearbyFrame,
@@ -133,6 +135,51 @@ test("nearbyRoutes takes each route's nearest stop, skips stops with no position
     nearbyRoutes(entries, [-75.15, 40.0]).map(({ key }) => key),
     ["bus-47", "bus-12", "bus-23"],
   );
+});
+
+test("directionsNear gives each of a route's directions its nearest stop", () => {
+  // Checked with an independent haversine over the raw route file.
+  const directions = routeDirections(JSON.parse(readFileSync(fixture("detours-route-bus-56/20261214T143904Z.json"), "utf8")));
+  const listed = directionsNear(directions, ERIE_AND_BROAD).map(({ stop, ...d }) => ({
+    ...d,
+    stop: { ...stop, metres: Math.round(stop.metres * 10) / 10 },
+  }));
+  assert.deepEqual(listed, [
+    {
+      direction_id: 0,
+      name: "Westbound",
+      destination: "23rd-Venango & Bakers Centre",
+      compass: "west",
+      stop: { stop_id: "21261", name: "Erie Av & Germantown Av", position: [-75.150671, 40.009233], metres: 40.8 },
+    },
+    {
+      direction_id: 1,
+      name: "Eastbound",
+      destination: "Torresdale-Cottman",
+      compass: "east",
+      stop: { stop_id: "21260", name: "Erie Av & Broad St", position: [-75.151439, 40.009208], metres: 49.5 },
+    },
+  ]);
+});
+
+test("directionsNear has no stop for a direction it can't place, breaks ties by stop_id, and nothing for a route file it lacks", () => {
+  const stop = (stop_id, lon) => ({ stop_id, name: `Stop ${stop_id}`, position: lon === null ? null : [lon, 40.0] });
+  const direction = (direction_id, stops) => ({ direction_id, name: "Loop", destination: "Somewhere", compass: null, stops });
+  const listed = directionsNear(
+    [
+      direction(3, [stop("8", -75.1502), stop("40", -75.1502), stop("2", -75.16)]),
+      direction(0, null),
+      direction(1, []),
+      direction(2, [stop("5", null)]),
+    ],
+    [-75.15, 40.0],
+  );
+  assert.deepEqual(
+    listed.map((d) => [d.direction_id, d.stop?.stop_id ?? null]),
+    [[3, "40"], [0, null], [1, null], [2, null]],
+  );
+  assert.equal(directionsNear(null, [-75.15, 40.0]), null);
+  assert.equal(directionsNear(undefined, [-75.15, 40.0]), null);
 });
 
 const near = (a, b) => Math.abs(a - b) < 1e-7;

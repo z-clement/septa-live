@@ -81,6 +81,32 @@ export function nearbyRoutes(entries, position) {
   return [...cut.filter((r) => !NO_LIVE_DATA.has(r.key)), ...cut.filter((r) => NO_LIVE_DATA.has(r.key))];
 }
 
+/**
+ * Each of a route's directions with its stop nearest the rider, however
+ * far: a one-way pair or a loop's end can put it past NEAR_METRES.
+ *
+ * @param directions routeDirections()'s, or null or undefined while the
+ *   route's file is missing.
+ * @param position the rider's `[lon, lat]`.
+ * @returns null without directions; else the directions in order, each
+ *   with `stop` `{stop_id, name, position, metres}`, or null when none of
+ *   its stops has a position. Equal distances go to the lower `stop_id`.
+ */
+export function directionsNear(directions, position) {
+  if (directions === null || directions === undefined) return null;
+  return directions.map(({ stops, ...direction }) => {
+    let stop = null;
+    for (const s of stops ?? []) {
+      if (s.position === null) continue;
+      const metres = metresBetween(position, s.position);
+      if (stop === null || metres < stop.metres || (metres === stop.metres && s.stop_id < stop.stop_id)) {
+        stop = { stop_id: s.stop_id, name: s.name, position: s.position, metres };
+      }
+    }
+    return { ...direction, stop };
+  });
+}
+
 /** The vertices of the accuracy disc's outline. */
 const DISC_STEPS = 48;
 
