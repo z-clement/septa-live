@@ -999,7 +999,7 @@ function stopBack() {
 /** The route keys of each of the place's stops, by `stop_id`, once routes.json is loaded; null until then. */
 function placeKeys(signs) {
   if (routes === null) return null;
-  const arrivals = placeArrivals?.ids === placeIds?.join(",") ? placeArrivals.arrivals : [];
+  const arrivals = placeArrivals !== null && placeArrivals.ids === placeIds?.join(",") ? placeArrivals.arrivals : [];
   return new globalThis.Map(signs.map((s) => [s.stop_id, stopRouteKeys({ stopId: s.stop_id, entry: stops.get(s.stop_id) ?? null, arrivals, routes })]));
 }
 
