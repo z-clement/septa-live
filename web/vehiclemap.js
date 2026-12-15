@@ -213,11 +213,13 @@ function otherDirections(lines, directionId) {
  * @param lines a Map from route key to routeLines()'s, or null likewise.
  * @param detours a Map from route key to its file's `detours`.
  * @param {Date} now
- * @returns `{key, direction_id, collection}`, or null when there is no
- *   current trip, its route isn't in routes.json once, its file isn't
- *   loaded or can't be read, or it doesn't list the trip's direction.
+ * @param riderStop the `stop_id` the panel was opened from, or null.
+ * @returns `{key, direction_id, collection, stops}`: `stops`
+ *   stopsToRider()'s. Null when there is no current trip, its route isn't
+ *   in routes.json once, its file isn't loaded or can't be read, or it
+ *   doesn't list the trip's direction.
  */
-export function vehicleLines({ vehicle, trips, feedTime, routes, directions, lines, detours, now }) {
+export function vehicleLines({ vehicle, trips, feedTime, routes, directions, lines, detours, now, riderStop = null }) {
   const trip = currentTrip(trips, vehicle);
   const key = trip === null ? null : tripKey(trip, routes);
   const listed = key === null ? null : directions.get(key) ?? null;
@@ -231,7 +233,64 @@ export function vehicleLines({ vehicle, trips, feedTime, routes, directions, lin
     key,
     direction_id: direction.direction_id,
     collection: { type: "FeatureCollection", features: [...otherDirections(pieces, direction.direction_id), ...own] },
+    stops: stopsToRider({ trip, direction, spans, riderStop }),
   };
+}
+
+/**
+ * The stops the trip still serves before the rider's stop, so the rider
+ * can count them on the map.
+ *
+ * @param trip currentTrip()'s.
+ * @param direction routeDirections()'s entry for the trip's direction.
+ * @param spans diagramSpans()'s for the direction.
+ * @param riderStop the `stop_id` the panel was opened from, or null.
+ * @returns a FeatureCollection of Points with `stop_id`, in the trip's
+ *   order up to the first visit to `riderStop`; empty without one, or when
+ *   the trip doesn't list it. A stop the trip skips or a detour bypasses
+ *   is left off, as is one not listed once in the direction or without a
+ *   position.
+ */
+export function stopsToRider({ trip, direction, spans, riderStop }) {
+  const visits = (Array.isArray(trip.stops) ? trip.stops : []).filter((s) => typeof s?.stop_id === "string");
+  const riderAt = riderStop === null ? -1 : visits.findIndex((s) => s.stop_id === riderStop);
+  const stops = Array.isArray(direction.stops) ? direction.stops : [];
+  const features = visits.slice(0, Math.max(riderAt, 0)).flatMap((s) => {
+    const k = s.schedule_relationship === "SKIPPED" ? null : indexOnce(stops, s.stop_id);
+    if (k === null || stops[k].position === null || spans.some(({ first, last }) => k >= first && k <= last)) return [];
+    return [{ type: "Feature", geometry: { type: "Point", coordinates: stops[k].position }, properties: { stop_id: s.stop_id } }];
+  });
+  return { type: "FeatureCollection", features };
+}
+
+export const WAY_STOPS_SOURCE = "vehicle-way-stops";
+/** The stops before the rider's: smaller than a stop's square, which marks the rider's own. */
+export const WAY_STOP_SIDE = 6;
+/** From street scale, where the stops stand apart enough to count. */
+export const WAY_STOP_ZOOM = 15;
+
+const SEP = "|";
+
+/** The image id of a stop before the rider's: a sheet-coloured square keyed in the route's colour. */
+export const wayStopId = (t, route) => ["waystop", t.sheet, route.color ?? t.ink].join(SEP);
+
+/** Read a stop before the rider's image id back: `{kind: "waystop", fill, edge}`, or null for any other id. */
+export function parseWayStopId(id) {
+  const [kind, ...parts] = id.split(SEP);
+  return kind === "waystop" && parts.length === 2 ? { kind, fill: parts[0], edge: parts[1] } : null;
+}
+
+/** The stops before the rider's (stopsToRider()'s) on the open vehicle's way ahead, from WAY_STOP_ZOOM. */
+export function wayStopLayers(t, route) {
+  return [
+    {
+      id: "vehicle-way-stops",
+      type: "symbol",
+      source: WAY_STOPS_SOURCE,
+      minzoom: WAY_STOP_ZOOM,
+      layout: { "icon-image": wayStopId(t, route), "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-rotation-alignment": "viewport" },
+    },
+  ];
 }
 
 /**

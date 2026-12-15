@@ -8,7 +8,19 @@ import { offset } from "../../web/placement.js";
 import { routeLines } from "../../web/route.js";
 import { currentTrip, goesOn } from "../../web/vehicle.js";
 import { FRAME_MAX_ZOOM, STREET_ZOOM } from "../../web/stopmap.js";
-import { FOLLOW_EDGE, STOP_ON_LINE_METRES, nearEdge, tripLines, vehicleFrame, vehicleLines, wayAhead } from "../../web/vehiclemap.js";
+import {
+  FOLLOW_EDGE,
+  STOP_ON_LINE_METRES,
+  nearEdge,
+  parseWayStopId,
+  stopsToRider,
+  tripLines,
+  vehicleFrame,
+  vehicleLines,
+  wayAhead,
+  wayStopId,
+} from "../../web/vehiclemap.js";
+import { THEMES } from "../../web/theme.js";
 import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.js";
 
 // A street running north at lon -75.13, a stop every 0.001° of latitude (about 110 m).
@@ -286,11 +298,50 @@ test("the open vehicle's lines come from its current trip's route file, once loa
     key: "bus-47",
     direction_id: direction.direction_id,
     collection: { type: "FeatureCollection", features: [...other, ...features] },
+    stops: { type: "FeatureCollection", features: [] },
   });
+  // Opened from 5th St & Pike St: the five stops before it.
+  assert.deepEqual(
+    vehicleLines({ ...loaded(ROUTE_47), riderStop: "16258" }).stops.features.map((f) => f.properties.stop_id),
+    ["16253", "16254", "16255", "16256", "16257"],
+  );
   assert.equal(vehicleLines(loaded(null)), null);
   assert.equal(vehicleLines({ ...loaded(ROUTE_47), directions: new Map() }), null);
   assert.equal(vehicleLines({ ...loaded(ROUTE_47), trips: [] }), null);
   assert.equal(vehicleLines({ ...loaded(ROUTE_47), vehicle: { ...v, trip_id: null } }), null);
+});
+
+test("route 47's stops before the rider's: those the trip still serves, none skipped or bypassed by the detour", () => {
+  const ROUTE_47 = json("detours-route-bus-47/20261214T041848Z.json");
+  const v = VEHICLES.vehicles.find((x) => x.vehicle_id === "8601");
+  const trip = currentTrip(TRIPS.trips.filter((t) => t.vehicle_id === "8601"), v);
+  const { direction } = tripOn(ROUTE_47, "8601");
+  const spans = diagramSpans(ROUTE_47.detours, direction, new Date(TRIPS.header.timestamp * 1000));
+  const before = (riderStop, t = trip) => stopsToRider({ trip: t, direction, spans, riderStop });
+  const points = (ks) => ks.map((k) => ({ type: "Feature", geometry: { type: "Point", coordinates: stopAt(direction, k) }, properties: { stop_id: direction.stops[k].stop_id } }));
+
+  // To 6th St & Allegheny Av: 5th St & Cayuga St to 6th St & Erie Av (24 isn't on this trip), then four the detour skips.
+  assert.equal(direction.stops[31].name, "6th St & Allegheny Av");
+  assert.deepEqual(before("16263"), { type: "FeatureCollection", features: points([18, 19, 20, 21, 22, 23, 25, 26]) });
+  // A stop in the detour's span is left off even when the feed doesn't mark it skipped.
+  const unmarked = { ...trip, stops: trip.stops.map((s) => (s.stop_id === "16260" ? { ...s, schedule_relationship: "SCHEDULED" } : s)) };
+  assert.deepEqual(before("16263", unmarked), before("16263"));
+  // The rider's stop next, not on the trip, or none: nothing to count.
+  const none = { type: "FeatureCollection", features: [] };
+  assert.deepEqual([before("16253"), before("99999"), before(null)], [none, none, none]);
+  // A stop without a position is left off rather than placed on a guess.
+  const unplaced = { ...direction, stops: direction.stops.map((s, k) => (k === 20 ? { ...s, position: null } : s)) };
+  assert.deepEqual(stopsToRider({ trip, direction: unplaced, spans, riderStop: "16257" }).features, points([18, 19, 21]));
+});
+
+test("a stop before the rider's is keyed in the route's colour, or in ink without one, and its id reads back", () => {
+  const t = THEMES.dark;
+  const id = wayStopId(t, { label: "47", color: "#E8A33D", text_color: "#000000" });
+  assert.equal(id, `waystop|${t.sheet}|#E8A33D`);
+  assert.deepEqual(parseWayStopId(id), { kind: "waystop", fill: t.sheet, edge: "#E8A33D" });
+  assert.equal(wayStopId(t, { label: "47", color: null, text_color: null }), `waystop|${t.sheet}|${t.ink}`);
+  assert.equal(parseWayStopId(id.replace("waystop|", "stopkey|")), null);
+  assert.equal(parseWayStopId(`${id}|x`), null);
 });
 
 test("route G1's short trip ends at Frankford Av & Delaware Av Loop: the line past it is behind", () => {

@@ -16,6 +16,7 @@ import {
 import { CLOSURE_SIDE, DIAMOND_SPAN } from "./detours.js";
 import { PLATE_BADGE_HEIGHT, PLATE_GAP, PLATE_MARGIN, PLATE_PAD, plateSize } from "./nearby.js";
 import { KEY_INNER, KEY_OFFSET, KEY_OUTLINE, KEY_RADIUS, KEY_SIDE, LEADER_WIDTH, STOP_EDGE, STOP_SIDE } from "./stopmap.js";
+import { WAY_STOP_SIDE } from "./vehiclemap.js";
 
 const KEYLINE_INSET = 2.5;
 /** The number's baseline below the capsule's centre, as Sketch 9 sets it. */
@@ -357,8 +358,20 @@ function plate({ fill, stroke, leader, plate: plateFill, side, reach, more, badg
   return ctx;
 }
 
+/** A stop before the rider's, centred in the image: a square keyed like a stop's, smaller. */
+function wayStop({ fill, edge }, ratio) {
+  const side = WAY_STOP_SIDE + 2 * STOP_EDGE;
+  const ctx = canvas(side, side, ratio);
+  ctx.fillStyle = fill;
+  ctx.fillRect(STOP_EDGE, STOP_EDGE, WAY_STOP_SIDE, WAY_STOP_SIDE);
+  ctx.lineWidth = STOP_EDGE;
+  ctx.strokeStyle = edge;
+  ctx.strokeRect(STOP_EDGE, STOP_EDGE, WAY_STOP_SIDE, WAY_STOP_SIDE);
+  return ctx;
+}
+
 function painted(spec, ratio) {
-  const painters = { capsule, hollow, ringed, dot, nose, diamond, closure, stopkey: stopKey, letterkey: stopKey, plate };
+  const painters = { capsule, hollow, ringed, dot, nose, diamond, closure, stopkey: stopKey, letterkey: stopKey, plate, waystop: wayStop };
   return painters[spec.kind](spec, ratio);
 }
 

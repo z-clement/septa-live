@@ -109,7 +109,17 @@ import {
 import { THEMES } from "./theme.js";
 import { ageLabel, clockTime, nextTimes, stopLabel } from "./times.js";
 import { keptVehicle, positionLabel, riderPin, tripKey, tripStopLabel, vehicleDiagram, vehicleParam, vehicleSign, withVehicle } from "./vehicle.js";
-import { FOLLOW_EDGE, VEHICLE_LINES_SOURCE, nearEdge, vehicleFrame, vehicleLineLayers, vehicleLines } from "./vehiclemap.js";
+import {
+  FOLLOW_EDGE,
+  VEHICLE_LINES_SOURCE,
+  WAY_STOPS_SOURCE,
+  nearEdge,
+  parseWayStopId,
+  vehicleFrame,
+  vehicleLineLayers,
+  vehicleLines,
+  wayStopLayers,
+} from "./vehiclemap.js";
 import { joinVehicles } from "./vehicles.js";
 
 const DETOURS_DATA = "https://phldetours.fyi/data";
@@ -387,15 +397,17 @@ function styleFor(t) {
   const rider = nearby?.position == null ? {} : { [RIDER_SOURCE]: { type: "geojson", data: riderCollection(nearby.position, nearby.accuracy) } };
   const [riderDisc, riderRing] = nearby?.position == null ? [[], []] : [riderLayers(t).slice(0, 1), riderLayers(t).slice(1)];
   const plates = nearbyShown() ? { [NEARBY_PLATES_SOURCE]: { type: "geojson", data: plateData(t) } } : {};
+  const wayStops = vehicleBadge === null ? {} : { [WAY_STOPS_SOURCE]: { type: "geojson", data: vehicleDrawn.stops } };
   // A route, a stop or a vehicle's route has a handful of vehicles, so they show at every zoom.
   const vehicleZoom = focus === null && stopId === null && vehicleId === null ? VEHICLE_ZOOM : 0;
   return {
     ...style,
-    sources: { ...style.sources, ...marks, ...stop, ...place, ...plates, ...rider, [VEHICLES_SOURCE]: { type: "geojson", data: vehicleData(t) } },
+    sources: { ...style.sources, ...marks, ...wayStops, ...stop, ...place, ...plates, ...rider, [VEHICLES_SOURCE]: { type: "geojson", data: vehicleData(t) } },
     // Under the vehicles, so a vehicle at the stop isn't hidden by its key.
     layers: [
       ...style.layers,
       ...(detours === null ? [] : markLayers(t)),
+      ...(vehicleBadge === null ? [] : wayStopLayers(t, vehicleBadge)),
       ...riderDisc,
       ...(position === null ? [] : stopLayers(t)),
       ...(signs.length === 0 ? [] : placeLayers()),
@@ -524,7 +536,7 @@ const refreshVehicles = () => map.getSource(VEHICLES_SOURCE)?.setData(vehicleDat
 darkScheme.addEventListener("change", redraw);
 
 map.setMissingStyleImageResolver((id) => {
-  const spec = parseImageId(id) ?? parseMarkId(id) ?? parseStopKeyId(id) ?? parseLetterKeyId(id) ?? parsePlateId(id);
+  const spec = parseImageId(id) ?? parseMarkId(id) ?? parseStopKeyId(id) ?? parseLetterKeyId(id) ?? parsePlateId(id) ?? parseWayStopId(id);
   if (spec === null || map.hasImage(id)) return;
   const ratio = window.devicePixelRatio || 1;
   map.addImage(id, paint(spec, ratio), { pixelRatio: ratio });
@@ -1419,7 +1431,7 @@ function showVehicleLive() {
  * changes, else only the lines' data is replaced.
  */
 function showVehicleMap() {
-  const from = [vehicles, keptOpen, vehicleTrips, routes, fileLines.size];
+  const from = [vehicles, keptOpen, vehicleTrips, routes, fileLines.size, stopId];
   if (vehicleDrawnFrom !== null && from.every((x, i) => x === vehicleDrawnFrom[i])) return;
   vehicleDrawnFrom = from;
   const vehicle = shownOpen();
@@ -1435,11 +1447,15 @@ function showVehicleMap() {
         lines: fileLines,
         detours: fileDetours,
         now: new Date(),
+        riderStop: stopId,
       });
   const restyle = drawn?.key !== vehicleDrawn?.key || drawn?.direction_id !== vehicleDrawn?.direction_id;
   vehicleDrawn = drawn;
   if (restyle) redraw();
-  else if (drawn !== null) map.getSource(VEHICLE_LINES_SOURCE)?.setData(drawn.collection);
+  else if (drawn !== null) {
+    map.getSource(VEHICLE_LINES_SOURCE)?.setData(drawn.collection);
+    map.getSource(WAY_STOPS_SOURCE)?.setData(drawn.stops);
+  }
 }
 
 /** The badge of the route `key`, or null when routes.json isn't loaded or doesn't list it once with a label. */
