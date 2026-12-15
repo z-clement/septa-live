@@ -10,27 +10,11 @@ is polished. The route's view, the stop panel and the vehicle panel are
 good enough for the draft; their remaining work is in the backlog.
 In order:
 
-1. **Installable:** a manifest and a home-screen icon, so the page can
-   be added to a phone's home screen and opens without the browser's
-   bars. `web/index.html` has none yet: no manifest link, icon,
-   `apple-touch-icon` or `theme-color`. To add: `web/manifest.webmanifest`
-   (name, short name, `start_url` and `scope` relative to the page,
-   `display: standalone`, background and theme colours from `page.css`'s
-   `--sheet`/`--land`, light and dark), icons at 192 and 512 px plus a
-   maskable one, and the links and `theme-color` metas (one per colour
-   scheme) in `index.html`. The name ("septa-live" is a working title),
-   logo and icon need a design pass; a placeholder will do for the
-   draft, drawn in septa-live's own look (DESIGN.md, "Foundations"),
-   never another app's. First step: ask whether offline use (a service
-   worker) is in scope; it must never serve old times or positions as
-   current ("an old time is a wrong one"). Check: a test that the
-   manifest parses and names icons that exist; the install prompt and
-   the home-screen icon by eye on a phone.
-2. **Saved routes** (DESIGN.md, "Near you", "The network overview",
+1. **Saved routes** (DESIGN.md, "Near you", "The network overview",
    "A route's view"): listed first in Near you, the overview's sheet and
    search before anything is typed; saved and unsaved by a star in the
    route's view field.
-3. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
+2. **The laptop and desktop layout** (DESIGN.md, "Layout": the panel on
    the left, the map on the right). The page is phone-first, so this
    comes last. Needs a quick design pass first.
 
@@ -144,6 +128,10 @@ route's other direction (faded), and the 250 ms take-over
   `createFeedCache` (`worker/feeds.js`) shares one fetch between
   requests; if the logs show either, hand the shared fetch to
   `ctx.waitUntil` so it outlives the request that started it.
+- **Installing, not yet seen on a phone** (`web/manifest.webmanifest`,
+  `web/icons/`): the install prompt on Android, Add to Home Screen on
+  iOS, the icon under each launcher's mask, and the page opening
+  standalone with the bars in the land's colour, light and dark.
 
 ### Still to design
 
@@ -152,8 +140,9 @@ route's other direction (faded), and the 250 ms take-over
   default choices, and isn't distinct enough to stand out. A design
   pass for an identity of its own: discovery questions, then rough
   boards compared by eye, before any change to `web/theme.js` or
-  `web/page.css`. Fits with the name, logo and icon pass under
-  "Installable".
+  `web/page.css`. Includes the name ("septa-live" is a working title,
+  also in `web/manifest.webmanifest`) and the icon: `web/icons/` holds
+  a placeholder, a vehicle's capsule on cream.
 - The feed's age outside the panels; wheelchair access on the sign.
 
 ### Data
@@ -198,6 +187,9 @@ route's other direction (faded), and the 250 ms take-over
   their trips' times show as scheduled.
 - **Failures:** data that can't be fetched is cleared, not kept, with a
   notice (routes, vehicles, live times each have their own).
+- **Installable, not offline:** a manifest and icons, no service worker.
+  Without a signal the installed page fails as it does in a browser;
+  nothing is cached, so nothing old can show as current.
 
 ## Facts checked
 
