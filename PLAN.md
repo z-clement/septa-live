@@ -110,9 +110,9 @@ Esc (`escape`), and hover.
   fine pointer, so the tint was seen only with its rules lifted out of
   the media query: the `forcehover` step); the window resized across
   1024 px or 600 px with a panel open; Esc with the focus inside a
-  closing panel (the focus falls to the page).
-- **Open:** whether a click on the map closes search on a wide screen
-  (today search stays open beside the map).
+  closing panel (the focus falls to the page); a click on the map's
+  vehicle or plate with search open (`openFromMap` in `web/main.js`),
+  then Back.
 
 ### Near you
 

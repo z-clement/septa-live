@@ -101,6 +101,9 @@ data belong to septa-live alone. Each app keeps its own name and logo.
     the panel's own header, in its flow: nothing scrolls under it. The
     search button then stands at the header's right, as on a phone, and
     opens search over the route, which is still there when it closes.
+  - **Search stays open beside the map** while the rider pans it. A
+    click on a vehicle or a stop's plate opens it and closes search, as
+    a result picked in search does; Back then skips the search.
   - **The map shows more around what it frames:** the same fits as on a
     phone (a stop, a place, a vehicle and the rider's stop), with a
     maximum zoom about one level lower, so the neighbourhood shows.

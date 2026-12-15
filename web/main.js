@@ -652,6 +652,29 @@ const tapBox = ({ x, y }, half) => [
   [x + half, y + half],
 ];
 
+/**
+ * Open what a click on the map picked. With search open beside the map
+ * (a wide screen), the pick closes search as a result picked in it does;
+ * a click that picks nothing leaves it open.
+ *
+ * @param open openVehicle or openStop.
+ * @param isOpen whether `id` is already open under search, so closing search is all there is to do.
+ */
+function openFromMap(open, id, isOpen) {
+  if (document.getElementById("search").hidden) {
+    open(id);
+    return;
+  }
+  if (isOpen) {
+    searchBack();
+    return;
+  }
+  const fromSearch = history.state?.search === true;
+  setSearchOpen(false);
+  searchPushed = false;
+  open(id, fromSearch);
+}
+
 // What a tap picks, where marks crowd a corner: what is drawn under the
 // finger, top first (a vehicle, the rider's ring, a stop's plate), then
 // the nearest vehicle.
@@ -661,7 +684,7 @@ map.on("click", (e) => {
   const under = capsules === null ? [] : map.queryRenderedFeatures(e.point, capsules);
   const vehicle = tappedVehicle(under, [], e.point, project);
   if (vehicle !== null) {
-    openVehicle(vehicle);
+    openFromMap(openVehicle, vehicle, vehicle === vehicleId);
     return;
   }
   // A tap on the rider's ring takes a new fix.
@@ -673,12 +696,13 @@ map.on("click", (e) => {
   // Nearer stops' plates draw on top, and the first feature found is the top one.
   const plate = map.getLayer(NEARBY_PLATES_LAYER) === undefined ? undefined : map.queryRenderedFeatures(e.point, { layers: [NEARBY_PLATES_LAYER] })[0];
   if (plate !== undefined) {
-    openStop(plate.properties.stop_id);
+    const id = plate.properties.stop_id;
+    openFromMap(openStop, id, id === stopId);
     return;
   }
   if (capsules === null) return;
   const id = tappedVehicle([], map.queryRenderedFeatures(tapBox(e.point, TAP_SIZE / 2), capsules), e.point, project);
-  if (id !== null) openVehicle(id);
+  if (id !== null) openFromMap(openVehicle, id, id === vehicleId);
 });
 
 // A pointer over what a click opens: a vehicle, the rider's ring or a stop's plate.
@@ -1172,12 +1196,16 @@ function closeStopInPlace() {
   showStop();
 }
 
-/** Open the stop `id` from a route's diagram: put it in the address beside the route. */
-function openStop(id) {
+/**
+ * Open the stop `id` from a route's diagram: put it in the address beside the route.
+ *
+ * @param replace whether the current history entry becomes the stop's, as search's does when the stop is picked beside it.
+ */
+function openStop(id, replace = false) {
   if (id === stopId) return;
   stopId = id;
   stopPushed = true;
-  history.pushState(null, "", address(withStop(location.search, id)));
+  history[replace ? "replaceState" : "pushState"](null, "", address(withStop(location.search, id)));
   showStop();
 }
 
@@ -1604,12 +1632,16 @@ function showVehicle() {
   );
 }
 
-/** Follow the vehicle `id`: put it in the address beside what is open. */
-function openVehicle(id) {
+/**
+ * Follow the vehicle `id`: put it in the address beside what is open.
+ *
+ * @param replace whether the current history entry becomes the vehicle's, as search's does when the vehicle is picked beside it.
+ */
+function openVehicle(id, replace = false) {
   if (id === vehicleId) return;
   vehicleId = id;
   vehiclePushed = true;
-  history.pushState(null, "", address(withVehicle(location.search, id)));
+  history[replace ? "replaceState" : "pushState"](null, "", address(withVehicle(location.search, id)));
   showVehicle();
 }
 
