@@ -11,10 +11,10 @@ new features wait for 1.1 (the backlog's last group).
 
 Next: the remaining backlog items, picked with the user. Start by
 listing the backlog below and proposing an order; the small ones that
-finish what is built are "Marks at a busy corner" (Near you), "The
-stops between the vehicle and the rider" (the vehicle panel) and
-"Vehicles glide" (the map's buttons, motion and the sheet); "The sheet
-drags and snaps" is a bigger design change and gets a board.
+finish what is built are "The stops between the vehicle and the rider"
+(the vehicle panel) and "Vehicles glide" (the map's buttons, motion and
+the sheet); "The sheet drags and snaps" is a bigger design change and
+gets a board.
 
 Design work: discovery questions with a recommendation. A bigger change
 then gets a rough board checked by eye (`look.mjs`); a minor one (a
@@ -114,14 +114,10 @@ Esc (`escape`), and hover.
   `showNearby`): the browser's location prompt, the remembered
   permission on a later visit, a tap on the rider's ring, and the map
   refitting as a followed vehicle moves. Check again after the redesign.
-- **Marks at a busy corner:** plates turn to a free side
-  (`spreadPlates`), but at Erie & Broad, nine stops within about 50 m,
-  the northwest "16 B1 OWL 81" plate still covers most of the one with
-  the 56 under it. Next: a longer leader as a fifth choice (its own
-  plate image: the side is in `plateId`, the leader is `PLATE_LEADER`
-  in `web/nearby.js`, painted by `plate` in `web/draw.js`), and keeping
-  plates off vehicles' capsules. Not yet seen by eye: the sides chosen
-  again after a zoom (`zoomend` in `web/main.js`), and dark mode.
+- **Marks at a busy corner, not yet seen by eye:** the sides chosen
+  again after a zoom (`zoomend` in `web/main.js`), and the long leader
+  (`PLATE_LEADER_LONG`) on the tablet and wide layouts, where
+  `PLATE_ROOM` may not hold its plate whole.
 - **An opened item's frame** (`frameOpenedItem` in `web/main.js`) and
   `PLATE_ROOM`'s even 64 px around each stop: seen only on a phone. Not
   yet seen on the tablet or wide layout; a plate of two or three badges

@@ -147,8 +147,10 @@ The routes near the rider, each once, its directions folded in (Sketch
   collide as A to H keys did. A metro station is its own small mark in
   the line's colour. A leader runs away from the rider; where that
   plate would land on one already placed (the nearer, or the opened
-  route's), it turns to the next free side, and with none free, to the
-  side it covers least. The sides are chosen again as the map zooms.
+  route's), it turns to the next free side, then goes out on a leader
+  twice as long, and with none free, to the place it covers least. The
+  sides are chosen again as the map zooms. Vehicles pass over plates and
+  never move them, so a plate doesn't hop as a bus goes by.
 - **Stop names are in mixed case**, which reads faster than capitals.
   Section labels (Saved, Near you) are small spaced capitals in the
   accent.
