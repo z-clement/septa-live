@@ -454,9 +454,9 @@ function panelFacts(age, wheelchair) {
  * @param spoken the time as said aloud, for a time with a dot: a later
  *   time shows its unit only once, after the last.
  */
-function timeNode(className, { value, unit, follow }, spoken) {
+function timeNode(className, { value, unit, follow, scheduled }, spoken) {
   if (follow === null) {
-    const node = element("span", className);
+    const node = element("span", scheduled ? `${className} scheduled` : className);
     node.append(element("span", "time-value", value));
     if (unit !== null) node.append(element("span", "time-unit", unit));
     return node;
@@ -476,8 +476,9 @@ const spokenTime = ({ value, unit }) => (unit === null ? value : `${value} ${uni
 
 /**
  * A row's times: the next large, the rest under it in time order, with
- * "min" once after the last countdown. Time order puts any "Due" before
- * the countdowns and clock times after them.
+ * "min" once after each run of countdowns and "sched." after each
+ * scheduled time. Time order puts any "Due" before the countdowns and
+ * clock times after them, but a scheduled time can fall anywhere.
  */
 function rowTimes({ next, later, reason }) {
   const box = element("div", "row-times");
@@ -489,10 +490,16 @@ function rowTimes({ next, later, reason }) {
   box.append(timeNode("row-next", next, spokenTime(next)));
   if (later.length > 0) {
     const line = element("span", "row-later");
-    const lastCountdown = later.findLastIndex((t) => t.unit !== null);
     later.forEach((t, i) => {
+      if (t.scheduled) {
+        line.append(timeNode("later-time", t, spokenTime(t)));
+        return;
+      }
       line.append(timeNode("later-time", { ...t, unit: null }, spokenTime(t)));
-      if (i === lastCountdown) line.append(element("span", "time-unit", t.unit));
+      const after = later[i + 1];
+      if (t.unit !== null && (after === undefined || after.scheduled || after.unit !== t.unit)) {
+        line.append(element("span", "time-unit", t.unit));
+      }
     });
     box.append(line);
   }

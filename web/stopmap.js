@@ -131,14 +131,15 @@ export function stopLineLayers() {
 
 /** The `vehicle_id`s with a live time at the stop: the vehicles its map draws. */
 export function stopVehicleIds(rows) {
-  return new Set(rows.flatMap((row) => row.times.map((t) => t.vehicle_id)));
+  return new Set(rows.flatMap((row) => row.times.filter((t) => !t.scheduled).map((t) => t.vehicle_id)));
 }
 
 /**
  * How the map frames the stop: on the stop and each row's next vehicle.
  *
- * Only a row's next time counts: framing a later vehicle when the next has
- * no position would zoom out for the wrong trip.
+ * Only a row's next live time counts: framing a later vehicle when the next
+ * has no position would zoom out for the wrong trip. A scheduled time has
+ * no vehicle, so the first live time after it counts.
  *
  * @param position the stop's `[lon, lat]`, or null.
  * @param rows stopRows()'s.
@@ -150,7 +151,10 @@ export function stopVehicleIds(rows) {
 export function stopFrame(position, rows, positions) {
   if (position === null) return null;
   const points = rows
-    .map((row) => (row.times.length > 0 ? positions.get(row.times[0].vehicle_id) : undefined))
+    .map((row) => {
+      const next = row.times.find((t) => !t.scheduled);
+      return next === undefined ? undefined : positions.get(next.vehicle_id);
+    })
     .filter((p) => p !== undefined);
   if (points.length === 0) return { center: position, zoom: STREET_ZOOM };
   const lons = [position[0], ...points.map((p) => p[0])];

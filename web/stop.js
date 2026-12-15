@@ -4,7 +4,7 @@
 import { stopClosurePlaces, stopDetourLabels } from "./detours.js";
 import { positionOf, stopName } from "./directions.js";
 import { listedOnce, routeBadge } from "./routes.js";
-import { hasVehicle, isRunning, timeLabel, visitTime } from "./times.js";
+import { isRunning, scheduledLabel, timeKind, timeLabel, visitTime } from "./times.js";
 
 /** The address's query parameter naming the stop in the panel, a `stop_id`. */
 const PARAM = "stop";
@@ -117,27 +117,29 @@ const byLabel = new Intl.Collator("en", { numeric: true }).compare;
  *   missing from it has none.
  * @param arrivals `/bus/arrivals`'s `arrivals` for this stop.
  * @param positioned the `vehicle_id`s with a position on the map.
- * @param {Date} now the moment detours are checked against.
+ * @param {Date} now the moment detours and scheduled times are checked against.
  * @returns `[{key, badge, direction_id, name, destination, compass, times,
  *   detours, closures, state}]` (`name`, `destination` and `compass` as
  *   routeDirections() gives them): a row for each direction that lists the
  *   stop or has a running trip's visit there; for a route whose file can't
  *   be read and that has no visits, one row with `direction_id`, `name` and
  *   `destination` null. `badge` is routeBadge()'s; a route routes.json
- *   doesn't list once is left out. `times` are the live times, soonest
- *   first, as `{at, trip_id, vehicle_id, dot}` (`dot`: the vehicle has a
- *   position). `detours` is stopDetourLabels()'s and `closures`
+ *   doesn't list once is left out. `times` are the live and scheduled
+ *   times (timeKind()), soonest first, as `{at, trip_id, vehicle_id, dot,
+ *   scheduled}` (`dot`: a live time's vehicle has a position). `detours` is stopDetourLabels()'s and `closures`
  *   stopClosurePlaces()'s, for the row's direction; a closure leaves the
  *   state as it is, since it may be another stop's. `state` is "times" when there are any, else "not-served" when a detour
  *   bypasses the stop, "no-live-data" for a route in NO_LIVE_DATA,
  *   "not-served" when every running trip's visit skips the stop, or
- *   "no-live-time". Rows with times come first, by their first time; the
- *   rest in route-number order, then by direction.
+ *   "no-live-time". Rows with a live time come first, by their first
+ *   time; then rows whose times are all scheduled, the same way; the rest
+ *   in route-number order, then by direction.
  */
 export function stopRows({ stopId, position, keys, routes, directions, detours, arrivals, positioned, now }) {
   const byRouteId = keysByRouteId(routes);
   const badges = new Map(listedOnce(routes).map((r) => [r.key, routeBadge(r)]));
   const visits = visitsAt(stopId, arrivals);
+  const seconds = now.getTime() / 1000;
 
   const rows = [];
   for (const key of keys) {
@@ -153,11 +155,16 @@ export function stopRows({ stopId, position, keys, routes, directions, detours, 
       const direction = id === null ? null : listed?.find((d) => d.direction_id === id) ?? null;
       const here = routeVisits.filter((a) => a.direction_id === id);
       const times = here
-        .filter((a) => hasVehicle(a))
-        .map((a) => ({ at: visitTime(a.status, a.arrival, a.departure), trip_id: a.trip_id, vehicle_id: a.vehicle_id }))
-        .filter((t) => t.at !== null)
+        .map((a) => {
+          const at = visitTime(a.status, a.arrival, a.departure);
+          return { at, kind: timeKind(a, at, seconds), trip_id: a.trip_id, vehicle_id: a.vehicle_id };
+        })
+        .filter((t) => t.kind !== null)
         .sort((a, b) => a.at - b.at)
-        .map((t) => ({ ...t, dot: positioned.has(t.vehicle_id) }));
+        .map(({ kind, ...t }) => {
+          const scheduled = kind === "scheduled";
+          return { ...t, dot: !scheduled && positioned.has(t.vehicle_id), scheduled };
+        });
       const skipped = here.length > 0 && here.every((a) => a.status === "SKIPPED");
       const bypassing = direction === null ? [] : stopDetourLabels(detours.get(key), direction, stopId, now);
       const state =
@@ -180,11 +187,14 @@ export function stopRows({ stopId, position, keys, routes, directions, detours, 
       });
     }
   }
-  const timed = rows.filter((r) => r.times.length > 0).sort((a, b) => a.times[0].at - b.times[0].at);
+  const live = (r) => r.times.some((t) => !t.scheduled);
+  const byFirst = (a, b) => a.times[0].at - b.times[0].at;
+  const timed = rows.filter(live).sort(byFirst);
+  const scheduled = rows.filter((r) => r.times.length > 0 && !live(r)).sort(byFirst);
   const rest = rows
     .filter((r) => r.times.length === 0)
     .sort((a, b) => byLabel(a.badge.label, b.badge.label) || (a.direction_id ?? -1) - (b.direction_id ?? -1));
-  return [...timed, ...rest];
+  return [...timed, ...scheduled, ...rest];
 }
 
 /**
@@ -198,14 +208,18 @@ export function stopRows({ stopId, position, keys, routes, directions, detours, 
  *   a claim the page can't make. A route with no live data can gain no
  *   times, so its reason shows either way.
  * @returns `{next, later, reason}`: `next` the first time as timeLabel()'s
- *   `{value, unit}` with `follow`, the `vehicle_id` its dot opens when
- *   the vehicle is on the map, else null; or null for no time; `later`
- *   the rest the same way;
+ *   `{value, unit}`, or scheduledLabel()'s for a scheduled time, with
+ *   `follow`, the `vehicle_id` its dot opens when the vehicle is on the
+ *   map, else null, and `scheduled`; or null for no time; `later` the
+ *   rest the same way;
  *   `reason` `{text, quiet}` when there are no times and it is known, else
  *   null.
  */
 export function rowDisplay(row, now, timesKnown) {
-  const [next = null, ...later] = row.times.map((t) => ({ ...timeLabel(t.at, now), follow: t.dot ? t.vehicle_id : null }));
+  const [next = null, ...later] = row.times.map((t) =>
+    t.scheduled
+      ? { ...scheduledLabel(t.at), follow: null, scheduled: true }
+      : { ...timeLabel(t.at, now), follow: t.dot ? t.vehicle_id : null, scheduled: false });
   if (next !== null) return { next, later, reason: null };
   if (row.state === "no-live-data") return { next, later, reason: { text: "No live data", quiet: true } };
   if (!timesKnown && !NO_LIVE_DATA.has(row.key)) return { next, later, reason: null };

@@ -88,6 +88,19 @@ test("Erie Av & Germantown Av: a next vehicle with no position isn't framed, nor
   });
 });
 
+test("Aramingo Av & Venango St: a scheduled time draws and frames nothing; the first live time after it is framed", () => {
+  assert.deepEqual(stopVehicleIds(rowsAt("24019")), new Set(["3299", "3522"]));
+  // Route 25's next time is a trip not yet started; its bus 3522, to the north-east, is framed with
+  // route 53's 3299, to the north-west.
+  assert.deepEqual(frameAt("24019"), {
+    bounds: [
+      [-75.14124298095703, 39.99351],
+      [-75.0794906616211, 40.023319244384766],
+    ],
+    maxZoom: FRAME_MAX_ZOOM,
+  });
+});
+
 test("a stop with no vehicle to frame is shown at street scale; one with no position isn't framed", () => {
   assert.deepEqual(frameAt("140"), { center: [-75.15125, 40.009234], zoom: STREET_ZOOM });
   assert.deepEqual(stopFrame([-75.150671, 40.009233], rowsAt("21261"), new Map()), { center: [-75.150671, 40.009233], zoom: STREET_ZOOM });

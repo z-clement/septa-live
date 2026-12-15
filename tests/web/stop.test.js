@@ -47,7 +47,7 @@ const rowsWith = (args) =>
     ...args,
   });
 
-/** The panel's rows at a fixture stop, each as [key, direction_id, name, destination, state, times as "<seconds ahead>/<vehicle>" with "*" for a dot]. */
+/** The panel's rows at a fixture stop, each as [key, direction_id, name, destination, state, times as "<seconds ahead>/<vehicle>" with "*" for a dot, "sched " before a scheduled one]. */
 function rowsAt(stopId, { directions = DIRECTIONS, arrivals = arrivalsAt(stopId) } = {}) {
   const keys = stopRouteKeys({ stopId, entry: ENTRIES.get(stopId), arrivals, routes: ROUTES });
   return rowsWith({ stopId, keys, directions, arrivals }).map((r) => [
@@ -56,7 +56,7 @@ function rowsAt(stopId, { directions = DIRECTIONS, arrivals = arrivalsAt(stopId)
     r.name,
     r.destination,
     r.state,
-    r.times.map((t) => `${t.at - NOW}/${t.vehicle_id}${t.dot ? "*" : ""}`),
+    r.times.map((t) => `${t.scheduled ? "sched " : ""}${t.at - NOW}/${t.vehicle_id}${t.dot ? "*" : ""}`),
   ]);
 }
 
@@ -160,9 +160,38 @@ test("Erie Av & Germantown Av: a time already past stays, and a vehicle with no 
   ]);
 });
 
-test("Germantown Av & Erie Av: a placeholder vehicle's time is left out", () => {
-  assert.ok(arrivalsAt("31613").some((a) => a.vehicle_id === "block_3171_schedBasedVehicle"));
-  assert.deepEqual(rowsAt("31613"), [["bus-23", 0, "Southbound", "11th-Market", "times", ["1500/3323*", "1804/3778*", "2643/3808*"]]]);
+test("Germantown Av & Erie Av: a placeholder vehicle's time is scheduled, after the live ones, with no dot", () => {
+  assert.deepEqual(rowsAt("31613"), [
+    ["bus-23", 0, "Southbound", "11th-Market", "times", ["1500/3323*", "1804/3778*", "2643/3808*", "sched 5275/block_3171_schedBasedVehicle"]],
+  ]);
+  // Once its time has passed, nothing says the trip is late, so it is dropped.
+  const rows = rowsOf("31613", arrivalsAt("31613"), new Date((NOW + 5276) * 1000));
+  assert.deepEqual(rows[0].times.map((t) => t.vehicle_id), ["3323", "3778", "3808"]);
+});
+
+test("Aramingo Av & Venango St: route 25's scheduled trip comes before its live bus, and the row keeps its place among the live rows", () => {
+  // Route 25's file isn't among the fixtures, so its row takes its direction from the visits alone.
+  assert.deepEqual(rowsAt("24019"), [
+    ["bus-53", 1, "Eastbound", "Richmond-Westmoreland", "times", ["1199/3299*"]],
+    ["bus-25", 1, null, null, "times", ["sched 1212/block_2183_schedBasedVehicle", "2120/3522*"]],
+  ]);
+});
+
+test("a row whose times are all scheduled follows the rows with a live time, however soon, and leads the rows with none", () => {
+  const arrivals = [
+    arrival("53", 1, { arrival: NOW + 120, vehicle_id: "block_1_schedBasedVehicle" }),
+    arrival("56", 1, { arrival: NOW + 1800 }),
+    arrival("47", 0, { status: "SKIPPED" }),
+  ];
+  const rows = rowsWith({ stopId: "21260", keys: ["bus-47", "bus-53", "bus-56"], arrivals });
+  assert.deepEqual(
+    rows.map((r) => [r.key, r.direction_id, r.state, r.times.map((t) => [t.at - NOW, t.scheduled, t.dot])]),
+    [
+      ["bus-56", 1, "times", [[1800, false, true]]],
+      ["bus-53", 1, "times", [[120, true, false]]],
+      ["bus-47", 0, "not-served", []],
+    ],
+  );
 });
 
 test("the B1's Erie station: each line's row says it has no live data", () => {
@@ -333,21 +362,32 @@ test("a row shows its next time large and the rest after it, each dot following 
     rowsOf("21261").map((row) => rowDisplay(row, NOW, true)),
     [
       {
-        next: { value: "Due", unit: null, follow: "3336" },
-        later: [{ value: "28", unit: "min", follow: "3796" }],
+        next: { value: "Due", unit: null, follow: "3336", scheduled: false },
+        later: [{ value: "28", unit: "min", follow: "3796", scheduled: false }],
         reason: null,
       },
       {
         // 3819 has no position, so no dot to follow.
-        next: { value: "5", unit: "min", follow: null },
-        later: [{ value: "32", unit: "min", follow: "3311" }],
+        next: { value: "5", unit: "min", follow: null, scheduled: false },
+        later: [{ value: "32", unit: "min", follow: "3311", scheduled: false }],
         reason: null,
       },
     ],
   );
   // 4:30 pm in Philadelphia, plus an hour and a minute.
   const [late] = rowsOf("21260", [arrival("53", 1, { arrival: NOW + 3700 })]);
-  assert.deepEqual(rowDisplay(late, NOW, true).next, { value: "5:31", unit: null, follow: "3237" });
+  assert.deepEqual(rowDisplay(late, NOW, true).next, { value: "5:31", unit: null, follow: "3237", scheduled: false });
+});
+
+test("a scheduled time shows as a marked clock time, however near, with nothing to follow", () => {
+  const [aramingo] = rowsOf("24019").filter((r) => r.key === "bus-25");
+  assert.deepEqual(rowDisplay(aramingo, NOW, true), {
+    next: { value: "4:50", unit: "sched.", follow: null, scheduled: true },
+    later: [{ value: "35", unit: "min", follow: "3522", scheduled: false }],
+    reason: null,
+  });
+  const [soon] = rowsOf("21260", [arrival("53", 1, { arrival: NOW + 20, vehicle_id: "block_1_schedBasedVehicle" })]);
+  assert.deepEqual(rowDisplay(soon, NOW, true).next, { value: "4:30", unit: "sched.", follow: null, scheduled: true });
 });
 
 test("a row with no times says why only once the arrivals are known, except for no live data", () => {

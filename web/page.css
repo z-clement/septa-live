@@ -406,6 +406,10 @@ body {
   font-size: 12px;
 }
 
+.nearby-line .row-next.scheduled .time-value {
+  font-size: 18px;
+}
+
 /* An opened route: its long name and a chevron to fold it, then each direction in full. */
 .nearby-open-head {
   display: flex;
@@ -1261,6 +1265,16 @@ body {
   font-size: 13px;
 }
 
+.row-next.scheduled .time-value {
+  font-size: 28px;
+  font-weight: 500;
+}
+
+.row-next.scheduled .time-unit {
+  margin-left: 5px;
+  color: var(--secondary);
+}
+
 .row-later {
   display: flex;
   flex-wrap: wrap;
@@ -1275,6 +1289,10 @@ body {
 .row-later .time-unit {
   margin-left: -3px;
   font-size: 13px;
+}
+
+.row-later .scheduled .time-unit {
+  margin-left: 3px;
 }
 
 /* A time whose vehicle is on the map: a dot in the route's colour. */
