@@ -282,4 +282,5 @@ order, shapes as pieces with `trip_count`, detours with
   build on `look.mjs` (the settled look) and `mvt.mjs` (tile decoder).
   Sketches 5-8 predate the capsule. Sketch 10 is board8's pieces with
   its own board on the end (`board10-tail.mjs`, joined by
-  `render-board10.sh assemble`).
+  `render-board10.sh assemble`). Sketch 12 (the rider's stop pinned in
+  the vehicle panel) is built the same way by `render-board12.sh`.

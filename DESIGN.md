@@ -410,6 +410,20 @@ What the page shows without the rider's location.
   stop is on its tinted plate with its key, and the stops after it are
   faded. Nothing is collapsed, however far down the stop is: the map's
   key shows where it is.
+- **The rider's stop stays in view:** opened from a stop, the same
+  tinted row (its key, its name, this vehicle's time) is pinned under
+  the line of facts, above the diagram, for as long as the panel is
+  open, even while its row in the diagram is on screen. The sign, the
+  facts and the pinned row stay at the sheet's top while the diagram
+  scrolls under them. A tap on the pinned row scrolls the diagram to the
+  stop's row. Once the vehicle has passed the stop, the pinned row is
+  faded and says "Passed" where the time was; the feed doesn't say
+  when, so no time is given. "Passed" needs the page to have seen the
+  stop ahead on the vehicle's current trip and then seen it drop out;
+  a stop the feed doesn't list for the vehicle otherwise says "No live
+  time". A stop the trip skips says "Not served". Opened any other way
+  (the map, a route's diagram, a shared link to the vehicle alone),
+  nothing is pinned.
 - **The map** is framed on the vehicle and the rider's stop when
   opened from a stop, else on the vehicle at street scale. The trip's
   way ahead is in the route's colour and cased, the way behind faded.
