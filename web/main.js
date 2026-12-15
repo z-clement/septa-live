@@ -67,7 +67,7 @@ import {
 import { directionOnView, positionOf, routeDirections } from "./directions.js";
 import { listedOnce, routeBadge, routeGroups } from "./routes.js";
 import { PLACE_SOURCE, placeCollection, placeFrame, placeLayers, placeParam, placeSigns, placeTitle, withPlace } from "./place.js";
-import { placeVehicle, stopsWithVehicle } from "./placement.js";
+import { placeVehicle, stopPlace, stopsWithVehicle } from "./placement.js";
 import { places, searchView } from "./search.js";
 import { focusSearch, searchText, setSearchOpen, setUpSearch, showSearchResults } from "./searchpanel.js";
 import {
@@ -898,9 +898,10 @@ function showVehiclesOnDiagram() {
   const t = theme();
   const now = Date.now() / 1000;
   const spans = diagramSpans(routeDetours, onView, new Date());
+  const routeId = focusRoute().entry.route_id;
   const placed = [];
   for (const vehicle of shownVehicles()) {
-    const place = placeVehicle(vehicle, routeTrips.trips, onView, spans);
+    const place = stopPlace(vehicle, routeId, onView, now) ?? placeVehicle(vehicle, routeTrips.trips, onView, spans);
     if (place !== null) {
       placed.push({ place, vehicle_id: vehicle.vehicle_id, capsule: capsuleSpec(vehicle, t, { page: t.sheet, edge: t.sheet }, now) });
     }

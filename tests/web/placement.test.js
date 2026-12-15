@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 import { METRES_PER_DEGREE_LON_AT_EQUATOR, diagramSpans } from "../../web/detours.js";
 import { routeDirections } from "../../web/directions.js";
-import { MATCH_METRES, placeVehicle, stopsWithVehicle } from "../../web/placement.js";
+import { MATCH_METRES, placeVehicle, stopPlace, stopsWithVehicle } from "../../web/placement.js";
 import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.js";
 
 const pb = (path) => new Uint8Array(readFileSync(new URL(`../fixtures/${path}`, import.meta.url)));
@@ -189,4 +189,25 @@ test("stopsWithVehicle: stopped at the stop by the feed, within 50 m, and not ol
   // Another route's vehicles don't count.
   assert.deepEqual(stopsWithVehicle(VEHICLES.vehicles, "47", south, now), new Set());
   assert.deepEqual(stopsWithVehicle(VEHICLES.vehicles, "23", { direction_id: 0, stops: null }, now), new Set());
+});
+
+test("stopPlace puts a vehicle at a stop on that stop's row, the same vehicles stopsWithVehicle counts", () => {
+  const route23 = routeDirections(JSON.parse(readFileSync(new URL("../fixtures/detours-route-bus-23/20261214T143904Z.json", import.meta.url), "utf8")));
+  const now = VEHICLES.header.timestamp;
+  const placedAt = (direction) =>
+    VEHICLES.vehicles
+      .map((v) => [v.vehicle_id, stopPlace(v, "23", direction, now)])
+      .filter(([, place]) => place !== null)
+      .map(([id, { stop }]) => [id, stop, direction.stops[stop].stop_id]);
+  const [south, north] = [0, 1].map((id) => route23.find((d) => d.direction_id === id));
+  assert.deepEqual(placedAt(south), [["3778", 11, "15439"], ["3302", 98, "16129"], ["3323", 15, "15443"]]);
+  assert.deepEqual(placedAt(north), [["3786", 91, "17411"], ["3804", 54, "17047"]]);
+});
+
+test("stopPlace leaves a vehicle at a stop a loop lists twice to placeVehicle", () => {
+  const stop = (stop_id, position) => ({ stop_id, position });
+  const loop = { direction_id: 1, stops: [stop("s0", [-75.2073, 40.0766]), stop("s1", [-75.2051, 40.0742]), stop("s0", [-75.2073, 40.0766])] };
+  const vehicle = { route_id: "23", direction_id: 1, current_status: "STOPPED_AT", stop_id: "s0", lon: -75.2072, lat: 40.0765, timestamp: 1797353000 };
+  assert.equal(stopPlace(vehicle, "23", loop, 1797353010), null);
+  assert.deepEqual(stopPlace({ ...vehicle, stop_id: "s1", lon: -75.2052, lat: 40.0743 }, "23", loop, 1797353010), { stop: 1 });
 });

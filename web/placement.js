@@ -32,16 +32,35 @@ export const AT_STOP_METRES = 50;
  * @returns a Set of `stop_id`s.
  */
 export function stopsWithVehicle(vehicles, routeId, direction, now) {
-  const stops = new Map((direction.stops ?? []).map((s) => [s.stop_id, s.position]));
-  const at = new Set();
-  for (const v of vehicles) {
-    if (v.route_id !== routeId || v.direction_id !== direction.direction_id || v.current_status !== "STOPPED_AT") continue;
-    const stop = stops.get(v.stop_id);
-    const position = positionOf(v);
-    if (stop == null || position === null || isOld(v.timestamp, now)) continue;
-    if (metresTo(stop, position) <= AT_STOP_METRES) at.add(v.stop_id);
-  }
-  return at;
+  return new Set(vehicles.map((v) => stopIdAt(v, routeId, direction, now)).filter((id) => id !== null));
+}
+
+/** The `stop_id` of the direction's stop the vehicle is at, by stopsWithVehicle()'s rule; else null. */
+function stopIdAt(vehicle, routeId, direction, now) {
+  if (vehicle.route_id !== routeId || vehicle.direction_id !== direction.direction_id || vehicle.current_status !== "STOPPED_AT") return null;
+  const stop = (direction.stops ?? []).find((s) => s.stop_id === vehicle.stop_id);
+  const position = positionOf(vehicle);
+  if (stop?.position == null || position === null || isOld(vehicle.timestamp, now)) return null;
+  return metresTo(stop.position, position) <= AT_STOP_METRES ? vehicle.stop_id : null;
+}
+
+/**
+ * Where a vehicle at a stop sits on the direction's diagram: on that
+ * stop's row, so its capsule is beside the stop's "Now".
+ *
+ * @param vehicle one of `/bus/vehicles`'s.
+ * @param routeId the route's `route_id` in the bus feed.
+ * @param direction routeDirections()'s `{direction_id, stops}`.
+ * @param now POSIX seconds, to tell an old position.
+ * @returns `{stop: i}`, on `stops[i]`; or null when the vehicle isn't at
+ *   a stop (stopsWithVehicle()), or the direction lists its stop other
+ *   than once (a loop), so the row would be a guess.
+ */
+export function stopPlace(vehicle, routeId, direction, now) {
+  const id = stopIdAt(vehicle, routeId, direction, now);
+  if (id === null) return null;
+  const found = direction.stops.flatMap((s, i) => (s.stop_id === id ? [i] : []));
+  return found.length === 1 ? { stop: found[0] } : null;
 }
 
 /** Metres from `at` to the nearest point of the segment from `a` to `b`. */

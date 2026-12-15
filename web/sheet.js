@@ -312,10 +312,11 @@ export function showDetours(spans) {
 
 /**
  * Where a placed vehicle's capsule goes: the row it is drawn in, at that
- * row's bottom edge (between it and the next stop) or its middle, and
- * whether on the branch.
+ * row's bottom edge (between it and the next stop) or its middle (on the
+ * stop), and whether on the branch.
  */
 function anchorOf(place, rows, spans) {
+  if ("stop" in place) return { row: rows[place.stop], at: "middle", branch: false };
   if ("stretch" in place) return { row: rows[place.stretch], at: "bottom", branch: false };
   // On a branch, halfway along the stops it skips.
   const { first, last } = spans[place.branch];
@@ -329,7 +330,7 @@ function anchorOf(place, rows, spans) {
  * in one place sit side by side, the first centred on the line. Each is
  * a button that follows the vehicle.
  *
- * @param placed `[{place, vehicle_id, capsule}]`: placeVehicle()'s place,
+ * @param placed `[{place, vehicle_id, capsule}]`: stopPlace()'s or placeVehicle()'s place,
  *   the vehicle, and capsuleSpec()'s look.
  * @param spans the diagramSpans() the places were worked out with.
  */
