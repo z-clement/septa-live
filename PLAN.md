@@ -3,18 +3,22 @@
 Open work first, then the decisions and checked facts the code relies on.
 Finished work is in `git log`; design rules are in `DESIGN.md`.
 
-## Next: a draft of the whole page
+## Next: the backlog down to zero
 
-Every part of the page working end to end, roughly, before any one part
-is polished. The route's view, the stop panel and the vehicle panel are
-good enough for the draft; their remaining work is in the backlog.
-In order:
+Every part of the page works end to end, on a phone, a tablet and a
+wide screen. Next is polishing what is built before any new feature;
+new features wait for 1.1 (the backlog's last group).
 
-1. **The backlog down to zero,** polishing what is built before any new
-   feature. New features wait for 1.1 (the backlog's last group).
+Start with **more than 20 stops near the rider** (Backlog, "Near you"):
+a bug on every screen size, not polish. First step: ask the user whether
+to split the request on the page or raise the Worker's cap, recommending
+the split (`loadArrivals` in `web/main.js` asks in chunks of at most
+`MAX_STOPS` and joins the arrivals, so the Worker's limit stays). Then
+pick the next item with the user.
 
 Design work: discovery questions with a recommendation, then a rough
-board checked by eye (`look.mjs`).
+board checked by eye (`look.mjs`), unless the user asks to go straight
+to code.
 
 ## Backlog
 
