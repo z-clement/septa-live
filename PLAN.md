@@ -109,11 +109,11 @@ Esc (`escape`), and hover.
   `showNearby`): the browser's location prompt, the remembered
   permission on a later visit, a tap on the rider's ring, and the map
   refitting as a followed vehicle moves. Check again after the redesign.
-- **Marks at a busy corner:** every plate's leader runs the same length
-  away from the rider, so stops close together on one side overlap. At
-  Erie & Broad the four southwest plates pile up, and the 56's plate at
-  21260 is hidden under the B1/B2/B3 one until the 56 is opened. Space
-  the leaders, or move a plate to a free side.
+- **Marks at a busy corner:** plates turn to a free side
+  (`spreadPlates`), but at Erie & Broad, nine stops within about 50 m,
+  the northwest "16 B1 OWL 81" plate still covers most of the one with
+  the 56 under it. Next: a longer leader as a fifth choice (its own
+  plate image), and keeping plates off vehicles' capsules.
 - **The sheet's resting height** showed about one and a half signs over
   a map framed on the stops; check it again with route items.
 - **While a new fix is taken** the old list stays with no sign of the

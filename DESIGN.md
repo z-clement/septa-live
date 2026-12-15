@@ -145,7 +145,10 @@ The routes near the rider, each once, its directions folded in (Sketch
   and a plate holding the badges of the listed routes that stop there,
   up to 3, then "+2". A corner's stops share no letters, so marks don't
   collide as A to H keys did. A metro station is its own small mark in
-  the line's colour.
+  the line's colour. A leader runs away from the rider; where that
+  plate would land on one already placed (the nearer, or the opened
+  route's), it turns to the next free side, and with none free, to the
+  side it covers least. The sides are chosen again as the map zooms.
 - **Stop names are in mixed case**, which reads faster than capitals.
   Section labels (Saved, Near you) are small spaced capitals in the
   accent.
