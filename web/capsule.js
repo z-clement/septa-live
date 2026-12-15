@@ -239,7 +239,8 @@ export function vehicleCollection(vehicles, t, measure, now, directionId = null,
       // The followed vehicle's nose sits on the rim of the disc under its ring.
       const outside = RING_WIDTH + 2 * RING_DISC;
       const rim = leads ? rimDistance(ring.w + outside, ring.h + outside, v.bearing) : rimDistance(w, CAPSULE_HEIGHT, v.bearing);
-      properties.nose = noseId({ fill, edge, distance: rim });
+      // The followed vehicle's nose grows with its capsule, so it doesn't read small beside the ring.
+      properties.nose = noseId({ fill, edge, distance: rim, scale: leads ? LEAD_SCALE : 1 });
       properties.rotate = v.bearing - 90;
     }
     features.push({ type: "Feature", geometry, properties });
