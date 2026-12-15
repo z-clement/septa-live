@@ -10,25 +10,7 @@ is polished. The route's view, the stop panel and the vehicle panel are
 good enough for the draft; their remaining work is in the backlog.
 In order:
 
-1. **The laptop and desktop layout** (DESIGN.md, "Layout", settled). A
-   rough version exists: at `min-width: 768px` (the end of
-   `web/page.css`) the sheet becomes a full-height panel `--panel` wide
-   on the left, with no handle, and the map, notice and route field move
-   right of it. Seen at 1280x800 and 768x1024 (`SHOOT_SIZE=1280x800` in
-   `shoot-nearby.mjs` and `shoot-vehicle-panel.mjs`), it breaks in these
-   ways:
-   - the notice shows as an empty plate: the base `#notice` rule follows
-     the media query and puts `left: 12px` back, under the panel;
-   - the route field floats over the panel's head, and the panel scrolls
-     under it;
-   - the search button stays on the map while search fills the panel;
-   - the map frames at phone zooms: a stop or place shows a few streets,
-     and following a vehicle at 1280 leaves the rider's stop off the map
-     (at 768 both fit).
-
-   Next step: a rough board (the overview, a route's view and the
-   vehicle panel at 1280, and the tablet sheet at 768), then the CSS.
-2. **The backlog down to zero,** polishing what is built before any new
+1. **The backlog down to zero,** polishing what is built before any new
    feature. New features wait for 1.1 (the backlog's last group).
 
 Design work: discovery questions with a recommendation, then a rough
@@ -79,9 +61,7 @@ route's other direction (faded), and the 250 ms take-over
   end); a tap on the map on a phone; two capsules close together on the
   map; a grey ringed capsule (no trip); the glide (the fixtures don't
   move: check against the live Worker); a turn row with no destination;
-  a next trip whose route file can't be read; the sheet on a wide
-  screen (there the panel's sticky top also covers the route field's
-  74 px of padding); a vehicle whose trips fail to load (the map falls
+  a next trip whose route file can't be read; a vehicle whose trips fail to load (the map falls
   back to the stop's or route's lines); the pinned stop's "Passed" (the
   fixtures don't move: check against the live Worker, opening a vehicle
   a minute or two from the stop).
@@ -90,6 +70,26 @@ route's other direction (faded), and the 250 ms take-over
   age in minutes, and capsules' words for screen readers; check the
   2-minute old-position threshold against more snapshots; a near-black
   route's diagram line is hard to see in dark mode.
+
+### The laptop, desktop and tablet layout
+
+Built (DESIGN.md, "Layout"): the side panel from 1024 px (`WIDE` in
+`web/sheet.js`, the last block of `web/page.css`), the tablet's 480 px
+sheet over the map from 600 px (`sheetCover`, `clearOfSheet` in
+`web/main.js`), search in the panel's head, `WIDE_ZOOM_OUT`, `/` and
+Esc (`escape`), and hover.
+
+- **Search while a route is on view:** on a wide screen the route takes
+  the head's place, so search is reached only with `/` or by closing the
+  route. Open: whether the route field needs a way into search.
+- **Not yet seen:** a real tablet (the sheet's drag, the keyboard over
+  it, the rider's location); a real mouse (headless Brave reports no
+  fine pointer, so the tint was seen only with its rules lifted out of
+  the media query: the `forcehover` step); the window resized across
+  1024 px or 600 px with a panel open; Esc with the focus inside a
+  closing panel (the focus falls to the page).
+- **Open:** whether a click on the map closes search on a wide screen
+  (today search stays open beside the map).
 
 ### Near you
 
@@ -283,7 +283,9 @@ order, shapes as pieces with `trip_count`, detours with
   and `tools/shoot-nearby.mjs` (which
   fakes the location and its permission; usage in their head comments; quote
   arguments holding `?`). `SHOOT_SIZE=1280x800` makes `shoot-nearby.mjs`
-  and `shoot-vehicle-panel.mjs` shoot a desktop window at 1x. They drive headless `/usr/bin/brave` over
+  and `shoot-vehicle-panel.mjs` shoot a desktop window at 1x;
+  `shoot-vehicle-panel.mjs` also takes `key:<name>`, `hover:<x>:<y>`
+  (printing the map's cursor) and `forcehover`. They drive headless `/usr/bin/brave` over
   `--remote-debugging-pipe` with `--use-angle=swiftshader
   --enable-unsafe-swiftshader`, answer the Worker from the fixtures moved
   to the present (`Fetch.fulfillRequest`), and navigate to `about:blank`

@@ -81,9 +81,9 @@ data belong to septa-live alone. Each app keeps its own name and logo.
 
 - **Phone:** the map above, and the list below in a sheet that drags up
   over the map.
-- **Tablet in portrait** (under 1024 px wide): the phone's sheet, about
-  480 px wide and centred, so the map keeps the whole width; a side
-  panel would leave it little wider than a phone.
+- **Tablet in portrait** (600 px to 1023 px wide): the phone's sheet,
+  480 px wide and centred over the map, so the map keeps the whole
+  width; a side panel would leave it little wider than a phone.
 - **Laptop and desktop** (1024 px and wider): the panel on the left, the
   map on the right.
   - **The panel grows with the window,** from 360 px to 440 px (30% of
