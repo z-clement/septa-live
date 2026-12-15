@@ -139,8 +139,10 @@ Esc (`escape`), and hover.
   (`NO_LIVE_DATA`) say "No times", with no link; scheduled times, or a
   link to SEPTA's schedule once its address is checked, wait for a
   data source.
-- **A route's view:** a stop's time reads "Now" when a vehicle is at the
-  stop (DESIGN.md, "A stop's time").
+- **"Now" waits on a Worker deploy:** the page reads `stop_id` and
+  `current_status` from `/bus/vehicles`, which the deployed Worker
+  doesn't send yet, so no stop says "Now" until the merged `worker.js`
+  is pasted again (README). Then check it against the live Worker.
 - **The stop panel's map:** vehicles sit on the street's centre, so
   where routes run side by side one is a few pixels off its line.
 - **A detour's skipped stretch** dashed on the maps (DESIGN.md, "At
@@ -241,7 +243,9 @@ From the fixtures in `tests/fixtures/` (Saturday 2026-12-12, 16:08 and
 - **Vehicle positions:** 920 vehicles, 515 with a trip. `route_id`s match
   bus GTFS's current names (`T1`, `M1`, `124`). **L1, B1, D1 and D2 are
   in neither feed.** Bearing on only 323 of 920. Positions are fresh
-  (median 3 s; a T1 in the tunnel was 6 min old).
+  (median 3 s; a T1 in the tunnel was 6 min old). 506 name a stop:
+  319 `STOPPED_AT` it (median 20 m from it, 274 within 50 m, one 5 km
+  off) and 187 `IN_TRANSIT_TO` it (median 132 m, 7 within 50 m).
 - **Trip updates:** about 1,350 trips; only upcoming stops, with absolute
   times, so arrivals need no static schedule. Times reach a median 24
   min ahead, 90% within 45, the furthest 111. Cancelled trips list no

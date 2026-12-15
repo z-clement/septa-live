@@ -275,7 +275,9 @@ What the page shows without the rider's location.
   with its key. The diagram opens at that stop, else at the stop nearest
   the rider, else at the first stop.
 - **A stop's time** is "Now" when a vehicle is at the stop, rather than
-  the next vehicle's time; "Not served" when no upcoming trip stops
+  the next vehicle's time: the feed says it is stopped at that stop and
+  its position, under 2 minutes old, is within 50 m of it (the feed
+  alone sometimes names a stop kilometres off); "Not served" when no upcoming trip stops
   there, whether a detour bypasses it or the feed skips it on every
   trip; and "No live time" when the feed gives none. The next time is
   the soonest, live or scheduled (see Live times), so a stop that only
