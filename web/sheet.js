@@ -71,6 +71,7 @@ export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, o
   document.getElementById("vehicle-panel").addEventListener("click", (e) => {
     if (e.target.closest(".panel-close") !== null) onClose();
     else if (e.target.closest(".panel-back") !== null) onVehicleBack();
+    else if (e.target.closest("button.trip-pin") !== null) scrollToRider();
   });
   // A route opens or closes in place, wherever it is tapped but a time with a dot or an opened route's stop.
   document.getElementById("nearby").addEventListener("click", (e) => {
@@ -783,6 +784,33 @@ function tripStop(row, extra) {
   return item;
 }
 
+/**
+ * The rider's stop pinned under the sign, as its row in the diagram; a
+ * button that scrolls to that row when the diagram lists it.
+ */
+function tripPin({ name, label, passed, listed }) {
+  const classes = ["trip-pin"];
+  if (name === null) classes.push("unnamed");
+  if (passed) classes.push("passed");
+  const pin = element(listed ? "button" : "div", classes.join(" "));
+  if (listed) pin.type = "button";
+  pin.append(stopKey(), element("span", "stop-name", name ?? "Unnamed stop"));
+  const cell = element("span", label.quiet ? "stop-time quiet" : "stop-time");
+  cell.append(element("span", "time-value", label.value));
+  if (label.unit !== null) cell.append(element("span", "time-unit", label.unit));
+  pin.append(cell);
+  return pin;
+}
+
+/**
+ * Scroll the vehicle panel's diagram to the rider's stop, at the sheet's
+ * foot: the stops before it are the ones to see, and the panel's top stays
+ * over the head of the diagram.
+ */
+function scrollToRider() {
+  document.querySelector("#vehicle-panel .stop.rider")?.scrollIntoView({ block: "end", behavior: "smooth" });
+}
+
 /** The turn row before the next trip: its badge when the route changes, "Then to" its destination, its direction and when it leaves. */
 function turnRow({ badge, direction, leaves }, after) {
   const item = element("li", after ? "trip-turn after" : "trip-turn");
@@ -845,13 +873,15 @@ function tripDiagram({ rows, next, later }, capsule) {
  * it. The position's age is written in place each second; the rest is
  * rebuilt only when it changes.
  *
- * @param view `{sign, fleet, age, capsule, diagram, note}`: `sign`
+ * @param view `{sign, fleet, age, capsule, pinned, diagram, note}`: `sign`
  *   vehicleSign()'s `{badge, direction}` with `ringed`, ringedSpec()'s
  *   look to lead it (the badge leads while it is null), or null while
  *   unknown; the
  *   vehicle's mode and number; the position's age (positionLabel()'s
  *   text), or null; capsuleSpec()'s look for the top of the diagram, or
- *   null; `diagram` vehicleDiagram()'s `{rows, next, later}`, each row
+ *   null; `pinned` the rider's stop under the sign as `{name, label,
+ *   passed, listed}` (riderPin()'s, with tripStopLabel()'s `label`;
+ *   `listed` whether the diagram has its row), or null; `diagram` vehicleDiagram()'s `{rows, next, later}`, each row
  *   with tripStopLabel()'s `label`, and `next` as `{color, turn, rows}`
  *   (the next route's colour, or null; `turn.leaves` with `clock`, its
  *   time as clockTime() reads it, or null), or null while it loads;
@@ -870,15 +900,19 @@ export function showVehiclePanel(view) {
     if (view === null) return;
     if (view.sign !== null && view.sign.badge?.color) panel.style.setProperty("--route", view.sign.badge.color);
     else panel.style.removeProperty("--route");
-    if (view.sign !== null) panel.append(vehicleHead(view.sign));
+    // The sign, its facts and the rider's stop stay at the sheet's top while the diagram scrolls.
+    const top = element("div", "vehicle-top");
+    if (view.sign !== null) top.append(vehicleHead(view.sign));
     else {
       const head = element("div", "panel-head");
       head.append(backButton());
-      panel.append(head);
+      top.append(head);
     }
     const facts = element("div", "panel-facts");
     facts.append(element("p", "panel-age"));
-    panel.append(facts);
+    top.append(facts);
+    if (view.pinned !== null) top.append(tripPin(view.pinned));
+    panel.append(top);
     if (view.note !== null) panel.append(element("p", "direction-empty", view.note));
     if (view.diagram !== null) panel.append(tripDiagram(view.diagram, view.capsule));
     // A vehicle opens at its place on the diagram, the head of the panel.

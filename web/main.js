@@ -95,7 +95,7 @@ import {
 } from "./stopmap.js";
 import { THEMES } from "./theme.js";
 import { ageLabel, clockTime, nextTimes, stopLabel } from "./times.js";
-import { positionLabel, tripKey, tripStopLabel, vehicleDiagram, vehicleParam, vehicleSign, withVehicle } from "./vehicle.js";
+import { positionLabel, riderPin, tripKey, tripStopLabel, vehicleDiagram, vehicleParam, vehicleSign, withVehicle } from "./vehicle.js";
 import { FOLLOW_EDGE, VEHICLE_LINES_SOURCE, nearEdge, vehicleFrame, vehicleLineLayers, vehicleLines } from "./vehiclemap.js";
 import { joinVehicles } from "./vehicles.js";
 
@@ -180,6 +180,8 @@ let vehiclePushed = false;
 let vehicleTrips = null;
 /** Whether the vehicle panel holds its rows or a note, so the sheet can fit it. */
 let vehicleFits = false;
+/** The trip the rider's stop was last seen ahead on (`{vehicleId, stopId, tripId}`, riderPin()'s `seenOn`), or null. */
+let riderSeen = null;
 /** The open vehicle's trip on the map (vehicleLines), once it can be drawn; else null, and the stop's or route's lines are drawn. */
 let vehicleDrawn = null;
 /** What vehicleDrawn was worked out from, so it is worked out again only when they change, not on every tick. */
@@ -1018,7 +1020,7 @@ function showVehicleLive() {
     showVehicleView(null);
     return;
   }
-  const waiting = { sign: null, fleet: `Vehicle ${vehicleId}`, age: null, capsule: null, diagram: null, note: null };
+  const waiting = { sign: null, fleet: `Vehicle ${vehicleId}`, age: null, capsule: null, pinned: null, diagram: null, note: null };
   if (!vehiclesPolled || routes === null) {
     showVehicleView(waiting);
     return;
@@ -1048,6 +1050,7 @@ function showVehicleLive() {
     fleet,
     age: positionLabel(vehicle.timestamp, now).text,
     capsule,
+    pinned: null,
     diagram: null,
     note: null,
   };
@@ -1069,6 +1072,10 @@ function showVehicleLive() {
   }
   // The stop panel under this one is the rider's stop.
   const diagram = vehicleDiagram({ vehicle, trips, feedTime: feed_timestamp, routes, directions: fileDirections, stops, riderStop: stopId });
+  const seen = riderSeen?.vehicleId === vehicleId && riderSeen.stopId === stopId ? riderSeen.tripId : null;
+  const { pin, seenOn } = riderPin({ diagram, tripId: vehicle.trip_id, riderStop: stopId, name: stops?.get(stopId)?.name ?? null, seenOn: seen });
+  riderSeen = seenOn === null ? null : { vehicleId, stopId, tripId: seenOn };
+  view.pinned = pin === null ? null : { name: pin.name, label: tripStopLabel(pin, now), passed: pin.passed, listed: pin.rider === true };
   if (diagram === null) {
     showVehicleView({ ...view, note: "No live times for this trip right now." });
     return;
