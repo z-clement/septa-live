@@ -51,7 +51,7 @@
   --badge-edge: transparent;
   /* The sheet's resting height on a phone, and the panel's width on a wide screen. */
   --sheet-rest: 40dvh;
-  --panel: 360px;
+  --panel: clamp(360px, 30vw, 440px);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1893,52 +1893,6 @@ body {
   color: var(--secondary);
 }
 
-@media (min-width: 768px) {
-  #map {
-    inset: 0 0 0 var(--panel);
-  }
-
-  #sheet,
-  #sheet.expanded {
-    top: 0;
-    right: auto;
-    width: var(--panel);
-    height: auto;
-    box-shadow: 1px 0 0 var(--hairline);
-  }
-
-  #sheet-handle {
-    display: none;
-  }
-
-  #sheet-body {
-    --body-top: 20px;
-  }
-
-  #notice,
-  .has-route #notice {
-    top: max(12px, env(safe-area-inset-top));
-    left: calc(var(--panel) + 12px);
-  }
-
-  /* At the head of the panel, which makes room for it. */
-  #route-field {
-    right: auto;
-    width: calc(var(--panel) - 24px);
-  }
-
-  /* In the panel's place; the map stays in view, with room for it beside the keyboard. */
-  #search {
-    right: auto;
-    width: var(--panel);
-    box-shadow: 1px 0 0 var(--hairline);
-  }
-
-  .has-route #sheet-body {
-    --body-top: 74px;
-  }
-}
-
 #notice {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
@@ -1990,5 +1944,52 @@ body {
 @media (prefers-color-scheme: dark) {
   #map .maplibregl-ctrl-attrib-button {
     filter: invert(1);
+  }
+}
+
+/* Last, so it overrides the rules above. The width matches WIDE in sheet.js. */
+@media (min-width: 1024px) {
+  #map {
+    inset: 0 0 0 var(--panel);
+  }
+
+  #sheet,
+  #sheet.expanded {
+    top: 0;
+    right: auto;
+    width: var(--panel);
+    height: auto;
+    box-shadow: 1px 0 0 var(--hairline);
+  }
+
+  #sheet-handle {
+    display: none;
+  }
+
+  #sheet-body {
+    --body-top: 20px;
+  }
+
+  #notice,
+  .has-route #notice {
+    top: max(12px, env(safe-area-inset-top));
+    left: calc(var(--panel) + 12px);
+  }
+
+  /* At the head of the panel, which makes room for it. */
+  #route-field {
+    right: auto;
+    width: calc(var(--panel) - 24px);
+  }
+
+  /* In the panel's place; the map stays in view, with room for it beside the keyboard. */
+  #search {
+    right: auto;
+    width: var(--panel);
+    box-shadow: 1px 0 0 var(--hairline);
+  }
+
+  .has-route #sheet-body {
+    --body-top: 74px;
   }
 }

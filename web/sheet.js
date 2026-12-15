@@ -4,6 +4,9 @@
 
 import { paintCanvas } from "./draw.js";
 
+/** A screen wide enough for the panel beside the map; the width matches page.css. */
+export const WIDE = "(min-width: 1024px)";
+
 /**
  * Make the handle switch the sheet between its resting height and nearly
  * full, a badge open its route, and the field's button clear it.
@@ -1021,7 +1024,7 @@ export function showVehiclePanel(view) {
 export function fitSheet(panelId) {
   const root = document.documentElement;
   const before = root.style.getPropertyValue("--sheet-rest");
-  if (panelId === null || matchMedia("(min-width: 768px)").matches) {
+  if (panelId === null || matchMedia(WIDE).matches) {
     root.style.removeProperty("--sheet-rest");
   } else {
     const body = document.getElementById("sheet-body");
