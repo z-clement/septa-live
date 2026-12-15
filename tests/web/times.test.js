@@ -232,6 +232,14 @@ test("route 47 southbound's rows say a time, Not served or No live time", () => 
   );
 });
 
+test("a stop with a vehicle at it says Now, whatever its next time", () => {
+  const next = nextTimes(R47_TRIPS, 0, NOW);
+  const now = { value: "Now", unit: null, quiet: false, scheduled: false };
+  assert.deepEqual(stopLabel(next, "16239", NOW, true), now);
+  assert.deepEqual(stopLabel(next, "721", NOW, true), now);
+  assert.deepEqual(stopLabel(next, "16239", NOW, false), { value: "2", unit: "min", quiet: false, scheduled: false });
+});
+
 test("a scheduled time is always Philadelphia's clock time, marked, however near", () => {
   // The fixture's time is 4:29:50 pm in Philadelphia.
   assert.deepEqual(scheduledLabel(NOW + 15), { value: "4:30", unit: "sched." });

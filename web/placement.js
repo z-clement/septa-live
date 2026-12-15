@@ -1,6 +1,7 @@
 // Where a route's vehicles sit on its direction's stop diagram (DESIGN.md,
 // "A vehicle on the diagram is where the map shows it").
 
+import { isOld } from "./capsule.js";
 import { METRES_PER_DEGREE_LAT, METRES_PER_DEGREE_LON_AT_EQUATOR } from "./detours.js";
 import { positionOf } from "./directions.js";
 import { isRunning } from "./times.js";
@@ -15,6 +16,33 @@ export function offset([lon0, lat0], [lon, lat]) {
 }
 
 const metresTo = (at, point) => Math.hypot(...offset(at, point));
+
+/** How near, in metres, a vehicle the feed says is stopped at a stop must be to it to count as there: the feed sometimes names a stop kilometres off. */
+export const AT_STOP_METRES = 50;
+
+/**
+ * The stops of a direction a vehicle is at now: the feed says it is
+ * STOPPED_AT the stop, and its position, not old, is within AT_STOP_METRES
+ * of it.
+ *
+ * @param vehicles the Worker's vehicles.
+ * @param routeId the route's `route_id` in the bus feed.
+ * @param direction routeDirections()'s `{direction_id, stops}`.
+ * @param now POSIX seconds, to tell an old position.
+ * @returns a Set of `stop_id`s.
+ */
+export function stopsWithVehicle(vehicles, routeId, direction, now) {
+  const stops = new Map((direction.stops ?? []).map((s) => [s.stop_id, s.position]));
+  const at = new Set();
+  for (const v of vehicles) {
+    if (v.route_id !== routeId || v.direction_id !== direction.direction_id || v.current_status !== "STOPPED_AT") continue;
+    const stop = stops.get(v.stop_id);
+    const position = positionOf(v);
+    if (stop == null || position === null || isOld(v.timestamp, now)) continue;
+    if (metresTo(stop, position) <= AT_STOP_METRES) at.add(v.stop_id);
+  }
+  return at;
+}
 
 /** Metres from `at` to the nearest point of the segment from `a` to `b`. */
 function toSegment(at, a, b) {

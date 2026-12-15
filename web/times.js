@@ -130,11 +130,14 @@ export function clockTime(at) {
  * What a stop's row says.
  *
  * @param next nextTimes()'s Map.
- * @returns `{value, unit, quiet, scheduled}`: timeLabel()'s, or
- *   scheduledLabel()'s with `scheduled: true`, with `quiet: false`; or
- *   "Not served" or "No live time" with `unit: null, quiet: true`.
+ * @param atStop whether a vehicle is at the stop (stopsWithVehicle()).
+ * @returns `{value, unit, quiet, scheduled}`: "Now" when a vehicle is at
+ *   the stop, else timeLabel()'s, or scheduledLabel()'s with `scheduled:
+ *   true`, with `quiet: false`; or "Not served" or "No live time" with
+ *   `unit: null, quiet: true`.
  */
-export function stopLabel(next, stopId, now) {
+export function stopLabel(next, stopId, now, atStop = false) {
+  if (atStop) return { value: "Now", unit: null, quiet: false, scheduled: false };
   const time = next.get(stopId);
   if (time === undefined) return { value: "No live time", unit: null, quiet: true, scheduled: false };
   if (time === NOT_SERVED) return { value: "Not served", unit: null, quiet: true, scheduled: false };

@@ -64,7 +64,7 @@ import {
 import { directionOnView, positionOf, routeDirections } from "./directions.js";
 import { listedOnce, routeBadge, routeGroups } from "./routes.js";
 import { PLACE_SOURCE, placeCollection, placeFrame, placeLayers, placeParam, placeSigns, placeTitle, withPlace } from "./place.js";
-import { placeVehicle } from "./placement.js";
+import { placeVehicle, stopsWithVehicle } from "./placement.js";
 import { places, searchView } from "./search.js";
 import { focusSearch, searchText, setSearchOpen, setUpSearch, showSearchResults } from "./searchpanel.js";
 import {
@@ -812,7 +812,8 @@ function showTimes() {
   if (onView === null) return;
   const now = Date.now() / 1000;
   const next = nextTimes(routeTrips.trips, onView.direction_id, now);
-  showStopTimes((id) => stopLabel(next, id, now), ageLabel(routeTrips.feed_timestamp, now));
+  const there = stopsWithVehicle(vehicles, focusRoute().entry.route_id, onView, now);
+  showStopTimes((id) => stopLabel(next, id, now, there.has(id)), ageLabel(routeTrips.feed_timestamp, now));
 }
 
 /** The route on view's vehicles on its direction's diagram, where their positions and trips place them. */

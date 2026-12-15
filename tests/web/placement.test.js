@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 import { METRES_PER_DEGREE_LON_AT_EQUATOR, diagramSpans } from "../../web/detours.js";
 import { routeDirections } from "../../web/directions.js";
-import { MATCH_METRES, placeVehicle } from "../../web/placement.js";
+import { MATCH_METRES, placeVehicle, stopsWithVehicle } from "../../web/placement.js";
 import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.js";
 
 const pb = (path) => new Uint8Array(readFileSync(new URL(`../fixtures/${path}`, import.meta.url)));
@@ -174,4 +174,19 @@ test("a vehicle without a usable trip, position or direction is on the map only"
   assert.equal(placed(vehicle(position), [trip(["s3"])], twice), null);
   assert.equal(placed(vehicle(position), [trip(["s3"])], { direction_id: 0, stops: null }), null);
   assert.equal(placed(vehicle(at(0.5)), [trip(["s0"])], street(1)), null);
+});
+
+test("stopsWithVehicle: stopped at the stop by the feed, within 50 m, and not old", () => {
+  const route23 = routeDirections(JSON.parse(readFileSync(new URL("../fixtures/detours-route-bus-23/20261214T143904Z.json", import.meta.url), "utf8")));
+  const [south, north] = [0, 1].map((id) => route23.find((d) => d.direction_id === id));
+  const now = VEHICLES.header.timestamp;
+  // 3778, 3302 and 3323 are 37, 40 and 20 m from the stops they're stopped at; 3808 names one 1136 m off.
+  assert.deepEqual(stopsWithVehicle(VEHICLES.vehicles, "23", south, now), new Set(["15439", "16129", "15443"]));
+  // 3786 is 48 m away and 3804 5 m; 8617 (56 m) and 3303 (70 m) are too far.
+  assert.deepEqual(stopsWithVehicle(VEHICLES.vehicles, "23", north, now), new Set(["17411", "17047"]));
+  // 108 s on, 3302's position, 13 s older than the rest, is 2 minutes old.
+  assert.deepEqual(stopsWithVehicle(VEHICLES.vehicles, "23", south, now + 108), new Set(["15439", "15443"]));
+  // Another route's vehicles don't count.
+  assert.deepEqual(stopsWithVehicle(VEHICLES.vehicles, "47", south, now), new Set());
+  assert.deepEqual(stopsWithVehicle(VEHICLES.vehicles, "23", { direction_id: 0, stops: null }, now), new Set());
 });
