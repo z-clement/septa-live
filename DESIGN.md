@@ -494,7 +494,10 @@ What the page shows without the rider's location.
   ends short, since it may turn back there. The next trip isn't drawn:
   it mostly runs back over the way behind, and the diagram shows it. The
   route's other direction is faded like the way behind, so the route's
-  other vehicles always sit on a line. The vehicle is a capsule 1.3
+  other vehicles always sit on a line. Opened from a stop, each stop the
+  trip still serves before the rider's is a small sheet-coloured square
+  keyed in the route's colour, from zoom 15, so the rider can count
+  them; a stop it skips or a detour bypasses has none. The vehicle is a capsule 1.3
   times its usual size inside an ink ring; the route's other vehicles
   are small dots in its colour, without numbers, there for gaps and
   bunching rather than to be read, each with a small nose for its

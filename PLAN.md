@@ -11,10 +11,9 @@ new features wait for 1.1 (the backlog's last group).
 
 Next: the remaining backlog items, picked with the user. Start by
 listing the backlog below and proposing an order; the small ones that
-finish what is built are "The stops between the vehicle and the rider"
-(the vehicle panel) and "Vehicles glide" (the map's buttons, motion and
-the sheet); "The sheet drags and snaps" is a bigger design change and
-gets a board.
+finish what is built are "Vehicles glide" (the map's buttons, motion
+and the sheet); "The sheet drags and snaps" is a bigger design change
+and gets a board.
 
 Design work: discovery questions with a recommendation. A bigger change
 then gets a rough board checked by eye (`look.mjs`); a minor one (a
@@ -38,11 +37,6 @@ the sign, the route's other vehicles as dots with small noses on the
 route's other direction (faded), and the 250 ms take-over
 (`takeoverSize`, `startTakeover`).
 
-- **The stops between the vehicle and the rider on the map:** on the
-  vehicle panel's map only, at street zoom, a small mark for each stop
-  the trip still has to serve before the rider's stop, so the rider can
-  count them. Open: the zoom they appear from, and their look beside the
-  rider's stop's key.
 - **A vehicle gone from the feed** (`keptVehicle`): the follow button
   hides, since it follows only a vehicle in the feed, and the trip's
   line stays drawn from the last position. Not yet seen against the
@@ -56,7 +50,8 @@ route's other direction (faded), and the 250 ms take-over
   capsule, 4 px beside).
 - **Open:** whether the diagram's top capsule wears the ring too.
 - **Not yet seen by eye:** the take-over's motion (shots show only its
-  end); a tap on the map on a phone; two capsules close together on the
+  end); the stops before the rider's (`stopsToRider`) dropping off as
+  the vehicle passes them (check against the live Worker); a tap on the map on a phone; two capsules close together on the
   map; the glide (the fixtures don't
   move: check against the live Worker); a turn row with no destination;
   a next trip whose route file can't be read; a vehicle whose trips fail to load (the map falls
