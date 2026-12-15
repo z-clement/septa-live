@@ -507,6 +507,26 @@ function fitPadding() {
   };
 }
 
+/**
+ * The map's height under the sheet at rest, where the map runs under a
+ * sheet narrower than it (a tablet); else 0. page.css stands the map's
+ * bottom-right controls on the sheet there.
+ */
+function sheetCover() {
+  const box = map.getContainer().getBoundingClientRect();
+  const corner = map.getContainer().querySelector(".maplibregl-ctrl-bottom-right")?.getBoundingClientRect();
+  return corner === undefined ? 0 : Math.max(0, Math.round(box.bottom - corner.bottom));
+}
+
+/** Keep the camera's centre and every fit clear of the sheet over the map. */
+function clearOfSheet() {
+  const bottom = sheetCover();
+  if (map.getPadding().bottom !== bottom) map.setPadding({ top: 0, right: 0, bottom, left: 0 });
+}
+
+clearOfSheet();
+addEventListener("resize", clearOfSheet);
+
 // A map the rider has moved stays where they put it: the stop's framing would undo their move.
 map.on("movestart", (e) => {
   if (e.originalEvent === undefined) return;
@@ -568,7 +588,9 @@ function followVehicle() {
   const position = openVehiclePosition();
   if (position === null || !following || !vehicleFramed || map.isMoving()) return;
   const box = map.getContainer();
-  if (nearEdge(map.project(position), { width: box.clientWidth, height: box.clientHeight }, fitPadding())) glideTo(position);
+  const clear = fitPadding();
+  clear.bottom += map.getPadding().bottom;
+  if (nearEdge(map.project(position), { width: box.clientWidth, height: box.clientHeight }, clear)) glideTo(position);
 }
 
 /**
@@ -825,7 +847,9 @@ function fitPanels() {
   const id = vehicleId !== null ? (vehicleFits ? "vehicle-panel" : null)
     : stopId !== null ? (stopFits ? "stop-panel" : null)
     : placeIds !== null && placeFits ? "place-panel" : null;
-  if (fitSheet(id)) map.resize();
+  if (!fitSheet(id)) return;
+  map.resize();
+  clearOfSheet();
 }
 
 /** Show the stop panel (showStopPanel's `view`) in a sheet fitted to it, and the map in the rest. */

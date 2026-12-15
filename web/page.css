@@ -1947,6 +1947,30 @@ body {
   }
 }
 
+/*
+ * A tablet in portrait: the phone's sheet, narrower than the map and over
+ * it, so the map keeps the whole width. Its controls stand on the sheet's
+ * resting height, where sheetCover() in main.js measures it.
+ */
+@media (min-width: 600px) and (max-width: 1023px) {
+  #map {
+    inset: 0;
+  }
+
+  #map .maplibregl-ctrl-bottom-right {
+    bottom: var(--sheet-rest);
+  }
+
+  #sheet {
+    left: calc(50% - 240px);
+    right: auto;
+    width: 480px;
+    overflow: hidden;
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 0 0 1px var(--hairline);
+  }
+}
+
 /* Last, so it overrides the rules above. The width matches WIDE in sheet.js. */
 @media (min-width: 1024px) {
   #map {
