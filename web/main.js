@@ -3,6 +3,7 @@
 // a route on view and its direction's stops, both named in the address.
 
 import { Map } from "./vendor/maplibre-gl-6.22.0/maplibre-gl.mjs";
+import { chunked, joinArrivals } from "./arrivals.js";
 import { baseStyle, insertBelowLabels } from "./basemap.js";
 import {
   CAPSULES_LAYER,
@@ -413,12 +414,15 @@ function loadStops() {
   return stopsLoading;
 }
 
-/** The Worker's arrivals at the stops `ids` names (at most its MAX_STOPS). */
+/** The Worker's arrivals at the stops `ids` names, asked in as many requests as its MAX_STOPS needs; any failed request fails the whole. */
 async function loadArrivals(ids) {
-  const path = `/bus/arrivals?stops=${ids.map(encodeURIComponent).join(",")}`;
-  const body = await getJson(`${WORKER}${path}`);
-  if (!Array.isArray(body?.arrivals)) throw new Error(`${path} has no arrival list`);
-  return body;
+  const bodies = await Promise.all(chunked(ids).map(async (chunk) => {
+    const path = `/bus/arrivals?stops=${chunk.map(encodeURIComponent).join(",")}`;
+    const body = await getJson(`${WORKER}${path}`);
+    if (!Array.isArray(body?.arrivals)) throw new Error(`${path} has no arrival list`);
+    return body;
+  }));
+  return joinArrivals(bodies);
 }
 
 async function loadVehicles() {
