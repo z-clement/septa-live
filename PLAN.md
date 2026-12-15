@@ -13,15 +13,14 @@ In order:
 1. **Search** (DESIGN.md, "Search"): routes, then places. The
    matching is in `web/search.js` (`matchRoutes`, `places`,
    `matchPlaces`): "23" lists 23, then 33 and 56 by their "23rd". Next:
-   the search button, then the field and the results in the sheet.
-   Where the button sits needs a quick sketch first. `places()` takes
-   about 70 ms on the full stops file: build it once, when the stops
-   load. Decide while building: a metro station named after its cross
-   street alone ("Erie" on the B1, listed apart from Erie Av & Broad
-   St): join a station within 150 m of a corner to that place?; a
-   corner's signs repeat names (do the keys suffice?); two same-named
-   places with no location to tell them apart (State Rd & Rhawn St);
-   leaving search (a back chevron beside the field, × clears the text).
+   the search button (Sketch 14), then the field and the results in the
+   sheet. `places()` takes about 70 ms on the full stops file: build it
+   once, when the stops load. Decide while building: a metro station
+   named after its cross street alone ("Erie" on the B1, listed apart
+   from Erie Av & Broad St): join a station within 150 m of a corner to
+   that place?; a corner's signs repeat names (do the keys suffice?);
+   two same-named places with no location to tell them apart (State Rd &
+   Rhawn St).
 2. **Installable:** a manifest and a home-screen icon. The name, logo
    and icon need a design pass; a placeholder will do for the draft.
 3. **Saved routes** (DESIGN.md, "Near you", "The network overview",
@@ -273,3 +272,5 @@ order, shapes as pieces with `trip_count`, detours with
   the vehicle panel) is built the same way by `render-board12.sh`, and
   Sketch 13 (scheduled times) on board7's pieces by `render-board13.sh`,
   after `get-stop-routes.sh stop-routes bus-6 bus-51 bus-55 bus-25`.
+  Sketch 14 (the search button) is board13's pieces with its own board
+  on the end, by `render-board14.sh` after `render-board13.sh`.

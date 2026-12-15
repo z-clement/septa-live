@@ -202,15 +202,12 @@ What the page shows without the rider's location.
 
 ## A route's view
 
-- **The way in** is the "Find a route or stop" field on every screen,
-  or a badge in the overview's routes list. The field matches route
-  numbers and names, and stop names. SEPTA names most stops after an
-  intersection, so a street finds its stops. There is no address
-  lookup: it would need a third-party service that sees every search.
-  The field then holds the route on view (its badge and name), with a
-  star that adds the route to Saved or takes it out, and a button that
-  clears it. The route is in the address, so a link opens
-  it and Back closes it.
+- **The way in** is search (see Search) or a badge in the overview's
+  routes list. A plate at the map's top then holds the route on view
+  (its badge and name, cut with an ellipsis), with a star that adds the
+  route to Saved or takes it out, and a button that clears it; it ends
+  short of the search button, which keeps its corner. The route is in
+  the address, so a link opens it and Back closes it.
 - **Opening a route fits the map to it;** clearing it leaves the map
   where it is.
 - **The map draws the whole route:** both directions' lines, since they
@@ -281,8 +278,16 @@ What the page shows without the rider's location.
 ## Search
 
 - **Search waits behind a button,** not a field always on view, to save
-  the phone's space for the map and the sheet. A tap opens the field
+  the phone's space for the map and the sheet (Sketch 14). The button is
+  a magnifier on a plate at the map's top-right, the route plate's size
+  and colours, on every screen, panels included. A tap opens the field
   with the keyboard up.
+- **Search finds routes and stops.** SEPTA names most stops after an
+  intersection, so a street finds its stops. There is no address
+  lookup: it would need a third-party service that sees every search.
+- **Leaving search:** a back chevron beside the field closes it, as does
+  Back, and × clears the text. What was open under it (a route, a
+  panel) is still there; picking a result replaces it.
 - **While the rider types, the sheet rises to the top,** with the field
   at its head and the results under it. The map is hidden: the keyboard
   leaves too little of it to use.
