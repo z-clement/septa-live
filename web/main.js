@@ -84,7 +84,7 @@ import {
   WIDE,
 } from "./sheet.js";
 import { checkStatus } from "./status.js";
-import { NO_LIVE_DATA, rowDisplay, stopEntries, stopParam, stopRouteKeys, stopRows, withStop } from "./stop.js";
+import { NO_LIVE_DATA, routeNote, rowDisplay, stopEntries, stopParam, stopRouteKeys, stopRows, withStop } from "./stop.js";
 import {
   KEY_OFFSET,
   KEY_SIDE,
@@ -714,7 +714,7 @@ function showFocus() {
   setNotice(ROUTE_LINE_UNAVAILABLE, false);
   setTimesFailed("route", false);
   const route = focusRoute();
-  showRoute(route === null ? null : { ...route.badge, name: route.entry.long_name ?? null });
+  showRoute(route === null ? null : { ...route.badge, name: route.entry.long_name ?? null, note: routeNote(route.entry.key, route.badge.faded) });
   showDirection();
   redraw();
   if (route === null) return;
@@ -781,10 +781,10 @@ function showDiagramDetours() {
   showVehiclesOnDiagram();
 }
 
-/** Fetch the route on view's trips from the Worker, when it has a line and is in the bus feed, and show its times. */
+/** Fetch the route on view's trips from the Worker, when it has a line and is in the live feed, and show its times. */
 async function refreshTimes() {
   const route = focusRoute();
-  if (route === null || route.badge.faded || route.entry.feed !== "bus") return;
+  if (route === null || route.badge.faded || route.entry.feed !== "bus" || NO_LIVE_DATA.has(route.entry.key)) return;
   const key = focus;
   try {
     const body = await loadRouteTrips(route.entry.route_id);

@@ -16,6 +16,19 @@ const PARAM = "stop";
  */
 export const NO_LIVE_DATA = new Set(["bus-B1", "bus-B2", "bus-B3", "bus-L1", "bus-D1", "bus-D2"]);
 
+/**
+ * The note at the head of a route's view, saying why something the rider
+ * would look for is missing, or null when nothing is.
+ *
+ * @param key the route's key.
+ * @param faded whether routeBadge() fades it: it has no line or stops.
+ */
+export function routeNote(key, faded) {
+  if (faded) return "SEPTA publishes no line or stops for this route.";
+  if (NO_LIVE_DATA.has(key)) return "SEPTA's live feeds don't include this line, so no times are shown.";
+  return null;
+}
+
 /** The `stop_id` in the panel in a `location.search`, or null when there is none. */
 export function stopParam(search) {
   const id = new URLSearchParams(search).get(PARAM);
@@ -221,7 +234,7 @@ export function rowDisplay(row, now, timesKnown) {
       ? { ...scheduledLabel(t.at), follow: null, scheduled: true }
       : { ...timeLabel(t.at, now), follow: t.dot ? t.vehicle_id : null, scheduled: false });
   if (next !== null) return { next, later, reason: null };
-  if (row.state === "no-live-data") return { next, later, reason: { text: "No live data", quiet: true } };
+  if (row.state === "no-live-data") return { next, later, reason: { text: "No times", quiet: true } };
   if (!timesKnown && !NO_LIVE_DATA.has(row.key)) return { next, later, reason: null };
   if (row.state === "not-served") return { next, later, reason: { text: "Not served", quiet: false } };
   return { next, later, reason: { text: "No live time", quiet: true } };

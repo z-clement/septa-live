@@ -170,13 +170,16 @@ export function showRoutes(groups) {
 /**
  * Show the route on view in the field, or hide the field for the overview.
  *
- * @param route a `routeBadge` with `name` (its long name, or null), or null.
+ * @param route a `routeBadge` with `name` (its long name, or null) and
+ *   `note` (why something the rider would look for is missing, or null),
+ *   or null.
  */
 export function showRoute(route) {
   document.body.classList.toggle("has-route", route !== null);
   document.getElementById("route-field").hidden = route === null;
-  // A faded route has no line or stops to show, and the rider should know why.
-  document.getElementById("route-note").hidden = route === null || !route.faded;
+  const note = document.getElementById("route-note");
+  note.hidden = route?.note == null;
+  note.textContent = route?.note ?? "";
   if (route === null) return;
   // The field's badge names the route; fading it would say the name is uncertain.
   paintBadge(document.getElementById("route-badge"), { ...route, faded: false });

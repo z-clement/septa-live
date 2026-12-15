@@ -5,11 +5,12 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { routeDirections } from "../../web/directions.js";
+import { listedOnce, routeBadge } from "../../web/routes.js";
 import { buildBody } from "../../worker/api.js";
 import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.js";
 
 // Imported after TZ is set: times.js makes its clock format on load.
-const { NO_LIVE_DATA, rowDisplay, stopEntries, stopParam, stopRouteKeys, stopRows, withStop } = await import("../../web/stop.js");
+const { NO_LIVE_DATA, routeNote, rowDisplay, stopEntries, stopParam, stopRouteKeys, stopRows, withStop } = await import("../../web/stop.js");
 
 const fixture = (path) => new URL(`../fixtures/${path}`, import.meta.url);
 const json = (path) => JSON.parse(readFileSync(fixture(path), "utf8"));
@@ -395,8 +396,20 @@ test("a row with no times says why only once the arrivals are known, except for 
   const none = { next: null, later: [] };
   assert.deepEqual(reasons("16260", true), [{ ...none, reason: { text: "Not served", quiet: false } }]);
   assert.deepEqual(reasons("16260", false), [{ ...none, reason: null }]);
-  assert.deepEqual(reasons("140", false).map((r) => r.reason), Array(3).fill({ text: "No live data", quiet: true }));
+  assert.deepEqual(reasons("140", false).map((r) => r.reason), Array(3).fill({ text: "No times", quiet: true }));
   const [quiet] = rowsOf("21260", []);
   assert.deepEqual(rowDisplay(quiet, NOW, true), { ...none, reason: { text: "No live time", quiet: true } });
   assert.deepEqual(rowDisplay(quiet, NOW, false), { ...none, reason: null });
+});
+
+test("a route's view notes a route with no line, and a line in neither live feed", () => {
+  const note = (key) => {
+    const badge = routeBadge(listedOnce(ROUTES).find((r) => r.key === key));
+    return routeNote(key, badge.faded);
+  };
+  assert.equal(note("bus-D1_BUS"), "SEPTA publishes no line or stops for this route.");
+  assert.equal(note("bus-B1"), "SEPTA's live feeds don't include this line, so no times are shown.");
+  assert.equal(note("bus-D2"), "SEPTA's live feeds don't include this line, so no times are shown.");
+  assert.equal(note("bus-56"), null);
+  assert.equal(note("bus-B1_OWL"), null);
 });

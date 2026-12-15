@@ -86,8 +86,8 @@ test("nearbyItems gives each route a line per direction at its nearest stop, wit
     ["bus-81", "81", "loading", []],
     ["bus-71", "71", "failed", []],
     ["bus-B1", "B1", "ready", [
-      [0, "NRG Station", "south", "140", "120 ft", null, "No live data", false],
-      [1, "Fern Rock TC", "north", "32152", "110 ft", null, "No live data", false],
+      [0, "NRG Station", "south", "140", "120 ft", null, "No times", false],
+      [1, "Fern Rock TC", "north", "32152", "110 ft", null, "No times", false],
     ]],
   ]);
 });
@@ -121,7 +121,7 @@ test("nearbyItems shows no time or reason before the arrivals come, but a route 
   const lines = (items, key) => compact(items).find(([k]) => k === key)[3].map((l) => [l[5], l[6]]);
   const items = itemsAtErie({ timesKnown: false });
   assert.deepEqual(lines(items, "bus-56"), [[null, null], [null, null]]);
-  assert.deepEqual(lines(items, "bus-B1"), [[null, "No live data"], [null, "No live data"]]);
+  assert.deepEqual(lines(items, "bus-B1"), [[null, "No times"], [null, "No times"]]);
 });
 
 test("nearbyItemStops lists each loaded direction's nearest stop once", () => {
