@@ -9,9 +9,7 @@ Every part of the page works end to end, on a phone, a tablet and a
 wide screen. Next is polishing what is built before any new feature;
 new features wait for 1.1 (the backlog's last group).
 
-Start with the quick check that "Now" works against the deployed Worker
-(Backlog, "Routes, stops and maps"). Then propose the locate and follow
-buttons together (Backlog, "The map's buttons, motion and the sheet"):
+Next, propose the locate and follow buttons together (Backlog, "The map's buttons, motion and the sheet"):
 they share a spot on the map; discovery questions first (the icons'
 look, the corner, how they sit with the attribution). Pick each later
 item with the user.
@@ -144,10 +142,12 @@ Esc (`escape`), and hover.
   (`NO_LIVE_DATA`) say "No times", with no link; scheduled times, or a
   link to SEPTA's schedule once its address is checked, wait for a
   data source.
-- **"Now" not yet seen live:** the Worker that sends `stop_id` and
-  `current_status` is deployed. Check that `/bus/vehicles` carries them
-  (`curl` the Worker) and that a route's view shows "Now" at a stop with
-  a bus at it (`stopsWithVehicle`, `web/placement.js`).
+- **A vehicle at a stop on the diagram:** a stop reads "Now" while its
+  bus's capsule sits on the stretch after it (a bus stopped at Chestnut
+  Hill Loop on the 23 is drawn between the Loop and Bethlehem Pk), since
+  `placeVehicle` places on stretches only. Open: whether a vehicle that
+  `stopsWithVehicle` counts as at a stop sits on that stop's row instead
+  (a DESIGN.md change).
 - **The stop panel's map:** vehicles sit on the street's centre, so
   where routes run side by side one is a few pixels off its line.
 - **A detour's skipped stretch** dashed on the maps (DESIGN.md, "At
