@@ -14,7 +14,7 @@ import {
   leadRing,
 } from "./capsule.js";
 import { CLOSURE_SIDE, DIAMOND_SPAN } from "./detours.js";
-import { PLATE_BADGE_HEIGHT, PLATE_GAP, PLATE_LEADER, PLATE_MARGIN, PLATE_PAD, plateSize } from "./nearby.js";
+import { PLATE_BADGE_HEIGHT, PLATE_GAP, PLATE_MARGIN, PLATE_PAD, plateSize } from "./nearby.js";
 import { KEY_INNER, KEY_OFFSET, KEY_OUTLINE, KEY_RADIUS, KEY_SIDE, LEADER_WIDTH, STOP_EDGE, STOP_SIDE } from "./stopmap.js";
 
 const KEYLINE_INSET = 2.5;
@@ -302,22 +302,22 @@ const PLATE_RADIUS = 5;
  * of its routes' badges, with "+N" for more. The square sits PLATE_MARGIN
  * in from the image's corner on the stop, where the layer anchors it.
  */
-function plate({ fill, stroke, leader, plate: plateFill, side, more, badges }, ratio) {
+function plate({ fill, stroke, leader, plate: plateFill, side, reach, more, badges }, ratio) {
   const { widths, moreWidth, w, h } = plateSize(
     badges.map((b) => b.label),
     more,
     measure,
   );
   const moreText = more > 0 ? `+${more}` : null;
-  const width = PLATE_MARGIN + PLATE_LEADER + w + PLATE_EDGE;
-  const height = PLATE_MARGIN + PLATE_LEADER + h + PLATE_EDGE;
+  const width = PLATE_MARGIN + reach + w + PLATE_EDGE;
+  const height = PLATE_MARGIN + reach + h + PLATE_EDGE;
   const ctx = canvas(width, height, ratio);
   const east = side.endsWith("e");
   const north = side.startsWith("n");
   const sx = east ? PLATE_MARGIN : width - PLATE_MARGIN;
   const sy = north ? height - PLATE_MARGIN : PLATE_MARGIN;
-  const lx = sx + (east ? PLATE_LEADER : -PLATE_LEADER);
-  const ly = sy + (north ? -PLATE_LEADER : PLATE_LEADER);
+  const lx = sx + (east ? reach : -reach);
+  const ly = sy + (north ? -reach : reach);
   const px = east ? lx : lx - w;
   const py = north ? ly - h : ly;
   ctx.beginPath();

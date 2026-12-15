@@ -191,34 +191,45 @@ export const PLATE_BADGES = 3;
 const SEP = "|";
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 
-/** The image id of a stop's plate: the map's colours, the side its leader runs to, the badges, and how many more. */
-export function plateId(t, side, badges, more) {
-  return ["plate", t.stopFill, t.stopStroke, t.ink, t.sheet, side, String(more), ...badges.map((b) => `${b.label}~${b.color}~${b.text_color}`)].join(SEP);
+/**
+ * The image id of a stop's plate: the map's colours, the side its leader
+ * runs to and its reach (PLATE_LEADER or PLATE_LEADER_LONG), the badges,
+ * and how many more.
+ */
+export function plateId(t, side, reach, badges, more) {
+  return ["plate", t.stopFill, t.stopStroke, t.ink, t.sheet, side, String(reach), String(more), ...badges.map((b) => `${b.label}~${b.color}~${b.text_color}`)].join(SEP);
 }
 
 /**
  * Read a plate's image id back.
  *
- * @returns `{kind: "plate", fill, stroke, leader, plate, side, more,
+ * @returns `{kind: "plate", fill, stroke, leader, plate, side, reach, more,
  *   badges: [{label, color, text_color}]}`, or null for any other id, an
- *   unknown side, or a badge whose colours aren't both `#rrggbb`.
+ *   unknown side or reach, or a badge whose colours aren't both `#rrggbb`.
  */
 export function parsePlateId(id) {
-  const [kind, fill, stroke, leader, plate, side, more, ...parts] = id.split(SEP);
-  if (kind !== "plate" || !["ne", "nw", "se", "sw"].includes(side) || !/^\d+$/.test(more ?? "") || parts.length === 0) return null;
+  const [kind, fill, stroke, leader, plate, side, reach, more, ...parts] = id.split(SEP);
+  if (kind !== "plate" || !["ne", "nw", "se", "sw"].includes(side) || !PLATE_REACHES.includes(Number(reach)) || !/^\d+$/.test(more ?? "") || parts.length === 0) return null;
   const badges = parts.map((p) => {
     const [label, color, text_color, ...rest] = p.split("~");
     return rest.length === 0 && label !== "" && HEX.test(color) && HEX.test(text_color) ? { label, color, text_color } : null;
   });
   if (badges.includes(null)) return null;
-  return { kind, fill, stroke, leader, plate, side, more: Number(more), badges };
+  return { kind, fill, stroke, leader, plate, side, reach: Number(reach), more: Number(more), badges };
 }
 
 /** The side a stop's leader runs to: away from the rider, so plates spread out from the rider's mark. */
 export const plateSide = ([lon, lat], [riderLon, riderLat]) => `${lat >= riderLat ? "n" : "s"}${lon >= riderLon ? "e" : "w"}`;
 
-/** A stop's plate, in CSS pixels: the leader's run on each axis, and the plate around its badges. */
+/**
+ * A stop's plate, in CSS pixels: the leader's run on each axis (the long
+ * one for a plate no short leader keeps clear), and the plate around its
+ * badges.
+ */
 export const PLATE_LEADER = 20;
+// Longer than PLATE_LEADER by more than a plate's height, so a long plate clears a short one from the same spot.
+export const PLATE_LEADER_LONG = 48;
+const PLATE_REACHES = [PLATE_LEADER, PLATE_LEADER_LONG];
 export const PLATE_BADGE_HEIGHT = 18;
 const PLATE_BADGE_MIN = 22;
 export const PLATE_PAD = 3;
@@ -240,10 +251,10 @@ export function plateSize(labels, more, measure) {
   return { widths, moreWidth, w, h: PLATE_BADGE_HEIGHT + 2 * PLATE_PAD };
 }
 
-/** The screen box of a plate of size `{w, h}` on its leader from `point` to `side`, y down: `{x0, y0, x1, y1}`. */
-export function plateBox({ x, y }, side, { w, h }) {
-  const lx = side.endsWith("e") ? x + PLATE_LEADER : x - PLATE_LEADER;
-  const ly = side.startsWith("n") ? y - PLATE_LEADER : y + PLATE_LEADER;
+/** The screen box of a plate of size `{w, h}` on a leader of `reach` from `point` to `side`, y down: `{x0, y0, x1, y1}`. */
+export function plateBox({ x, y }, side, reach, { w, h }) {
+  const lx = side.endsWith("e") ? x + reach : x - reach;
+  const ly = side.startsWith("n") ? y - reach : y + reach;
   const x0 = side.endsWith("e") ? lx : lx - w;
   const y0 = side.startsWith("n") ? ly - h : ly;
   return { x0, y0, x1: x0 + w, y1: y0 + h };
@@ -260,13 +271,14 @@ const RIDER_CLEAR = 12;
  *
  * Plates are placed in the order given, each on the first side that
  * overlaps nothing placed: away from the rider, then turned east-west,
- * then north-south, then opposite; with none clear, the side that
- * overlaps least, the first tried on a tie.
+ * then north-south, then opposite, each on the short leader and then the
+ * same four on the long one; with none clear, the one that overlaps
+ * least, the first tried on a tie.
  *
  * @param plates `[{stop_id, point, size}]`, the first placed first:
  *   `point` the stop on the screen (`{x, y}`, y down), `size` plateSize()'s.
  * @param rider the rider on the screen.
- * @returns a Map from `stop_id` to its side.
+ * @returns a Map from `stop_id` to `{side, reach}`.
  */
 export function spreadPlates(plates, rider) {
   const placed = [{ x0: rider.x - RIDER_CLEAR, y0: rider.y - RIDER_CLEAR, x1: rider.x + RIDER_CLEAR, y1: rider.y + RIDER_CLEAR }];
@@ -276,12 +288,14 @@ export function spreadPlates(plates, rider) {
     const ew = point.x >= rider.x ? "e" : "w";
     const flip = { n: "s", s: "n", e: "w", w: "e" };
     const order = [ns + ew, ns + flip[ew], flip[ns] + ew, flip[ns] + flip[ew]];
-    const scored = order.map((side) => {
-      const box = plateBox(point, side, size);
-      return { side, box, covered: placed.reduce((sum, other) => sum + overlap(box, other), 0) };
-    });
+    const scored = PLATE_REACHES.flatMap((reach) =>
+      order.map((side) => {
+        const box = plateBox(point, side, reach, size);
+        return { side, reach, box, covered: placed.reduce((sum, other) => sum + overlap(box, other), 0) };
+      }),
+    );
     const best = scored.find((s) => s.covered === 0) ?? scored.reduce((a, b) => (b.covered < a.covered ? b : a));
-    sides.set(stop_id, best.side);
+    sides.set(stop_id, { side: best.side, reach: best.reach });
     placed.push(best.box);
   }
   return sides;
@@ -296,8 +310,8 @@ export function spreadPlates(plates, rider) {
  * @param position the rider's `[lon, lat]`.
  * @param open the key of the opened route, or null: its stops' plates
  *   hold its badge alone, and the rest are faded.
- * @param sides spreadPlates()'s Map from `stop_id` to side, or null; a
- *   stop not in it takes plateSide()'s.
+ * @param sides spreadPlates()'s Map from `stop_id` to `{side, reach}`, or
+ *   null; a stop not in it takes plateSide()'s on the short leader.
  * @returns Points with `stop_id`, `image` (plateId()'s), `side`, `faded`
  *   and `order` (higher for the opened route's stops, then for nearer
  *   stops, so they draw on top). A stop
@@ -319,12 +333,12 @@ export function nearbyPlates(t, items, stops, position, open, sides = null) {
     if (serving.length === 0) return;
     const opened = open !== null && serving.some((item) => item.key === open);
     const shown = opened ? serving.filter((item) => item.key === open) : serving;
-    const side = sides?.get(stop.stop_id) ?? plateSide(stop.position, position);
+    const { side, reach } = sides?.get(stop.stop_id) ?? { side: plateSide(stop.position, position), reach: PLATE_LEADER };
     const badges = shown.slice(0, PLATE_BADGES).map((item) => item.badge);
     features.push({
       type: "Feature",
       geometry: { type: "Point", coordinates: stop.position },
-      properties: { stop_id: stop.stop_id, image: plateId(t, side, badges, shown.length - badges.length), side, faded: open !== null && !opened, order: stops.length - i + (opened ? stops.length : 0) },
+      properties: { stop_id: stop.stop_id, image: plateId(t, side, reach, badges, shown.length - badges.length), side, faded: open !== null && !opened, order: stops.length - i + (opened ? stops.length : 0) },
     });
   });
   return { type: "FeatureCollection", features };

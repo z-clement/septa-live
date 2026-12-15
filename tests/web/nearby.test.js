@@ -13,6 +13,8 @@ import {
   nearbyPlateLayers,
   nearbyRoutes,
   parsePlateId,
+  PLATE_LEADER,
+  PLATE_LEADER_LONG,
   plateBox,
   plateId,
   plateSide,
@@ -43,7 +45,7 @@ test("plateSize fits each badge's label, never under 22 px, and the +N; plateBox
   assert.deepEqual(plateSize(["B1 OWL", "2"], 3, measure), { widths: [58, 22], moreWidth: 23, w: 112, h: 24 });
   const size = { w: 32, h: 24 };
   assert.deepEqual(
-    ["ne", "nw", "se", "sw"].map((side) => plateBox({ x: 150, y: 300 }, side, size)),
+    ["ne", "nw", "se", "sw"].map((side) => plateBox({ x: 150, y: 300 }, side, PLATE_LEADER, size)),
     [
       { x0: 170, y0: 256, x1: 202, y1: 280 },
       { x0: 98, y0: 256, x1: 130, y1: 280 },
@@ -51,6 +53,7 @@ test("plateSize fits each badge's label, never under 22 px, and the +N; plateBox
       { x0: 98, y0: 320, x1: 130, y1: 344 },
     ],
   );
+  assert.deepEqual(plateBox({ x: 150, y: 300 }, "nw", PLATE_LEADER_LONG, size), { x0: 70, y0: 228, x1: 102, y1: 252 });
 });
 
 test("spreadPlates turns a plate that would land on one placed before it, then takes the side that overlaps least", () => {
@@ -61,17 +64,28 @@ test("spreadPlates turns a plate that would land on one placed before it, then t
     { stop_id: "21260", point: { x: 150, y: 300 }, size },
     { stop_id: "21261", point: { x: 140, y: 305 }, size },
   ];
-  assert.deepEqual([...spreadPlates(corner, rider)], [["21260", "sw"], ["21261", "se"]]);
-  // A fifth stop by the same spot finds every side taken. North-east also covers the rider's mark;
-  // the other three cover a plate each alike, and a tie goes to the side tried first, away from the rider.
-  const crowd = [
-    { stop_id: "a", point: { x: 150, y: 300 }, size },
-    { stop_id: "b", point: { x: 150, y: 300 }, size },
-    { stop_id: "c", point: { x: 150, y: 300 }, size },
-    { stop_id: "d", point: { x: 150, y: 300 }, size },
-    { stop_id: "e", point: { x: 151, y: 300 }, size },
-  ];
-  assert.deepEqual([...spreadPlates(crowd, rider)], [["a", "sw"], ["b", "se"], ["c", "nw"], ["d", "ne"], ["e", "sw"]]);
+  const short = (side) => ({ side, reach: PLATE_LEADER });
+  const long = (side) => ({ side, reach: PLATE_LEADER_LONG });
+  assert.deepEqual([...spreadPlates(corner, rider)], [["21260", short("sw")], ["21261", short("se")]]);
+  // Stops at one spot: the short north-east covers the rider's mark, so the fourth goes out on the long leader,
+  // away from the rider, and the next two take the long sides still clear. From the seventh none is clear: each takes
+  // what overlaps least (the long north-east clips the rider's mark's corner, the short one more of it), the first
+  // tried on a tie.
+  const crowd = ["a", "b", "c", "d", "e", "f", "g", "h", "i"].map((stop_id) => ({ stop_id, point: { x: 150, y: 300 }, size }));
+  assert.deepEqual(
+    [...spreadPlates(crowd, rider)],
+    [
+      ["a", short("sw")],
+      ["b", short("se")],
+      ["c", short("nw")],
+      ["d", long("sw")],
+      ["e", long("se")],
+      ["f", long("nw")],
+      ["g", long("ne")],
+      ["h", short("ne")],
+      ["i", short("sw")],
+    ],
+  );
 });
 
 test("allInView holds while every point is inside the clear area, edges included", () => {
@@ -248,17 +262,18 @@ test("a plate's image id carries the map's colours, its side, its badges and how
     { label: "56", color: "#EF3340", text_color: "#FFFFFF" },
     { label: "B1 OWL", color: "#F26100", text_color: "#FFFFFF" },
   ];
-  const id = plateId(t, "sw", badges, 2);
-  assert.equal(id, `plate|${t.stopFill}|${t.stopStroke}|${t.ink}|${t.sheet}|sw|2|56~#EF3340~#FFFFFF|B1 OWL~#F26100~#FFFFFF`);
-  assert.deepEqual(parsePlateId(id), { kind: "plate", fill: t.stopFill, stroke: t.stopStroke, leader: t.ink, plate: t.sheet, side: "sw", more: 2, badges });
+  const id = plateId(t, "sw", PLATE_LEADER_LONG, badges, 2);
+  assert.equal(id, `plate|${t.stopFill}|${t.stopStroke}|${t.ink}|${t.sheet}|sw|48|2|56~#EF3340~#FFFFFF|B1 OWL~#F26100~#FFFFFF`);
+  assert.deepEqual(parsePlateId(id), { kind: "plate", fill: t.stopFill, stroke: t.stopStroke, leader: t.ink, plate: t.sheet, side: "sw", reach: 48, more: 2, badges });
 });
 
-test("parsePlateId refuses another kind, an unknown side, no badges, or a badge it can't colour", () => {
+test("parsePlateId refuses another kind, an unknown side or reach, no badges, or a badge it can't colour", () => {
   const t = THEMES.light;
-  const ok = plateId(t, "ne", [{ label: "4", color: "#1A1818", text_color: "#FFFFFF" }], 0);
+  const ok = plateId(t, "ne", PLATE_LEADER, [{ label: "4", color: "#1A1818", text_color: "#FFFFFF" }], 0);
   assert.notEqual(parsePlateId(ok), null);
   assert.equal(parsePlateId(ok.replace("plate|", "letterkey|")), null);
   assert.equal(parsePlateId(ok.replace("|ne|", "|up|")), null);
+  assert.equal(parsePlateId(ok.replace("|20|", "|30|")), null);
   assert.equal(parsePlateId(ok.replace("|0|", "|x|")), null);
   assert.equal(parsePlateId(ok.replace("|4~#1A1818~#FFFFFF", "")), null);
   assert.equal(parsePlateId(ok.replace("#1A1818", "black")), null);
