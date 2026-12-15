@@ -80,6 +80,7 @@ import {
   showStopPanel,
   showStopTimes,
   showVehiclePanel,
+  WIDE,
 } from "./sheet.js";
 import { checkStatus } from "./status.js";
 import { NO_LIVE_DATA, rowDisplay, stopEntries, stopParam, stopRouteKeys, stopRows, withStop } from "./stop.js";
@@ -119,6 +120,8 @@ const HOME = { center: [-75.16, 39.966], zoom: 11 };
 const VEHICLE_ZOOM = 13.5;
 /** Room around a route fitted to the map, in CSS pixels. */
 const FIT_PADDING = 40;
+/** How much less close a frame comes on a wide screen, whose map has room for the neighbourhood. */
+const WIDE_ZOOM_OUT = 1;
 
 const darkScheme = matchMedia("(prefers-color-scheme: dark)");
 const theme = () => (darkScheme.matches ? THEMES.dark : THEMES.light);
@@ -663,15 +666,16 @@ function frameVehicle() {
  * @param margin more room on every side of a frame's bounds, in CSS pixels.
  */
 function moveToFrame(frame, margin = 0) {
+  const out = matchMedia(WIDE).matches ? WIDE_ZOOM_OUT : 0;
   if (frame.bounds === undefined) {
-    map.easeTo({ center: frame.center, zoom: frame.zoom });
+    map.easeTo({ center: frame.center, zoom: frame.zoom - out });
     return;
   }
   // Room up and to the right for the key on its leader.
   const { top, right, bottom, left } = fitPadding();
   const key = KEY_OFFSET + KEY_SIDE / 2;
   const padding = { top: top + key + margin, right: right + key + margin, bottom: bottom + margin, left: left + margin };
-  map.fitBounds(frame.bounds, { padding, maxZoom: frame.maxZoom });
+  map.fitBounds(frame.bounds, { padding, maxZoom: frame.maxZoom - out });
 }
 
 /** This page's address with the query `search`, keeping the map's hash. */
