@@ -9,6 +9,8 @@ export const NEAR_METRES = 400;
 export const FALLBACK_COUNT = 3;
 /** Past this distance, in metres, a route is not listed at all. */
 export const FARTHEST_METRES = 3000;
+/** A direction whose nearest stop is this many metres farther than its route's nearest isn't listed: the rider can't catch it from here. */
+export const FAR_DIRECTION_METRES = 1000;
 
 const EARTH_METRES = 6_371_008.8;
 const FEET_PER_METRE = 1 / 0.3048;
@@ -51,19 +53,22 @@ export function nearbyRoutes(entries, position) {
 }
 
 /**
- * Each of a route's directions with its stop nearest the rider, however
- * far: a one-way pair or a loop's end can put it past NEAR_METRES.
+ * Each of a route's directions with its stop nearest the rider, even past
+ * NEAR_METRES, as a one-way pair or a loop's end can put it; but not one
+ * more than FAR_DIRECTION_METRES farther than the route's nearest, such as
+ * a route that passes the rider one way only.
  *
  * @param directions routeDirections()'s, or null or undefined while the
  *   route's file is missing.
  * @param position the rider's `[lon, lat]`.
  * @returns null without directions; else the directions in order, each
  *   with `stop` `{stop_id, name, position, metres}`, or null when none of
- *   its stops has a position. Equal distances go to the lower `stop_id`.
+ *   its stops has a position (such a direction is kept). Equal distances
+ *   go to the lower `stop_id`.
  */
 export function directionsNear(directions, position) {
   if (directions === null || directions === undefined) return null;
-  return directions.map(({ stops, ...direction }) => {
+  const all = directions.map(({ stops, ...direction }) => {
     let stop = null;
     for (const s of stops ?? []) {
       if (s.position === null) continue;
@@ -74,6 +79,8 @@ export function directionsNear(directions, position) {
     }
     return { ...direction, stop };
   });
+  const nearest = Math.min(...all.filter((d) => d.stop !== null).map((d) => d.stop.metres));
+  return all.filter((d) => d.stop === null || d.stop.metres <= nearest + FAR_DIRECTION_METRES);
 }
 
 /**

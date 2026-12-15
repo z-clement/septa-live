@@ -121,6 +121,31 @@ test("directionsNear has no stop for a direction it can't place, breaks ties by 
   assert.equal(directionsNear(undefined, [-75.15, 40.0]), null);
 });
 
+test("directionsNear leaves out a direction more than 1 km farther than its route's nearest, but not a one-way pair's", () => {
+  const direction = (direction_id, lon) => ({
+    direction_id,
+    name: null,
+    destination: null,
+    compass: null,
+    stops: [{ stop_id: `${direction_id}`, name: null, position: [lon, 40.0] }],
+  });
+  const rider = [-75.15, 40.0];
+  // About 51 m west; 937 m west (886 m farther, kept); 1278 m west (1227 m farther, left out).
+  const listed = directionsNear([direction(0, -75.1506), direction(1, -75.161), direction(2, -75.165)], rider);
+  assert.deepEqual(
+    listed.map((d) => [d.direction_id, Math.round(d.stop.metres)]),
+    [
+      [0, 51],
+      [1, 937],
+    ],
+  );
+  // A route with every direction far, as in the fallback, keeps those close to its nearest.
+  assert.deepEqual(
+    directionsNear([direction(0, -75.165), direction(1, -75.17)], rider).map((d) => d.direction_id),
+    [0, 1],
+  );
+});
+
 const near = (a, b) => Math.abs(a - b) < 1e-7;
 
 test("riderCollection draws the accuracy disc, then the rider's point", () => {
