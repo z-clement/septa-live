@@ -12,19 +12,33 @@ new features wait for 1.1 (the backlog's last group).
 Next: the remaining backlog, in this order unless the user picks
 otherwise.
 
-1. **Screenshots of what the open questions built,** checked by eye
-   in one batch: the ringed mark's nose, the search button beside a wide
-   route header, "from City Hall" in search's rows, and a place's
-   routes' lines.
-2. **Checks Claude can make against the live Worker** (`shoot-live.mjs`,
-   `shoot-buttons.mjs`, under "Tools and checks"): vehicles gliding,
-   the map's follow glide, the stops before the rider's dropping off,
-   "Passed", a vehicle gone from the feed. A still shot can't show
-   motion: a check reads positions from the page over time.
-3. **Checks only the user can make** (a real phone or tablet, a real
-   mouse, installing): gathered from the "Not yet seen" items into one
-   short list for the user, with what to look for in each.
+1. **What the live checks found** (the vehicle panel's "Found against
+   the live Worker"): questions for the user, then fixes.
+2. **Headless checks of the tablet and wide layouts** Claude can still
+   make: Near you's plates and an opened item's frame there, the window
+   resized across 1024 px or 600 px with a panel open, Esc with the
+   focus inside a closing panel.
+3. **Checks only the user can make,** below.
 4. Then "Still to design" (the look, revisited), "Data", and last 1.1.
+
+### Checks only the user can make
+
+- **A real phone:** the sheet's drag (a flick's feel, the list coasting
+  after a drag down, the map keeping its top as the sheet moves, a drag
+  while the map glides to a followed vehicle); the locate button's
+  first tap with the browser's prompt, and with the location denied
+  (Near you says so, the map stays); Near you's remembered permission on
+  a later visit and a tap on the rider's ring; a tap on a vehicle on the
+  map; installing (the Android prompt, Add to Home Screen on iOS, the
+  icon under the launcher's mask, the page opening standalone with the
+  bars in the land's colour, light and dark).
+- **A real tablet:** the sheet's drag, the keyboard over it, the
+  rider's location, and the locate and follow buttons where the map's
+  corner stands on the sheet.
+- **A real mouse:** the faint tint on the panel's rows under the
+  pointer (headless Brave reports no fine pointer).
+- **The Worker's logs** (Cloudflare dashboard): "different request
+  context" warnings or hung requests (see "Publishing").
 
 Design work: discovery questions with a recommendation. A bigger change
 then gets a rough board checked by eye (`look.mjs`); a minor one (a
@@ -51,17 +65,24 @@ route's other direction (faded), and the 250 ms take-over
 - **A vehicle gone from the feed** (`keptVehicle`): the follow button
   hides, since it follows only a vehicle in the feed, and the trip's
   line stays drawn from the last position. Not yet seen against the
-  live Worker, only with `tools/shoot-vehicle-panel.mjs`'s `drop:` step.
-- **Not yet seen by eye:** the ringed mark's nose at 1.3 times a
-  capsule's (`LEAD_SCALE`); the take-over's motion (shots show only its
-  end); the stops before the rider's (`stopsToRider`) dropping off as
-  the vehicle passes them (check against the live Worker); a tap on the map on a phone; two capsules close together on the
-  map; the glide (the fixtures don't
-  move: check against the live Worker); a turn row with no destination;
-  a next trip whose route file can't be read; a vehicle whose trips fail to load (the map falls
-  back to the stop's or route's lines); the pinned stop's "Passed" (the
-  fixtures don't move: check against the live Worker, opening a vehicle
-  a minute or two from the stop).
+  live Worker, only with `tools/shoot-vehicle-panel.mjs`'s `drop:` step:
+  a vehicle leaves the feed only when it pulls in, which can't be timed.
+- **Found against the live Worker** (`tools/watch-live.mjs`):
+  - The diagram lists stops the bus has already passed, as "Due", for
+    as long as the trip feed keeps them: bus 3679 at about 61st St
+    listed 63rd and 62nd St, and Market & 63rd came and went between
+    polls, once twice over. The vehicle's own `stop_id` names its next
+    stop.
+  - After "Passed", the map keeps framing the vehicle with the passed
+    stop, refitting on every glide as the two draw apart.
+  - The ringed mark's nose, at 1.3 times a capsule's, still mostly
+    vanishes: it points along the vehicle's own route line, in the same
+    colour.
+- **Not yet seen by eye:** the take-over's motion (shots show only its
+  end); two capsules close together on the map; a turn row with no
+  destination; a next trip whose route file can't be read; a vehicle
+  whose trips fail to load (the map falls back to the stop's or route's
+  lines).
 - **Ideas:** the detour branch beside skipped stops in the panel's
   diagram (now hollow stops on a dashed line, no magenta branch); the
   age in minutes, and capsules' words for screen readers; check the
@@ -70,22 +91,12 @@ route's other direction (faded), and the 250 ms take-over
 
 ### The map's buttons, motion and the sheet
 
-- **The sheet's drag, not yet seen on a real phone** (`setUpDrag` in
-  `web/sheet.js`, `web/snap.js`; headless Brave's emulated touches come
-  too slowly to show a short flick): a flick's feel and `FLICK`'s speed,
-  the list coasting after a drag down that only scrolled it, the map
-  keeping its top as it resizes (`resizeKeepingTop`), and a drag while
-  the map glides to a followed vehicle.
-- **The locate and follow buttons, not yet seen by eye:** on the tablet
-  layout, where the map's bottom-right corner stands on the sheet; the
-  locate button's first tap on a real phone, with the browser's prompt;
-  a locate tap with the location denied (Near you says so, the map
-  stays).
-- **Vehicles glide, not yet seen by eye** (`web/glide.js`,
-  `refreshVehicles` in `web/main.js`; the fixtures don't move: check
-  against the live Worker): the glide itself, the followed vehicle's
-  glide with the map's, a redraw mid-glide (it ends the glide where it
-  is headed), and reduced motion.
+- **The sheet's drag** (`setUpDrag` in `web/sheet.js`, `web/snap.js`;
+  headless Brave's emulated touches come too slowly to show a short
+  flick; `FLICK`'s speed, `resizeKeepingTop`): on a real phone, under
+  "Checks only the user can make".
+- **The locate and follow buttons:** on a real phone and tablet, under
+  "Checks only the user can make".
 
 ### The laptop, desktop and tablet layout
 
@@ -95,24 +106,18 @@ sheet over the map from 600 px (`sheetCover`, `clearOfSheet` in
 `web/main.js`), search in the panel's head, `WIDE_ZOOM_OUT`, `/` and
 Esc (`escape`), and hover.
 
-- **The search button beside a wide route header** (the `.has-route
-  #search-open` rule in `web/page.css`): not yet seen by eye.
-- **Not yet seen:** a real tablet (the sheet's drag, the keyboard over
-  it, the rider's location); a real mouse (headless Brave reports no
-  fine pointer, so the tint was seen only with its rules lifted out of
-  the media query: the `forcehover` step); the window resized across
-  1024 px or 600 px with a panel open; Esc with the focus inside a
-  closing panel (the focus falls to the page); a click on the map's
-  vehicle or plate with search open (`openFromMap` in `web/main.js`),
-  then Back.
+- **Not yet seen:** the window resized across 1024 px or 600 px with a
+  panel open; Esc with the focus inside a closing panel (the focus
+  falls to the page). A real tablet and a real mouse (the tint was seen
+  only with its rules lifted out of the media query: the `forcehover`
+  step) are under "Checks only the user can make".
 
 ### Near you
 
-- **Not yet seen on a phone** (`web/nearby.js`; in `web/main.js`
-  `locate`, `showNearbyLive`, `refreshNearbyArrivals`; the sheet's
-  `showNearby`): the browser's location prompt, the remembered
-  permission on a later visit, a tap on the rider's ring, and the map
-  refitting as a followed vehicle moves. Check again after the redesign.
+- **On a real phone** (`web/nearby.js`; in `web/main.js` `locate`,
+  `showNearbyLive`, `refreshNearbyArrivals`; the sheet's `showNearby`):
+  under "Checks only the user can make". Check again after the
+  redesign.
 - **Marks at a busy corner, not yet seen by eye:** the sides chosen
   again after a zoom (`zoomend` in `web/main.js`), and the long leader
   (`PLATE_LEADER_LONG`) on the tablet and wide layouts, where
@@ -128,9 +133,6 @@ Esc (`escape`), and hover.
 
 ### Routes, stops and maps
 
-- **Search, not yet seen by eye** (DESIGN.md, "Search"): a place's
-  routes' lines (`placeLineRows` in `web/main.js`); "21.0 mi from City
-  Hall" (`web/searchpanel.js`) beside a long name.
 - **The metro's schedule:** the lines in neither live feed
   (`NO_LIVE_DATA`) say "No times", with no link; scheduled times, or a
   link to SEPTA's schedule once its address is checked, wait for a
@@ -140,11 +142,8 @@ Esc (`escape`), and hover.
 
 ### Publishing
 
-- **The bare domain:** `live.phldetours.fyi` redirected to the `www`
-  address over http and had no certificate over https; the fix is Pages'
-  custom domain set to `live.phldetours.fyi` (README, "Publishing the
-  page"). Ask whether it was changed, then check both addresses with
-  `curl -I`.
+- **The `www` address:** `www.live.phldetours.fyi` has no certificate
+  over https; it matters only if anything links to it.
 - **The Worker's logs** (Cloudflare dashboard, the user's to read):
   "different request context" warnings or hung requests.
   `createFeedCache` (`worker/feeds.js`) shares one fetch between
@@ -308,7 +307,14 @@ order, shapes as pieces with `trip_count`, detours with
   load, locate, drag, a vehicle, drag, follow, locate, printing both
   buttons' state); `tools/shoot-open-item.mjs` (location faked near 6th
   & Mercy: opens the 47 in Near you, a time, then back, printing the
-  map's hash each half second).
+  map's hash each half second); `tools/watch-live.mjs` (motion over
+  time: opens a moving vehicle from the stop three ahead of it, logs
+  every draw of the vehicles and every map move, sums up each glide and
+  prints the panel every 10 s; `REDUCED=1`, `MIDGLIDE=1` for a redraw
+  inside a glide, `PROBE_ZOOM=16` for the way stops; it reaches the
+  page's map with `Runtime.queryObjects` on MapLibre's `Map.prototype`).
+- Each tool's Brave profile (about 100 MB) is removed after it exits;
+  `/tmp` is a tmpfs, and left behind they fill it.
 - **A screen recording** from the user: `ffmpeg -i <file> -vf
   "fps=2,scale=294:-1,tile=9x3" -frames:v 1 <out>.png` tiles it into one
   image to read.
