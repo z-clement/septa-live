@@ -442,7 +442,7 @@ What the page shows without the rider's location.
   sign, with every live time. Rows with times come first, soonest
   first; the rest follow, saying why they have none: "No live time"
   when the feed has none for this stop, "No times" for a route in
-  neither feed (the metro, the D1 and D2), and "Not served" when every trip skips the stop or a
+  neither feed (the metro, the D1 and D2) until its timetable is read, and "Not served" when every trip skips the stop or a
   detour bypasses it. Trips that skip the stop while others serve it
   aren't mentioned: the feed lists skipped visits for trips far ahead
   too, so a count would say little.
@@ -456,6 +456,14 @@ What the page shows without the rider's location.
   panel adds only a time or two to the sign, which shows live times
   only.
   Times read as in Live times.
+- **Timetable times past the feed's reach:** a row with fewer than three
+  times takes the next from the timetable, up to three in all and up to
+  8 hours ahead, each marked as scheduled. They start after the last
+  time the feed gives at the stop for any route, since a trip the feed
+  leaves out within its reach may not run; a line in neither feed takes
+  them from now. So at night a row shows the night's last trips or the
+  morning's first, and the metro's rows have times. A row the feed
+  skips the stop on, or a detour bypasses it on, takes none.
 - **A time whose vehicle is on the map has a dot** in the route's
   colour: tapping it follows that vehicle. A time whose vehicle has no
   position, or that is scheduled, has no dot, and tapping it does
@@ -605,8 +613,8 @@ view and the vehicle panel.
   has no dot and doesn't tick, and once it has passed it is dropped,
   since no vehicle says the trip is late. The stop panel, Near you and
   a route's view show them; signs and the vehicle panel
-  don't. Past the feed's reach a stop still has no time: no timetable
-  is read.
+  don't. Past the feed's reach only the stop panel has times, from the
+  timetable, read the same way.
 - **Cancelled trips aren't shown yet** (see [backlog.md](backlog.md)).
 
 ## Words

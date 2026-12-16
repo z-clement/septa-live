@@ -73,6 +73,8 @@ Each feature has a module of the same name in each layer:
   `app/` passes in; they don't decide what happens.
 
 Shared pieces have their own modules: `lib/times.js` (how times read),
+`lib/timetable.js` (reading the timetable files and joining them to the
+feed),
 `lib/capsule.js` (a vehicle's mark), `lib/detours.js` (which detours are
 in effect), `lib/network.js` and `lib/basemap.js` (the map's style),
 `ui/dom.js` (building elements, and keeping the keyboard focus across a
@@ -91,6 +93,7 @@ The rest of `app/` serves every feature:
 | `style.js` | The map's style, and the vehicles drawn on it. |
 | `controls.js` | Taps and moves on the map, and the locate and follow buttons. |
 | `routefiles.js` | Route files the panels read, loaded once each. |
+| `timetables.js` | Timetable files the stop panel reads, loaded once each by route and date. |
 | `navigation.js` | Back, Esc and `/`, and closing to the overview. |
 | `live.js` | The vehicle poll, and the redraw every second. |
 | `timers.js` | The page's repeating timers, which stop while the page is hidden and run at once when it's shown again. |
@@ -112,7 +115,8 @@ callbacks to `app/`, and starts the loads and the timers.
 
 Anything only one module needs stays private to that module. Route files
 (`routes/<key>.json`), loaded once per route and shared by every panel,
-are cached in `app/routefiles.js`.
+are cached in `app/routefiles.js`; timetable files
+(`timetable/<key>/<date>.json`) in `app/timetables.js`.
 
 `null` means "not loaded yet" or "couldn't be loaded", and a panel says
 which. Two exceptions: the vehicles are an empty list until the first
@@ -201,8 +205,16 @@ The map and the panels themselves are checked by eye
   What runs is what is reviewed.
 - **No service worker:** the page installs to the home screen but caches
   nothing, so it can never show old data as current.
-- **No timetable:** the only times are the live feed's, including its
-  trips not yet started, which show as scheduled ("sched.").
+- **The timetable fills in, never overrides:** the live feed's times come
+  first, including its trips not yet started ("sched."). phldetours.fyi's
+  timetable files, one per route and service date, add scheduled times
+  only past the feed's reach at a stop, only on the stop panel, and only
+  for a route whose timetable agrees with the feed's visits (`stop_id` at
+  each `stop_sequence`) and whose cancelled trips are known. The release
+  per date is phldetours.fyi's choice, named in `status.json`; a file
+  from another release is refused. The contract stays at
+  `schema_version` 12, so data from before the timetables has no
+  `timetables` in `status.json`, and then no times are added.
 - **Scope:** the bus feed (buses, trolleys, trackless trolleys, the M1).
   The metro (L1, B1-B3) and the Media and Sharon Hill lines are in
   neither live feed; Regional Rail has its own feeds and isn't shown

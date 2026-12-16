@@ -81,9 +81,9 @@ snapshots (`node ingest/snapshot.js`) when something looks wrong.
   a stop, as `STOPPED_AT` it (median 20 m away, one 5 km off) or
   `IN_TRANSIT_TO` it (median 132 m).
 - **Lines in neither feed:** the metro (L1, B1-B3) and the Media and
-  Sharon Hill trolleys (D1, D2). Their stop panels and route views say
-  "No times" rather than suggest nothing is running (`NO_LIVE_DATA` in
-  `web/lib/stop.js`).
+  Sharon Hill trolleys (D1, D2). Their route views say "No times"
+  rather than suggest nothing is running (`NO_LIVE_DATA` in
+  `web/lib/stop.js`); their stop panels show the timetable's times.
 - **Trip updates:** about 1,350 trips, giving only upcoming stops, with
   absolute times, so arrivals need no static timetable. Times reach a
   median 24 minutes ahead, 90% within 45. Some times are older than the
@@ -102,12 +102,25 @@ snapshots (`node ingest/snapshot.js`) when something looks wrong.
   weekday has about 10,200 bus-feed trips, and `stop_times.txt` is
   130 MB uncompressed. Every stop time carries an absolute time; none
   is given only as a delay.
+- **A trip's times stop short of its end:** the feed gives a trip's
+  stops only so far ahead, so a trip can have times at its first stops
+  and none further on, where the trip after it already has one (route
+  53's `974643` at Erie & Broad in one snapshot).
+- **phldetours.fyi's timetable files** (`timetable/<key>/<date>.json`)
+  hold each route's trips for yesterday, today and tomorrow, with
+  arrival and departure as POSIX seconds. In one rush-hour snapshot all
+  13 of route 53's trips in the trip updates were in the day's file,
+  each of their 380 stop updates with the same `stop_id` at its
+  `stop_sequence`. A weekday file is up to 1.0 MB (route 47; 172 KB
+  gzipped). SEPTA's arrival times at approximate stops (`timepoint` 0)
+  are interpolated to the second.
 - **Trips not yet started** carry placeholder vehicles
   (`block_<n>_schedBasedVehicle`). The page treats these as no vehicle,
   and shows their times as scheduled ("sched."), never as live.
 - **Cancelled trips** list no stops and no start time (176 in one
   snapshot, which looks like a whole day's). They are left out until it
-  is clear what they mean ([backlog.md](backlog.md)).
+  is clear what they mean ([backlog.md](backlog.md)), except that a
+  cancelled trip's timetable time isn't shown.
 - **Skipped stops:** the trip updates feed marks a detour's stops
   `SKIPPED`, plus, on route 47, the corner where the detour rejoins.
 - **The feeds lag each other:** trip updates can lag positions by up to

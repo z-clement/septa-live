@@ -22,16 +22,19 @@ Curbside is not made by or affiliated with SEPTA. The repository is
 - **A route's view:** its lines, its directions' stops in order with each
   stop's next time, its vehicles placed between the stops, and the
   detours in effect.
-- **A stop:** every route and direction serving it, with live times and
-  any detour or closure that affects it.
+- **A stop:** every route and direction serving it, with live times,
+  scheduled times past the live feed's reach (the metro's too), and any
+  detour or closure that affects it.
 - **A vehicle:** follow it on the map, with its trip's stops still ahead
   and the times it will reach them.
 - **Search** by route number or name, or by street.
 - **Detours and stop closures** in effect now, from phldetours.fyi.
 
-It is deliberately small: no trip planning, no alerts, no timetables.
-Times come only from SEPTA's live feed, and anything the data doesn't say
-is shown as unknown rather than guessed.
+It is deliberately small: no trip planning, no alerts, no full
+timetables. Times come from SEPTA's live feed; past its reach a stop
+shows the next few scheduled times, from the timetable phldetours.fyi
+publishes, always marked as scheduled. Anything the data doesn't say is
+shown as unknown rather than guessed.
 
 ## Privacy
 
