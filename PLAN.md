@@ -68,11 +68,6 @@ route's other direction (faded), and the 250 ms take-over
   live Worker, only with `tools/shoot-vehicle-panel.mjs`'s `drop:` step:
   a vehicle leaves the feed only when it pulls in, which can't be timed.
 - **Found against the live Worker** (`tools/watch-live.mjs`):
-  - The diagram lists stops the bus has already passed, as "Due", for
-    as long as the trip feed keeps them: bus 3679 at about 61st St
-    listed 63rd and 62nd St, and Market & 63rd came and went between
-    polls, once twice over. The vehicle's own `stop_id` names its next
-    stop.
   - After "Passed", the map keeps framing the vehicle with the passed
     stop, refitting on every glide as the two draw apart.
 - **Not yet seen by eye:** the take-over's motion (shots show only its

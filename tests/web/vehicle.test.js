@@ -126,6 +126,24 @@ test("the current trip is the one the position names, though the vehicle's next 
   assert.equal(currentTrip(cancelled, vehicle("3812")), null);
 });
 
+test("the current trip starts at the stop the position names, leaving off the stops behind the vehicle", () => {
+  // 3251 is stopped at 17120; the feed still lists four stops before it, the first due 5 min before the feed's time.
+  const v = vehicle("3251");
+  assert.deepEqual([v.current_status, v.stop_id], ["STOPPED_AT", "17120"]);
+  const listed = tripsOf("3251").find((t) => t.trip_id === v.trip_id).stops.map((s) => s.stop_id);
+  assert.deepEqual(listed.slice(0, 6), ["15986", "29964", "17117", "17118", "17120", listed[5]]);
+  const trip = currentTrip(tripsOf("3251"), v);
+  assert.deepEqual(trip.stops.map((s) => s.stop_id), listed.slice(4));
+  // A stop the trip doesn't list, lists twice, or no stop at all: every stop stays, nothing guessed.
+  assert.deepEqual(currentTrip(tripsOf("3251"), { ...v, stop_id: "99999" }).stops.map((s) => s.stop_id), listed);
+  assert.deepEqual(currentTrip(tripsOf("3251"), { ...v, stop_id: null }).stops.map((s) => s.stop_id), listed);
+  const loop = tripsOf("3251").map((t) => (t.trip_id === v.trip_id ? { ...t, stops: [...t.stops, t.stops[4]] } : t));
+  assert.equal(currentTrip(loop, v).stops.length, listed.length + 1);
+  // At its first stop, the trip is the feed's own.
+  const first = tripsOf("3812");
+  assert.equal(currentTrip(first, vehicle("3812")), first.find((t) => t.trip_id === vehicle("3812").trip_id));
+});
+
 test("Broad St southbound: a trip's stops ahead, named by its direction, with this vehicle's times", () => {
   const trip = currentTrip(tripsOf("3812"), vehicle("3812"));
   const stop = (stop_id, name, at) => ({ stop_id, name, at, skipped: false, rider: false, after: false });
@@ -186,15 +204,15 @@ test("a trip that loops back marks only its first visit to the rider's stop", ()
 test("6th St on route 47's detour: skipped stops say Not served, the rest count down", () => {
   const trip = currentTrip(tripsOf("3247"), vehicle("3247"));
   const rows = tripStops({ trip, directions: DIRECTIONS.get("bus-47"), stops: null, riderStop: null });
-  assert.deepEqual(rows.slice(0, 6).map((r) => [r.stop_id, r.skipped, r.at]), [
-    ["16260", true, null],
+  // 3247 is on its way to 16261, so 16260, behind it, is left off.
+  assert.deepEqual(rows.slice(0, 5).map((r) => [r.stop_id, r.skipped, r.at]), [
     ["16261", true, null],
     ["26045", true, null],
     ["16262", true, null],
     ["16263", false, 1797111137],
     ["26046", false, 1797111205],
   ]);
-  assert.deepEqual(rows.slice(3, 6).map((r) => tripStopLabel(r, NOW)), [
+  assert.deepEqual(rows.slice(2, 5).map((r) => tripStopLabel(r, NOW)), [
     { value: "Not served", unit: null, quiet: true },
     { value: "2", unit: "min", quiet: false },
     { value: "3", unit: "min", quiet: false },
@@ -354,7 +372,7 @@ test("a next trip leaving from somewhere else keeps its first stop", () => {
 test("with no next trip the diagram is the current trip's, and with no current trip there is none", () => {
   const d = vehicleDiagram({ vehicle: vehicle("3247"), trips: tripsOf("3247"), feedTime: TRIP_TIME, routes: ROUTES, directions: DIRECTIONS, stops: null, riderStop: null });
   assert.equal(d.next, null);
-  assert.equal(d.rows.length, 65);
+  assert.equal(d.rows.length, 64);
   // 3247's trip ends 44 min out, short of Whitman Plaza.
   assert.equal(d.later, true);
   assert.equal(

@@ -97,14 +97,23 @@ export function positionLabel(timestamp, now) {
  * The trip the vehicle is on now: the one its position names, since a
  * trip update naming the vehicle may be its next.
  *
+ * The trip feed keeps a stop for a while after the vehicle has passed it,
+ * so the trip's stops start at the one the position names (the stop the
+ * vehicle is at or heading to), when the trip lists that stop once.
+ *
  * @param trips `/bus/vehicles/<vehicle_id>/trips`' trips.
- * @returns the trip, or null when the position names none, the feed has
- *   no update for it, or it isn't running (isRunning).
+ * @returns the trip, its stops from the vehicle's own on; all of them when
+ *   the position names no stop, or one the trip lists twice or not at all.
+ *   Null when the position names no trip, the feed has no update for it,
+ *   or it isn't running (isRunning).
  */
 export function currentTrip(trips, vehicle) {
   if (vehicle.trip_id === null) return null;
   const trip = (Array.isArray(trips) ? trips : []).find((t) => t?.trip_id === vehicle.trip_id);
-  return trip !== undefined && isRunning(trip) ? trip : null;
+  if (trip === undefined || !isRunning(trip)) return null;
+  const stops = Array.isArray(trip.stops) ? trip.stops : [];
+  const at = typeof vehicle.stop_id === "string" ? stops.flatMap((s, i) => (s?.stop_id === vehicle.stop_id ? [i] : [])) : [];
+  return at.length === 1 && at[0] > 0 ? { ...trip, stops: stops.slice(at[0]) } : trip;
 }
 
 /**

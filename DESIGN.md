@@ -472,7 +472,9 @@ What the page shows without the rider's location.
   Position 2 s old").
 - **The trip's stops still ahead are a line diagram,** as on a route's
   view: the vehicle at its top, the way behind it faded, and each stop
-  with this vehicle's time (see Live times). A stop the trip skips is hollow and faded, "Not served"; on a
+  with this vehicle's time (see Live times). The trip feed keeps a stop
+  for a while after the vehicle passes it, so the diagram starts at the
+  stop the vehicle's position names, when the trip lists it once. A stop the trip skips is hollow and faded, "Not served"; on a
   detour, the vehicle rides the magenta branch beside them.
 - **The next trip is joined on** wherever the feed names one: at the
   terminus, a turn row ("Then to Torresdale-Cottman", the direction,
