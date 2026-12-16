@@ -93,6 +93,7 @@ The rest of `app/` serves every feature:
 | `routefiles.js` | Route files the panels read, loaded once each. |
 | `navigation.js` | Back, Esc and `/`, and closing to the overview. |
 | `live.js` | The vehicle poll, and the redraw every second. |
+| `timers.js` | The page's repeating timers, which stop while the page is hidden and run at once when it's shown again. |
 
 `main.js` calls each module's setup in order, wires each `ui/` panel's
 callbacks to `app/`, and starts the loads and the timers.

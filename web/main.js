@@ -19,6 +19,7 @@ import { setUpMapControls } from "./app/controls.js";
 import { loadDetours, loadRoutes } from "./app/data.js";
 import { poll, showLive } from "./app/live.js";
 import { createMap, map, resizeKeepingTop, theme } from "./app/map.js";
+import { everyWhileShown } from "./app/timers.js";
 import { address, closeToOverview, setUpNavigation } from "./app/navigation.js";
 import {
   loadNearbyRoutes,
@@ -93,7 +94,7 @@ loadDetours().then(
   (loaded) => {
     state.detours = loaded;
     redraw();
-    setInterval(() => {
+    everyWhileShown(() => {
       map.getSource(MARKS_SOURCE)?.setData(markData());
       map.getSource(PATHS_SOURCE)?.setData(pathData());
     }, DETOUR_CHECK_MS);
@@ -104,7 +105,7 @@ loadDetours().then(
   },
 );
 
-setInterval(() => {
+everyWhileShown(() => {
   if (state.focus !== null) refreshTimes();
   refreshArrivals();
   refreshPlaceArrivals();
@@ -128,16 +129,16 @@ navigator.permissions?.query({ name: "geolocation" }).then(
   (error) => console.error(error),
 );
 // A detour starts or ends on the diagram as it does on the map.
-setInterval(showDiagramDetours, DETOUR_CHECK_MS);
+everyWhileShown(showDiagramDetours, DETOUR_CHECK_MS);
 // Every second, so the data's age, each countdown and an old position are never a step behind the clock.
-setInterval(showLive, 1000);
+everyWhileShown(showLive, 1000);
 
 document.fonts.load(CAPSULE_FONT).then(
   () => {
     state.fontReady = true;
     map.getSource(NEARBY_PLATES_SOURCE)?.setData(plateData(theme()));
     poll();
-    setInterval(poll, POLL_MS);
+    everyWhileShown(poll, POLL_MS);
   },
   (error) => console.error(error),
 );

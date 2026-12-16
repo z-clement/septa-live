@@ -4,25 +4,6 @@ Open work: known gaps, things not yet checked, and ideas. Finished work
 is in `git log`; the design rules are in [design.md](design.md). Within a
 section, items are in no particular order.
 
-## Next: sleeping while the page is hidden
-
-The polls every 15 s and the redraw every second carry on in a hidden
-tab; browsers slow them but don't stop them. Pausing them on
-`visibilitychange`, and polling at once on return, saves the Worker's
-requests and the rider's battery and data: `/bus/vehicles` is about
-36 KB compressed, so an open tab takes about 9 MB an hour.
-
-The timers are all `setInterval`s in `web/main.js`: the times and
-arrivals (`POLL_MS`), `showLive` each second, the detours' marks and
-`showDiagramDetours` (`DETOUR_CHECK_MS`), and `poll` (`POLL_MS`, started
-once `CAPSULE_FONT` loads). Next step: gather them behind one start and
-stop in `web/main.js` (or a small `web/app/` module), stop them when
-`document.hidden`, and on return run each once at once (a fresh poll and
-`showLive`) before restarting them. Check by eye: a tab hidden past a
-poll and shown again shows fresh times and positions at once, and a
-vehicle's "Passed" still works across the gap (`riderSeen` needs the
-stop seen ahead, then dropped).
-
 ## Not yet checked by eye
 
 Each of these is built, but hasn't been seen in a real browser in every
@@ -42,6 +23,10 @@ state. Worth a look when working nearby.
   ("Passed", and the map following the vehicle alone); a pick on a touch
   screen, where the focus should stay put rather than ring the pinned
   row.
+- **A hidden tab shown again** (`everyWhileShown`): no requests in the
+  network panel while hidden; on return, fresh times and positions at
+  once; a vehicle's "Passed" across the gap, for a picked stop it passed
+  while the tab was hidden.
 - **Near you at a busy corner:** the plates' sides chosen again after a
   zoom, and the long leader on the tablet and wide layouts, where
   `PLATE_ROOM` may not hold a plate whole.
