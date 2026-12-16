@@ -1,5 +1,20 @@
 {
   "name": "septa-live",
+  "description": "Curbside: live SEPTA buses, trolleys and their stops on a map, drawn over the detours phldetours.fyi publishes.",
+  "license": "MIT",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/z-clement/septa-live.git"
+  },
+  "homepage": "https://live.phldetours.fyi/",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "bundle": "node worker/bundle.js",
+    "serve": "python3 -m http.server 8765 -d web"
+  }
 }
