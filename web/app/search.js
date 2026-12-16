@@ -1,0 +1,112 @@
+// Search: routes and places, opened over the sheet with a history entry of
+// its own.
+
+import { withPlace } from "../lib/place.js";
+import { withDirection, withRoute } from "../lib/route.js";
+import { places, searchView } from "../lib/search.js";
+import { withStop } from "../lib/stop.js";
+import { withVehicle } from "../lib/vehicle.js";
+import { searchText, setSearchOpen, showSearchResults } from "../ui/search.js";
+import { loadStops } from "./data.js";
+import { address } from "./navigation.js";
+import { showPlaceView } from "./place.js";
+import { showDirection, showFocus } from "./route.js";
+import { state } from "./state.js";
+import { showStop } from "./stop.js";
+import { redraw } from "./style.js";
+import { showVehicle } from "./vehicle.js";
+
+/** The stops grouped into places for search, built once the stops load: about 70 ms, too slow for each keystroke. */
+let allPlaces = null;
+let placesFailed = false;
+
+/** The search results for the field's text, places nearest the rider's last fix first when there is one. */
+export function showSearch() {
+  const text = searchText();
+  searchShown = searchView(state.routes, allPlaces, text, state.nearby?.position ?? null);
+  showSearchResults(searchShown, text, placesFailed);
+}
+
+/** Start loading the stops search finds places among, and list the places once they're in. */
+export function loadPlaces() {
+  if (allPlaces !== null) return;
+  loadStops().then(
+    (loaded) => {
+      state.stops = loaded;
+      allPlaces ??= places(loaded);
+      placesFailed = false;
+      showSearch();
+    },
+    (error) => {
+      console.error(error);
+      placesFailed = true;
+      showSearch();
+    },
+  );
+}
+
+/** Search opened from its button: a history entry of its own, so Back closes it. */
+export function openSearch() {
+  state.searchPushed = true;
+  history.pushState({ search: true }, "", location.href);
+  showSearch();
+  loadPlaces();
+}
+
+/** The chevron: back to before search, or, when the page opened on it, close it in place. Returns whether it went back in history. */
+export function searchBack() {
+  if (state.searchPushed) {
+    history.back();
+    return true;
+  }
+  setSearchOpen(false);
+  history.replaceState(null, "", location.href);
+  return false;
+}
+
+/**
+ * A result picked in search: a route, a stop or a place, in place of
+ * whatever was open, the search's history entry becoming the result's, so
+ * Back skips the search.
+ */
+export function pickResult({ route = null, stop = null, place = null }) {
+  const fromSearch = history.state?.search === true;
+  setSearchOpen(false);
+  state.searchPushed = false;
+  const placeKey = place?.join(",") ?? null;
+  const [hadVehicle, stopChanged, routeChanged, placeChanged] = [state.vehicleId !== null, stop !== state.stopId, route !== state.focus, placeKey !== (state.placeIds?.join(",") ?? null)];
+  state.vehicleId = null;
+  state.vehiclePushed = false;
+  state.viewBeforeVehicle = null;
+  state.viewBeforeStop = null;
+  state.stopId = stop;
+  // The panel's chevron goes back to before the search.
+  state.stopPushed = stop !== null && fromSearch;
+  state.focus = route;
+  state.direction = null;
+  state.placeIds = place;
+  state.placePushed = place !== null && fromSearch;
+  const url = address(withPlace(withVehicle(withStop(withDirection(withRoute(location.search, route), null), stop), null), place));
+  if (fromSearch) history.replaceState(null, "", url);
+  else history.pushState(null, "", url);
+  if (hadVehicle) showVehicle();
+  if (stopChanged) showStop();
+  if (placeChanged) showPlaceView();
+  if (routeChanged) {
+    showFocus();
+  } else {
+    showDirection();
+    redraw();
+  }
+}
+
+/** The results last shown, so a picked place's index finds it. */
+let searchShown = null;
+
+/** A place picked in search: a place of one stop opens that stop's panel, since a place view would only repeat it. */
+export function pickPlace(index) {
+  const stopsThere = searchShown?.places?.[index]?.place.stops;
+  if (stopsThere === undefined) return;
+  if (stopsThere.length === 1) pickResult({ stop: stopsThere[0] });
+  else pickResult({ place: stopsThere });
+}

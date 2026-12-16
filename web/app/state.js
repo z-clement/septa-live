@@ -1,0 +1,130 @@
+// What more than one module of the page reads or changes: what the address
+// opens, what is loaded, and each view's bookkeeping. One object, as a module
+// can't assign another's bindings; what one module alone uses stays in it.
+
+import { placeParam } from "../lib/place.js";
+import { directionParam, routeParam } from "../lib/route.js";
+import { stopParam } from "../lib/stop.js";
+import { vehicleParam } from "../lib/vehicle.js";
+
+export const state = {
+  // Loaded data.
+
+  /** phldetours.fyi's routes, once loaded and checked; null until then, or if they can't be used. */
+  routes: null,
+  /** phldetours.fyi's detour starts and paths (`{starts, paths}`, their features); null until loaded, or if they can't be. */
+  detours: null,
+  /** The bus stops by id (stopEntries); null until loaded. */
+  stops: null,
+  /** Whether `stops.geojson` couldn't be loaded or read. */
+  stopsFailed: false,
+  /** The Worker's last vehicles; empty until the first answer, or after a failed one. */
+  vehicles: [],
+  /** Whether the Worker has answered for the vehicles, or failed to, at least once. */
+  vehiclesPolled: false,
+  /** Whether CAPSULE_FONT has loaded: capsules and plates are measured in it, so none is drawn before. */
+  fontReady: false,
+
+  // The route on view.
+
+  /** The key of the route on view, from the address; null for the overview. */
+  focus: routeParam(location.search),
+  /** The `direction_id` on view, from the address; null while the rider picks one. */
+  direction: directionParam(location.search),
+  /** The route on view's lines (routeLines); null until its file is loaded, or if it can't be. */
+  lines: null,
+  /** The route on view's directions (routeDirections); null until its file is loaded, or if it can't be. */
+  directions: null,
+  /** The route on view's file's `detours`, unchecked (diagramSpans checks them); null until its file is loaded, or if it can't be. */
+  routeDetours: null,
+  /** The Worker's last trips for the route on view (`{key, feed_timestamp, trips}`); null until they come, or after a failed fetch. */
+  routeTrips: null,
+  /** A stop to scroll the diagram to, once its direction is listed: the stop a panel row was opened from. */
+  scrollTarget: null,
+
+  // The stop panel.
+
+  /** The `stop_id` in the stop panel, from the address; null when the panel is closed. */
+  stopId: stopParam(location.search),
+  /** Whether this page put the open stop in the address, so the back chevron can go back to where it was opened. */
+  stopPushed: false,
+  /** The Worker's last arrivals at the open stop (`{stopId, feed_timestamp, arrivals}`); null until they come, or after a failed fetch. */
+  stopArrivals: null,
+  /** The open stop's rows whose routes its map draws, once its rows are ready; else null, and the route on view's lines are drawn. */
+  stopLineRows: null,
+  /** Each of stopLineRows' route and direction, so the map is redrawn only when they change, not on every tick. */
+  stopLinePairs: null,
+  /** The vehicles with a live time at the open stop (stopVehicleIds); null until its rows are ready. */
+  stopVehicles: null,
+  /** The map's view when the panel opened (`{center, zoom}`), to return to when it closes; null while it is closed. */
+  viewBeforeStop: null,
+  /** Whether the open stop's map has been framed, or the rider moved it first: either way it isn't framed again. */
+  stopFramed: false,
+  /** Whether the stop panel holds its rows or a note, so the sheet can fit it. */
+  stopFits: false,
+
+  // A place picked in search.
+
+  /** The `stop_id`s of the place the address names, or null. */
+  placeIds: placeParam(location.search),
+  /** Whether this page put the open place in the address, so its chevron can go back. */
+  placePushed: false,
+  /** The Worker's last arrivals at the place's stops (`{ids, feed_timestamp, arrivals}`); null until they come, or after a failed fetch. */
+  placeArrivals: null,
+  /** Whether the map has been framed on the open place. */
+  placeFramed: false,
+  /** Whether the place panel holds its stops, so the sheet can be fitted to it. */
+  placeFits: false,
+  /** The place's stops' rows (stopRows) for its map's lines, once every route's file has settled; null until then. */
+  placeLineRows: null,
+  /** Each of placeLineRows' route and direction, so the map is redrawn only when they change, not on every tick. */
+  placeLinePairs: null,
+
+  // The vehicle panel.
+
+  /** The `vehicle_id` in the vehicle panel, from the address; null when the panel is closed. */
+  vehicleId: vehicleParam(location.search),
+  /** Whether this page put the open vehicle in the address, so the back chevron can go back to where it was opened. */
+  vehiclePushed: false,
+  /** The Worker's last trips naming the open vehicle (`{vehicleId, feed_timestamp, trips}`); null until they come, or after a failed fetch. */
+  vehicleTrips: null,
+  /** The open vehicle as last polled (keptVehicle()'s), so it stays at its last position once the feed drops it; null after a failed poll. */
+  keptOpen: null,
+  /** Whether the vehicle panel is complete (its rows, a note, a sign with nothing under it, or a vehicle gone from the feed), so the sheet can fit it. */
+  vehicleFits: false,
+  /** The vehicle and rider's stop of a pin that says "Passed" (`{vehicleId, stopId}`), or null. */
+  riderPassed: null,
+  /** The open vehicle's trip on the map (vehicleLines), once it can be drawn; else null, and the stop's or route's lines are drawn. */
+  vehicleDrawn: null,
+  /** What vehicleDrawn was worked out from, so it is worked out again only when they change, not on every tick. */
+  vehicleDrawnFrom: null,
+  /** The map's view when the vehicle panel opened (`{center, zoom}`), to return to when it closes; null while it is closed. */
+  viewBeforeVehicle: null,
+  /** Whether the open vehicle's map has been framed, or the rider moved it first: either way it isn't framed again. */
+  vehicleFramed: false,
+  /** Whether the map follows the open vehicle: until the rider pans it, and again from the follow button. */
+  following: true,
+
+  // Near you.
+
+  /**
+   * The rider's location and the stops near it: null until asked for; else
+   * `{state, position, accuracy, listed}`, `state` "locating", "denied",
+   * "unavailable" or "fixed". A new fix keeps the last one's position and
+   * stops until it settles.
+   */
+  nearby: null,
+  /** The Worker's last arrivals at the stops near the rider (`{ids, feed_timestamp, arrivals}`); null until they come, or after a failed fetch. */
+  nearbyArrivals: null,
+  /** The key of the route opened in place in Near you, or null: one at a time. */
+  nearbyOpen: null,
+  /** Whether the map has been framed on the latest fix, or the rider moved it first. */
+  nearbyFramed: false,
+  /** Set by a tap on locate: the next fix centres the map, rather than Near you framing its stops. */
+  centreOnFix: false,
+
+  // Search.
+
+  /** Whether this page put the open search's history entry there, so Back can close it. */
+  searchPushed: false,
+};

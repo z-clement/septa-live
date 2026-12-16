@@ -1,0 +1,89 @@
+// Fetching phldetours.fyi's files and the Worker's bodies, each checked for
+// the shape the page reads. A failed or malformed fetch rejects.
+
+import { chunked, joinArrivals } from "../lib/arrivals.js";
+import { routeDirections } from "../lib/directions.js";
+import { checkRouteDetail, routeLines } from "../lib/route.js";
+import { checkStatus } from "../lib/status.js";
+import { stopEntries } from "../lib/stop.js";
+import { DETOURS_DATA, WORKER } from "./config.js";
+
+async function getJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`HTTP ${response.status} from ${url}`);
+  return response.json();
+}
+
+/** phldetours.fyi's status, fetched and checked once: no other file of it is read under another schema. */
+let statusChecked = null;
+const checkedStatus = () => (statusChecked ??= getJson(`${DETOURS_DATA}/status.json`).then(checkStatus));
+
+/** routes.json's list of routes. */
+export async function loadRoutes() {
+  await checkedStatus();
+  const list = await getJson(`${DETOURS_DATA}/routes.json`);
+  if (!Array.isArray(list)) throw new Error("routes.json is not a list");
+  return list;
+}
+
+async function features(name) {
+  const collection = await getJson(`${DETOURS_DATA}/${name}`);
+  if (!Array.isArray(collection?.features)) throw new Error(`${name} has no feature list`);
+  return collection.features;
+}
+
+/** The detours' starts and paths, as `{starts, paths}`: each a list of GeoJSON features. */
+export async function loadDetours() {
+  await checkedStatus();
+  const [starts, paths] = await Promise.all([features("starts.geojson"), features("paths.geojson")]);
+  return { starts, paths };
+}
+
+/** The route `key`'s file, as `{lines, directions, routeDetours}` (routeLines, routeDirections, and its `detours` unchecked). */
+export async function loadRoute(key) {
+  await checkedStatus();
+  const detail = await getJson(`${DETOURS_DATA}/routes/${encodeURIComponent(key)}.json`);
+  checkRouteDetail(detail, key);
+  return { lines: routeLines(detail), directions: routeDirections(detail), routeDetours: detail.detours };
+}
+
+/** The bus stops by id (stopEntries), loaded once, the first time something needs them: 2.7 MB, which the overview doesn't. */
+let stopsLoading = null;
+export function loadStops() {
+  stopsLoading ??= checkedStatus().then(() => features("stops.geojson")).then((list) => stopEntries({ features: list }));
+  return stopsLoading;
+}
+
+/** The Worker's arrivals at the stops `ids` names, asked in as many requests as its MAX_STOPS needs; any failed request fails the whole. */
+export async function loadArrivals(ids) {
+  const bodies = await Promise.all(chunked(ids).map(async (chunk) => {
+    const path = `/bus/arrivals?stops=${chunk.map(encodeURIComponent).join(",")}`;
+    const body = await getJson(`${WORKER}${path}`);
+    if (!Array.isArray(body?.arrivals)) throw new Error(`${path} has no arrival list`);
+    return body;
+  }));
+  return joinArrivals(bodies);
+}
+
+/** Every vehicle in the Worker's feed. */
+export async function loadVehicles() {
+  const body = await getJson(`${WORKER}/bus/vehicles`);
+  if (!Array.isArray(body?.vehicles)) throw new Error("/bus/vehicles has no vehicle list");
+  return body.vehicles;
+}
+
+/** The Worker's body of trips naming the vehicle `id`: `{feed_timestamp, trips}`. */
+export async function loadVehicleTrips(id) {
+  const path = `/bus/vehicles/${encodeURIComponent(id)}/trips`;
+  const body = await getJson(`${WORKER}${path}`);
+  if (!Array.isArray(body?.trips)) throw new Error(`${path} has no trip list`);
+  return body;
+}
+
+/** The Worker's body of the route `routeId`'s trips: `{feed_timestamp, trips}`. */
+export async function loadRouteTrips(routeId) {
+  const path = `/bus/routes/${encodeURIComponent(routeId)}`;
+  const body = await getJson(`${WORKER}${path}`);
+  if (!Array.isArray(body?.trips)) throw new Error(`${path} has no trip list`);
+  return body;
+}

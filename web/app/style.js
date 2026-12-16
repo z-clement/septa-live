@@ -1,0 +1,183 @@
+// The map's style, and what it draws from the loaded data: the lines and
+// detours in focus, and the vehicles gliding between readings.
+
+import { baseStyle, insertBelowLabels } from "../lib/basemap.js";
+import { VEHICLES_SOURCE, vehicleCollection, vehicleLayers } from "../lib/capsule.js";
+import { MARKS_SOURCE, PATHS_SOURCE, markCollection, markLayers, pathCollection, pathLayers, skippedPieces } from "../lib/detours.js";
+import { directionOnView } from "../lib/directions.js";
+import { glideCollection, glideProgress, moved } from "../lib/glide.js";
+import { NEARBY_PLATES_SOURCE, RIDER_SOURCE, nearbyPlateLayers, riderCollection, riderLayers } from "../lib/nearby.js";
+import { networkLayers, networkSource } from "../lib/network.js";
+import { PLACE_SOURCE, placeCollection, placeLayers } from "../lib/place.js";
+import { ROUTE_SOURCE, routeLayers } from "../lib/route.js";
+import { STOP_LINES_SOURCE, STOP_SOURCE, stopCollection, stopLayers, stopLineLayers, stopLines } from "../lib/stopmap.js";
+import { VEHICLE_LINES_SOURCE, WAY_STOPS_SOURCE, vehicleLineLayers, wayStopLayers } from "../lib/vehiclemap.js";
+import { joinVehicles } from "../lib/vehicles.js";
+import { measure } from "../ui/draw.js";
+import { DETOURS_DATA } from "./config.js";
+import { VEHICLE_ZOOM, map, reducedMotion, theme } from "./map.js";
+import { nearbyShown, plateData } from "./nearby.js";
+import { placeOnTop, placeSignsNow } from "./place.js";
+import { badgeOf, focusRoute } from "./route.js";
+import { fileDirections, fileLines } from "./routefiles.js";
+import { state } from "./state.js";
+import { stopPosition } from "./stop.js";
+import { shownOpen } from "./vehicle.js";
+
+// Built by hand: URL() would percent-encode the template's braces.
+const GLYPHS = `${new URL("glyphs/", location.href).href}{fontstack}/{range}.pbf`;
+
+/** The vehicles as last drawn, part way through a glide included; null before any. */
+let vehiclesShown = null;
+/** The glide running, or null; a newer one starts from where an older one has got to. */
+let glide = null;
+
+/** The route whose detours the map draws: the open vehicle's once its trip is drawn, else the route on view, or null for all. */
+const detourKey = () => state.vehicleDrawn?.key ?? state.focus;
+
+/** Only the features of detourKey()'s route, when there is one. */
+function ofFocus(features) {
+  const key = detourKey();
+  return key === null ? features : features.filter((f) => f.properties?.key === key);
+}
+
+/**
+ * The vehicles to draw, joined to their routes: with a vehicle open, it
+ * and its route's others; with a stop open, only those with a live time
+ * there (none until its rows are ready); else only the route on view's,
+ * when there is one. An open vehicle gone from the feed is drawn at its
+ * last position.
+ */
+export function shownVehicles() {
+  const open = shownOpen();
+  const joined = joinVehicles(open?.gone ? [...state.vehicles, open] : state.vehicles, state.routes ?? []);
+  if (state.vehicleId !== null) {
+    const open = joined.find((v) => v.vehicle_id === state.vehicleId);
+    const key = open?.route?.key ?? null;
+    if (open === undefined || key === null) return open === undefined ? [] : [open];
+    return joined.filter((v) => v.route?.key === key);
+  }
+  if (state.stopId !== null) return state.stopVehicles === null ? [] : joined.filter((v) => state.stopVehicles.has(v.vehicle_id));
+  return state.focus === null ? joined : joined.filter((v) => v.route?.key === state.focus);
+}
+
+/**
+ * The `direction_id` on view, for the map to draw the other direction
+ * paler: null while no direction is picked, the route's file isn't
+ * loaded, or a panel is open (its map is the panel's, not the route's).
+ */
+function directionShown() {
+  if (state.stopId !== null || state.vehicleId !== null || state.directions === null) return null;
+  return directionOnView(state.directions, state.direction)?.direction_id ?? null;
+}
+
+function vehicleData(t) {
+  if (!state.fontReady) return { type: "FeatureCollection", features: [] };
+  return vehicleCollection(shownVehicles(), t, measure, Date.now() / 1000, directionShown(), state.vehicleId);
+}
+
+export const markData = () => markCollection(ofFocus(state.detours.starts), new Date());
+export const pathData = () => pathCollection(ofFocus(state.detours.paths), new Date());
+
+export function styleFor(t) {
+  const sources = {};
+  const lineLayers = [];
+  const vehicleBadge = state.vehicleId !== null && state.vehicleDrawn !== null ? badgeOf(state.vehicleDrawn.key) : null;
+  const stopLeads = state.stopId !== null && state.stopLineRows !== null;
+  const placeLeads = placeOnTop() && state.placeLineRows !== null;
+  const nearbyLeads = nearbyShown() && state.nearbyOpen !== null && fileLines.get(state.nearbyOpen) != null;
+  if (state.routes !== null) {
+    Object.assign(sources, networkSource(`${DETOURS_DATA}/network.geojson`));
+    const faint = vehicleBadge !== null || stopLeads || placeLeads || nearbyLeads ? { except: null, web: true } : state.focus !== null ? { except: state.focus, web: false } : null;
+    lineLayers.push(...networkLayers(t, state.routes, faint));
+  }
+  const route = focusRoute();
+  if (vehicleBadge !== null) {
+    sources[VEHICLE_LINES_SOURCE] = { type: "geojson", data: state.vehicleDrawn.collection };
+    lineLayers.push(...vehicleLineLayers(t, vehicleBadge));
+  } else if (stopLeads) {
+    // The route the panel was opened from stays on top where the stop's routes share a street.
+    sources[STOP_LINES_SOURCE] = { type: "geojson", data: stopLines(t, state.stopLineRows, fileLines, state.focus) };
+    lineLayers.push(...stopLineLayers());
+  } else if (placeLeads) {
+    // Every route stopping at the place, drawn as a stop's lines are.
+    sources[STOP_LINES_SOURCE] = { type: "geojson", data: stopLines(t, state.placeLineRows, fileLines, null) };
+    lineLayers.push(...stopLineLayers());
+  } else if (nearbyLeads) {
+    // The route opened in Near you, both directions, drawn as a stop's lines are.
+    const badge = badgeOf(state.nearbyOpen);
+    const rows = badge === null ? [] : (fileDirections.get(state.nearbyOpen) ?? []).map((d) => ({ key: state.nearbyOpen, direction_id: d.direction_id, badge }));
+    sources[STOP_LINES_SOURCE] = { type: "geojson", data: stopLines(t, rows, fileLines, state.nearbyOpen) };
+    lineLayers.push(...stopLineLayers());
+  } else if (route !== null && state.lines !== null) {
+    sources[ROUTE_SOURCE] = { type: "geojson", data: skippedPieces(state.lines, state.routeDetours, new Date()) };
+    // Dashed from where the detours' own paths appear.
+    lineLayers.push(...routeLayers(t, route.badge, directionShown(), VEHICLE_ZOOM));
+  }
+  if (state.detours !== null) {
+    sources[PATHS_SOURCE] = { type: "geojson", data: pathData() };
+    lineLayers.push(...pathLayers(t, VEHICLE_ZOOM));
+  }
+  const style = insertBelowLabels(baseStyle(t, GLYPHS), sources, lineLayers);
+  // The marks go over the names, so a name that would cover one is left out.
+  const marks = state.detours === null ? {} : { [MARKS_SOURCE]: { type: "geojson", data: markData() } };
+  const position = stopPosition();
+  const stop = position === null ? {} : { [STOP_SOURCE]: { type: "geojson", data: stopCollection(position) } };
+  const signs = placeOnTop() ? placeSignsNow() : [];
+  const place = signs.length === 0 ? {} : { [PLACE_SOURCE]: { type: "geojson", data: placeCollection(t, signs) } };
+  const rider = state.nearby?.position == null ? {} : { [RIDER_SOURCE]: { type: "geojson", data: riderCollection(state.nearby.position, state.nearby.accuracy) } };
+  const [riderDisc, riderRing] = state.nearby?.position == null ? [[], []] : [riderLayers(t).slice(0, 1), riderLayers(t).slice(1)];
+  const plates = nearbyShown() ? { [NEARBY_PLATES_SOURCE]: { type: "geojson", data: plateData(t) } } : {};
+  const wayStops = vehicleBadge === null ? {} : { [WAY_STOPS_SOURCE]: { type: "geojson", data: state.vehicleDrawn.stops } };
+  // A new style (a new theme's looks, say) ends a glide where it is headed, so the glide's later frames don't bring the old looks back.
+  glide = null;
+  vehiclesShown = vehicleData(t);
+  // A route, a stop or a vehicle's route has a handful of vehicles, so they show at every zoom.
+  const vehicleZoom = state.focus === null && state.stopId === null && state.vehicleId === null ? VEHICLE_ZOOM : 0;
+  return {
+    ...style,
+    sources: { ...style.sources, ...marks, ...wayStops, ...stop, ...place, ...plates, ...rider, [VEHICLES_SOURCE]: { type: "geojson", data: vehiclesShown } },
+    // Under the vehicles, so a vehicle at the stop isn't hidden by its key.
+    layers: [
+      ...style.layers,
+      ...(state.detours === null ? [] : markLayers(t)),
+      ...(vehicleBadge === null ? [] : wayStopLayers(t, vehicleBadge)),
+      ...riderDisc,
+      ...(position === null ? [] : stopLayers(t)),
+      ...(signs.length === 0 ? [] : placeLayers()),
+      ...(nearbyShown() ? nearbyPlateLayers() : []),
+      // The rider's ring over the stops' marks, so a stop at the rider's feet doesn't hide them.
+      ...riderRing,
+      ...vehicleLayers(vehicleZoom),
+    ],
+  };
+}
+
+export const redraw = () => map.setStyle(styleFor(theme()));
+
+function setVehicles(collection) {
+  vehiclesShown = collection;
+  map.getSource(VEHICLES_SOURCE)?.setData(collection);
+}
+
+/** Draw the vehicles as they are now, each that has moved gliding there (with reduced motion, a jump). */
+export function refreshVehicles() {
+  const target = vehicleData(theme());
+  const from = vehiclesShown;
+  glide = null;
+  if (from === null || reducedMotion.matches || !moved(from, target)) {
+    setVehicles(target);
+    return;
+  }
+  const start = performance.now();
+  const run = {};
+  glide = run;
+  const step = () => {
+    if (glide !== run) return;
+    const progress = glideProgress(performance.now() - start);
+    setVehicles(glideCollection(from, target, progress));
+    if (progress === 1) glide = null;
+    else requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}

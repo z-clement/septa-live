@@ -17,7 +17,7 @@
 /*
  * A tablet in portrait: the phone's sheet, narrower than the map and over
  * it, so the map keeps the whole width. Its controls stand on the sheet's
- * resting height, where sheetCover() in main.js measures it.
+ * resting height, where sheetCover() in app/map.js measures it.
  */
 @media (min-width: 600px) and (max-width: 1023px) {
   #map {

@@ -1,0 +1,180 @@
+// The route on view: its lines on the map, and its directions, stops, detours
+// and times in the sheet.
+
+import { capsuleSpec } from "../lib/capsule.js";
+import { diagramSpans } from "../lib/detours.js";
+import { directionOnView } from "../lib/directions.js";
+import { placeVehicle, stopPlace, stopsWithVehicle } from "../lib/placement.js";
+import { routeBounds, withDirection, withRoute } from "../lib/route.js";
+import { listedOnce, routeBadge } from "../lib/routes.js";
+import { NO_LIVE_DATA, routeNote } from "../lib/stop.js";
+import { ageLabel, nextTimes, stopLabel } from "../lib/times.js";
+import { scrollToStop, showDetours, showDiagramVehicles, showDirections, showStopTimes } from "../ui/route.js";
+import { showRoute } from "../ui/routes.js";
+import { loadRoute, loadRouteTrips } from "./data.js";
+import { showLive } from "./live.js";
+import { fitPadding, map, theme } from "./map.js";
+import { address } from "./navigation.js";
+import { ROUTE_LINE_UNAVAILABLE, setNotice, setTimesFailed } from "./notices.js";
+import { dropPlace } from "./place.js";
+import { state } from "./state.js";
+import { redraw, shownVehicles } from "./style.js";
+
+/** The route on view's routes.json entry and badge, or null while routes.json isn't loaded or doesn't list it. */
+export function focusRoute() {
+  if (state.focus === null || state.routes === null) return null;
+  const entry = listedOnce(state.routes).find((r) => r.key === state.focus);
+  const badge = entry ? routeBadge(entry) : null;
+  return badge === null ? null : { entry, badge };
+}
+
+/**
+ * Show the route named in the address, or the overview: the route's field,
+ * its lines and directions once loaded, and the map fitted to it.
+ */
+export function showFocus() {
+  state.lines = null;
+  state.directions = null;
+  state.routeDetours = null;
+  state.routeTrips = null;
+  setNotice(ROUTE_LINE_UNAVAILABLE, false);
+  setTimesFailed("route", false);
+  const route = focusRoute();
+  showRoute(route === null ? null : { ...route.badge, name: route.entry.long_name ?? null, note: routeNote(route.entry.key, route.badge.faded) });
+  showDirection();
+  redraw();
+  if (route === null) return;
+  const bounds = routeBounds(route.entry);
+  // Under an open stop, the route's view is where closing the stop returns to.
+  if (bounds !== null && state.stopId !== null) state.viewBeforeStop = map.cameraForBounds(bounds, { padding: fitPadding() }) ?? state.viewBeforeStop;
+  else if (bounds !== null) map.fitBounds(bounds, { padding: fitPadding() });
+  if (route.badge.faded) return;
+  refreshTimes();
+  const key = state.focus;
+  loadRoute(key).then(
+    (loaded) => {
+      // The rider may have moved on to another route meanwhile.
+      if (state.focus !== key) return;
+      ({ lines: state.lines, directions: state.directions, routeDetours: state.routeDetours } = loaded);
+      showDirection();
+      redraw();
+    },
+    (error) => {
+      console.error(error);
+      if (state.focus === key) setNotice(ROUTE_LINE_UNAVAILABLE, true);
+    },
+  );
+}
+
+/** The route on view's directions in the sheet, once loaded: the one the address names, or the ones to pick from. */
+export function showDirection() {
+  const route = focusRoute();
+  if (route === null || state.directions === null) {
+    showDirections(null);
+    return;
+  }
+  if (state.direction !== null && directionOnView(state.directions, state.direction) === null) {
+    // A direction the route doesn't list opens the choice, rather than a direction that may not exist.
+    state.direction = null;
+    history.replaceState(null, "", address(withDirection(location.search, null)));
+  }
+  const onView = directionOnView(state.directions, state.direction);
+  showDirections({ directions: state.directions, onView, color: route.badge.color });
+  showDiagramDetours();
+  showTimes();
+  if (state.scrollTarget !== null && onView !== null) {
+    scrollToStop(state.scrollTarget);
+    state.scrollTarget = null;
+  }
+}
+
+/** The detours in effect now on the direction on view's diagram. */
+export function showDiagramDetours() {
+  if (state.directions === null) return;
+  const onView = directionOnView(state.directions, state.direction);
+  if (onView === null) return;
+  showDetours(diagramSpans(state.routeDetours, onView, new Date()));
+  showVehiclesOnDiagram();
+}
+
+/** Fetch the route on view's trips from the Worker, when it has a line and is in the live feed, and show its times. */
+export async function refreshTimes() {
+  const route = focusRoute();
+  if (route === null || route.badge.faded || route.entry.feed !== "bus" || NO_LIVE_DATA.has(route.entry.key)) return;
+  const key = state.focus;
+  try {
+    const body = await loadRouteTrips(route.entry.route_id);
+    // The rider may have moved on to another route meanwhile.
+    if (state.focus !== key) return;
+    state.routeTrips = { key, feed_timestamp: body.feed_timestamp, trips: body.trips };
+    setTimesFailed("route", false);
+  } catch (error) {
+    console.error(error);
+    if (state.focus !== key) return;
+    // An old time is a wrong one, so the times go rather than stay.
+    state.routeTrips = null;
+    setTimesFailed("route", true);
+  }
+  showLive();
+}
+
+/** The times of the direction on view's stops, counted against the clock now. */
+export function showTimes() {
+  if (state.routeTrips === null || state.routeTrips.key !== state.focus || state.directions === null) {
+    showStopTimes(null, null);
+    return;
+  }
+  const onView = directionOnView(state.directions, state.direction);
+  if (onView === null) return;
+  const now = Date.now() / 1000;
+  const next = nextTimes(state.routeTrips.trips, onView.direction_id, now);
+  const there = stopsWithVehicle(state.vehicles, focusRoute().entry.route_id, onView, now);
+  showStopTimes((id) => stopLabel(next, id, now, there.has(id)), ageLabel(state.routeTrips.feed_timestamp, now));
+}
+
+/** The route on view's vehicles on its direction's diagram, where their positions and trips place them. */
+export function showVehiclesOnDiagram() {
+  const onView = state.directions === null ? null : directionOnView(state.directions, state.direction);
+  if (onView === null) return;
+  if (!state.fontReady || state.routeTrips === null || state.routeTrips.key !== state.focus) {
+    showDiagramVehicles([], []);
+    return;
+  }
+  const t = theme();
+  const now = Date.now() / 1000;
+  const spans = diagramSpans(state.routeDetours, onView, new Date());
+  const routeId = focusRoute().entry.route_id;
+  const placed = [];
+  for (const vehicle of shownVehicles()) {
+    const place = stopPlace(vehicle, routeId, onView, now) ?? placeVehicle(vehicle, state.routeTrips.trips, onView, spans);
+    if (place !== null) {
+      placed.push({ place, vehicle_id: vehicle.vehicle_id, capsule: capsuleSpec(vehicle, t, { page: t.sheet, edge: t.sheet }, now) });
+    }
+  }
+  showDiagramVehicles(placed, spans);
+}
+
+/** Put the route `key` (or null, for the overview) in the address, and show it. */
+export function openRoute(key) {
+  if (key === state.focus) return;
+  state.focus = key;
+  state.direction = null;
+  history.pushState(null, "", address(withRoute(key === null ? location.search : dropPlace(location.search), key)));
+  showFocus();
+}
+
+/** Put the direction `id` in the address, list its stops, and draw the other direction paler. */
+export function openDirection(id) {
+  if (id === state.direction) return;
+  state.direction = id;
+  history.pushState(null, "", address(withDirection(location.search, id)));
+  showDirection();
+  redraw();
+}
+
+/** The badge of the route `key`, or null when routes.json isn't loaded or doesn't list it once with a label. */
+export function badgeOf(key) {
+  if (key === null || state.routes === null) return null;
+  const entry = listedOnce(state.routes).find((r) => r.key === key);
+  return entry ? routeBadge(entry) : null;
+}
