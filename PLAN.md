@@ -12,7 +12,13 @@ new features wait for 1.1 (the backlog's last group).
 Next: the remaining backlog, in this order unless the user picks
 otherwise.
 
-1. **Checks only the user can make,** below.
+1. **Final checks: the ones only the user can make,** below. Every
+   headless check is done. The user runs these on their devices and
+   reports what they find; the session fixes each finding as its own
+   tested commit and moves the item out of this list. Two decisions also
+   wait for the user: where the focus goes after Esc closes a panel
+   (under "The laptop, desktop and tablet layout") and the `www` address
+   (under "Publishing").
 2. Then "Still to design" (the look, revisited), "Data", and last 1.1.
 
 ### Checks only the user can make
