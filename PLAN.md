@@ -12,7 +12,34 @@ new features wait for 1.1 (the backlog's last group).
 Next: the remaining backlog, in this order unless the user picks
 otherwise.
 
-1. "Still to design" (the look, revisited), then "Data", and last 1.1.
+1. **The look, revisited** (under "Still to design"), first.
+2. Then the rest of "Still to design", "Data", and last 1.1.
+
+**Starting the look.** The page works on every device checked (phone,
+tablet, wide screen, mouse); what is left is that it looks generic.
+- **What is settled now:** DESIGN.md's "Foundations" (Barlow; spruce
+  for the rider; magenta for detours and closures; enamel-sign keylines;
+  cream land, white streets; a warm near-black dark mode). The code is
+  `web/theme.js` (map style colours) and `web/page.css` (the page's
+  custom properties and type), with `web/manifest.webmanifest` and
+  `web/icons/` for the name and icon.
+- **Fixed whatever the look becomes:** routes in SEPTA's colours;
+  magenta for detours (shared with phldetours.fyi, DESIGN.md "Shared
+  with phldetours.fyi"); the rider's colour clear of every route colour
+  and of blue; nothing from Transit or other rider apps.
+- **Earlier exploration** (local only, `tools/` is gitignored):
+  `tools/design-sketches/` holds Sketches 1-3, which chose the type
+  (`sketch1-barlow`, `sketch1-overpass`) and the accent
+  (`sketch2-enamel`/`-highvis`/`-poster`, `sketch3-spruce`/`-oxblood`/
+  `-umber`), and `look.mjs`, the settled look's pieces that every board
+  draws from.
+- **Next step:** discovery questions to the user, each with a
+  recommendation: what "distinct" should feel like (a reference point
+  in Philadelphia's own signage, print or places, not other apps); which
+  foundations stay (type, the cream map, spruce, the keylines); the
+  name; the icon. Then two or three rough boards of the same screen
+  (the overview and a stop panel, light and dark) in the candidate
+  looks, compared by eye; then DESIGN.md's "Foundations", then the code.
 
 Design work: discovery questions with a recommendation. A bigger change
 then gets a rough board checked by eye (`look.mjs`); a minor one (a
