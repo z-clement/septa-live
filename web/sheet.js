@@ -426,6 +426,27 @@ function element(tag, className, text) {
   return node;
 }
 
+/**
+ * The control inside `container` that holds the keyboard focus, as a
+ * selector and its index among the matches, or null when the focus is
+ * elsewhere. A panel rebuilt as its times change would otherwise drop the
+ * focus to the page.
+ */
+function focusWithin(container) {
+  const focused = document.activeElement;
+  if (focused === null || focused === container || !container.contains(focused)) return null;
+  const classes = [...focused.classList].map((c) => `.${CSS.escape(c)}`).join("");
+  const data = Object.entries(focused.dataset).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${CSS.escape(v)}"]`);
+  const selector = focused.tagName.toLowerCase() + classes + data.join("");
+  return { selector, index: [...container.querySelectorAll(selector)].indexOf(focused) };
+}
+
+/** Give the focus back to focusWithin()'s control in the rebuilt `container`, when it is still there. */
+function refocus(container, kept) {
+  if (kept === null) return;
+  container.querySelectorAll(kept.selector)[kept.index]?.focus({ preventScroll: true });
+}
+
 /** A direction's title and the line under it: "To" its destination over its name, or its name alone. */
 function directionLabel({ name, destination }) {
   if (destination !== null) return { title: `To ${destination}`, under: name };
@@ -841,6 +862,7 @@ export function showStopPanel(view) {
   if (panel.dataset.shown === key) return;
   const opening = panel.dataset.shown === undefined || panel.dataset.shown === "null";
   panel.dataset.shown = key;
+  const kept = focusWithin(panel);
   panel.replaceChildren();
   if (view === null) return;
   panel.append(panelHead(view.name, view.letter), panelFacts(view.age, view.wheelchair));
@@ -850,6 +872,7 @@ export function showStopPanel(view) {
     list.append(...view.rows.map(panelRow));
     panel.append(list);
   }
+  refocus(panel, kept);
   // A stop opens at the panel's head.
   if (opening) {
     document.getElementById("sheet-body").scrollTop = 0;
@@ -893,6 +916,7 @@ export function showPlacePanel(view) {
   if (panel.dataset.shown === key) return;
   const opening = panel.dataset.shown === undefined || panel.dataset.shown === "null";
   panel.dataset.shown = key;
+  const kept = focusWithin(panel);
   panel.replaceChildren();
   if (view === null) return;
   const head = element("div", "panel-head");
@@ -905,6 +929,7 @@ export function showPlacePanel(view) {
   }
   if (view.note !== null) panel.append(element("p", "direction-empty", view.note));
   if (view.stops !== null) panel.append(...view.stops.map(placeStop));
+  refocus(panel, kept);
   if (opening) {
     document.getElementById("sheet-body").scrollTop = 0;
     liftFromPeek();
@@ -1042,6 +1067,7 @@ export function showNearby(view) {
   const opened = view.open !== null && view.open !== section.dataset.open;
   section.dataset.shown = shown;
   section.dataset.open = view.open ?? "";
+  const kept = focusWithin(section);
   section.replaceChildren();
   if (view.state !== "offer") section.append(element("h2", "section-label", "Near you"));
   if (view.state in NEARBY_NOTES) section.append(element("p", "direction-empty", NEARBY_NOTES[view.state]));
@@ -1057,6 +1083,7 @@ export function showNearby(view) {
     // A route opened near the sheet's foot grows out of sight, so it is brought into view, once.
     if (opened) list.querySelector(".nearby-route.open")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
+  refocus(section, kept);
 }
 
 /** The vehicle panel's head: the back chevron and the vehicle's sign, on a neutral plate keyed in the route's colour. */
@@ -1235,6 +1262,7 @@ export function showVehiclePanel(view) {
   if (panel.dataset.shown !== key) {
     const opening = panel.dataset.shown === undefined || panel.dataset.shown === "null";
     panel.dataset.shown = key;
+    const kept = focusWithin(panel);
     panel.replaceChildren();
     if (view === null) return;
     if (view.sign !== null && view.sign.badge?.color) panel.style.setProperty("--route", view.sign.badge.color);
@@ -1254,6 +1282,7 @@ export function showVehiclePanel(view) {
     panel.append(top);
     if (view.note !== null) panel.append(element("p", "direction-empty", view.note));
     if (view.diagram !== null) panel.append(tripDiagram(view.diagram, view.capsule));
+    refocus(panel, kept);
     // A vehicle opens at its place on the diagram, the head of the panel.
     if (opening) {
       document.getElementById("sheet-body").scrollTop = 0;

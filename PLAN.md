@@ -12,12 +12,8 @@ new features wait for 1.1 (the backlog's last group).
 Next: the remaining backlog, in this order unless the user picks
 otherwise.
 
-1. **Headless checks of the tablet and wide layouts** Claude can still
-   make: Near you's plates and an opened item's frame there, the window
-   resized across 1024 px or 600 px with a panel open, Esc with the
-   focus inside a closing panel.
-2. **Checks only the user can make,** below.
-3. Then "Still to design" (the look, revisited), "Data", and last 1.1.
+1. **Checks only the user can make,** below.
+2. Then "Still to design" (the look, revisited), "Data", and last 1.1.
 
 ### Checks only the user can make
 
@@ -93,11 +89,11 @@ sheet over the map from 600 px (`sheetCover`, `clearOfSheet` in
 `web/main.js`), search in the panel's head, `WIDE_ZOOM_OUT`, `/` and
 Esc (`escape`), and hover.
 
-- **Not yet seen:** the window resized across 1024 px or 600 px with a
-  panel open; Esc with the focus inside a closing panel (the focus
-  falls to the page). A real tablet and a real mouse (the tint was seen
-  only with its rules lifted out of the media query: the `forcehover`
-  step) are under "Checks only the user can make".
+- **Esc with the focus inside a closing panel:** the focus falls to the
+  page. It could move to the panel left on top, or to the route field.
+- A real tablet and a real mouse (the tint was seen only with its rules
+  lifted out of the media query: the `forcehover` step) are under
+  "Checks only the user can make".
 
 ### Near you
 
