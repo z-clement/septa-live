@@ -226,9 +226,10 @@ export function vehicleCollection(vehicles, t, measure, now, directionId = null,
     const spec = other ? paler(full, t) : full;
     const { label, fill, edge } = spec;
     const leads = v.vehicle_id === lead;
+    // In dark mode the ink is as light as the capsule's edge, so the ring sits on the land's colour.
+    const disc = t.dark ? t.land : t.mapKeyStroke;
     if (leads) {
-      // In dark mode the ink is as light as the capsule's edge, so the ring sits on the land's colour.
-      properties.capsule = ringedId(ringedSpec(spec, t.ink, t.dark ? t.land : t.mapKeyStroke));
+      properties.capsule = ringedId(ringedSpec(spec, t.ink, disc));
     } else {
       properties.capsule = old ? hollowId(spec) : capsuleId(spec);
     }
@@ -239,8 +240,8 @@ export function vehicleCollection(vehicles, t, measure, now, directionId = null,
       // The followed vehicle's nose sits on the rim of the disc under its ring.
       const outside = RING_WIDTH + 2 * RING_DISC;
       const rim = leads ? rimDistance(ring.w + outside, ring.h + outside, v.bearing) : rimDistance(w, CAPSULE_HEIGHT, v.bearing);
-      // The followed vehicle's nose grows with its capsule, so it doesn't read small beside the ring.
-      properties.nose = noseId({ fill, edge, distance: rim, scale: leads ? LEAD_SCALE : 1 });
+      // The followed vehicle's nose is the ring's: in ink, it stands out from its own route's line, which it points along.
+      properties.nose = leads ? noseId({ fill: t.ink, edge: disc, distance: rim, scale: LEAD_SCALE }) : noseId({ fill, edge, distance: rim });
       properties.rotate = v.bearing - 90;
     }
     features.push({ type: "Feature", geometry, properties });

@@ -75,9 +75,6 @@ route's other direction (faded), and the 250 ms take-over
     stop.
   - After "Passed", the map keeps framing the vehicle with the passed
     stop, refitting on every glide as the two draw apart.
-  - The ringed mark's nose, at 1.3 times a capsule's, still mostly
-    vanishes: it points along the vehicle's own route line, in the same
-    colour.
 - **Not yet seen by eye:** the take-over's motion (shots show only its
   end); two capsules close together on the map; a turn row with no
   destination; a next trip whose route file can't be read; a vehicle

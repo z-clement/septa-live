@@ -518,7 +518,9 @@ What the page shows without the rider's location.
   trip still serves before the rider's is a small sheet-coloured square
   keyed in the route's colour, from zoom 15, so the rider can count
   them; a stop it skips or a detour bypasses has none. The vehicle is a capsule 1.3
-  times its usual size inside an ink ring; the route's other vehicles
+  times its usual size inside an ink ring, its nose on the ring as
+  large and in ink, since it points along a line in the vehicle's own
+  colour; the route's other vehicles
   are small dots in its colour, without numbers, there for gaps and
   bunching rather than to be read, each with a small nose for its
   heading.

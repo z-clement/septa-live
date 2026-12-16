@@ -206,14 +206,14 @@ test("with a vehicle leading, it is ringed, its nose on the ring, and every othe
     { ...v, vehicle_id: "4", direction_id: null, route: null },
   ];
   // The disc's rim is 30 * 1.3 / 2 + 4.5 + 1.2 + 2 = 27.2 from the centre, east: 27 to the half pixel.
-  // Its nose is 1.3 times a capsule's, as the capsule is.
+  // Its nose is 1.3 times a capsule's, as the capsule is, and in the ring's ink, edged as the ring's disc.
   // A dot's nose is 0.6 of a capsule's, on the rim of its fill, 4.5 + 1 from the centre; an old dot has none.
   assert.deepEqual(vehicleCollection(vehicles, THEMES.light, measure, NOW, 0, "2").features.map((f) => f.properties), [
     { vehicle_id: "1", capsule: "dot|%23E6007E|%23E6007E|%23FFFFFF", paler: true, nose: "nose|%23E6007E|%23FFFFFF|5.5|0.6", rotate: 0 },
     {
       vehicle_id: "2",
       capsule: "ringed|capsule|47|%23E6007E|%23FFFFFF|%23FFFFFF|%23221F1A|%23FFFFFF",
-      nose: "nose|%23E6007E|%23FFFFFF|27|1.3",
+      nose: "nose|%23221F1A|%23FFFFFF|27|1.3",
       rotate: 0,
     },
     { vehicle_id: "3", capsule: "dot|%23FFFDF8|%23E6007E|%23FFFFFF", paler: true },
@@ -224,6 +224,8 @@ test("with a vehicle leading, it is ringed, its nose on the ring, and every othe
     vehicle_id: "3",
     capsule: "ringed|hollow|47|%23171614|%23E6007E|%23E9E3D8|%23F1ECE2|%23171614",
   });
+  // In dark mode the nose's edge is the land's colour, as the ring's disc is.
+  assert.equal(vehicleCollection(vehicles, THEMES.dark, measure, NOW, null, "2").features[1].properties.nose, "nose|%23F1ECE2|%23171614|27|1.3");
 });
 
 test("as following starts, the followed mark grows from a capsule's height into its ring's and the others shrink to dots, easing out", () => {
