@@ -4,6 +4,27 @@ Open work: known gaps, things not yet checked, and ideas. Finished work
 is in `git log`; the design rules are in [design.md](design.md). Within a
 section, items are in no particular order.
 
+## Next: the focus after a back chevron
+
+A panel's back chevron picked from the keyboard closes the panel, and
+the focus falls to the page, since the chevron it was on is hidden. Esc
+already moves it to what is left on top: `escape()` in
+`web/app/navigation.js` runs `closeTop()`, then, if the focused element
+is no longer visible, `focusLeftOnTop()` (at once, or after `popstate`
+when the close went back in history).
+
+The back handlers (`stopBack`, `placeBack`, `vehicleBack`, and
+`searchBack` for search's chevron) each return whether they went back
+in history, as `closeTop()` does. Next step: split `escape()` into an
+exported `closeKeepingFocus(close)` that takes any of them, use it for
+Esc, and wrap the chevrons' callbacks in `web/main.js` with it
+(`onStopBack`, `onPlaceBack`, `onVehicleBack`, and search's `onBack`).
+Check by eye with the keyboard: a stop opened from a route's view, a
+vehicle opened from a stop, and a stop opened from a link (closed in
+place, with no history step); the focus lands on the chevron or field
+now on top, with its ring. A chevron picked by mouse or touch should
+not ring anything new.
+
 ## Not yet checked by eye
 
 Each of these is built, but hasn't been seen in a real browser in every
@@ -44,9 +65,6 @@ added again.
 - **A route's fit, or a panel's frame, moves a few pixels** depending on
   whether the map's attribution has filled in when it is made:
   `fitPadding`'s bottom is the attribution's height at that moment.
-- **The back chevron picked from the keyboard** closes its panel and the
-  focus falls to the page. Esc moves it to what is left on top
-  (`focusLeftOnTop`); the chevron could too.
 - **While a new location fix is taken,** Near you keeps the last list
   with no sign of the wait.
 - **The stop panel's map** draws vehicles on the street's centre, so
