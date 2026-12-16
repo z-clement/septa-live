@@ -528,7 +528,8 @@ What the page shows without the rider's location.
   heading.
   The map glides only when the vehicle nears the frame's edge: with the
   rider's stop open under it, to frame the vehicle and the stop
-  together, so the rider sees it coming; else to centre it. A pan by
+  together, so the rider sees it coming; else, and once the vehicle has
+  passed the stop, to centre it. A pan by
   the rider stops following, as does a tap on locate. The follow button, above the locate
   button, shows while a vehicle is open: filled while following,
   outlined once the rider pans away; a tap follows again.

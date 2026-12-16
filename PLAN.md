@@ -12,14 +12,12 @@ new features wait for 1.1 (the backlog's last group).
 Next: the remaining backlog, in this order unless the user picks
 otherwise.
 
-1. **What the live checks found** (the vehicle panel's "Found against
-   the live Worker"): questions for the user, then fixes.
-2. **Headless checks of the tablet and wide layouts** Claude can still
+1. **Headless checks of the tablet and wide layouts** Claude can still
    make: Near you's plates and an opened item's frame there, the window
    resized across 1024 px or 600 px with a panel open, Esc with the
    focus inside a closing panel.
-3. **Checks only the user can make,** below.
-4. Then "Still to design" (the look, revisited), "Data", and last 1.1.
+2. **Checks only the user can make,** below.
+3. Then "Still to design" (the look, revisited), "Data", and last 1.1.
 
 ### Checks only the user can make
 
@@ -67,9 +65,6 @@ route's other direction (faded), and the 250 ms take-over
   line stays drawn from the last position. Not yet seen against the
   live Worker, only with `tools/shoot-vehicle-panel.mjs`'s `drop:` step:
   a vehicle leaves the feed only when it pulls in, which can't be timed.
-- **Found against the live Worker** (`tools/watch-live.mjs`):
-  - After "Passed", the map keeps framing the vehicle with the passed
-    stop, refitting on every glide as the two draw apart.
 - **Not yet seen by eye:** the take-over's motion (shots show only its
   end); two capsules close together on the map; a turn row with no
   destination; a next trip whose route file can't be read; a vehicle

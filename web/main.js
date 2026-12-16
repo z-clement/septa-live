@@ -212,6 +212,10 @@ const shownOpen = () => (vehicleId === null ? null : keptVehicle(vehicles, vehic
 let vehicleFits = false;
 /** The trip the rider's stop was last seen ahead on (`{vehicleId, stopId, tripId}`, riderPin()'s `seenOn`), or null. */
 let riderSeen = null;
+/** The vehicle and rider's stop of a pin that says "Passed" (`{vehicleId, stopId}`), or null. */
+let riderPassed = null;
+/** The rider's stop's position for the followed vehicle's frame: none once the vehicle has passed it, so the map follows the vehicle alone. */
+const followedStop = () => (riderPassed?.vehicleId === vehicleId && riderPassed.stopId === stopId ? null : stopPosition());
 /** The open vehicle's trip on the map (vehicleLines), once it can be drawn; else null, and the stop's or route's lines are drawn. */
 let vehicleDrawn = null;
 /** What vehicleDrawn was worked out from, so it is worked out again only when they change, not on every tick. */
@@ -742,11 +746,12 @@ function followVehicle() {
 
 /**
  * Bring the followed vehicle at `position` into view: with a stop open
- * under it, frame the two together, so the rider sees the vehicle coming
- * to their stop; else centre it at the zoom the rider chose.
+ * under it that the vehicle hasn't passed, frame the two together, so the
+ * rider sees the vehicle coming to their stop; else centre it at the zoom
+ * the rider chose.
  */
 function glideTo(position) {
-  const stop = stopPosition();
+  const stop = followedStop();
   // In step with the vehicle's own glide, so it moves smoothly on the screen.
   const motion = { duration: GLIDE_MS, easing: glideEase };
   if (stop === null) map.easeTo({ center: position, ...motion });
@@ -844,7 +849,7 @@ function frameVehicle() {
   if (vehicleId === null || vehicleFramed || !vehiclesPolled) return;
   if (stopId !== null && stops === null && !stopsFailed) return;
   const vehicle = shownOpen();
-  const frame = vehicle === null ? null : vehicleFrame(positionOf(vehicle), stopPosition());
+  const frame = vehicle === null ? null : vehicleFrame(positionOf(vehicle), followedStop());
   if (frame === null) return;
   vehicleFramed = true;
   // Clear of the edge nearEdge watches, so following doesn't frame again at once.
@@ -1500,6 +1505,7 @@ function showVehicleLive() {
   const seen = riderSeen?.vehicleId === vehicleId && riderSeen.stopId === stopId ? riderSeen.tripId : null;
   const { pin, seenOn } = riderPin({ diagram, tripId: vehicle.trip_id, riderStop: stopId, name: stops?.get(stopId)?.name ?? null, seenOn: seen });
   riderSeen = seenOn === null ? null : { vehicleId, stopId, tripId: seenOn };
+  riderPassed = pin?.passed === true ? { vehicleId, stopId } : null;
   view.pinned = pin === null ? null : { name: pin.name, label: tripStopLabel(pin, now), passed: pin.passed, listed: pin.rider === true };
   if (diagram === null) {
     showVehicleView({ ...view, note: "No live times for this trip right now." });
