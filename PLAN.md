@@ -12,11 +12,10 @@ new features wait for 1.1 (the backlog's last group).
 Next: the remaining backlog, in this order unless the user picks
 otherwise.
 
-1. **The open questions, asked together** (one round of questions, a
-   recommendation first): the vehicle panel's "Waiting on the user's
-   review" and "Open" items; "Search while a route is on view" and
-   whether a click on the map closes search on a wide screen; "Search's
-   open questions". Build what the answers settle, one commit each.
+1. **Screenshots of what the open questions built,** checked by eye
+   in one batch: the ringed mark's nose, the search button beside a wide
+   route header, "from City Hall" in search's rows, and a place's
+   routes' lines.
 2. **Checks Claude can make against the live Worker** (`shoot-live.mjs`,
    `shoot-buttons.mjs`, under "Tools and checks"): vehicles gliding,
    the map's follow glide, the stops before the rider's dropping off,
@@ -53,15 +52,8 @@ route's other direction (faded), and the 250 ms take-over
   hides, since it follows only a vehicle in the feed, and the trip's
   line stays drawn from the last position. Not yet seen against the
   live Worker, only with `tools/shoot-vehicle-panel.mjs`'s `drop:` step.
-- **Waiting on the user's review** (built without a sketch): within 60 px (`FOLLOW_EDGE`) of the map's
-  clear area the glide recentres on the vehicle, or, with a stop open
-  under it, refits the two (`glideTo`); only a drag stops following;
-  the ringed mark's nose is the usual size and reads small; the dots'
-  noses at 0.6 (`DOT_NOSE_SCALE`); the other direction faded the same as
-  the way behind; the diagram's touch area (12 px above and below the
-  capsule, 4 px beside).
-- **Open:** whether the diagram's top capsule wears the ring too.
-- **Not yet seen by eye:** the take-over's motion (shots show only its
+- **Not yet seen by eye:** the ringed mark's nose at 1.3 times a
+  capsule's (`LEAD_SCALE`); the take-over's motion (shots show only its
   end); the stops before the rider's (`stopsToRider`) dropping off as
   the vehicle passes them (check against the live Worker); a tap on the map on a phone; two capsules close together on the
   map; the glide (the fixtures don't
@@ -136,11 +128,9 @@ Esc (`escape`), and hover.
 
 ### Routes, stops and maps
 
-- **Search's open questions** (DESIGN.md, "Search"; `web/search.js`,
-  `web/searchpanel.js`, `web/place.js`): the place's routes' lines
-  (`placeLineRows` in `web/main.js`) are not yet seen by eye. "21.0 mi from
-  City Hall" is not yet seen by eye: check it fits the row beside a
-  long name.
+- **Search, not yet seen by eye** (DESIGN.md, "Search"): a place's
+  routes' lines (`placeLineRows` in `web/main.js`); "21.0 mi from City
+  Hall" (`web/searchpanel.js`) beside a long name.
 - **The metro's schedule:** the lines in neither live feed
   (`NO_LIVE_DATA`) say "No times", with no link; scheduled times, or a
   link to SEPTA's schedule once its address is checked, wait for a
