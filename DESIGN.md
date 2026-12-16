@@ -387,7 +387,9 @@ What the page shows without the rider's location.
   and the one after it. A tap anywhere on the sign but a time with a dot
   opens the stop panel. The stops are keyed nearest the rider first, else
   by name. A place of one stop opens that stop's panel straight away. The
-  place is in the address, so a link opens it and Back closes it.
+  place is in the address, so a link opens it and Back closes it. Its
+  title names the streets in the order most of its stops do, not as
+  typed: the address holds only the stops, so a link reads the same.
 
 ## The stop panel
 

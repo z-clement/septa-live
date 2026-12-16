@@ -62,10 +62,19 @@ test("a stop not listed or with no position is left out, and an unnamed one keys
   ]);
 });
 
-test("the place is named for its first stop's streets, without what follows them", () => {
+test("the place is named for the streets in the order most of its stops use, without what follows them", () => {
   assert.equal(placeTitle(placeSigns(BROAD_ERIE, ENTRIES, RIDER)), "Erie Av & Broad St");
   const sign = (stop_id, name) => ({ stop_id, name, position: [-75.15, 40.0], metres: null, letter: "A" });
   assert.equal(placeTitle([sign("12", "Bustleton Av & Cottman Av"), sign("11", "Cottman Av & Bustleton Av - 2")]), "Cottman Av & Bustleton Av");
+  // Most of its stops name Cheltenham Av first, though its first stop by id doesn't.
+  assert.deepEqual(
+    ["1003", "32884", "32886"].map((id) => ENTRIES.get(id).name),
+    ["Oak Lane Rd & Cheltenham Av", "Cheltenham Av & Oak Lane Rd", "Cheltenham Av & Oak Lane Rd"],
+  );
+  assert.equal(placeTitle(placeSigns(["1003", "32884", "32886"], ENTRIES, null)), "Cheltenham Av & Oak Lane Rd");
+  // Ids ordered as text, as search orders a place's stops: "103" before "98".
+  assert.equal(placeTitle([sign("98", "Broad St & Oregon Av"), sign("103", "Oregon Av & Broad St")]), "Oregon Av & Broad St");
+  assert.equal(placeTitle([sign("11", null), sign("12", "Wawa")]), "Wawa");
   assert.equal(placeTitle([sign("11", null)]), null);
   assert.equal(placeTitle([]), null);
 });

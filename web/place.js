@@ -2,7 +2,7 @@
 // (DESIGN.md, "Search").
 
 import { metresBetween } from "./nearby.js";
-import { nameParts } from "./search.js";
+import { commonStreets } from "./search.js";
 import { letterKeyId, STREET_ZOOM } from "./stopmap.js";
 
 /** The address's query parameter naming the place's stops, `stop_id`s joined by commas. */
@@ -62,14 +62,19 @@ export function placeSigns(ids, entries, position) {
 }
 
 /**
- * The place's name: the streets its first stop by `stop_id` names, as
- * places() names a place; null when that stop has no name.
+ * The place's name: the streets its stops name, in the order most of them
+ * use, as places() names a place. A link holds only the stops, so this
+ * reads the same however the place was opened.
+ *
+ * @returns the name; the first named stop's whole name when none names a
+ *   street; null when no stop has a name.
  */
 export function placeTitle(signs) {
-  const first = [...signs].sort((a, b) => byName(a.stop_id, b.stop_id))[0];
-  if (first === undefined || first.name === null) return null;
-  const { streets } = nameParts(first.name);
-  return streets.length === 0 ? first.name : streets.join(" & ");
+  // Ordered as places() orders a place's stops, so a tie goes the same way in search and here.
+  const names = [...signs].sort((a, b) => (a.stop_id < b.stop_id ? -1 : a.stop_id > b.stop_id ? 1 : 0)).map((s) => s.name);
+  const streets = commonStreets(names);
+  if (streets.length > 0) return streets.join(" & ");
+  return names.find((n) => n !== null) ?? null;
 }
 
 /** The signs' stops as a FeatureCollection for the keys' layer, each with its lettered key's `image`. */

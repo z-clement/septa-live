@@ -97,6 +97,30 @@ export function nameParts(name) {
   return { streets, suffix: name.slice(cut).trim() };
 }
 
+/**
+ * The streets a place's stops name, in the order most of them use.
+ *
+ * @param names the stops' names, in `stop_id` order; null for a stop
+ *   with no name.
+ * @returns nameParts()'s `streets` in that order, a tie going to the
+ *   earlier stop; empty when no name names a street.
+ */
+export function commonStreets(names) {
+  const counts = new Map();
+  for (const name of names) {
+    if (name === null) continue;
+    const { streets } = nameParts(name);
+    if (streets.length === 0) continue;
+    const key = streets.join(" & ");
+    const count = counts.get(key);
+    counts.set(key, { streets, n: (count?.n ?? 0) + 1 });
+  }
+  let best = null;
+  // A Map keeps the order keys were first set, so the first of equal counts is the earlier stop's.
+  for (const count of counts.values()) if (best === null || count.n > best.n) best = count;
+  return best?.streets ?? [];
+}
+
 /** A text compared without case, punctuation or SEPTA's choice of abbreviation. */
 const keyOf = (text) => wordsOf(text).map((w) => SHORT_FORMS.get(w) ?? w).join(" ");
 
@@ -108,8 +132,8 @@ const keyOf = (text) => wordsOf(text).map((w) => SHORT_FORMS.get(w) ?? w).join("
  *
  * @param entries stopEntries()'s Map; stops with no name or position are
  *   left out, since they can't be found or shown.
- * @returns `[{streets, stops, routes, position, words}]`: `streets` as
- *   nameParts() gives them for the place's first stop by `stop_id`;
+ * @returns `[{streets, stops, routes, position, words}]`: `streets`
+ *   commonStreets()'s for the place's stops;
  *   `stops` the `stop_id`s; `routes` the route keys of any of them, each
  *   once; `position` the stops' mean `[lon, lat]`; `words` those of every
  *   stop's full name, each once, for matching.
@@ -132,7 +156,7 @@ export function places(entries) {
   for (const groups of byKey.values()) {
     for (const group of groups) {
       all.push({
-        streets: nameParts(group[0].name).streets,
+        streets: commonStreets(group.map((e) => e.name)),
         stops: group.map((e) => e.stop_id),
         routes: [...new Set(group.flatMap((e) => e.routes))],
         position: [mean(group.map((e) => e.position[0])), mean(group.map((e) => e.position[1]))],

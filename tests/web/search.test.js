@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 import { routeGroups } from "../../web/routes.js";
 import { distanceLabel } from "../../web/nearby.js";
-import { CITY_HALL, matchPlaces, matchRoutes, nameParts, placeName, places, PLACE_METRES, queryWords, searchView } from "../../web/search.js";
+import { CITY_HALL, commonStreets, matchPlaces, matchRoutes, nameParts, placeName, places, PLACE_METRES, queryWords, searchView } from "../../web/search.js";
 import { stopEntries } from "../../web/stop.js";
 
 const fixture = (path) => JSON.parse(readFileSync(new URL(`../fixtures/${path}`, import.meta.url), "utf8"));
@@ -66,6 +66,13 @@ test("stops naming the same streets in either order near each other are one plac
     ["1343", "21260", "29964", "30285", "32424"].map((id) => ENTRIES.get(id).name),
     ["Erie Av & Broad St", "Erie Av & Broad St", "Broad St & Erie Av", "Broad St & Erie Av", "Erie Av & Broad St"],
   );
+});
+
+test("a place's streets are in the order most of its stops name them, a tie going to the earlier stop", () => {
+  assert.deepEqual(PLACES.find((p) => p.stops.includes("1003")).streets, ["Cheltenham Av", "Oak Lane Rd"]);
+  assert.deepEqual(commonStreets(["Oak Lane Rd & Cheltenham Av", null, "Cheltenham Av & Oak Lane Rd - 2", "Cheltenham Av & Oak Lane Rd"]), ["Cheltenham Av", "Oak Lane Rd"]);
+  assert.deepEqual(commonStreets(["Oak Lane Rd & Cheltenham Av", "Cheltenham Av & Oak Lane Rd"]), ["Oak Lane Rd", "Cheltenham Av"]);
+  assert.deepEqual(commonStreets([null, "(midblock)"]), []);
 });
 
 test("however it is typed, the corner is found once, its streets in the typed order", () => {
