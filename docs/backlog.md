@@ -54,6 +54,12 @@ added again.
 - **MapLibre warns "Unable to perform style diff"** when a second style
   is set before the first has loaded; it rebuilds the style, so nothing
   is lost, but the restyle could wait for the first load.
+- **On the wide layout, a panel under open search stays in the Tab
+  order:** search covers the side column, yet Tab past its results
+  reaches the covered panel's buttons unseen. Its back chevron then
+  closes search, the history step before it, and the panel stays open.
+  Making the covered panel `inert` while search is open would keep the
+  keyboard in what shows.
 - **Two vehicles at a diagram's first stop** sit side by side over the
   start of its name and hide it: route 47 southbound at 5th-Godfrey Loop,
   with the vehicles in `tests/fixtures/`.
