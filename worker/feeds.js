@@ -14,8 +14,11 @@ export const FEEDS = {
   },
 };
 
+/** How long a decoded feed is served before it is fetched again, from when its fetch settles. */
 export const TTL_MS = 15_000;
+/** How long a failed fetch is remembered, so a struggling feed isn't asked again by every request. */
 export const ERROR_TTL_MS = 5_000;
+/** How long a fetch from SEPTA may take before it counts as failed. */
 export const UPSTREAM_TIMEOUT_MS = 8_000;
 
 /** A feed that couldn't be fetched or decoded. */
