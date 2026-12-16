@@ -12,34 +12,14 @@ new features wait for 1.1 (the backlog's last group).
 Next: the remaining backlog, in this order unless the user picks
 otherwise.
 
-1. **The look, revisited** (under "Still to design"), first.
-2. Then the rest of "Still to design", "Data", and last 1.1.
+1. The rest of "Still to design".
+2. Then "Data", and last 1.1.
 
-**Starting the look.** The page works on every device checked (phone,
-tablet, wide screen, mouse); what is left is that it looks generic.
-- **What is settled now:** DESIGN.md's "Foundations" (Barlow; spruce
-  for the rider; magenta for detours and closures; enamel-sign keylines;
-  cream land, white streets; a warm near-black dark mode). The code is
-  `web/theme.js` (map style colours) and `web/page.css` (the page's
-  custom properties and type), with `web/manifest.webmanifest` and
-  `web/icons/` for the name and icon.
-- **Fixed whatever the look becomes:** routes in SEPTA's colours;
-  magenta for detours (shared with phldetours.fyi, DESIGN.md "Shared
-  with phldetours.fyi"); the rider's colour clear of every route colour
-  and of blue; nothing from Transit or other rider apps.
-- **Earlier exploration** (local only, `tools/` is gitignored):
-  `tools/design-sketches/` holds Sketches 1-3, which chose the type
-  (`sketch1-barlow`, `sketch1-overpass`) and the accent
-  (`sketch2-enamel`/`-highvis`/`-poster`, `sketch3-spruce`/`-oxblood`/
-  `-umber`), and `look.mjs`, the settled look's pieces that every board
-  draws from.
-- **Chosen (Sketch 17, `board17.mjs`):** enamel signs pushed further;
-  every foundation stays, dark mode included. The page's neutrals at
-  half their warmth, keylines on every sign-like mark, and a solid
-  plate for the open stop's sign, in mixed case. Bolder type and caps
-  were tried and left out: harder to read. The page was already flat.
-  Now in DESIGN.md's "Foundations" and in the code.
-- **Next step:** the name, then the icon drawn in the chosen look.
+The look is settled (DESIGN.md's "Foundations", "Name and icon"). Bolder
+type and caps were tried in Sketch 17 and left out: harder to read. A
+new board draws from `tools/design-sketches/look.mjs`, whose light
+neutrals are still the warmer ones; `board17.mjs`'s `halfWarm` gives the
+page's.
 
 Design work: discovery questions with a recommendation. A bigger change
 then gets a rough board checked by eye (`look.mjs`); a minor one (a
@@ -124,14 +104,6 @@ Esc (`escape`), and hover.
 
 ### Still to design
 
-- **The look, revisited:** colours, fonts and the rest of DESIGN.md's
-  "Foundations". As it stands the page reads as generic, made by
-  default choices, and isn't distinct enough to stand out. A design
-  pass for an identity of its own: discovery questions, then rough
-  boards compared by eye, before any change to `web/theme.js` or
-  `web/page.css`. Includes the name ("septa-live" is a working title,
-  also in `web/manifest.webmanifest`) and the icon: `web/icons/` holds
-  a placeholder, a vehicle's capsule on cream.
 - The feed's age outside the panels; wheelchair access on the sign.
 
 ### Data

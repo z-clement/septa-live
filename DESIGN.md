@@ -85,6 +85,15 @@ data belong to septa-live alone. Each app keeps its own name and logo.
     but its line joins the neutral bus web: it is a bus on the streets,
     not the rail line.
 
+## Name and icon
+
+- **Curbside:** where a rider waits, where the signs stand. The page
+  isn't SEPTA's, so its name leaves SEPTA's out (septa-live stays the
+  project's name).
+- **The icon is the map's stop key** on its own: a spruce plate, a
+  white keyline and the stop's white square. The maskable icon is spruce
+  to the edges, its key small enough for the safe circle.
+
 ## Layout
 
 - **Phone:** the map above, and the list below in a sheet that drags up
