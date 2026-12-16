@@ -4,6 +4,25 @@ Open work: known gaps, things not yet checked, and ideas. Finished work
 is in `git log`; the design rules are in [design.md](design.md). Within a
 section, items are in no particular order.
 
+## Next: sleeping while the page is hidden
+
+The polls every 15 s and the redraw every second carry on in a hidden
+tab; browsers slow them but don't stop them. Pausing them on
+`visibilitychange`, and polling at once on return, saves the Worker's
+requests and the rider's battery and data: `/bus/vehicles` is about
+36 KB compressed, so an open tab takes about 9 MB an hour.
+
+The timers are all `setInterval`s in `web/main.js`: the times and
+arrivals (`POLL_MS`), `showLive` each second, the detours' marks and
+`showDiagramDetours` (`DETOUR_CHECK_MS`), and `poll` (`POLL_MS`, started
+once `CAPSULE_FONT` loads). Next step: gather them behind one start and
+stop in `web/main.js` (or a small `web/app/` module), stop them when
+`document.hidden`, and on return run each once at once (a fresh poll and
+`showLive`) before restarting them. Check by eye: a tab hidden past a
+poll and shown again shows fresh times and positions at once, and a
+vehicle's "Passed" still works across the gap (`riderSeen` needs the
+stop seen ahead, then dropped).
+
 ## Not yet checked by eye
 
 Each of these is built, but hasn't been seen in a real browser in every
@@ -122,12 +141,6 @@ With a timetable:
 
 ## Hosting, security and load
 
-- **Polling while hidden:** the polls every 15 s and the redraw every
-  second carry on in a hidden tab; browsers slow them but don't stop
-  them. Pausing both on `visibilitychange`, and polling at once on
-  return, saves the Worker's requests and the rider's battery and data:
-  `/bus/vehicles` is about 36 KB compressed, so an open tab takes about
-  9 MB an hour.
 - **The Worker's bill:** anyone can call the Worker, and Workers Paid
   charges per request with no cap. A usage notification in Cloudflare's
   dashboard is the first guard. A rate-limiting rule needs the Worker on
