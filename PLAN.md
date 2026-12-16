@@ -137,8 +137,8 @@ Esc (`escape`), and hover.
 ### Routes, stops and maps
 
 - **Search's open questions** (DESIGN.md, "Search"; `web/search.js`,
-  `web/searchpanel.js`, `web/place.js`): the place's map draws only its
-  keys, no lines of its own. "21.0 mi from
+  `web/searchpanel.js`, `web/place.js`): the place's routes' lines
+  (`placeLineRows` in `web/main.js`) are not yet seen by eye. "21.0 mi from
   City Hall" is not yet seen by eye: check it fits the row beside a
   long name.
 - **The metro's schedule:** the lines in neither live feed

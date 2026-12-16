@@ -298,6 +298,10 @@ let placeArrivals = null;
 let placeFramed = false;
 /** Whether the place panel holds its stops, so the sheet can be fitted to it. */
 let placeFits = false;
+/** The place's stops' rows (stopRows) for its map's lines, once every route's file has settled; null until then. */
+let placeLineRows = null;
+/** Each of placeLineRows' route and direction, so the map is redrawn only when they change, not on every tick. */
+let placeLinePairs = null;
 
 /** The open place's stops, keyed, once stops.geojson is loaded; else empty. */
 const placeSignsNow = () => (placeIds === null || stops === null ? [] : placeSigns(placeIds, stops, nearby?.position ?? null));
@@ -364,10 +368,11 @@ function styleFor(t) {
   const lineLayers = [];
   const vehicleBadge = vehicleId !== null && vehicleDrawn !== null ? badgeOf(vehicleDrawn.key) : null;
   const stopLeads = stopId !== null && stopLineRows !== null;
+  const placeLeads = placeOnTop() && placeLineRows !== null;
   const nearbyLeads = nearbyShown() && nearbyOpen !== null && fileLines.get(nearbyOpen) != null;
   if (routes !== null) {
     Object.assign(sources, networkSource(`${DETOURS_DATA}/network.geojson`));
-    const faint = vehicleBadge !== null || stopLeads || nearbyLeads ? { except: null, web: true } : focus !== null ? { except: focus, web: false } : null;
+    const faint = vehicleBadge !== null || stopLeads || placeLeads || nearbyLeads ? { except: null, web: true } : focus !== null ? { except: focus, web: false } : null;
     lineLayers.push(...networkLayers(t, routes, faint));
   }
   const route = focusRoute();
@@ -377,6 +382,10 @@ function styleFor(t) {
   } else if (stopLeads) {
     // The route the panel was opened from stays on top where the stop's routes share a street.
     sources[STOP_LINES_SOURCE] = { type: "geojson", data: stopLines(t, stopLineRows, fileLines, focus) };
+    lineLayers.push(...stopLineLayers());
+  } else if (placeLeads) {
+    // Every route stopping at the place, drawn as a stop's lines are.
+    sources[STOP_LINES_SOURCE] = { type: "geojson", data: stopLines(t, placeLineRows, fileLines, null) };
     lineLayers.push(...stopLineLayers());
   } else if (nearbyLeads) {
     // The route opened in Near you, both directions, drawn as a stop's lines are.
@@ -1252,6 +1261,7 @@ function showPlaceLive() {
   const now = Date.now() / 1000;
   const positioned = new Set(vehicles.filter((v) => positionOf(v) !== null).map((v) => v.vehicle_id));
   let live = false;
+  const lineRows = [];
   const shown = signs.map((sign) => {
     const stopKeys = keys?.get(sign.stop_id) ?? null;
     const view = { stop_id: sign.stop_id, letter: sign.letter, name: sign.name, distance: sign.metres === null ? null : distanceLabel(sign.metres), rows: null, note: null };
@@ -1270,6 +1280,7 @@ function showPlaceLive() {
     });
     // The feed's age says nothing about routes it doesn't carry.
     live ||= known && rows.some((row) => !NO_LIVE_DATA.has(row.key));
+    lineRows.push(...rows);
     if (rows.length === 0) return { ...view, note: "No routes are listed for this stop." };
     // A place shows the next time and the one after; the stop's own panel has the rest.
     return { ...view, rows: rows.map((row) => { const d = rowDisplay(row, now, known); return { row, display: { ...d, later: d.later.slice(0, 1) } }; }) };
@@ -1281,6 +1292,14 @@ function showPlaceLive() {
     facts: live ? `${count} · ${ageLabel(placeArrivals.feed_timestamp, now)}` : count,
     stops: shown,
   });
+  // Sorted, since rows reorder as their times change.
+  const pairs = [...new Set(lineRows.map((row) => `${row.key} ${row.direction_id}`))].sort().join(",");
+  if (pairs !== placeLinePairs) {
+    placeLinePairs = pairs;
+    // None yet leaves the network as it is, rather than faded under no lines.
+    placeLineRows = lineRows.length === 0 ? null : lineRows;
+    redraw();
+  }
   if (placeOnTop() && !placeFramed) {
     const frame = placeFrame(signs);
     if (frame !== null) {
@@ -1315,6 +1334,8 @@ async function refreshPlaceArrivals() {
 function showPlaceView() {
   placeArrivals = null;
   placeFramed = false;
+  placeLineRows = null;
+  placeLinePairs = null;
   setTimesFailed("place", false);
   showPlaceLive();
   redraw();

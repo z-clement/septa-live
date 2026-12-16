@@ -379,7 +379,8 @@ What the page shows without the rider's location.
 - **A long list is shown whole,** under a count ("149 places"), nearest
   first when the location is known, else by name.
 - **Picking a place** centres the map on it at street scale with its
-  stops keyed A, B and on, and the sheet shows a sign for each: a plate
+  stops keyed A, B and on, over the lines of the routes that stop there,
+  drawn as the stop panel draws a stop's, and the sheet shows a sign for each: a plate
   tinted with the accent, with a faint keyline, holding the stop's key
   (the same letter as its label on the map, on a solid accent square),
   its name and its distance. Under it, one row per route and direction:
