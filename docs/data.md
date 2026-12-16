@@ -1,0 +1,127 @@
+# The data
+
+Curbside draws from three sources. None of them is SEPTA's or
+phldetours.fyi's to vouch for here: each is read as published, and
+anything missing or unreadable is shown as unknown rather than guessed.
+
+| Source | What it gives | Read by |
+|---|---|---|
+| SEPTA's GTFS-realtime feeds | where each vehicle is, and its trips' upcoming stop times | the Worker, which serves trimmed JSON to the page |
+| [phldetours.fyi](https://phldetours.fyi/)'s published data | routes, their lines and stops, and detours | the page, directly |
+| [OpenFreeMap](https://openfreemap.org/) | the base map's vector tiles | the page, through MapLibre |
+
+## SEPTA's live feeds
+
+The bus feed, `septa-pa-us`, in two GTFS-realtime files (`worker/feeds.js`):
+
+- **Vehicle positions:**
+  `https://www3.septa.org/gtfsrt/septa-pa-us/Vehicle/rtVehiclePosition.pb`
+- **Trip updates:**
+  `https://www3.septa.org/gtfsrt/septa-pa-us/Trip/rtTripUpdates.pb`
+
+SEPTA sends no CORS headers, so a browser can't read these directly; the
+Worker fetches them, decodes them with its own GTFS-realtime decoder
+(`worker/gtfsrt.js`, checked against `protoc`'s output for the same
+snapshots) and serves the fields the page needs ([api.md](api.md)).
+
+The page reads GTFS-realtime rather than SEPTA's TransitView JSON
+([architecture.md](architecture.md#decisions) says why).
+
+Despite its name, the bus feed also carries the trolleys, the trackless
+trolleys and the M1. Regional Rail has feeds of its own
+(`septarail-pa-us`) and isn't shown.
+
+## phldetours.fyi's data
+
+phldetours.fyi publishes its data under `https://phldetours.fyi/data/`
+with `access-control-allow-origin: *`, so the page reads it directly. Its
+contract is defined by the phldetours.fyi project
+(`src/septa_detours/export/contract.py`); Curbside reads schema version
+**12**.
+
+| File | What Curbside uses |
+|---|---|
+| `status.json` | `schema_version`, read first. Any version but 12 is refused (`web/lib/status.js`): no other file is read under a schema this code wasn't written for. |
+| `routes.json` | every route: `key`, `feed`, `route_id`, `short_name`, `long_name`, `mode`, `color`, `text_color`, `bounds`. |
+| `network.geojson` | every route's lines, for the overview. |
+| `starts.geojson`, `paths.geojson` | each detour's or stop closure's start, and each detour's path, with its dates and daily hours. |
+| `stops.geojson` | every stop: `stop_id`, `name`, `wheelchair`, `routes` (route keys joined with commas). 2.7 MB, so it is loaded only when a stop, place, search or Near you needs it. |
+| `routes/<key>.json` | one route's directions with their stops in order, its shapes as pieces with a `trip_count`, and its detours with `bypassed_stops`. |
+
+Route keys are `<feed>-<route_id>`, such as `bus-21`. A `route_id` is
+unique only within its feed, so routes are joined on the pair. The bus
+feed's `route_id`s mix numbers (`124`) and names (`L1`, `T1`), and its
+routes include the trolleys and metro lines: they are told apart by
+`mode`, never by feed.
+
+## How the sources join
+
+- A vehicle's `route_id` joins `routes.json`'s bus-feed routes. Vehicles
+  with no trip are drawn grey, with no route.
+- A vehicle's `trip_id` joins the trip updates feed, which gives that
+  trip's upcoming stops with absolute times. A vehicle's next trip is
+  usually listed too, under the same `vehicle_id`.
+- Every `stop_id` in the trip updates feed is a stop in
+  `stops.geojson`.
+- `direction_id` 0 and 1 mean a different compass direction on each
+  route; the route's file names each direction and its destination.
+
+## What the feeds hold
+
+From the snapshots in `tests/fixtures/`: SEPTA's feeds on Saturday 12
+December 2026 in the afternoon, Philadelphia time, and phldetours.fyi's
+files on 13 and 14 December (its stops and route 47 below come from
+these). They are listed in `tests/fixtures/README.md`. These shape
+choices in the code, so they are worth checking again against newer
+snapshots (`node ingest/snapshot.js`) when something looks wrong.
+
+- **Vehicle positions:** about 920 vehicles, about 515 of them with a
+  trip. A bearing is given for only about a third. Positions are fresh
+  (median 3 s; a trolley in the tunnel was 6 minutes old). About 500 name
+  a stop, as `STOPPED_AT` it (median 20 m away, one 5 km off) or
+  `IN_TRANSIT_TO` it (median 132 m).
+- **Lines in neither feed:** the metro (L1, B1-B3) and the Media and
+  Sharon Hill trolleys (D1, D2). Their stop panels and route views say
+  "No times" rather than suggest nothing is running (`NO_LIVE_DATA` in
+  `web/lib/stop.js`).
+- **Trip updates:** about 1,350 trips, giving only upcoming stops, with
+  absolute times, so arrivals need no static timetable. Times reach a
+  median 24 minutes ahead, 90% within 45. Some times are older than the
+  feed itself; the Worker passes them through, and the page counts them
+  against the clock.
+- **Trips not yet started** carry placeholder vehicles
+  (`block_<n>_schedBasedVehicle`). The page treats these as no vehicle,
+  and shows their times as scheduled ("sched."), never as live.
+- **Cancelled trips** list no stops and no start time (176 in one
+  snapshot, which looks like a whole day's). They are left out until it
+  is clear what they mean ([backlog.md](backlog.md)).
+- **Skipped stops:** the trip updates feed marks a detour's stops
+  `SKIPPED`, plus, on route 47, the corner where the detour rejoins.
+- **The feeds lag each other:** trip updates can lag positions by up to
+  two minutes, so a vehicle may already have passed its trip's first
+  listed stop. A vehicle whose position names a stop starts its trip
+  there.
+- **phldetours.fyi's stops:** two stops' route lists omit a route that
+  serves them, so a stop's routes also come from its arrivals.
+  `wheelchair` is false for 454 of 13,580 stops and missing for 12.
+- **A direction's stop list merges its shapes:** route 47 southbound
+  lists a stop that only 1 of 377 trips serves. A shape piece's
+  `trip_count` tells the usual line from a rare one.
+- **A stop closure names no stop:** it gives a direction, SEPTA's
+  description of the place and a point 12-26 m from the nearest stops.
+  The stop panel names a closure for its route and direction within
+  40 m.
+
+## Rules the page follows
+
+- **Nothing is guessed.** A field that is missing or can't be read
+  becomes `null`, and the vehicle, stop or detour is shown as unknown or
+  left off. A wrong map is worse than an incomplete one.
+- **Old data isn't kept.** Data that can't be fetched is cleared, with a
+  notice, rather than left on screen: an old position or time reads as a
+  current one. The Worker likewise never answers with an older feed in
+  place of a failed fetch.
+- **Times are counted against the clock** every second, from the feed's
+  absolute times, so a countdown is never a poll behind.
+- **Philadelphia time** decides when a detour's daily hours apply,
+  whatever the device's time zone.

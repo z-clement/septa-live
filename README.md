@@ -1,90 +1,91 @@
-# septa-live
+# Curbside
 
-A live SEPTA bus map: where the buses are, the stops, and when buses
-arrive at a selected stop or at the stops nearby, drawn over the detours
-that [phldetours.fyi](https://phldetours.fyi/) publishes. It is planned
-to live at `live.phldetours.fyi`. Riders see it as **Curbside**;
-septa-live is the project's name. Curbside isn't SEPTA's, so its name
-leaves SEPTA's out.
+**Live SEPTA buses and trolleys on a map, with arrival times at your
+stop, drawn over the detours [phldetours.fyi](https://phldetours.fyi/)
+publishes.**
 
-It has two parts:
+Open it at **<https://live.phldetours.fyi/>**, on a phone or a desktop.
+It installs to a phone's home screen as an app.
 
-- **A Worker** (Cloudflare). SEPTA's GTFS-realtime feeds send no CORS
-  headers, so a browser can't read them directly. The Worker fetches the
-  vehicle and trip updates feeds, caches them for a few seconds, decodes
-  them and serves trimmed JSON with CORS.
-- **A page** (static MapLibre GL JS, plain ES modules, no build step). It
-  reads phldetours.fyi's published data directly (`/data/`, schema
-  version 12: routes, detours and stops) and draws the live data from
-  the Worker on top.
+![Curbside on a wide screen: the stop at Erie Av & Broad St, with each route's next times, beside a map of its routes](docs/screenshot.png)
 
-septa-live is a separate project from the detours site. It reads
-phldetours.fyi's published data like any other client does.
+Curbside is not made by or affiliated with SEPTA. The repository is
+`septa-live`, the project's working name.
 
-## Running the page
+## What it does
 
-The page is `web/`, served as static files; it has no build step. Locally:
+- **Near you:** with your location, the routes that stop near you, each
+  direction with its nearest stop and next times.
+- **Every vehicle in the bus feed**, live: buses, the T and G1 trolleys,
+  trackless trolleys and the M1, each a capsule in its route's colour,
+  pointing the way it is heading when the feed says.
+- **A route's view:** its lines, its directions' stops in order with each
+  stop's next time, its vehicles placed between the stops, and the
+  detours in effect.
+- **A stop:** every route and direction serving it, with live times and
+  any detour or closure that affects it.
+- **A vehicle:** follow it on the map, with its trip's stops still ahead
+  and the times it will reach them.
+- **Search** by route number or name, or by street.
+- **Detours and stop closures** in effect now, from phldetours.fyi.
 
-    python -m http.server 8765 -d web
+It is deliberately small: no trip planning, no alerts, no timetables.
+Times come only from SEPTA's live feed, and anything the data doesn't say
+is shown as unknown rather than guessed.
 
-then open `http://localhost:8765/`. The map's position is kept in the
-address (`#zoom/lat/lon`), so a view can be reopened or shared. Its
-third-party files are vendored under `web/vendor/` and its map glyphs are
-in `web/glyphs/`; each folder's README says where they came from.
+## How it works
 
-`http.server` sends no `Cache-Control`, so after a change the browser
-may keep an old copy of one module beside a new copy of another, and the
-page fails in ways the code can't (a MapLibre validation error, say).
-Reload with the cache bypassed, or tick DevTools' "Disable cache", before
-debugging.
+```
+SEPTA GTFS-realtime ──► Worker (Cloudflare) ──► JSON ─┐
+                                                      ├──► the page (MapLibre GL JS, in the browser)
+phldetours.fyi/data ──────────────────────────────────┘
+```
 
-Tests: `node --test`.
+- **The Worker** (`worker/`) fetches SEPTA's vehicle positions and trip
+  updates, decodes them with its own GTFS-realtime decoder, and serves
+  small JSON bodies with CORS, which SEPTA's feeds don't send.
+- **The page** (`web/`) is static HTML, CSS and plain ES modules, with
+  no build step and no runtime dependencies beyond the vendored MapLibre
+  GL JS. It reads routes, stops and detours from phldetours.fyi directly,
+  and polls the Worker every 15 seconds.
 
-## The Worker's API
+[docs/architecture.md](docs/architecture.md) goes further.
 
-At `https://septa-live.zclement.workers.dev`. All GET (or HEAD), all
-JSON, readable from any origin. Every body has
-`feed_timestamp`: the feed header's time, in POSIX seconds.
+## Running it locally
 
-| Path | Body |
+You need Node.js 20 or later for the tests, and any static file server
+for the page; there is nothing to install.
+
+    npm run serve    # serves web/ at http://localhost:8765/ (with Python 3)
+    npm test         # runs every test
+
+A local page uses the deployed Worker and phldetours.fyi's live data.
+
+## Documentation
+
+| Document | What it covers |
 |---|---|
-| `/bus/vehicles` | `{feed_timestamp, vehicles}`: every vehicle in the feed (`route_id`, `trip_id`, `direction_id`, `lon`, `lat`, `bearing`, `timestamp`, `stop_id`, `current_status` (`INCOMING_AT`, `STOPPED_AT` or `IN_TRANSIT_TO`, about `stop_id`), `vehicle_id`; any of them may be null). |
-| `/bus/arrivals?stops=<id>,<id>` | `{feed_timestamp, arrivals}`: each visit of a trip to one of up to 20 stops (`stop_id`, `arrival`, `departure`, `status`, `route_id`, `direction_id`, `trip_id`, `trip_status`, `vehicle_id`, `stop_sequence`), by time; visits with no time, such as skipped stops, last. |
-| `/bus/trips/<trip_id>` | `{feed_timestamp, trip}`: the trip's upcoming stops; 404 if the feed has no update for it. |
-| `/bus/routes/<route_id>` | `{feed_timestamp, trips}`: every trip update of the route, each as `/bus/trips` gives it, in the feed's order; empty when the feed has none for it. |
-| `/bus/vehicles/<vehicle_id>/trips` | `{feed_timestamp, trips}`: every trip update naming the vehicle, on any route (its trip now and the next ones), each as `/bus/trips` gives it, in the feed's order; empty when the feed has none for it. |
+| [docs/architecture.md](docs/architecture.md) | the parts and how they fit: the Worker, the page's modules, its state and how it draws |
+| [docs/development.md](docs/development.md) | running, testing and checking the page; where code goes; conventions |
+| [docs/data.md](docs/data.md) | the data sources, how they join, and what they hold |
+| [docs/api.md](docs/api.md) | the Worker's endpoints |
+| [docs/operating.md](docs/operating.md) | deploying the Worker and the page, and running your own copy |
+| [docs/design.md](docs/design.md) | the design guidelines |
+| [docs/backlog.md](docs/backlog.md) | open work and ideas |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | how to report a problem or propose a change |
 
-A response built from a feed may be cached for 5 s. A bad request is a
-4xx, a feed SEPTA didn't serve or that doesn't decode is a 502, and
-neither is cached: the Worker never answers with older data in place of
-a failed fetch. Each Worker instance fetches a feed at most every 15 s.
+## Credits
 
-## Deploying the Worker
+- Live vehicle and trip data: SEPTA's GTFS-realtime feeds.
+- Routes, stops and detours: [phldetours.fyi](https://phldetours.fyi/).
+- Base map tiles: [OpenFreeMap](https://openfreemap.org/), from
+  [OpenMapTiles](https://openmaptiles.org/) and
+  [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+- Map rendering: [MapLibre GL JS](https://maplibre.org/) (BSD-3-Clause).
+- Type: [Barlow](https://github.com/jpt/barlow) (SIL Open Font
+  License 1.1).
 
-The Worker runs on the Workers Paid plan: decoding the trip updates feed
-takes more than the free plan's 10 ms of CPU.
+## Licence
 
-1. `node worker/bundle.js` writes `dist/worker.js`, the modules in
-   `worker/` merged into one file.
-2. In the Cloudflare dashboard, open the Worker, choose **Edit code**,
-   replace the whole file with `dist/worker.js` and deploy.
-
-`node --test` runs every test, including one of the merged file.
-
-## Publishing the page
-
-The page is `web/` as it is, with no build. A push to `main` runs the
-tests and, when they pass, publishes `web/` to GitHub Pages
-(`.github/workflows/pages.yml`). Set up once:
-
-1. In the repository's **Settings → Pages**, set **Source** to
-   **GitHub Actions**, and **Custom domain** to `live.phldetours.fyi`.
-2. At phldetours.fyi's DNS provider, add a `CNAME` record from `live`
-   to `z-clement.github.io`. If the provider proxies records (Cloudflare's
-   orange cloud), set this one to **DNS only**, so GitHub can issue the
-   certificate.
-3. Once the certificate is issued, tick **Enforce HTTPS** in the same
-   settings.
-
-Status: early. `PLAN.md` lists the features, the next steps and open
-questions.
+[MIT](LICENSE). The vendored files in `web/vendor/` and the glyphs in
+`web/glyphs/` keep their own licences, given beside them.

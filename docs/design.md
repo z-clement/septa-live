@@ -1,29 +1,34 @@
-# septa-live: design
+# Curbside: design
 
-The design guidelines: what is settled. Open questions and the sketches
-under review are in `PLAN.md` (step 8).
+The design guidelines Curbside follows: what is settled. A change to the
+page follows them, or changes them here first. Open work is in
+[backlog.md](backlog.md).
 
-septa-live is a focused web page and phone web app that shows riders the
+Curbside is a focused web page and phone web app that shows riders the
 current state of SEPTA's bus network.
+
+**Not yet built:** saved routes. They are designed below (Near you, the
+network overview, a route's view, search) so the rest leaves room for
+them; until they are built, those screens start with what follows them.
 
 ## Shared with phldetours.fyi
 
-phldetours.fyi takes on this design language too: the user ports it
-there by hand, and septa-live never edits septa-detours. The foundations
+phldetours.fyi takes on this design language too: it is ported there by
+hand, and neither project imports the other's code. The foundations
 and the marks for routes, stops and detours must therefore also work on
 a page with no live data. Vehicles, arrivals and the age of the live
-data belong to septa-live alone. Each app keeps its own name and logo.
+data belong to Curbside alone. Each app keeps its own name and logo.
 
 ## Principles
 
 - **Original, complete and cohesive.** Nothing is copied from Transit or
-  any other app (see CLAUDE.md), and nothing looks generic or
+  any other app (see CONTRIBUTING.md), and nothing looks generic or
   machine-made.
 - **Calm and readable, with personality.** Easy on the eyes and
   readable at a glance. Its character comes from wayfinding, the signs
   of streets and transit (enamel street signs above all): calm, but not
   corporate or minimalist.
-- **Unknowns look unknown** (CLAUDE.md's "never guess"): the page never
+- **Unknowns look unknown** (the project's "never guess" rule): the page never
   fills a gap in the data with something that looks like data.
 
 ## Riders and where they use it
@@ -43,7 +48,7 @@ data belong to septa-live alone. Each app keeps its own name and logo.
 - **Type:** Barlow, a typeface in the road-sign tradition (SIL Open Font
   License).
 - **Colour:** routes appear in SEPTA's colours (`routes.json` `color`,
-  and `text_color` for their numbers). septa-live's own two colours have
+  and `text_color` for their numbers). Curbside's own two colours have
   one meaning each:
   - **Spruce** (`#1E6A5A`) marks the rider and their stops, and nothing
     else. It stays clear of every route colour; blues are out, since the
@@ -65,7 +70,7 @@ data belong to septa-live alone. Each app keeps its own name and logo.
 - **Themes:** light and dark, following the device's setting. Dark mode
   is a warm neutral near-black, not tinted blue; marks on the map get a
   cream outline that sets them off from it.
-- **Base map:** septa-live's own style, over OpenFreeMap's vector tiles:
+- **Base map:** Curbside's own style, over OpenFreeMap's vector tiles:
   cream land and white streets.
 - **Lines:** at every zoom, metro and trolley lines are in their SEPTA
   colours, cased in the land colour, over the neutral web of bus routes
@@ -98,7 +103,7 @@ data belong to septa-live alone. Each app keeps its own name and logo.
 
 - **Phone:** the map above, and the list below in a sheet that drags up
   over the map. It follows the finger and settles at the nearest of
-  three heights (Sketch 16): a 104 px peek (the handle and the top of
+  three heights: a 104 px peek (the handle and the top of
   the list, the map nearly full), resting, and nearly full, just under
   the search button. A flick goes one height on its way. A tap on the
   handle switches between resting and nearly full (from the peek, to
@@ -132,10 +137,9 @@ data belong to septa-live alone. Each app keeps its own name and logo.
 
 ## Near you
 
-The routes near the rider, each once, its directions folded in (Sketch
-11).
+The routes near the rider, each once, its directions folded in.
 
-- **Saved routes come first,** then the routes near the rider. A saved
+- **Saved routes come first** (not yet built), then the routes near the rider. A saved
   route far from the rider is still listed, with its nearest stops'
   distances, so the rider sees what the walk would be.
 - **The location is asked for only when the rider taps the offer** in
@@ -244,7 +248,9 @@ The routes near the rider, each once, its directions folded in (Sketch
   ring with a dot, its plate ink while following.
 - **The attribution** is MapLibre's compact one: the credit shows at
   load and folds into its ⓘ at the first drag, as OpenStreetMap's
-  attribution guidelines allow.
+  attribution guidelines allow. Ahead of the map's own credits it names
+  the data's sources (SEPTA's live data, phldetours.fyi's routes and
+  detours, linked) and says the page isn't affiliated with SEPTA.
 
 ## The network overview
 
@@ -265,8 +271,8 @@ What the page shows without the rider's location.
   striped square for the closures there, since which routes they affect
   is for a route's view and the stop panel.
 - **Detour marks sit under the vehicles,** above the lines.
-- **The sheet:** saved routes first (with no distance, since there is
-  no location), then an offer to show the routes near the rider, in the
+- **The sheet:** saved routes first (not yet built; with no distance,
+  since there is no location), then an offer to show the routes near the rider, in the
   accent, then every route as a plain badge, grouped by mode (metro,
   trolley, trackless trolley, bus) and in number order. The badges carry
   no detour mark: the list is for picking a route. A route with no
@@ -278,7 +284,8 @@ What the page shows without the rider's location.
 - **The way in** is search (see Search) or a badge in the overview's
   routes list. A plate at the map's top then holds the route on view
   (its badge and name, cut with an ellipsis), with a star that adds the
-  route to Saved or takes it out, and a button that clears it; it ends
+  route to Saved or takes it out (not yet built), and a button that
+  clears it; it ends
   short of the search button, which keeps its corner. The route is in
   the address, so a link opens it and Back closes it.
 - **Opening a route fits the map to it;** clearing it leaves the map
@@ -358,7 +365,7 @@ What the page shows without the rider's location.
 ## Search
 
 - **Search waits behind a button,** not a field always on view, to save
-  the phone's space for the map and the sheet (Sketch 14). The button is
+  the phone's space for the map and the sheet. The button is
   a magnifier on a plate at the map's top-right, the route plate's size
   and colours, on every screen, panels included. A tap opens the field
   with the keyboard up.
@@ -371,7 +378,7 @@ What the page shows without the rider's location.
 - **While the rider types, the sheet rises to the top,** with the field
   at its head and the results under it. The map is hidden: the keyboard
   leaves too little of it to use.
-- **Before anything is typed:** saved routes, then every route as a badge
+- **Before anything is typed:** saved routes (not yet built), then every route as a badge
   grouped by mode, as in the overview's sheet. Searches are not kept.
 - **Routes come first, then stops:** few routes match, and a typed
   number is almost always a route. A route ranks by its exact number,
@@ -586,10 +593,10 @@ view and the vehicle panel.
   countdown would suggest a vehicle is being tracked. It is never "Due",
   has no dot and doesn't tick, and once it has passed it is dropped,
   since no vehicle says the trip is late. The stop panel, Near you and
-  a route's view show them (Sketch 13); signs and the vehicle panel
+  a route's view show them; signs and the vehicle panel
   don't. Past the feed's reach a stop still has no time: no timetable
   is read.
-- **Cancelled trips aren't shown yet** (see `PLAN.md`).
+- **Cancelled trips aren't shown yet** (see [backlog.md](backlog.md)).
 
 ## Words
 
