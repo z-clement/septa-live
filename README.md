@@ -33,6 +33,23 @@ It is deliberately small: no trip planning, no alerts, no timetables.
 Times come only from SEPTA's live feed, and anything the data doesn't say
 is shown as unknown rather than guessed.
 
+## Privacy
+
+Curbside has no accounts, cookies, analytics or storage of its own:
+nothing about you is kept between visits.
+
+- **Your location,** when you allow it, stays in your browser. The stops
+  near you are worked out there, and the location itself is sent
+  nowhere.
+- **The page's requests still say roughly where you are:** it asks the
+  Worker, on Cloudflare, for times at the stops near you, and
+  OpenFreeMap for the map's tiles around you. Each request, like any on
+  the web, carries your IP address. GitHub Pages serves the page, and
+  phldetours.fyi its routes and stops. SEPTA sees none of these: the
+  Worker fetches its feeds, not your browser.
+- **A link copied from the page holds the map's view** (`#zoom/lat/lon`
+  at its end). After Near you, that view is centred near where you are.
+
 ## How it works
 
 ```
