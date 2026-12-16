@@ -11,6 +11,8 @@ import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.j
 
 // Imported after TZ is set: times.js makes its clock format on load.
 const { NO_LIVE_DATA, routeNote, rowDisplay, stopEntries, stopParam, stopRouteKeys, stopRows, withStop } = await import("../../web/lib/stop.js");
+const { readTimetable } = await import("../../web/lib/timetable.js");
+const { clockTime } = await import("../../web/lib/times.js");
 
 const fixture = (path) => new URL(`../fixtures/${path}`, import.meta.url);
 const json = (path) => JSON.parse(readFileSync(fixture(path), "utf8"));
@@ -412,4 +414,121 @@ test("a route's view notes a route with no line, and a line in neither live feed
   assert.equal(note("bus-D2"), "SEPTA's live feeds don't include this line, so no times are shown.");
   assert.equal(note("bus-56"), null);
   assert.equal(note("bus-B1_OWL"), null);
+});
+
+// The timetables, with the live feed saved at the same moment: Wednesday, 5:15 pm.
+const TT_RUN = "20261216T221628Z";
+const ttFeed = decodeTripUpdates(new Uint8Array(readFileSync(fixture(`trip-updates/${TT_RUN}.pb`))));
+const TT_NOW = ttFeed.header.timestamp;
+const ttArrivalsAt = (stopId) => buildBody({ kind: "arrivals", stopIds: [stopId] }, ttFeed).body.arrivals;
+const timetableOf = (key) => [readTimetable(json(`detours-timetable-${key}/${TT_RUN}.json`), "2026-12-16", "v202611220")];
+const TIMETABLES = new Map([["bus-53", timetableOf("bus-53")], ["bus-L1", timetableOf("bus-L1")]]);
+/** The feed's trips that don't run, on every route: 138 cancelled. */
+const NOT_RUNNING = new Set(ttFeed.trips.filter((t) => t.schedule_relationship !== "SCHEDULED").map((t) => t.trip_id));
+// The L1's route file isn't among the fixtures: its eastbound trips start at 69th St (20845); westbound ones end at another stop id.
+const L1_DIRECTIONS = [
+  { direction_id: 0, name: "Westbound", destination: "69th St Transit Center", compass: "W", stops: [{ stop_id: "20846" }] },
+  { direction_id: 1, name: "Eastbound", destination: "Frankford Transit Center", compass: "E", stops: [{ stop_id: "20845" }] },
+];
+
+/** The rows at a stop with the timetables, at the timetables' moment, as rowsAt() gives them with clock times. */
+function timetableRowsAt(stopId, { arrivals = ttArrivalsAt(stopId), timetables = TIMETABLES, now = TT_NOW } = {}) {
+  const keys = stopRouteKeys({ stopId, entry: ENTRIES.get(stopId), arrivals, routes: ROUTES });
+  return rowsWith({
+    stopId,
+    keys,
+    arrivals,
+    timetables,
+    notRunning: NOT_RUNNING,
+    directions: new Map([...DIRECTIONS, ["bus-L1", L1_DIRECTIONS]]),
+    positioned: new Set(),
+    now: new Date(now * 1000),
+  }).map((r) => [r.key, r.direction_id, r.state, r.times.map((t) => `${t.scheduled ? "sched " : ""}${clockTime(t.at)}/${t.vehicle_id ?? t.trip_id}`)]);
+}
+
+/** The rows at stop 16398 for routes 56 and 428, which the feed gives no times there, and which have no timetable here. */
+const QUIET_16398 = [
+  ["bus-56", 1, "no-live-time", []],
+  ["bus-428", null, "no-live-time", []],
+];
+
+test("stop 16398: past the feed's last time the 53's timetable fills the row to three", () => {
+  // Trip 974501 is in the feed, two stops along, with no time yet this far on: the timetable gives its time here.
+  assert.ok(ttFeed.trips.some((t) => t.trip_id === "974501" && t.vehicle_id === "3328"));
+  assert.deepEqual(timetableRowsAt("16398"), [
+    ["bus-53", 0, "times", ["5:18/3790", "5:51/3800", "sched 6:09/974501"]],
+    ...QUIET_16398,
+  ]);
+  // Without its timetable the row has the feed's two.
+  assert.deepEqual(timetableRowsAt("16398", { timetables: new Map() }), [["bus-53", 0, "times", ["5:18/3790", "5:51/3800"]], ...QUIET_16398]);
+});
+
+test("Erie & Broad: rows the feed already gives three times get none from the timetable", () => {
+  assert.deepEqual(timetableRowsAt("21260"), timetableRowsAt("21260", { timetables: new Map() }));
+  assert.deepEqual(timetableRowsAt("21260").map((r) => r[3].length), [5, 3]);
+});
+
+test("a timetable that disagrees with the feed's visits adds nothing", () => {
+  // The feed's two visits at another stop_sequence: neither joins.
+  const moved = ttArrivalsAt("16398").map((a) => ({ ...a, stop_sequence: a.stop_sequence + 1 }));
+  assert.deepEqual(timetableRowsAt("16398", { arrivals: moved }), [["bus-53", 0, "times", ["5:18/3790", "5:51/3800"]], ...QUIET_16398]);
+});
+
+test("the feed's reach is the stop's, over every route: a trip within it the feed doesn't mention may not run", () => {
+  // Another route's visit at 7:15 pm puts the 53's 6:09 within the feed's reach.
+  const far = { ...ttArrivalsAt("21260").find((a) => a.route_id === "56"), stop_id: "16398", arrival: TT_NOW + 7200, departure: null };
+  const rows = timetableRowsAt("16398", { arrivals: [...ttArrivalsAt("16398"), far] });
+  assert.deepEqual(rows[0], ["bus-53", 0, "times", ["5:18/3790", "5:51/3800", "sched 7:19/974505"]]);
+});
+
+test("a row with no direction takes no timetable times, even from trips whose direction can't be read", () => {
+  const file = new Map([["1", { direction_id: null, stop_times: [["16398", 30, TT_NOW + 600, TT_NOW + 600, 0, 0, 1]] }]]);
+  const rows = rowsWith({
+    stopId: "16398",
+    keys: ["bus-53"],
+    arrivals: [],
+    directions: new Map([["bus-53", null]]),
+    timetables: new Map([["bus-53", [file]]]),
+    now: new Date(TT_NOW * 1000),
+  });
+  assert.deepEqual(rows.map((r) => [r.direction_id, r.times]), [[null, []]]);
+});
+
+test("a line in neither live feed takes its times from now, whatever other routes' reach", () => {
+  const far = { ...ttArrivalsAt("21260").find((a) => a.route_id === "56"), stop_id: "20845", arrival: TT_NOW + 7200, departure: null };
+  const rows = timetableRowsAt("20845", { arrivals: [far] });
+  assert.deepEqual(rows.find((r) => r[0] === "bus-L1"), ["bus-L1", 1, "times", ["sched 5:16/980193", "sched 5:22/980194", "sched 5:28/980195"]]);
+});
+
+test("a stop every visit skips gets no timetable times", () => {
+  const skipped = ttArrivalsAt("16398").map((a) => ({ ...a, status: "SKIPPED", arrival: null, departure: null }));
+  assert.deepEqual(timetableRowsAt("16398", { arrivals: skipped }), [["bus-53", 0, "not-served", []], ...QUIET_16398]);
+});
+
+test("a stop a detour bypasses gets no timetable times", () => {
+  const westbound = DIRECTIONS.get("bus-53").find((d) => d.direction_id === 0);
+  const detours = new Map([["bus-53", [{ ...DETOURS.get("bus-47")[0], route: "bus-53", direction_id: 0, shape_ids: westbound.shape_ids ?? [], bypassed_stops: ["16398"] }]]]);
+  const [row] = rowsWith({ stopId: "16398", keys: ["bus-53"], arrivals: [], timetables: TIMETABLES, detours, now: new Date(TT_NOW * 1000) });
+  assert.deepEqual([row.state, row.times, row.detours.length], ["not-served", [], 1]);
+  // Without the detour the same row has the timetable's three: with no feed times at the stop, from now.
+  const [open] = rowsWith({ stopId: "16398", keys: ["bus-53"], arrivals: [], timetables: TIMETABLES, notRunning: NOT_RUNNING, now: new Date(TT_NOW * 1000) });
+  assert.deepEqual(open.times.map((t) => `${clockTime(t.at)}/${t.trip_id}`), ["5:49/974500", "6:09/974501", "6:29/974502"]);
+});
+
+test("a trip the feed cancels gets no timetable time, though a cancelled trip has no visits at the stop", () => {
+  assert.ok(NOT_RUNNING.has("974499"));
+  assert.ok(ttArrivalsAt("16398").every((a) => a.trip_id !== "974499"));
+  const at = (notRunning) =>
+    rowsWith({ stopId: "16398", keys: ["bus-53"], arrivals: [], timetables: TIMETABLES, notRunning, now: new Date(TT_NOW * 1000) })[0]
+      .times.map((t) => `${clockTime(t.at)}/${t.trip_id}`);
+  assert.deepEqual(at(new Set()), ["5:29/974499", "5:49/974500", "6:09/974501"]);
+  assert.deepEqual(at(NOT_RUNNING), ["5:49/974500", "6:09/974501", "6:29/974502"]);
+});
+
+test("69th St Transit Center: the L1, in neither live feed, gets its scheduled times from now", () => {
+  assert.deepEqual(timetableRowsAt("20845"), [
+    ["bus-L1", 1, "times", ["sched 5:16/980193", "sched 5:22/980194", "sched 5:28/980195"]],
+  ]);
+  // Before the timetable is read it says it has no live data.
+  assert.deepEqual(timetableRowsAt("20845", { timetables: new Map() }), [["bus-L1", 1, "no-live-data", []]]);
 });

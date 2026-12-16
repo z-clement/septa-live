@@ -5,6 +5,7 @@ import { stopClosurePlaces, stopDetourLabels } from "./detours.js";
 import { positionOf, stopName } from "./directions.js";
 import { listedOnce, routeBadge } from "./routes.js";
 import { isRunning, scheduledLabel, timeKind, timeLabel, visitTime } from "./times.js";
+import { feedReach, joinsFeed, timesPastFeed } from "./timetable.js";
 
 /** The address's query parameter naming the stop in the panel, a `stop_id`. */
 const PARAM = "stop";
@@ -129,6 +130,13 @@ const byLabel = new Intl.Collator("en", { numeric: true }).compare;
  * @param detours a Map from route key to its file's `detours`; a route
  *   missing from it has none.
  * @param arrivals `/bus/arrivals`'s `arrivals` for this stop.
+ * @param timetables a Map from route key to readTimetable()'s files, one
+ *   per date timetableDates() names; a route missing from it adds no
+ *   scheduled times, nor one whose files joinsFeed() refuses. Only for
+ *   routes whose trips that don't run are in `notRunning`.
+ * @param notRunning the `trip_id`s the feed has that don't run (cancelled
+ *   or deleted): their timetable times aren't shown, since a cancelled
+ *   trip lists no stops and so never shows in `arrivals`.
  * @param positioned the `vehicle_id`s with a position on the map.
  * @param {Date} now the moment detours and scheduled times are checked against.
  * @returns `[{key, badge, direction_id, name, destination, compass, times,
@@ -138,8 +146,12 @@ const byLabel = new Intl.Collator("en", { numeric: true }).compare;
  *   be read and that has no visits, one row with `direction_id`, `name` and
  *   `destination` null. `badge` is routeBadge()'s; a route routes.json
  *   doesn't list once is left out. `times` are the live and scheduled
- *   times (timeKind()), soonest first, as `{at, trip_id, vehicle_id, dot,
- *   scheduled}` (`dot`: a live time's vehicle has a position). `detours` is stopDetourLabels()'s and `closures`
+ *   times (timeKind()), soonest first, then the timetable's past the
+ *   feed's reach (timesPastFeed(); from now for a route in NO_LIVE_DATA),
+ *   as `{at, trip_id, vehicle_id, dot, scheduled}` (`dot`: a live time's
+ *   vehicle has a position; a timetable's time has `vehicle_id` null). A
+ *   row the feed skips the stop on, or a detour bypasses it on, gets no
+ *   timetable times. `detours` is stopDetourLabels()'s and `closures`
  *   stopClosurePlaces()'s, for the row's direction; a closure leaves the
  *   state as it is, since it may be another stop's. `state` is "times" when there are any, else "not-served" when a detour
  *   bypasses the stop, "no-live-data" for a route in NO_LIVE_DATA,
@@ -148,11 +160,14 @@ const byLabel = new Intl.Collator("en", { numeric: true }).compare;
  *   time; then rows whose times are all scheduled, the same way; the rest
  *   in route-number order, then by direction.
  */
-export function stopRows({ stopId, position, keys, routes, directions, detours, arrivals, positioned, now }) {
+export function stopRows({ stopId, position, keys, routes, directions, detours, arrivals, timetables = new Map(), notRunning = new Set(), positioned, now }) {
   const byRouteId = keysByRouteId(routes);
   const badges = new Map(listedOnce(routes).map((r) => [r.key, routeBadge(r)]));
   const visits = visitsAt(stopId, arrivals);
   const seconds = now.getTime() / 1000;
+  const atStop = (Array.isArray(arrivals) ? arrivals : []).filter((a) => a?.stop_id === stopId);
+  const pastReach = Math.max(seconds, feedReach(atStop) ?? seconds);
+  const feedTrips = new Set([...atStop.map((a) => a.trip_id), ...notRunning]);
 
   const rows = [];
   for (const key of keys) {
@@ -160,6 +175,8 @@ export function stopRows({ stopId, position, keys, routes, directions, detours, 
     if (!badge) continue;
     const listed = directions.get(key) ?? null;
     const routeVisits = visits.filter((a) => byRouteId.get(a.route_id) === key);
+    const files = timetables.get(key);
+    const timetable = files !== undefined && joinsFeed(files, routeVisits) ? files : null;
     const ids = new Set((listed ?? []).filter((d) => d.stops?.some((s) => s.stop_id === stopId)).map((d) => d.direction_id));
     for (const a of routeVisits) ids.add(a.direction_id);
     if (ids.size === 0 && listed === null) ids.add(null);
@@ -167,7 +184,7 @@ export function stopRows({ stopId, position, keys, routes, directions, detours, 
     for (const id of ids) {
       const direction = id === null ? null : listed?.find((d) => d.direction_id === id) ?? null;
       const here = routeVisits.filter((a) => a.direction_id === id);
-      const times = here
+      const fed = here
         .map((a) => {
           const at = visitTime(a.status, a.arrival, a.departure);
           return { at, kind: timeKind(a, at, seconds), trip_id: a.trip_id, vehicle_id: a.vehicle_id };
@@ -180,6 +197,18 @@ export function stopRows({ stopId, position, keys, routes, directions, detours, 
         });
       const skipped = here.length > 0 && here.every((a) => a.status === "SKIPPED");
       const bypassing = direction === null ? [] : stopDetourLabels(detours.get(key), direction, stopId, now);
+      const added =
+        timetable === null || id === null || skipped || bypassing.length > 0 ? []
+        : timesPastFeed({
+          files: timetable,
+          stopId,
+          directionId: id,
+          after: NO_LIVE_DATA.has(key) ? seconds : pastReach,
+          now: seconds,
+          have: fed.length,
+          tripIds: feedTrips,
+        });
+      const times = [...fed, ...added.map((t) => ({ at: t.at, trip_id: t.trip_id, vehicle_id: null, dot: false, scheduled: true }))];
       const state =
         times.length > 0 ? "times"
         : bypassing.length > 0 ? "not-served"
