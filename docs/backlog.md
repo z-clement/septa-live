@@ -6,12 +6,9 @@ section, items are in no particular order.
 
 ## Next: choosing a stop ahead in the vehicle panel
 
-Opened other than from a stop (the map, a route's diagram, a link to the
-vehicle alone), the vehicle panel pins nothing. A tap on a stop ahead in
-its diagram would make that the rider's stop, and the panel would then
-act as if opened from it ([design.md](design.md), "The vehicle panel":
-the pinned row, the stops after it faded, the map framed on the vehicle
-and the stop, the keyed stops to count, "Passed").
+A tap on a stop ahead in the vehicle panel's diagram makes it the
+rider's stop, and the panel acts as if opened from it. The decisions are
+in [design.md](design.md), "The vehicle panel" ("A tap on a stop ahead").
 
 What is there already:
 
@@ -34,30 +31,17 @@ What is there already:
   the rider's stop. It answers no tap. The panel's clicks go through one
   listener in `setUpVehiclePanel`, whose callbacks `web/main.js` passes.
 - History: `openVehicle` pushes an entry, and `vehicleBack` goes back in
-  history when it did. A stop pushed after the vehicle would make the
-  vehicle's back chevron undo the pick instead of closing the vehicle;
-  replacing the entry avoids that, but then Back can't undo the pick.
+  history when it did. For the chevron and Back to land on the picked
+  stop, the pick replaces the vehicle's entry with the stop's and pushes
+  the vehicle's again over it.
 
-To settle first, then write into design.md's "The vehicle panel" (its
-"Opened any other way ... nothing is pinned" changes):
-
-1. Does the tap open the stop's panel under the vehicle's, so the back
-   chevron lands on it, or only pin the stop?
-2. Does the pick go in the address as a new history entry (Back undoes
-   it) or in place?
-3. Can the next trip's stops, after the turn row, be chosen, or only this
-   trip's? Stops behind the vehicle and skipped stops can't be.
-4. Can a panel opened from a stop move its pin to another stop, and how
-   is a pick cleared?
-5. How do the rows show they can be tapped?
-
-Then build it in the three layers: which rows can be chosen as a pure
+To build, in the three layers: which rows can be chosen as a pure
 function in `web/lib/vehicle.js`, tested in `tests/web/vehicle.test.js`
 against the fixtures; the tap as a new callback in `web/ui/vehicle.js`;
 the pick in `web/app/vehicle.js`, wired in `web/main.js`. Check by eye: a
 pick after opening from the map, from a route's diagram and from a link;
-Back and the chevron after a pick; a pick on the next trip; the vehicle
-passing the picked stop.
+Back and the chevron after a pick; moving a pin, from a pick and from a
+panel opened from a stop; the vehicle passing the picked stop.
 
 ## Not yet checked by eye
 

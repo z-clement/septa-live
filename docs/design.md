@@ -532,7 +532,17 @@ What the page shows without the rider's location.
   a stop the feed doesn't list for the vehicle otherwise says "No live
   time". A stop the trip skips says "Not served". Opened any other way
   (the map, a route's diagram, a shared link to the vehicle alone),
-  nothing is pinned.
+  nothing is pinned until the rider picks a stop.
+- **A tap on a stop ahead makes it the rider's stop,** and the panel
+  acts as if opened from it: the stop's panel goes under the vehicle's,
+  so the back chevron and Back land on it rather than undo the pick, and
+  the map frames the vehicle and the stop and follows again. Only the
+  current trip's stops can be picked: not the next trip's, after the
+  turn row, nor a stop the trip skips. A tap on another stop moves the
+  pin, the stop it leaves staying under it (the chevron goes back to the
+  new stop, then the old); closing the vehicle clears it. As on a
+  route's diagram, the stop's name is the button and its row is tinted
+  under the mouse, with no other mark.
 - **The map** is framed on the vehicle and the rider's stop when
   opened from a stop, else on the vehicle at street scale. The trip's
   way ahead is in the route's colour and cased, the way behind faded.
