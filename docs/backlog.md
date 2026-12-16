@@ -60,12 +60,16 @@ added again.
 - Check the 2-minute threshold for an old position against more
   snapshots.
 - A near-black route's diagram line is hard to see in dark mode.
-
-## Routes, stops and maps
-
-- **The metro's schedule:** lines in neither live feed (`NO_LIVE_DATA`)
-  say "No times", with no link. Scheduled times, or a link to SEPTA's
-  schedule once its address is confirmed, need a data source.
+- **Choosing a stop ahead:** opened other than from a stop, the panel
+  could let the rider tap a stop ahead in its diagram and then act as if
+  opened from that stop: the pinned row, the stops after it faded, the
+  map framed on the vehicle and the stop. The diagram's rows don't answer
+  a tap today. Open: whether the tap opens the stop's panel under the
+  vehicle's (so the back chevron lands on it) or only pins the stop;
+  whether it goes in the address, so Back undoes it and a link keeps it;
+  whether the next trip's stops can be chosen as well as this trip's;
+  whether a panel opened from a stop can move its pin, and how a choice
+  is cleared; how the rows show they can be tapped.
 
 ## Still to design
 
@@ -88,6 +92,84 @@ added again.
 - **Regional Rail** has its own feeds (`septarail-pa-us`) and is out of
   scope for now.
 
+## Scheduled times
+
+The page shows only the live feed's times ("No timetable" in
+[architecture.md](architecture.md#decisions)). Reading SEPTA's static
+timetable would reverse that decision, and the README's "no timetables".
+
+- **A data source:** phldetours.fyi reads SEPTA's static GTFS but
+  publishes no times. Either it adds a timetable to its data, or a
+  scheduled job here downloads the GTFS and publishes a file per route
+  and service day beside the page. The copy must be the one the live
+  feed's `trip_id`s come from: a trip that doesn't join has no schedule,
+  and a copy that joins few trips is refused, as a schema other than 12
+  is.
+
+With a timetable:
+
+- **Times past the live feed's reach** (about 100 minutes ahead): a
+  stop's later times, the night's last trip and the morning's first,
+  each marked "sched.".
+- **A stop with no times says why:** not scheduled until a given time,
+  or scheduled with no live times. The live feed alone can't tell a
+  route that isn't running from one it has no data for.
+- **Early or late** on the vehicle panel, for a trip that joins the
+  timetable.
+- **How often a route runs,** on a route's view, beside the live gaps
+  between its vehicles.
+- **Scheduled trips with no vehicle tracked,** which bear on the
+  cancelled trips (under Data).
+- **Stop times the feed gives only as a delay,** null in the Worker's
+  bodies today ([api.md](api.md)). How often the feed does this isn't
+  checked.
+- **The metro's schedule:** lines in neither live feed (`NO_LIVE_DATA`)
+  say "No times", with no link. Scheduled times, or a link to SEPTA's
+  schedule once its address is confirmed, need this data source.
+
+## Hosting, security and load
+
+- **Polling while hidden:** the polls every 15 s and the redraw every
+  second carry on in a hidden tab; browsers slow them but don't stop
+  them. Pausing both on `visibilitychange`, and polling at once on
+  return, saves the Worker's requests and the rider's battery and data:
+  `/bus/vehicles` is about 36 KB compressed, so an open tab takes about
+  9 MB an hour.
+- **The Worker's bill:** anyone can call the Worker, and Workers Paid
+  charges per request with no cap. A usage notification in Cloudflare's
+  dashboard is the first guard. A rate-limiting rule needs the Worker on
+  a custom domain in a Cloudflare zone, since `workers.dev` takes no
+  rules; `workers.dev` can then be turned off. Cloudflare's rate
+  limiting binding for Workers is another way, to check against a
+  Worker pasted into the dashboard.
+- **A Content Security Policy:** GitHub Pages sends no custom headers,
+  but a `<meta http-equiv="Content-Security-Policy">` in `index.html`
+  can limit scripts to the page's own origin and connections to the
+  Worker, phldetours.fyi and OpenFreeMap. MapLibre's worker, tiles,
+  glyphs and canvas images need checking under it in the browser's
+  console. `frame-ancestors` has no effect in a meta tag.
+- **`x-content-type-options: nosniff`** on the Worker's responses: its
+  404 repeats the path asked for. The body is JSON with its content
+  type, so a browser shouldn't render it as a page; the header makes
+  sure.
+- **The custom domain:** `live` is a CNAME to GitHub Pages. If Pages is
+  turned off with the record left, another account could claim the
+  address; verifying the domain in GitHub's Pages settings prevents it.
+- **Which Worker is deployed:** it is pasted by hand, so it can differ
+  from `main`. The bundle could carry the commit it was built from in a
+  response header.
+- **OpenFreeMap** is the one source outside the project: free, with no
+  key or account. A Philadelphia-area extract (PMTiles) served as a
+  static file would remove it, at the cost of a vendored library.
+- **SEPTA's feeds at scale:** each Worker instance fetches each feed at
+  most every 15 s, so more instances mean more fetches. A cache shared
+  within a Cloudflare location (the Cache API), or one fetcher for all (a
+  Durable Object), would bound them.
+- **phldetours.fyi's bandwidth:** `network.geojson` and `stops.geojson`
+  (about 440 KB compressed together) come from phldetours.fyi's own
+  Pages site, so Curbside's visits count against its soft limit (100 GB
+  a month) as well as this site's.
+
 ## Next features
 
 After the items above, once what is built is polished:
@@ -96,3 +178,17 @@ After the items above, once what is built is polished:
   overview, a route's view, search): listed first in Near you, the
   overview's sheet and search before anything is typed; saved and
   unsaved by a star in the route's field.
+- **Gaps on a route's view:** the minutes between each vehicle and the
+  next in a direction, from the live feed alone, so bunching shows.
+- **A vehicle's trail:** the positions seen since the page opened, faint
+  behind its capsule, showing a vehicle off its route (see detour
+  evidence, under Data).
+- **A stop's board:** the stop's times in large type for a screen in a
+  shop or at home (`?stop=<id>&board`). Each board polls all day.
+- **An alert while the page is open** when a vehicle nears the rider's
+  stop (a vibration or a notification). With the page closed it needs
+  push, so a service worker and a server, against two decisions in
+  [architecture.md](architecture.md#decisions).
+- **Spanish** for the page's words.
+- **SEPTA's service alerts and elevator outages:** the README rules out
+  alerts; listed in case that changes.
