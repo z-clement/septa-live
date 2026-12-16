@@ -4,6 +4,63 @@ Open work: known gaps, things not yet checked, and ideas. Finished work
 is in `git log`; the design rules are in [design.md](design.md). Within a
 section, items are in no particular order.
 
+## Next: scheduled stop times
+
+The page shows only the live feed's times ("No timetable" in
+[architecture.md](architecture.md#decisions)). Reading SEPTA's static
+timetable reverses that decision, and the README's "no timetables";
+both change once the design below is settled.
+
+What the page has today: the trip updates feed reaches a median 24
+minutes ahead, 90% within 45 ([data.md](data.md)). Trips not yet
+started carry placeholder vehicles (`PLACEHOLDER` in
+`web/lib/times.js`) and show as "sched." (`scheduledLabel`). Lines in
+neither live feed (`NO_LIVE_DATA` in `web/lib/stop.js`) say "No times".
+
+**The data source,** the first decision:
+
+- phldetours.fyi reads SEPTA's static GTFS (the `gtfs_public.zip` asset
+  of the `septadev/GTFS` GitHub releases, holding `google_bus.zip`; see
+  septa-detours' `ingest/gtfs.py`) but publishes no times. Either it
+  adds a timetable to its data (a change to its contract, made in
+  septa-detours, not here), or a scheduled job here downloads the GTFS
+  and publishes a file per route and service day beside the page. A job
+  here is new machinery: today the page is static files and the Worker
+  is pasted by hand.
+- The copy must be the one the live feed's `trip_id`s come from: a trip
+  that doesn't join has no schedule, and a copy that joins few trips is
+  refused, as a schema other than 12 is.
+
+**Next step:** measure the join before choosing. Download the latest
+release's `gtfs_public.zip` outside the repository (raw downloads are
+never committed), and count how many of the trip updates fixture's
+`trip_id`s (`tests/fixtures/trip-updates/`) appear in `google_bus.zip`'s
+`trips.txt`, and whether the fixture's date falls in that release's
+`calendar.txt` service. Then settle with the user: the data source, the
+first feature from the list below, and its wording in
+[design.md](design.md); then update the decisions in architecture.md
+and the README.
+
+With a timetable:
+
+- **Times past the live feed's reach:** a stop's later times, the
+  night's last trip and the morning's first, each marked "sched.".
+- **A stop with no times says why:** not scheduled until a given time,
+  or scheduled with no live times. The live feed alone can't tell a
+  route that isn't running from one it has no data for.
+- **Early or late** on the vehicle panel, for a trip that joins the
+  timetable.
+- **How often a route runs,** on a route's view, beside the live gaps
+  between its vehicles.
+- **Scheduled trips with no vehicle tracked,** which bear on the
+  cancelled trips (under Data).
+- **Stop times the feed gives only as a delay,** null in the Worker's
+  bodies today ([api.md](api.md)). How often the feed does this isn't
+  checked.
+- **The metro's schedule:** lines in neither live feed (`NO_LIVE_DATA`)
+  say "No times", with no link. Scheduled times, or a link to SEPTA's
+  schedule once its address is confirmed, need this data source.
+
 ## Not yet checked by eye
 
 Each of these is built, but hasn't been seen in a real browser in every
@@ -94,41 +151,6 @@ added again.
   about half the vehicles, and cheap to add.
 - **Regional Rail** has its own feeds (`septarail-pa-us`) and is out of
   scope for now.
-
-## Scheduled times
-
-The page shows only the live feed's times ("No timetable" in
-[architecture.md](architecture.md#decisions)). Reading SEPTA's static
-timetable would reverse that decision, and the README's "no timetables".
-
-- **A data source:** phldetours.fyi reads SEPTA's static GTFS but
-  publishes no times. Either it adds a timetable to its data, or a
-  scheduled job here downloads the GTFS and publishes a file per route
-  and service day beside the page. The copy must be the one the live
-  feed's `trip_id`s come from: a trip that doesn't join has no schedule,
-  and a copy that joins few trips is refused, as a schema other than 12
-  is.
-
-With a timetable:
-
-- **Times past the live feed's reach** (about 100 minutes ahead): a
-  stop's later times, the night's last trip and the morning's first,
-  each marked "sched.".
-- **A stop with no times says why:** not scheduled until a given time,
-  or scheduled with no live times. The live feed alone can't tell a
-  route that isn't running from one it has no data for.
-- **Early or late** on the vehicle panel, for a trip that joins the
-  timetable.
-- **How often a route runs,** on a route's view, beside the live gaps
-  between its vehicles.
-- **Scheduled trips with no vehicle tracked,** which bear on the
-  cancelled trips (under Data).
-- **Stop times the feed gives only as a delay,** null in the Worker's
-  bodies today ([api.md](api.md)). How often the feed does this isn't
-  checked.
-- **The metro's schedule:** lines in neither live feed (`NO_LIVE_DATA`)
-  say "No times", with no link. Scheduled times, or a link to SEPTA's
-  schedule once its address is confirmed, need this data source.
 
 ## Hosting, security and load
 
