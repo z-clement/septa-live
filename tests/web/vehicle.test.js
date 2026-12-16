@@ -11,6 +11,7 @@ import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.j
 
 // Imported after TZ is set: times.js makes its clock format on load.
 const {
+  choosableRows,
   currentTrip,
   goesOn,
   nextTrip,
@@ -356,6 +357,39 @@ test("the rider's stop is pinned from the trip that reaches it, and Passed only 
   // Nothing is pinned with no rider's stop, nor while there is no diagram, and what was seen is kept.
   assert.deepEqual(pin(diagram(trips, null), null, "869397"), { pin: null, seenOn: "869397" });
   assert.deepEqual(pin(null, "17168", "869397"), { pin: null, seenOn: "869397" });
+});
+
+/** `n` rows, each choosable but those at the indexes `not`. */
+const choosable = (n, not) => Array.from({ length: n }, (_, i) => !not.includes(i));
+
+test("a stop ahead can be picked as the rider's, unless the trip skips it or stops.geojson doesn't list it", () => {
+  // 3247, on route 47's detour, skips its first three stops.
+  const rows = tripStops({ trip: currentTrip(tripsOf("3247"), vehicle("3247")), directions: DIRECTIONS.get("bus-47"), stops: null, riderStop: null });
+  assert.deepEqual(choosableRows(rows, ENTRIES), choosable(64, [0, 1, 2]));
+  // A stop whose panel would close itself, as stops.geojson doesn't list it.
+  const unlisted = new Map([...ENTRIES].filter(([id]) => id !== rows[10].stop_id));
+  assert.deepEqual(choosableRows(rows, unlisted), choosable(64, [0, 1, 2, 10]));
+  // Nothing while stops.geojson loads.
+  assert.deepEqual(choosableRows(rows, null), Array(64).fill(false));
+});
+
+test("opened from a stop, every stop ahead but the rider's can be picked, so the pin can move", () => {
+  // 3336's route 53 trip, opened from its third stop.
+  const rows = tripStops({ trip: currentTrip(tripsOf("3336"), vehicle("3336")), directions: DIRECTIONS.get("bus-53"), stops: null, riderStop: "18211" });
+  assert.deepEqual(choosableRows(rows, ENTRIES), choosable(35, [2]));
+});
+
+test("a trip that loops back offers only its first visit to a stop, the one the pin goes to", () => {
+  const trip = {
+    trip_id: "t",
+    direction_id: 0,
+    stops: ["A", "B", "A", "C"].map((stop_id, i) => ({ stop_sequence: i + 1, stop_id, arrival: NOW + 60 * i, departure: null, schedule_relationship: "SCHEDULED" })),
+  };
+  const stops = new Map(["A", "B", "C"].map((id) => [id, { name: `Stop ${id}`, position: [-75.16, 39.95] }]));
+  const offered = (riderStop) => choosableRows(tripStops({ trip, directions: null, stops: null, riderStop }), stops);
+  assert.deepEqual(offered(null), [true, true, false, true]);
+  assert.deepEqual(offered("A"), [false, true, false, true]);
+  assert.deepEqual(offered("C"), [true, true, false, false]);
 });
 
 test("a next trip leaving from somewhere else keeps its first stop", () => {

@@ -213,7 +213,7 @@ function otherDirections(lines, directionId) {
  * @param lines a Map from route key to routeLines()'s, or null likewise.
  * @param detours a Map from route key to its file's `detours`.
  * @param {Date} now
- * @param riderStop the `stop_id` the panel was opened from, or null.
+ * @param riderStop the `stop_id` of the rider's stop, or null.
  * @returns `{key, direction_id, collection, stops}`: `stops`
  *   stopsToRider()'s. Null when there is no current trip, its route isn't
  *   in routes.json once, its file isn't loaded or can't be read, or it
@@ -244,7 +244,7 @@ export function vehicleLines({ vehicle, trips, feedTime, routes, directions, lin
  * @param trip currentTrip()'s.
  * @param direction routeDirections()'s entry for the trip's direction.
  * @param spans diagramSpans()'s for the direction.
- * @param riderStop the `stop_id` the panel was opened from, or null.
+ * @param riderStop the `stop_id` of the rider's stop, or null.
  * @returns a FeatureCollection of Points with `stop_id`, in the trip's
  *   order up to the first visit to `riderStop`; empty without one, or when
  *   the trip doesn't list it. A stop the trip skips or a detour bypasses

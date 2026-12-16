@@ -124,7 +124,7 @@ export function currentTrip(trips, vehicle) {
  *   file can't be read.
  * @param stops stopEntries()'s, or null while not loaded: names a stop the
  *   direction doesn't list.
- * @param riderStop the `stop_id` the panel was opened from, or null.
+ * @param riderStop the `stop_id` of the rider's stop, or null.
  * @returns `[{stop_id, name, at, skipped, rider, after}]`: `name` null when
  *   neither names it; `at` visitTime()'s; `skipped` whether the trip skips
  *   it; `rider` true for the first visit to `riderStop`, `after` for each
@@ -246,7 +246,7 @@ export function turnOf({ trip, current, routes, directions, stops }) {
  * @param directions a Map from route key to routeDirections()'s, or null
  *   when that route's file can't be read.
  * @param stops stopEntries()'s, or null.
- * @param riderStop the `stop_id` the panel was opened from, or null: its
+ * @param riderStop the `stop_id` of the rider's stop, or null: its
  *   first visit on either trip is marked.
  * @returns `{rows, next, later}`, or null when there is no current trip:
  *   `rows` tripStops()'s; `next` `{key, turn, rows}` (turnOf()'s `turn`;
@@ -283,6 +283,20 @@ export function vehicleDiagram({ vehicle, trips, feedTime, routes, directions, s
 }
 
 /**
+ * Which of the current trip's stops a tap can make the rider's stop.
+ *
+ * @param rows vehicleDiagram()'s `rows`.
+ * @param stops stopEntries()'s, or null while not loaded: a stop it
+ *   doesn't list can't be opened.
+ * @returns a boolean for each row: false for a stop the trip skips, the
+ *   rider's stop, a stop listed on an earlier row (the pin goes to the
+ *   first visit), and one `stops` doesn't list.
+ */
+export function choosableRows(rows, stops) {
+  return rows.map((row, i) => !row.skipped && !row.rider && stops?.has(row.stop_id) === true && rows.findIndex((r) => r.stop_id === row.stop_id) === i);
+}
+
+/**
  * The rider's stop, pinned under the vehicle's sign.
  *
  * The trip feed lists only the stops still ahead, so a stop it doesn't
@@ -291,7 +305,7 @@ export function vehicleDiagram({ vehicle, trips, feedTime, routes, directions, s
  *
  * @param diagram vehicleDiagram()'s, or null.
  * @param tripId the `trip_id` the vehicle's position names.
- * @param riderStop the `stop_id` the panel was opened from, or null.
+ * @param riderStop the `stop_id` of the rider's stop, or null.
  * @param name the stop's name, for when the diagram doesn't list it, or null.
  * @param seenOn the last call's `seenOn`, or null for a newly opened panel.
  * @returns `{pin, seenOn}`: `pin` null when there is no rider's stop or no
