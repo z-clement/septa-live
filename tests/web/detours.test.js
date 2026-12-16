@@ -24,10 +24,10 @@ import {
   skippedPieces,
   stopClosurePlaces,
   stopDetourLabels,
-} from "../../web/detours.js";
-import { routeDirections } from "../../web/directions.js";
-import { routeLines } from "../../web/route.js";
-import { DETOUR, THEMES } from "../../web/theme.js";
+} from "../../web/lib/detours.js";
+import { routeDirections } from "../../web/lib/directions.js";
+import { routeLines } from "../../web/lib/route.js";
+import { DETOUR, THEMES } from "../../web/lib/theme.js";
 
 const fixture = (name) =>
   JSON.parse(readFileSync(new URL(`../fixtures/${name}/20261214T034112Z.geojson`, import.meta.url), "utf8")).features;

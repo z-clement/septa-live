@@ -4,14 +4,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { routeDirections } from "../../web/directions.js";
+import { routeDirections } from "../../web/lib/directions.js";
 import { buildBody } from "../../worker/api.js";
 import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.js";
 
 // Imported after TZ is set: times.js makes its clock format on load.
-const { framedStops, nearbyItemStops, nearbyItems, nearbyPlates, nearbyRoutes, parsePlateId } = await import("../../web/nearby.js");
-const { THEMES } = await import("../../web/theme.js");
-const { stopEntries } = await import("../../web/stop.js");
+const { framedStops, nearbyItemStops, nearbyItems, nearbyPlates, nearbyRoutes, parsePlateId } = await import("../../web/lib/nearby.js");
+const { THEMES } = await import("../../web/lib/theme.js");
+const { stopEntries } = await import("../../web/lib/stop.js");
 
 const fixture = (path) => new URL(`../fixtures/${path}`, import.meta.url);
 const json = (path) => JSON.parse(readFileSync(fixture(path), "utf8"));

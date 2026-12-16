@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { METRES_PER_DEGREE_LON_AT_EQUATOR, diagramSpans } from "../../web/detours.js";
-import { routeDirections } from "../../web/directions.js";
-import { offset } from "../../web/placement.js";
-import { routeLines } from "../../web/route.js";
-import { currentTrip, goesOn } from "../../web/vehicle.js";
-import { FRAME_MAX_ZOOM, STREET_ZOOM } from "../../web/stopmap.js";
+import { METRES_PER_DEGREE_LON_AT_EQUATOR, diagramSpans } from "../../web/lib/detours.js";
+import { routeDirections } from "../../web/lib/directions.js";
+import { offset } from "../../web/lib/placement.js";
+import { routeLines } from "../../web/lib/route.js";
+import { currentTrip, goesOn } from "../../web/lib/vehicle.js";
+import { FRAME_MAX_ZOOM, STREET_ZOOM } from "../../web/lib/stopmap.js";
 import {
   FOLLOW_EDGE,
   STOP_ON_LINE_METRES,
@@ -19,8 +19,8 @@ import {
   vehicleLines,
   wayAhead,
   wayStopId,
-} from "../../web/vehiclemap.js";
-import { THEMES } from "../../web/theme.js";
+} from "../../web/lib/vehiclemap.js";
+import { THEMES } from "../../web/lib/theme.js";
 import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.js";
 
 // A street running north at lon -75.13, a stop every 0.001° of latitude (about 110 m).

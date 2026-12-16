@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { vehicleCollection } from "../../web/capsule.js";
-import { GLIDE_MS, glideCollection, glideEase, glideProgress, moved } from "../../web/glide.js";
-import { THEMES } from "../../web/theme.js";
-import { joinVehicles } from "../../web/vehicles.js";
+import { vehicleCollection } from "../../web/lib/capsule.js";
+import { GLIDE_MS, glideCollection, glideEase, glideProgress, moved } from "../../web/lib/glide.js";
+import { THEMES } from "../../web/lib/theme.js";
+import { joinVehicles } from "../../web/lib/vehicles.js";
 import { decodeVehiclePositions } from "../../worker/gtfsrt.js";
 
 const FIXTURES = new URL("../fixtures/", import.meta.url);

@@ -1,4 +1,4 @@
-// A route on view: its detail file from phldetours.fyi, and its lines (DESIGN.md, "A route's view").
+// A route on view: its detail file from phldetours.fyi, and its lines (docs/design.md, "A route's view").
 
 import { CASING_WIDTH, LINE_WIDTH, fade, lineCasing, width } from "./network.js";
 import { SCHEMA_VERSION, SchemaError } from "./status.js";

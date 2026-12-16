@@ -1,4 +1,4 @@
-// A route's directions and their stops, from its `routes/<key>.json` (DESIGN.md, "A route's view").
+// A route's directions and their stops, from its `routes/<key>.json` (docs/design.md, "A route's view").
 
 /** SEPTA's position codes: far side, near side, and their midblock forms (MBN is a typo SEPTA's data holds). */
 const CODE = /(\s*-\s*|\s+)(MBFS|MBNS|MBN|FS|NS)(?=\s|$)/g;

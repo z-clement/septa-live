@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { routeDirections } from "../../web/directions.js";
-import { stopEntries } from "../../web/stop.js";
+import { routeDirections } from "../../web/lib/directions.js";
+import { stopEntries } from "../../web/lib/stop.js";
 import { buildBody } from "../../worker/api.js";
 import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.js";
 
@@ -25,7 +25,7 @@ const {
   vehicleParam,
   vehicleSign,
   withVehicle,
-} = await import("../../web/vehicle.js");
+} = await import("../../web/lib/vehicle.js");
 
 const fixture = (path) => new URL(`../fixtures/${path}`, import.meta.url);
 const json = (path) => JSON.parse(readFileSync(fixture(path), "utf8"));

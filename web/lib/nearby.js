@@ -1,4 +1,4 @@
-/** The routes and stops near the rider: which, in what order, their keys, and the rider's mark (DESIGN.md, "Near you"). */
+// The routes and stops near the rider: which, in what order, their keys, and the rider's mark (docs/design.md, "Near you").
 
 import { listedOnce, routeBadge } from "./routes.js";
 import { NO_LIVE_DATA, rowDisplay, stopRows } from "./stop.js";

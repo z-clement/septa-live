@@ -1,4 +1,4 @@
-// Search: routes by number or name, and places by the streets their stops name (DESIGN.md, "Search").
+// Search: routes by number or name, and places by the streets their stops name (docs/design.md, "Search").
 
 import { metresBetween } from "./nearby.js";
 import { listedOnce, MODES, routeBadge, routeGroups } from "./routes.js";

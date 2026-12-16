@@ -12,9 +12,9 @@ import {
   routeParam,
   withDirection,
   withRoute,
-} from "../../web/route.js";
-import { SchemaError } from "../../web/status.js";
-import { THEMES } from "../../web/theme.js";
+} from "../../web/lib/route.js";
+import { SchemaError } from "../../web/lib/status.js";
+import { THEMES } from "../../web/lib/theme.js";
 
 const ROUTES = JSON.parse(
   readFileSync(new URL("../fixtures/detours-routes/20261214T034112Z.json", import.meta.url), "utf8"),

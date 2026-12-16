@@ -3,8 +3,8 @@
 // a route on view and its direction's stops, both named in the address.
 
 import { Map } from "./vendor/maplibre-gl-6.22.0/maplibre-gl.mjs";
-import { chunked, joinArrivals } from "./arrivals.js";
-import { baseStyle, insertBelowLabels } from "./basemap.js";
+import { chunked, joinArrivals } from "./lib/arrivals.js";
+import { baseStyle, insertBelowLabels } from "./lib/basemap.js";
 import {
   CAPSULES_LAYER,
   CAPSULE_FONT,
@@ -18,8 +18,8 @@ import {
   tappedVehicle,
   vehicleCollection,
   vehicleLayers,
-} from "./capsule.js";
-import { GLIDE_MS, glideCollection, glideEase, glideProgress, moved } from "./glide.js";
+} from "./lib/capsule.js";
+import { GLIDE_MS, glideCollection, glideEase, glideProgress, moved } from "./lib/glide.js";
 import {
   MARKS_SOURCE,
   PATHS_SOURCE,
@@ -30,8 +30,8 @@ import {
   pathCollection,
   pathLayers,
   skippedPieces,
-} from "./detours.js";
-import { measure, paint } from "./draw.js";
+} from "./lib/detours.js";
+import { measure, paint } from "./ui/draw.js";
 import {
   NEARBY_PLATES_LAYER,
   NEARBY_PLATES_SOURCE,
@@ -55,8 +55,8 @@ import {
   riderCollection,
   riderLayers,
   spreadPlates,
-} from "./nearby.js";
-import { NETWORK_SOURCE, networkLayers, networkSource } from "./network.js";
+} from "./lib/nearby.js";
+import { NETWORK_SOURCE, networkLayers, networkSource } from "./lib/network.js";
 import {
   ROUTE_SOURCE,
   checkRouteDetail,
@@ -67,13 +67,13 @@ import {
   routeParam,
   withDirection,
   withRoute,
-} from "./route.js";
-import { directionOnView, positionOf, routeDirections } from "./directions.js";
-import { listedOnce, routeBadge, routeGroups } from "./routes.js";
-import { PLACE_SOURCE, placeCollection, placeFrame, placeLayers, placeParam, placeSigns, placeTitle, withPlace } from "./place.js";
-import { placeVehicle, stopPlace, stopsWithVehicle } from "./placement.js";
-import { places, searchView } from "./search.js";
-import { focusSearch, searchText, setSearchOpen, setUpSearch, showSearchResults } from "./searchpanel.js";
+} from "./lib/route.js";
+import { directionOnView, positionOf, routeDirections } from "./lib/directions.js";
+import { listedOnce, routeBadge, routeGroups } from "./lib/routes.js";
+import { PLACE_SOURCE, placeCollection, placeFrame, placeLayers, placeParam, placeSigns, placeTitle, withPlace } from "./lib/place.js";
+import { placeVehicle, stopPlace, stopsWithVehicle } from "./lib/placement.js";
+import { places, searchView } from "./lib/search.js";
+import { focusSearch, searchText, setSearchOpen, setUpSearch, showSearchResults } from "./ui/search.js";
 import {
   fitSheet,
   scrollToStop,
@@ -89,9 +89,9 @@ import {
   showStopTimes,
   showVehiclePanel,
   WIDE,
-} from "./sheet.js";
-import { checkStatus } from "./status.js";
-import { NO_LIVE_DATA, routeNote, rowDisplay, stopEntries, stopParam, stopRouteKeys, stopRows, withStop } from "./stop.js";
+} from "./ui/sheet.js";
+import { checkStatus } from "./lib/status.js";
+import { NO_LIVE_DATA, routeNote, rowDisplay, stopEntries, stopParam, stopRouteKeys, stopRows, withStop } from "./lib/stop.js";
 import {
   KEY_OFFSET,
   KEY_SIDE,
@@ -106,10 +106,10 @@ import {
   stopLineLayers,
   stopLines,
   stopVehicleIds,
-} from "./stopmap.js";
-import { THEMES } from "./theme.js";
-import { ageLabel, clockTime, nextTimes, stopLabel } from "./times.js";
-import { keptVehicle, positionLabel, riderPin, tripKey, tripStopLabel, vehicleDiagram, vehicleParam, vehicleSign, withVehicle } from "./vehicle.js";
+} from "./lib/stopmap.js";
+import { THEMES } from "./lib/theme.js";
+import { ageLabel, clockTime, nextTimes, stopLabel } from "./lib/times.js";
+import { keptVehicle, positionLabel, riderPin, tripKey, tripStopLabel, vehicleDiagram, vehicleParam, vehicleSign, withVehicle } from "./lib/vehicle.js";
 import {
   FOLLOW_EDGE,
   VEHICLE_LINES_SOURCE,
@@ -120,8 +120,8 @@ import {
   vehicleLineLayers,
   vehicleLines,
   wayStopLayers,
-} from "./vehiclemap.js";
-import { joinVehicles } from "./vehicles.js";
+} from "./lib/vehiclemap.js";
+import { joinVehicles } from "./lib/vehicles.js";
 
 const DETOURS_DATA = "https://phldetours.fyi/data";
 const WORKER = "https://septa-live.zclement.workers.dev";

@@ -1,4 +1,4 @@
-// Where a route's vehicles sit on its direction's stop diagram (DESIGN.md,
+// Where a route's vehicles sit on its direction's stop diagram (docs/design.md,
 // "A vehicle on the diagram is where the map shows it").
 
 import { isOld } from "./capsule.js";

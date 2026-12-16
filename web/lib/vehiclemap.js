@@ -1,5 +1,5 @@
 // The vehicle panel's map: the trip's way ahead and the way behind it
-// (DESIGN.md, "The vehicle panel").
+// (docs/design.md, "The vehicle panel").
 
 import { diagramSpans } from "./detours.js";
 import { positionOf } from "./directions.js";

@@ -1,5 +1,5 @@
 // The stop panel's map: the lines and vehicles it draws and how it is framed
-// (DESIGN.md, "The stop panel", "The map").
+// (docs/design.md, "The stop panel", "The map").
 
 import { lineLayers, routePaint } from "./route.js";
 

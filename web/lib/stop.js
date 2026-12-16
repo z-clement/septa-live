@@ -1,5 +1,5 @@
 // The stop panel's stop and rows: one per route and direction serving it, with its live times
-// (DESIGN.md, "The stop panel").
+// (docs/design.md, "The stop panel").
 
 import { stopClosurePlaces, stopDetourLabels } from "./detours.js";
 import { positionOf, stopName } from "./directions.js";

@@ -1,5 +1,5 @@
 // The next time at each stop of a route's direction, from its trip updates,
-// and how times and the data's age read (DESIGN.md, "Live times").
+// and how times and the data's age read (docs/design.md, "Live times").
 
 /** A stop that every upcoming visit in the feed skips. */
 export const NOT_SERVED = "not-served";

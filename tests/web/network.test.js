@@ -11,8 +11,8 @@ import {
   networkLayers,
   networkSource,
   over,
-} from "../../web/network.js";
-import { THEMES } from "../../web/theme.js";
+} from "../../web/lib/network.js";
+import { THEMES } from "../../web/lib/theme.js";
 
 const ROUTES = JSON.parse(
   readFileSync(new URL("../fixtures/detours-routes/20261213T144844Z.json", import.meta.url), "utf8"),

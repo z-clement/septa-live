@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { routeGroups } from "../../web/routes.js";
-import { distanceLabel } from "../../web/nearby.js";
-import { CITY_HALL, commonStreets, matchPlaces, matchRoutes, nameParts, placeName, places, PLACE_METRES, queryWords, searchView } from "../../web/search.js";
-import { stopEntries } from "../../web/stop.js";
+import { routeGroups } from "../../web/lib/routes.js";
+import { distanceLabel } from "../../web/lib/nearby.js";
+import { CITY_HALL, commonStreets, matchPlaces, matchRoutes, nameParts, placeName, places, PLACE_METRES, queryWords, searchView } from "../../web/lib/search.js";
+import { stopEntries } from "../../web/lib/stop.js";
 
 const fixture = (path) => JSON.parse(readFileSync(new URL(`../fixtures/${path}`, import.meta.url), "utf8"));
 const ROUTES = fixture("detours-routes/20261214T143904Z.json");

@@ -1,4 +1,4 @@
-// septa-live's colours, light and dark (DESIGN.md, "Foundations").
+// septa-live's colours, light and dark (docs/design.md, "Foundations").
 
 /** Detours and closures, in both themes; no route uses it. */
 export const DETOUR = "#D500F9";

@@ -3,7 +3,7 @@
 // directions and stops.
 
 import { paintCanvas } from "./draw.js";
-import { coast, handOver, snapHeight } from "./snap.js";
+import { coast, handOver, snapHeight } from "../lib/snap.js";
 
 /** A screen wide enough for the panel beside the map; the width matches page.css. */
 export const WIDE = "(min-width: 1024px)";

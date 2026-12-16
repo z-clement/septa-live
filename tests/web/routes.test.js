@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { listedOnce, routeBadge, routeGroups } from "../../web/routes.js";
+import { listedOnce, routeBadge, routeGroups } from "../../web/lib/routes.js";
 
 const ROUTES = JSON.parse(
   readFileSync(new URL("../fixtures/detours-routes/20261214T034112Z.json", import.meta.url), "utf8"),

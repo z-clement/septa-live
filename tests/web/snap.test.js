@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { FLICK, coast, handOver, snapHeight } from "../../web/snap.js";
+import { FLICK, coast, handOver, snapHeight } from "../../web/lib/snap.js";
 
 // A 390x844 phone: a 104 px peek, the resting 40% (338 px), nearly full at 88% (743 px).
 const HEIGHTS = [104, 338, 743];

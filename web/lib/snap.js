@@ -1,4 +1,4 @@
-// Where the dragged sheet settles (DESIGN.md, "Layout").
+// Where the dragged sheet settles (docs/design.md, "Layout").
 
 /** How fast a release must be, in CSS pixels a millisecond, to count as a flick. */
 export const FLICK = 0.5;

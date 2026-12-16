@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { routeDirections } from "../../web/directions.js";
+import { routeDirections } from "../../web/lib/directions.js";
 import { decodeTripUpdates } from "../../worker/gtfsrt.js";
 
 // Imported after TZ is set: the module makes its clock format on load.
-const { NOT_SERVED, ageLabel, clockTime, hasVehicle, nextTimes, scheduledLabel, stopLabel, timeKind, timeLabel } = await import("../../web/times.js");
+const { NOT_SERVED, ageLabel, clockTime, hasVehicle, nextTimes, scheduledLabel, stopLabel, timeKind, timeLabel } = await import("../../web/lib/times.js");
 
 const feed = decodeTripUpdates(new Uint8Array(readFileSync(new URL("../fixtures/trip-updates/20261212T213011Z.pb", import.meta.url))));
 const NOW = feed.header.timestamp;

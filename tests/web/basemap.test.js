@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 
-import { LABEL_FONT, TILES, baseStyle, insertBelowLabels } from "../../web/basemap.js";
-import { THEMES } from "../../web/theme.js";
+import { LABEL_FONT, TILES, baseStyle, insertBelowLabels } from "../../web/lib/basemap.js";
+import { THEMES } from "../../web/lib/theme.js";
 
 const GLYPHS = "./glyphs/{fontstack}/{range}.pbf";
 

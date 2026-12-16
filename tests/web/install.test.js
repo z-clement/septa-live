@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { THEMES } from "../../web/theme.js";
+import { THEMES } from "../../web/lib/theme.js";
 
 const WEB = new URL("../../web/", import.meta.url);
 const html = readFileSync(new URL("index.html", WEB), "utf8");

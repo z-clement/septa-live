@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { MAX_STOPS, chunked, joinArrivals } from "../../web/arrivals.js";
-import { metresBetween } from "../../web/nearby.js";
-import { stopEntries } from "../../web/stop.js";
+import { MAX_STOPS, chunked, joinArrivals } from "../../web/lib/arrivals.js";
+import { metresBetween } from "../../web/lib/nearby.js";
+import { stopEntries } from "../../web/lib/stop.js";
 import * as worker from "../../worker/api.js";
 import { decodeTripUpdates } from "../../worker/gtfsrt.js";
 

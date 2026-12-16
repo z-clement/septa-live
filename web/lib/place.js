@@ -1,5 +1,5 @@
 // A place picked in search: its stops keyed A, B and on, on the map and as signs in the sheet
-// (DESIGN.md, "Search").
+// (docs/design.md, "Search").
 
 import { metresBetween } from "./nearby.js";
 import { commonStreets } from "./search.js";

@@ -1,6 +1,6 @@
 // The search screen: its button on the map, the field, and the results.
 
-import { distanceLabel } from "./nearby.js";
+import { distanceLabel } from "../lib/nearby.js";
 import { modeGroups, paintBadge } from "./sheet.js";
 
 /**

@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { MAX_PLACE_STOPS, placeCollection, placeFrame, placeParam, placeSigns, placeTitle, withPlace } from "../../web/place.js";
-import { STREET_ZOOM, letterKeyId } from "../../web/stopmap.js";
-import { stopEntries } from "../../web/stop.js";
-import { THEMES } from "../../web/theme.js";
+import { MAX_PLACE_STOPS, placeCollection, placeFrame, placeParam, placeSigns, placeTitle, withPlace } from "../../web/lib/place.js";
+import { STREET_ZOOM, letterKeyId } from "../../web/lib/stopmap.js";
+import { stopEntries } from "../../web/lib/stop.js";
+import { THEMES } from "../../web/lib/theme.js";
 
 const fixture = (path) => JSON.parse(readFileSync(new URL(`../fixtures/${path}`, import.meta.url), "utf8"));
 const ENTRIES = stopEntries(fixture("detours-stops/20261214T143904Z.geojson"));

@@ -18,9 +18,9 @@ import {
   tappedVehicle,
   vehicleCollection,
   vehicleLayers,
-} from "../../web/capsule.js";
-import { THEMES } from "../../web/theme.js";
-import { joinVehicles } from "../../web/vehicles.js";
+} from "../../web/lib/capsule.js";
+import { THEMES } from "../../web/lib/theme.js";
+import { joinVehicles } from "../../web/lib/vehicles.js";
 import { decodeVehiclePositions } from "../../worker/gtfsrt.js";
 
 const FIXTURES = new URL("../fixtures/", import.meta.url);

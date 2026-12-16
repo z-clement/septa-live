@@ -1,4 +1,4 @@
-// The vehicle panel's sign and its trip's stops still ahead (DESIGN.md, "The vehicle panel").
+// The vehicle panel's sign and its trip's stops still ahead (docs/design.md, "The vehicle panel").
 
 import { isOld } from "./capsule.js";
 import { listedOnce, routeBadge } from "./routes.js";

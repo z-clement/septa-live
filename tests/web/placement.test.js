@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { METRES_PER_DEGREE_LON_AT_EQUATOR, diagramSpans } from "../../web/detours.js";
-import { routeDirections } from "../../web/directions.js";
-import { MATCH_METRES, placeVehicle, stopPlace, stopsWithVehicle } from "../../web/placement.js";
+import { METRES_PER_DEGREE_LON_AT_EQUATOR, diagramSpans } from "../../web/lib/detours.js";
+import { routeDirections } from "../../web/lib/directions.js";
+import { MATCH_METRES, placeVehicle, stopPlace, stopsWithVehicle } from "../../web/lib/placement.js";
 import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.js";
 
 const pb = (path) => new Uint8Array(readFileSync(new URL(`../fixtures/${path}`, import.meta.url)));

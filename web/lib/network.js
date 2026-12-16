@@ -1,4 +1,4 @@
-// The routes' lines from phldetours.fyi's network.geojson (DESIGN.md, "Lines").
+// The routes' lines from phldetours.fyi's network.geojson (docs/design.md, "Lines").
 
 export const NETWORK_SOURCE = "network";
 

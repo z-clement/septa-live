@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { SCHEMA_VERSION, SchemaError, checkStatus } from "../../web/status.js";
+import { SCHEMA_VERSION, SchemaError, checkStatus } from "../../web/lib/status.js";
 
 const STATUS = JSON.parse(
   readFileSync(new URL("../fixtures/detours-status/20261213T144844Z.json", import.meta.url), "utf8"),

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { routeDirections } from "../../web/directions.js";
+import { routeDirections } from "../../web/lib/directions.js";
 import {
   allInView,
   centredOn,
@@ -22,9 +22,9 @@ import {
   riderCollection,
   riderLayers,
   spreadPlates,
-} from "../../web/nearby.js";
-import { THEMES } from "../../web/theme.js";
-import { stopEntries } from "../../web/stop.js";
+} from "../../web/lib/nearby.js";
+import { THEMES } from "../../web/lib/theme.js";
+import { stopEntries } from "../../web/lib/stop.js";
 
 const fixture = (path) => new URL(`../fixtures/${path}`, import.meta.url);
 const ENTRIES = stopEntries(JSON.parse(readFileSync(fixture("detours-stops/20261214T143904Z.geojson"), "utf8")));

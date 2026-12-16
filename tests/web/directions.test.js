@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { directionOnView, routeDirections, stopName } from "../../web/directions.js";
+import { directionOnView, routeDirections, stopName } from "../../web/lib/directions.js";
 
 const fixture = (key) =>
   JSON.parse(readFileSync(new URL(`../fixtures/detours-route-${key}/20261214T041848Z.json`, import.meta.url), "utf8"));

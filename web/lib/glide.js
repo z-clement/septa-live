@@ -1,4 +1,4 @@
-// A vehicle's glide to each new position (DESIGN.md, "The map").
+// A vehicle's glide to each new position (docs/design.md, "The map").
 
 /** How long a glide lasts: under a second, so it takes the jolt out of the jump without showing places the feed never reported. */
 export const GLIDE_MS = 800;

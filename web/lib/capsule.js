@@ -1,4 +1,4 @@
-// Vehicles as level capsules with a nose on the rim (DESIGN.md, "A vehicle is a capsule").
+// Vehicles as level capsules with a nose on the rim (docs/design.md, "A vehicle is a capsule").
 
 import { fade } from "./network.js";
 import { OTHER_DIRECTION_ALPHA } from "./route.js";

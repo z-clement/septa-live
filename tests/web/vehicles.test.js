@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { joinVehicles } from "../../web/vehicles.js";
+import { joinVehicles } from "../../web/lib/vehicles.js";
 import { decodeVehiclePositions } from "../../worker/gtfsrt.js";
 
 const FIXTURES = new URL("../fixtures/", import.meta.url);

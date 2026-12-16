@@ -12,11 +12,11 @@ import {
   RING_WIDTH,
   capsuleWidth,
   leadRing,
-} from "./capsule.js";
-import { CLOSURE_SIDE, DIAMOND_SPAN } from "./detours.js";
-import { PLATE_BADGE_HEIGHT, PLATE_GAP, PLATE_MARGIN, PLATE_PAD, plateSize } from "./nearby.js";
-import { KEY_INNER, KEY_OFFSET, KEY_OUTLINE, KEY_RADIUS, KEY_SIDE, LEADER_WIDTH, STOP_EDGE, STOP_SIDE } from "./stopmap.js";
-import { WAY_STOP_SIDE } from "./vehiclemap.js";
+} from "../lib/capsule.js";
+import { CLOSURE_SIDE, DIAMOND_SPAN } from "../lib/detours.js";
+import { PLATE_BADGE_HEIGHT, PLATE_GAP, PLATE_MARGIN, PLATE_PAD, plateSize } from "../lib/nearby.js";
+import { KEY_INNER, KEY_OFFSET, KEY_OUTLINE, KEY_RADIUS, KEY_SIDE, LEADER_WIDTH, STOP_EDGE, STOP_SIDE } from "../lib/stopmap.js";
+import { WAY_STOP_SIDE } from "../lib/vehiclemap.js";
 
 const KEYLINE_INSET = 2.5;
 /** The number's baseline below the capsule's centre, as Sketch 9 sets it. */
