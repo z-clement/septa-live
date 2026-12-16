@@ -1,0 +1,15 @@
+{
+  "source": "trip-updates",
+  "url": "https://www3.septa.org/gtfsrt/septa-pa-us/Trip/rtTripUpdates.pb",
+  "fetched_at": "2026-12-16T22:16:28.626Z",
+  "status": 200,
+  "headers": {
+    "content-type": null,
+    "last-modified": "Wed, 16 Dec 2026 22:16:02 GMT",
+    "date": "Wed, 16 Dec 2026 22:16:28 GMT",
+    "etag": "\"1168ce-662c79ecf953e\"",
+    "cache-control": "no-cache=\"set-cookie\""
+  },
+  "bytes": 1140942,
+  "sha256": "dc4f90aa38529f67bec59395684f1979151ff4635c9dc575220f8c4ec8c7e7c9"
+}

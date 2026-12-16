@@ -1,0 +1,15 @@
+{
+  "source": "detours-timetable-bus-L1",
+  "url": "https://phldetours.fyi/data/timetable/bus-L1/2026-12-16.json",
+  "fetched_at": "2026-12-16T22:16:28.626Z",
+  "status": 200,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "last-modified": "Wed, 16 Dec 2026 22:11:54 GMT",
+    "date": "Wed, 16 Dec 2026 22:16:28 GMT",
+    "etag": "W/\"6b230caa-638a6\"",
+    "cache-control": "max-age=600"
+  },
+  "bytes": 407718,
+  "sha256": "823b2e1d88547cbad1d88b5c3c908f21ecc6264f251dba2dc6d3d632bc2a95f8"
+}
