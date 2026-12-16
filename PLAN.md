@@ -38,11 +38,8 @@ tablet, wide screen, mouse); what is left is that it looks generic.
   half their warmth, keylines on every sign-like mark, and a solid
   plate for the open stop's sign, in mixed case. Bolder type and caps
   were tried and left out: harder to read. The page was already flat.
-  Now in DESIGN.md's "Foundations".
-- **Next step:** the chosen look into `web/page.css` (the light
-  neutrals, the search field's and stop keys' keylines, the stop
-  panel's plate), checked by eye; then the name, then the icon drawn in
-  the chosen look.
+  Now in DESIGN.md's "Foundations" and in the code.
+- **Next step:** the name, then the icon drawn in the chosen look.
 
 Design work: discovery questions with a recommendation. A bigger change
 then gets a rough board checked by eye (`look.mjs`); a minor one (a
