@@ -7,7 +7,35 @@ section, items are in no particular order.
 ## Next: more from the timetable
 
 The stop panel adds the timetable's times past the live feed's reach
-([design.md](design.md), "The stop panel"; `web/lib/timetable.js`).
+([design.md](design.md), "The stop panel"; `web/lib/timetable.js`,
+`stopRows` in `web/lib/stop.js`, loading in `web/app/timetables.js` and
+`web/app/stop.js`). It is tested against fixtures but not yet seen in a
+browser.
+
+**Start here: check it by eye, then review its choices with the user.**
+
+1. Screenshots, in one batch, only once the user approves it: the
+   wide layout and the phone layout, light and dark, of Erie & Broad
+   (`?stop=21260`), a route 53 stop where the feed gives one or two times
+   (`16398` had two), a metro station (69th St, `20845`), and any stop late
+   at night (the night's last trips and the morning's first). The page
+   needs a local server run outside the sandbox, against the live feeds.
+2. The choices to settle with the user, each a constant or rule in
+   `web/lib/timetable.js` unless named:
+   - `ROW_TIMES` 3: scheduled times fill a row to three, never lengthen it.
+   - `LOOKAHEAD` 8 hours.
+   - `MIN_JOIN` 0.9 of the feed's `SCHEDULED` visits at the stop must
+     match the timetable (`stop_id` at `stop_sequence`), or the route
+     adds none. At one stop that is often only two or three visits.
+   - The feed's reach is the stop's latest feed time over every route
+     (`feedReach`); a line in `NO_LIVE_DATA` takes its times from now.
+   - Scheduled times are on the stop panel only, not Near you or a
+     route's view.
+   - The cost: one `/bus/routes/<route_id>` request per route at the open
+     stop on each poll (`refreshNotRunning` in `web/app/stop.js`), and up
+     to three timetable files per route (route 47's weekday file is 172 KB
+     gzipped).
+
 Open questions from building it:
 
 - **Trips the feed has but gives no time at the stop:** the feed gives a
@@ -51,9 +79,6 @@ Still to build with the timetable:
 Each of these is built, but hasn't been seen in a real browser in every
 state. Worth a look when working nearby.
 
-- **Timetable times on the stop panel:** a row filled past the feed's
-  reach, a metro stop's rows, and a stop late at night with the
-  morning's first trips.
 - **Search and the stop panel:** the open search field's spruce edge
   with its keyline inside; a lettered key (A, B...) on the stop panel's
   solid plate, opened from a place picked in search, with the place's
