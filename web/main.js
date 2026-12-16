@@ -74,13 +74,13 @@ import { PLACE_SOURCE, placeCollection, placeFrame, placeLayers, placeParam, pla
 import { placeVehicle, stopPlace, stopsWithVehicle } from "./lib/placement.js";
 import { places, searchView } from "./lib/search.js";
 import { focusSearch, searchText, setSearchOpen, setUpSearch, showSearchResults } from "./ui/search.js";
-import { showNearby } from "./ui/nearby.js";
-import { showPlacePanel } from "./ui/place.js";
-import { scrollToStop, showDetours, showDiagramVehicles, showDirections, showStopTimes } from "./ui/route.js";
-import { showRoute, showRoutes } from "./ui/routes.js";
+import { setUpNearby, showNearby } from "./ui/nearby.js";
+import { setUpPlacePanel, showPlacePanel } from "./ui/place.js";
+import { scrollToStop, setUpDirections, showDetours, showDiagramVehicles, showDirections, showStopTimes } from "./ui/route.js";
+import { setUpRoutes, showRoute, showRoutes } from "./ui/routes.js";
 import { fitSheet, setUpSheet, WIDE } from "./ui/sheet.js";
-import { showStopPanel } from "./ui/stop.js";
-import { showVehiclePanel } from "./ui/vehicle.js";
+import { setUpStopPanel, showStopPanel } from "./ui/stop.js";
+import { setUpVehiclePanel, showVehiclePanel } from "./ui/vehicle.js";
 import { checkStatus } from "./lib/status.js";
 import { NO_LIVE_DATA, routeNote, rowDisplay, stopEntries, stopParam, stopRouteKeys, stopRows, withStop } from "./lib/stop.js";
 import {
@@ -528,6 +528,9 @@ function setTimesFailed(source, failed) {
   else timesFailed.delete(source);
   setNotice(TIMES_UNAVAILABLE, timesFailed.size > 0);
 }
+
+/** Whether `source`'s times last failed to fetch. */
+const timesFailedFor = (source) => timesFailed.has(source);
 
 const map = new Map({
   container: "map",
@@ -1101,7 +1104,7 @@ function showStopLive() {
     rows: rows.map((row) => ({ row, display: rowDisplay(row, now, known) })),
     note: rows.length === 0 ? "No routes are listed for this stop." : null,
   });
-  showStopMap(rows, known || timesFailed.has("stop"));
+  showStopMap(rows, known || timesFailedFor("stop"));
 }
 
 /**
@@ -1693,9 +1696,9 @@ const nearbyIds = () => nearbyStopsLoaded().map((s) => s.stop_id).join(",");
 const nearbyFilesSettled = () => nearbyListed().every((r) => fileDirections.has(r.key));
 
 /** Note that the location can't be had: "denied" or "unavailable". */
-function locationFailed(state) {
+function locationFailed(reason) {
   centreOnFix = false;
-  nearby = { position: null, accuracy: null, listed: null, ...nearby, state };
+  nearby = { position: null, accuracy: null, listed: null, ...nearby, state: reason };
   showNearbyLive();
   redraw();
 }
@@ -1972,22 +1975,13 @@ function openNearbyFollow(stop, vehicle) {
   openVehicle(vehicle);
 }
 
-setUpSheet({
-  onClose: closeToOverview,
-  onNearbyFollow: openNearbyFollow,
-  onNearbyOpen: toggleNearby,
-  onNearby: locate,
-  onPick: openRoute,
-  onClear: () => openRoute(null),
-  onDirection: openDirection,
-  onStop: openStop,
-  onStopBack: stopBack,
-  onStopRow: openStopRow,
-  onFollow: openVehicle,
-  onVehicleBack: vehicleBack,
-  onPlaceBack: placeBack,
-  onMapArea: resizeKeepingTop,
-});
+setUpSheet({ onMapArea: resizeKeepingTop });
+setUpRoutes({ onPick: openRoute, onClear: () => openRoute(null) });
+setUpDirections({ onFollow: openVehicle, onDirection: openDirection, onStop: openStop });
+setUpStopPanel({ onClose: closeToOverview, onStopBack: stopBack, onFollow: openVehicle, onStopRow: openStopRow });
+setUpPlacePanel({ onClose: closeToOverview, onPlaceBack: placeBack, onNearbyFollow: openNearbyFollow, onStop: openStop });
+setUpVehiclePanel({ onClose: closeToOverview, onVehicleBack: vehicleBack });
+setUpNearby({ onNearby: locate, onNearbyFollow: openNearbyFollow, onStop: openStop, onNearbyOpen: toggleNearby });
 
 setUpSearch({
   onOpen: openSearch,

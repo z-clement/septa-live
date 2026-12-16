@@ -2,12 +2,6 @@
 // its drag and where it settles (docs/design.md, "Layout").
 
 import { coast, handOver, snapHeight } from "../lib/snap.js";
-import { setUpDirections } from "./route.js";
-import { setUpNearby } from "./nearby.js";
-import { setUpPlacePanel } from "./place.js";
-import { setUpRoutes } from "./routes.js";
-import { setUpStopPanel } from "./stop.js";
-import { setUpVehiclePanel } from "./vehicle.js";
 
 /** A screen wide enough for the panel beside the map; the width matches css/layouts.css. */
 export const WIDE = "(min-width: 1024px)";
@@ -248,38 +242,13 @@ function setUpDrag() {
 
 /**
  * Make the handle and the sheet's body drag the sheet between its three
- * heights, a badge open its route, and the field's button clear it.
+ * heights. Each panel in the sheet sets up its own clicks.
  *
- * @param onPick called with a route's key when its badge is picked.
- * @param onClear called when the route on view is cleared.
- * @param onDirection called with a `direction_id` when a direction is picked.
- * @param onStop called with a `stop_id` when a stop on the diagram, a
- *   nearby stop's row or a place's stop is picked.
- * @param onStopBack called when the stop panel's back chevron is picked.
- * @param onStopRow called with a route key and `direction_id` (or null) when
- *   a row of the stop panel is picked.
- * @param onFollow called with a `vehicle_id` when a time with a dot, or a
- *   vehicle on a route's diagram, is picked.
- * @param onVehicleBack called when the vehicle panel's back chevron is picked.
- * @param onNearby called when the offer to show the routes near the rider
- *   is picked.
- * @param onNearbyFollow called with a `stop_id` and a `vehicle_id` when a
- *   time with a dot on a nearby route or a place's stop is picked.
- * @param onNearbyOpen called with a route key when a nearby route is
- *   picked anywhere but a time with a dot or its stop's row.
- * @param onClose called when a panel's × is picked.
- * @param onPlaceBack called when the place's back chevron is picked.
  * @param onMapArea called when the map's box changes as the sheet moves.
  */
-export function setUpSheet({ onPick, onClear, onDirection, onStop, onStopBack, onStopRow, onFollow, onVehicleBack, onNearby, onNearbyFollow, onNearbyOpen, onClose, onPlaceBack, onMapArea }) {
+export function setUpSheet({ onMapArea }) {
   mapAreaChanged = onMapArea;
   setUpDrag();
-  setUpRoutes({ onPick, onClear });
-  setUpDirections({ onFollow, onDirection, onStop });
-  setUpStopPanel({ onClose, onStopBack, onFollow, onStopRow });
-  setUpPlacePanel({ onClose, onPlaceBack, onNearbyFollow, onStop });
-  setUpVehiclePanel({ onClose, onVehicleBack });
-  setUpNearby({ onNearby, onNearbyFollow, onStop, onNearbyOpen });
 }
 
 /**
