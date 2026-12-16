@@ -17,29 +17,38 @@ started carry placeholder vehicles (`PLACEHOLDER` in
 `web/lib/times.js`) and show as "sched." (`scheduledLabel`). Lines in
 neither live feed (`NO_LIVE_DATA` in `web/lib/stop.js`) say "No times".
 
-**The data source,** the first decision:
+**The data source is phldetours.fyi:** it already reads SEPTA's static
+GTFS, and adds the timetable to its published data, a contract change
+made in septa-detours, not here. The join is measured
+([data.md](data.md), "What the feeds hold"): the release in effect on a
+trip's date joins fully; the latest can't be used before its date. Its
+requirements, as asked of septa-detours:
 
-- phldetours.fyi reads SEPTA's static GTFS (the `gtfs_public.zip` asset
-  of the `septadev/GTFS` GitHub releases, holding `google_bus.zip`; see
-  septa-detours' `ingest/gtfs.py`) but publishes no times. Either it
-  adds a timetable to its data (a change to its contract, made in
-  septa-detours, not here), or a scheduled job here downloads the GTFS
-  and publishes a file per route and service day beside the page. A job
-  here is new machinery: today the page is static files and the Worker
-  is pasted by hand.
-- The copy must be the one the live feed's `trip_id`s come from: a trip
-  that doesn't join has no schedule, and a copy that joins few trips is
-  refused, as a schema other than 12 is.
+- A file per route key and service date, for every bus-feed route
+  (metro and trolleys included; not rail), from at least the previous
+  service day through the next, America/New_York.
+- The release chosen per service date from its `feed_info.txt` range
+  and calendar; a date no release covers has no file, never one filled
+  from a neighbouring release.
+- Each trip: `trip_id`, `direction_id`, `trip_headsign`, service date,
+  `feed_version`. Each stop time: `stop_id`, `stop_sequence`, arrival and
+  departure as POSIX seconds (converted by GTFS's noon-minus-12-hours
+  rule), `pickup_type`, `drop_off_type`, and `timepoint`. A missing
+  field is `null`.
+- `status.json` names each published date's `feed_version`.
+- A new `schema_version`, released together with Curbside's change, since
+  Curbside refuses any version but 12; a sample file (a busy bus route
+  and a metro line) to keep as a fixture.
 
-**Next step:** measure the join before choosing. Download the latest
-release's `gtfs_public.zip` outside the repository (raw downloads are
-never committed), and count how many of the trip updates fixture's
-`trip_id`s (`tests/fixtures/trip-updates/`) appear in `google_bus.zip`'s
-`trips.txt`, and whether the fixture's date falls in that release's
-`calendar.txt` service. Then settle with the user: the data source, the
-first feature from the list below, and its wording in
-[design.md](design.md); then update the decisions in architecture.md
-and the README.
+**Next step, once septa-detours publishes it:** read the new contract
+(`src/septa_detours/export/contract.py` there) and its sample files, and
+compare them with the requirements above. Then settle with the user the
+first feature from the list below (the suggestion is times past the live
+feed's reach, whose stop-route-day lookup the others reuse) and its
+wording in [design.md](design.md); then update the decisions in
+architecture.md and the README, and `SCHEMA_VERSION` in
+`web/lib/status.js`. Curbside checks the join itself: `stop_id` at each
+`stop_sequence`, and a timetable that joins few trips is refused.
 
 With a timetable:
 
@@ -55,8 +64,8 @@ With a timetable:
 - **Scheduled trips with no vehicle tracked,** which bear on the
   cancelled trips (under Data).
 - **Stop times the feed gives only as a delay,** null in the Worker's
-  bodies today ([api.md](api.md)). How often the feed does this isn't
-  checked.
+  bodies today ([api.md](api.md)). One snapshot has none; worth
+  checking in others before building it.
 - **The metro's schedule:** lines in neither live feed (`NO_LIVE_DATA`)
   say "No times", with no link. Scheduled times, or a link to SEPTA's
   schedule once its address is confirmed, need this data source.

@@ -89,6 +89,19 @@ snapshots (`node ingest/snapshot.js`) when something looks wrong.
   median 24 minutes ahead, 90% within 45. Some times are older than the
   feed itself; the Worker passes them through, and the page counts them
   against the clock.
+- **The trip updates join SEPTA's static timetable** (`google_bus.zip`
+  in the `septadev/GTFS` releases' `gtfs_public.zip`), but only the
+  release in effect on the trip's date: v202611220 (in effect 22
+  November to 19 December) has every trip, with the same `route_id`,
+  `direction_id`, first departure (`start_time`), and `stop_id` at every
+  `stop_sequence`. v202612200, published 15 December to take effect on
+  20 December, lacks 6 trips (route `M1_BUS`) and puts 163 of 29,220
+  stop updates at a different `stop_id`: a release is chosen by date,
+  never as the latest. Each trip's service runs on its `start_date`
+  (1,136 on the 12th, 218 on the 13th); 46 trips run past 24:00. A
+  weekday has about 10,200 bus-feed trips, and `stop_times.txt` is
+  130 MB uncompressed. Every stop time carries an absolute time; none
+  is given only as a delay.
 - **Trips not yet started** carry placeholder vehicles
   (`block_<n>_schedBasedVehicle`). The page treats these as no vehicle,
   and shows their times as scheduled ("sched."), never as live.
