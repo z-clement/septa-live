@@ -50,6 +50,13 @@ export const state = {
   stopPushed: false,
   /** The Worker's last arrivals at the open stop (`{stopId, feed_timestamp, arrivals}`); null until they come, or after a failed fetch. */
   stopArrivals: null,
+  /**
+   * The trips that don't run (cancelled or deleted) on the open stop's
+   * routes in the live feed, as `{stopId, keys, trips}`: the route keys
+   * whose trips were fetched, and the `trip_id`s. Null until they come, or
+   * after a failed fetch: until then no route in the feed gets timetable times.
+   */
+  stopNotRunning: null,
   /** The open stop's rows whose routes its map draws, once its rows are ready; else null, and the route on view's lines are drawn. */
   stopLineRows: null,
   /** Each of stopLineRows' route and direction, so the map is redrawn only when they change, not on every tick. */

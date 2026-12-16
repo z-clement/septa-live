@@ -6,6 +6,7 @@ import { routeDirections } from "../lib/directions.js";
 import { checkRouteDetail, routeLines } from "../lib/route.js";
 import { checkStatus } from "../lib/status.js";
 import { stopEntries } from "../lib/stop.js";
+import { readTimetable } from "../lib/timetable.js";
 import { DETOURS_DATA, WORKER } from "./config.js";
 
 async function getJson(url) {
@@ -16,7 +17,27 @@ async function getJson(url) {
 
 /** phldetours.fyi's status, fetched and checked once: no other file of it is read under another schema. */
 let statusChecked = null;
-const checkedStatus = () => (statusChecked ??= getJson(`${DETOURS_DATA}/status.json`).then(checkStatus));
+const checkedStatus = () =>
+  (statusChecked ??= getJson(`${DETOURS_DATA}/status.json`).then((status) => {
+    checkStatus(status);
+    return status;
+  }));
+
+/** phldetours.fyi's checked `status.json`. */
+export const loadStatus = checkedStatus;
+
+/**
+ * The route `key`'s timetable for a service date (readTimetable). A route
+ * with no trips that date has no file: an empty Map.
+ */
+export async function loadTimetable(key, date, version) {
+  await checkedStatus();
+  const url = `${DETOURS_DATA}/timetable/${encodeURIComponent(key)}/${date}.json`;
+  const response = await fetch(url);
+  if (response.status === 404) return new Map();
+  if (!response.ok) throw new Error(`HTTP ${response.status} from ${url}`);
+  return readTimetable(await response.json(), date, version);
+}
 
 /** routes.json's list of routes. */
 export async function loadRoutes() {
