@@ -102,7 +102,7 @@ test("each real vehicle becomes a point with its capsule, and a nose when it has
     },
   });
   const noTrip = collection.features.find((f) => f.properties.vehicle_id === "3648");
-  assert.deepEqual(noTrip.properties, { vehicle_id: "3648", capsule: "capsule||%23A9A397|%23A9A397|%23FFFFFF" });
+  assert.deepEqual(noTrip.properties, { vehicle_id: "3648", capsule: "capsule||%23A5A29C|%23A5A29C|%23FFFFFF" });
   const t1 = collection.features.find((f) => f.properties.vehicle_id === "9006");
   assert.deepEqual(t1.properties, { vehicle_id: "9006", capsule: "capsule|T1|%235A960A|%23FFFFFF|%23FFFFFF" });
 });
@@ -112,21 +112,21 @@ test("real old positions are hollow, in the route's colour on the sheet, or grey
   const hollow = collection.features.filter((f) => f.properties.capsule.startsWith("hollow|"));
   assert.equal(hollow.length, 16);
   const t2 = collection.features.find((f) => f.properties.vehicle_id === "9032");
-  assert.deepEqual(t2.properties, { vehicle_id: "9032", capsule: "hollow|T2|%23FFFDF8|%235A960A|%23FFFFFF" });
+  assert.deepEqual(t2.properties, { vehicle_id: "9032", capsule: "hollow|T2|%23FDFCFA|%235A960A|%23FFFFFF" });
   // 515 s old, with a bearing but no trip: no nose.
   const noTrip = collection.features.find((f) => f.properties.vehicle_id === "1067");
-  assert.deepEqual(noTrip.properties, { vehicle_id: "1067", capsule: "hollow||%23FFFDF8|%23A9A397|%23FFFFFF" });
+  assert.deepEqual(noTrip.properties, { vehicle_id: "1067", capsule: "hollow||%23FDFCFA|%23A5A29C|%23FFFFFF" });
 });
 
 test("a capsule's look takes the page and edge it sits on: hollow in the page's colour when old", () => {
   const route = { label: "47", color: "#E6007E", text_color: "#FFFFFF" };
-  const on = { page: "#FFFDF8", edge: "#11100E" };
+  const on = { page: "#FDFCFA", edge: "#11100E" };
   const at = (timestamp, changes = {}) => capsuleSpec({ timestamp, route, ...changes }, THEMES.light, on, NOW);
   assert.deepEqual(at(NOW - 119), { kind: "capsule", label: "47", fill: "#E6007E", ink: "#FFFFFF", edge: "#11100E" });
-  assert.deepEqual(at(NOW - 120), { kind: "hollow", label: "47", fill: "#FFFDF8", ink: "#E6007E", edge: "#11100E" });
+  assert.deepEqual(at(NOW - 120), { kind: "hollow", label: "47", fill: "#FDFCFA", ink: "#E6007E", edge: "#11100E" });
   // Gone from the feed, however recent its last position.
-  assert.deepEqual(at(NOW - 5, { gone: true }), { kind: "hollow", label: "47", fill: "#FFFDF8", ink: "#E6007E", edge: "#11100E" });
-  assert.deepEqual(at(NOW, { route: null }), { kind: "capsule", label: "", fill: "#A9A397", ink: "#A9A397", edge: "#11100E" });
+  assert.deepEqual(at(NOW - 5, { gone: true }), { kind: "hollow", label: "47", fill: "#FDFCFA", ink: "#E6007E", edge: "#11100E" });
+  assert.deepEqual(at(NOW, { route: null }), { kind: "capsule", label: "", fill: "#A5A29C", ink: "#A5A29C", edge: "#11100E" });
 });
 
 test("a position is old from 2 minutes, or when its time is unknown", () => {
@@ -144,8 +144,8 @@ test("an old position loses its nose, whatever its bearing", () => {
   const out = vehicleCollection([v, { ...v, vehicle_id: "2", timestamp: NOW - 120 }, { ...v, vehicle_id: "3", timestamp: null }], THEMES.light, measure, NOW);
   assert.deepEqual(out.features.map((f) => f.properties), [
     { vehicle_id: "1", capsule: "capsule|47|%23E6007E|%23FFFFFF|%23FFFFFF", nose: "nose|%23E6007E|%23FFFFFF|15", rotate: 0 },
-    { vehicle_id: "2", capsule: "hollow|47|%23FFFDF8|%23E6007E|%23FFFFFF" },
-    { vehicle_id: "3", capsule: "hollow|47|%23FFFDF8|%23E6007E|%23FFFFFF" },
+    { vehicle_id: "2", capsule: "hollow|47|%23FDFCFA|%23E6007E|%23FFFFFF" },
+    { vehicle_id: "3", capsule: "hollow|47|%23FDFCFA|%23E6007E|%23FFFFFF" },
   ]);
 });
 
@@ -174,7 +174,7 @@ test("with a direction on view, a vehicle known to run the other way is paler, n
     { ...v, vehicle_id: "3", lon: -75.18, direction_id: null },
     { ...v, vehicle_id: "4", lon: -75.19, direction_id: 0, timestamp: NOW - 120 },
   ];
-  // #E6007E at 0.6 over the land #F3EEE3 is #EB5FA6; white is #FAF8F4; the sheet #FFFDF8 is #FAF7F0.
+  // #E6007E at 0.6 over the land #F3EEE3 is #EB5FA6; white is #FAF8F4; the sheet #FDFCFA is #F9F6F1.
   assert.deepEqual(vehicleCollection(vehicles, THEMES.light, measure, NOW, 1).features.map((f) => f.properties), [
     { vehicle_id: "1", capsule: "capsule|47|%23E6007E|%23FFFFFF|%23FFFFFF", nose: "nose|%23E6007E|%23FFFFFF|15", rotate: 0 },
     {
@@ -185,7 +185,7 @@ test("with a direction on view, a vehicle known to run the other way is paler, n
       rotate: 0,
     },
     { vehicle_id: "3", capsule: "capsule|47|%23E6007E|%23FFFFFF|%23FFFFFF", nose: "nose|%23E6007E|%23FFFFFF|15", rotate: 0 },
-    { vehicle_id: "4", capsule: "hollow|47|%23FAF7F0|%23EB5FA6|%23FAF8F4", paler: true },
+    { vehicle_id: "4", capsule: "hollow|47|%23F9F6F1|%23EB5FA6|%23FAF8F4", paler: true },
   ]);
   // direction_id 0 on view fades direction 1; with none on view, nothing fades.
   assert.deepEqual(
@@ -212,12 +212,12 @@ test("with a vehicle leading, it is ringed, its nose on the ring, and every othe
     { vehicle_id: "1", capsule: "dot|%23E6007E|%23E6007E|%23FFFFFF", paler: true, nose: "nose|%23E6007E|%23FFFFFF|5.5|0.6", rotate: 0 },
     {
       vehicle_id: "2",
-      capsule: "ringed|capsule|47|%23E6007E|%23FFFFFF|%23FFFFFF|%23221F1A|%23FFFFFF",
-      nose: "nose|%23221F1A|%23FFFFFF|27|1.3",
+      capsule: "ringed|capsule|47|%23E6007E|%23FFFFFF|%23FFFFFF|%23201E1C|%23FFFFFF",
+      nose: "nose|%23201E1C|%23FFFFFF|27|1.3",
       rotate: 0,
     },
-    { vehicle_id: "3", capsule: "dot|%23FFFDF8|%23E6007E|%23FFFFFF", paler: true },
-    { vehicle_id: "4", capsule: "dot|%23A9A397|%23A9A397|%23FFFFFF", paler: true, nose: "nose|%23A9A397|%23FFFFFF|5.5|0.6", rotate: 0 },
+    { vehicle_id: "3", capsule: "dot|%23FDFCFA|%23E6007E|%23FFFFFF", paler: true },
+    { vehicle_id: "4", capsule: "dot|%23A5A29C|%23A5A29C|%23FFFFFF", paler: true, nose: "nose|%23A5A29C|%23FFFFFF|5.5|0.6", rotate: 0 },
   ]);
   // An old lead is hollow in its ring, without a nose; in dark mode the ring sits on the land.
   assert.deepEqual(vehicleCollection(vehicles, THEMES.dark, measure, NOW, null, "3").features[2].properties, {
@@ -248,7 +248,7 @@ test("as following starts, the followed mark grows from a capsule's height into 
 test("ringed and dot ids read back", () => {
   const ringed = { inner: "hollow", label: "L1|x", fill: "#171614", ink: "#E6007E", edge: "#E9E3D8", ring: "#F1ECE2", disc: "#171614" };
   assert.deepEqual(parseImageId(ringedId(ringed)), { kind: "ringed", ...ringed });
-  const dot = { fill: "#FFFDF8", rim: "#E6007E", edge: "#FFFFFF" };
+  const dot = { fill: "#FDFCFA", rim: "#E6007E", edge: "#FFFFFF" };
   assert.deepEqual(parseImageId(dotId(dot)), { kind: "dot", ...dot });
   assert.equal(parseImageId(ringedId({ ...ringed, inner: "nose" })), null);
   assert.equal(parseImageId("dot|%23FFFFFF|%23E6007E"), null);

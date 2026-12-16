@@ -387,7 +387,7 @@ test("marks draw a diamond per detour and stripes per closure, growing from 8 px
       type: "symbol",
       source: MARKS_SOURCE,
       layout: {
-        "icon-image": ["match", ["get", "kind"], "detour", "diamond|#D500F9|#F3EEE3", "closure|#D500F9|#221F1A|#221F1A"],
+        "icon-image": ["match", ["get", "kind"], "detour", "diamond|#D500F9|#F3EEE3", "closure|#D500F9|#201E1C|#201E1C"],
         "icon-size": ["interpolate", ["linear"], ["zoom"], 11, 8 / 12, 15, 1],
         "icon-allow-overlap": true,
         "icon-ignore-placement": false,
@@ -410,7 +410,7 @@ test("in dark mode the marks are edged in cream, the closure's stripes still in 
 test("mark image ids read back, and any other id is not a mark", () => {
   const [, , , diamond, closure] = markLayers(THEMES.light)[0].layout["icon-image"];
   assert.deepEqual(parseMarkId(diamond), { kind: "diamond", fill: "#D500F9", edge: "#F3EEE3" });
-  assert.deepEqual(parseMarkId(closure), { kind: "closure", fill: "#D500F9", ink: "#221F1A", edge: "#221F1A" });
+  assert.deepEqual(parseMarkId(closure), { kind: "closure", fill: "#D500F9", ink: "#201E1C", edge: "#201E1C" });
   const [, , , darkDiamond, darkClosure] = markLayers(THEMES.dark)[0].layout["icon-image"];
   assert.deepEqual(parseMarkId(darkDiamond), { kind: "diamond", fill: "#D500F9", edge: "#E9E3D8" });
   assert.deepEqual(parseMarkId(darkClosure), { kind: "closure", fill: "#D500F9", ink: "#11100E", edge: "#E9E3D8" });

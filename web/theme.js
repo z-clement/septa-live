@@ -9,9 +9,9 @@ export const THEMES = {
     land: "#F3EEE3", building: "#EBE4D6", park: "#D2E1BB", water: "#A6CAE6", civic: "#F0E7D3", industrial: "#ECE6DB",
     roadFill: "#FFFFFF", roadCasing: "#DED5C3", rail: "#B7AD9A", mapLabel: "#7C7261", halo: "#F3EEE3",
     network: "rgba(70,60,45,0.3)", stopFill: "#FFFFFF", stopStroke: "#3A342C",
-    ink: "#221F1A", secondary: "#6E675C", hairline: "#E8E2D6", sheet: "#FFFDF8",
-    plateOutline: "#FFFFFF", noTrip: "#A9A397", mapKeyStroke: "#FFFFFF",
-    field: "#FFFDF8", fieldText: "#7C7261", fieldStroke: "#DED5C3", closureInk: "#221F1A",
+    ink: "#201E1C", secondary: "#6A6661", hairline: "#E4E1DB", sheet: "#FDFCFA",
+    plateOutline: "#FFFFFF", noTrip: "#A5A29C", mapKeyStroke: "#FFFFFF",
+    field: "#FDFCFA", fieldText: "#757068", fieldStroke: "#D7D3CA", closureInk: "#201E1C",
     accent: "#1E6A5A", onAccent: "#FFFFFF", accentText: "#1E6A5A", tint: "#E3EEE9", youHalo: "rgba(30,106,90,0.14)",
   },
   dark: {

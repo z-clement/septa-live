@@ -33,22 +33,22 @@
 /* The colours the page itself uses, from THEMES in theme.js. */
 :root {
   --land: #F3EEE3;
-  --ink: #221F1A;
-  --secondary: #6E675C;
-  --sheet: #FFFDF8;
-  --hairline: #E8E2D6;
+  --ink: #201E1C;
+  --secondary: #6A6661;
+  --sheet: #FDFCFA;
+  --hairline: #E4E1DB;
   --accent-text: #1E6A5A;
   --accent: #1E6A5A;
   --on-accent: #FFFFFF;
   --tint: #E3EEE9;
-  --no-trip: #A9A397;
+  --no-trip: #A5A29C;
   /* DETOUR, the same in both modes. */
   --detour: #D500F9;
-  --closure-ink: #221F1A;
-  --field: #FFFDF8;
-  --field-stroke: #DED5C3;
+  --closure-ink: #201E1C;
+  --field: #FDFCFA;
+  --field-stroke: #D7D3CA;
   /* A row under the mouse: the ink, faint. */
-  --hover: rgb(34 31 26 / 0.045);
+  --hover: rgb(32 30 28 / 0.045);
   /* Dark mode edges the badges, so a near-black one doesn't sink into the sheet. */
   --badge-edge: transparent;
   /* The sheet's heights on a phone (a peek, resting, nearly full), and the panel's width on a wide screen. */

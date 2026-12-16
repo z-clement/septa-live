@@ -286,5 +286,5 @@ test("a light route is cased in its text colour in light mode; in dark mode ever
 test("a route without a colour is drawn in the grey of a vehicle with no trip", () => {
   const route = { key: "bus-47", label: "47", color: null, text_color: null, faded: false };
   const colours = routeLayers(THEMES.light, route).map((l) => l.paint["line-color"]);
-  assert.deepEqual(colours, ["#CEC9BD", "#F3EEE3", "#A9A397"]);
+  assert.deepEqual(colours, ["#CCC8C0", "#F3EEE3", "#A5A29C"]);
 });
