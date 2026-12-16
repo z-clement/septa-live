@@ -137,14 +137,11 @@ Esc (`escape`), and hover.
 ### Routes, stops and maps
 
 - **Search's open questions** (DESIGN.md, "Search"; `web/search.js`,
-  `web/searchpanel.js`, `web/place.js`): a metro station named after
-  its cross street alone ("Erie" on the B1, listed apart from Erie Av &
-  Broad St): join a station within 150 m of a corner to that place?; a
-  corner's signs repeat names (do the keys suffice?); same-named places
-  with no location to tell them apart ("broad st" lists Broad St & Main
-  St three times, in three towns); the place's title takes its street
-  order from its first stop, not from what the rider typed; the place's
-  map draws only its keys, no lines of its own.
+  `web/searchpanel.js`, `web/place.js`): the place's title takes its
+  street order from its first stop, not from what the rider typed; the
+  place's map draws only its keys, no lines of its own. "21.0 mi from
+  City Hall" is not yet seen by eye: check it fits the row beside a
+  long name.
 - **The metro's schedule:** the lines in neither live feed
   (`NO_LIVE_DATA`) say "No times", with no link; scheduled times, or a
   link to SEPTA's schedule once its address is checked, wait for a

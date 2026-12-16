@@ -101,8 +101,8 @@ function routeRow(route) {
   return item;
 }
 
-/** A matching place: a stop's square, its name, its distance when known, and the badges of its routes; the whole row opens it. */
-function placeRow({ name, metres, badges }, index) {
+/** A matching place: a stop's square, its name, its distance (from City Hall when the rider's isn't known), and the badges of its routes; the whole row opens it. */
+function placeRow({ name, metres, fromCityHall, badges }, index) {
   const row = element("li");
   const item = element("button", "search-place");
   item.type = "button";
@@ -112,7 +112,7 @@ function placeRow({ name, metres, badges }, index) {
   square.setAttribute("aria-hidden", "true");
   const head = element("span", "search-place-head");
   head.append(square, element("span", "search-place-name", name));
-  if (metres !== null) head.append(element("span", "search-place-distance", distanceLabel(metres)));
+  head.append(element("span", "search-place-distance", fromCityHall ? `${distanceLabel(metres)} from City Hall` : distanceLabel(metres)));
   item.append(head);
   if (badges.length > 0) {
     const list = element("span", "search-place-badges");
@@ -158,7 +158,7 @@ export function showSearchResults(view, text, placesFailed) {
   if (view.places.length > 0) {
     const list = element("ul", "search-places");
     list.append(...view.places.map(placeRow));
-    nodes.push(placesHead(view.places, view.places[0].metres !== null), list);
+    nodes.push(placesHead(view.places, !view.places[0].fromCityHall), list);
   }
   if (placesFailed) {
     nodes.push(element("p", "search-empty", "Stops can't be searched right now."));

@@ -6,6 +6,9 @@ import { listedOnce, MODES, routeBadge, routeGroups } from "./routes.js";
 /** Stops naming the same streets this close, in metres, are one place. */
 export const PLACE_METRES = 150;
 
+/** City Hall's `[lon, lat]`: places are measured from it when the rider's location isn't known, so same-named places in different towns can be told apart. */
+export const CITY_HALL = [-75.1636, 39.9525];
+
 /** Words a rider types that a stop's name leaves out. */
 const IGNORED = new Set(["and", "at"]);
 
@@ -163,18 +166,21 @@ export function placeName(place, query) {
  *
  * @param all places()'s.
  * @param position the rider's `[lon, lat]`, or null when unknown.
- * @returns `[{place, name, metres}]`, nearest first when `position` is
- *   known, else by name: `name` placeName()'s; `metres` from the rider to
- *   the place's position, or null when `position` is. Empty when nothing
- *   is left to match.
+ * @returns `[{place, name, metres, fromCityHall}]`, nearest first when
+ *   `position` is known, else by name: `name` placeName()'s; `metres` to
+ *   the place's position from the rider, or from CITY_HALL when
+ *   `position` is null, and then `fromCityHall` is true. Empty when
+ *   nothing is left to match.
  */
 export function matchPlaces(all, query, position) {
   const typed = queryWords(query);
   if (typed.length === 0) return [];
+  const fromCityHall = position === null;
+  const from = position ?? CITY_HALL;
   const found = all
     .filter((place) => matchesWords(typed, place.words))
-    .map((place) => ({ place, name: placeName(place, query), metres: position === null ? null : metresBetween(position, place.position) }));
-  found.sort((a, b) => (position !== null ? a.metres - b.metres : 0) || byName(a.name, b.name) || byName(a.place.stops[0], b.place.stops[0]));
+    .map((place) => ({ place, name: placeName(place, query), metres: metresBetween(from, place.position), fromCityHall }));
+  found.sort((a, b) => (fromCityHall ? 0 : a.metres - b.metres) || byName(a.name, b.name) || byName(a.place.stops[0], b.place.stops[0]));
   return found;
 }
 

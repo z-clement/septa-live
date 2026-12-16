@@ -367,7 +367,11 @@ What the page shows without the rider's location.
   pairs. What follows the streets ("- 2", "(midblock)") doesn't part a
   place: its sign keeps the full name. A place shows a square, its name with the streets in the order
   the rider typed them, its distance and the routes that stop there.
-  Same-named places further apart stay separate rows.
+  Same-named places further apart stay separate rows. With the rider's
+  location unknown, the distance is from City Hall ("21.0 mi from City
+  Hall"), so same-named places in different towns can be told apart. A
+  metro station named after its cross street alone ("Erie") stays its
+  own row: it is near more than one corner naming that street.
 - **Matching forgives spelling, not typos:** each typed word starts a
   word of the name, in any order; Ave, Avenue, Street, Road, Pike and
   Boulevard match SEPTA's Av, St, Rd, Pk and Blvd; "and" and "at" are

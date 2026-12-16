@@ -3,14 +3,14 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { routeGroups } from "../../web/routes.js";
-import { matchPlaces, matchRoutes, nameParts, placeName, places, PLACE_METRES, queryWords, searchView } from "../../web/search.js";
+import { distanceLabel } from "../../web/nearby.js";
+import { CITY_HALL, matchPlaces, matchRoutes, nameParts, placeName, places, PLACE_METRES, queryWords, searchView } from "../../web/search.js";
 import { stopEntries } from "../../web/stop.js";
 
 const fixture = (path) => JSON.parse(readFileSync(new URL(`../fixtures/${path}`, import.meta.url), "utf8"));
 const ROUTES = fixture("detours-routes/20261214T143904Z.json");
 const ENTRIES = stopEntries(fixture("detours-stops/20261214T143904Z.geojson"));
 const PLACES = places(ENTRIES);
-const CITY_HALL = [-75.1635, 39.9526];
 
 const labels = (query) => matchRoutes(ROUTES, query).map((r) => r.label);
 const found = (query, position = CITY_HALL) => matchPlaces(PLACES, query, position).map((f) => [f.name, f.place.stops]);
@@ -105,15 +105,30 @@ test("same-named stops farther apart are separate places, and a place lists ever
   ]);
 });
 
-test("with no location, places are listed by name, then first stop, and have no distance", () => {
+test("with no location, places are listed by name, then first stop, measured from City Hall", () => {
   const listed = matchPlaces(PLACES, "state rhawn", null);
   assert.deepEqual(
-    listed.map((f) => [f.name, f.place.stops[0], f.metres]),
+    listed.map((f) => [f.name, f.place.stops[0], Math.round(f.metres), f.fromCityHall]),
     [
-      ["State Rd & Rhawn St", "1016", null],
-      ["State Rd & Rhawn St", "26502", null],
+      ["State Rd & Rhawn St", "1016", 14895, true],
+      ["State Rd & Rhawn St", "26502", 14679, true],
     ],
   );
+  // Measured from the rider when known.
+  assert.deepEqual(
+    matchPlaces(PLACES, "state rhawn", [-75.03, 40.03]).map((f) => f.fromCityHall),
+    [false, false],
+  );
+});
+
+test("same-named places in different towns are told apart by their distance from City Hall", () => {
+  assert.deepEqual(CITY_HALL, [-75.1636, 39.9525]);
+  const listed = matchPlaces(PLACES, "broad main", null).map((f) => [f.name, f.place.stops[0], distanceLabel(f.metres)]);
+  assert.deepEqual(listed, [
+    ["Broad St & Main St", "16757", "25.0 mi"],
+    ["Broad St & Main St", "20098", "21.0 mi"],
+    ["Broad St & Main St", "30957", "23.7 mi"],
+  ]);
 });
 
 test("a place's stops are each within reach of every other, so a street of same-named stops doesn't chain", () => {
