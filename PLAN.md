@@ -12,15 +12,7 @@ new features wait for 1.1 (the backlog's last group).
 Next: the remaining backlog, in this order unless the user picks
 otherwise.
 
-1. **The real tablet check,** below: the user runs it and reports what
-   they find; the session fixes each finding as its own tested commit.
-2. Then "Still to design" (the look, revisited), "Data", and last 1.1.
-
-### Checks only the user can make
-
-- **A real tablet:** the sheet's drag, the keyboard over it, the
-  rider's location, and the locate and follow buttons where the map's
-  corner stands on the sheet.
+1. "Still to design" (the look, revisited), then "Data", and last 1.1.
 
 Design work: discovery questions with a recommendation. A bigger change
 then gets a rough board checked by eye (`look.mjs`); a minor one (a
@@ -71,7 +63,6 @@ Esc (`escape`), and hover.
 - **The back chevron picked from the keyboard** closes its panel and the
   focus falls to the page; Esc moves it to what is left on top
   (`focusLeftOnTop` in `web/main.js`), the chevron could too.
-- A real tablet is under "Checks only the user can make".
 
 ### Near you
 
