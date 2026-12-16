@@ -37,7 +37,7 @@ import { loadPlaces, openSearch, pickPlace, pickResult, searchBack, showSearch }
 import { state } from "./app/state.js";
 import { loadStopRoutes, openStop, openStopRow, refreshArrivals, showStop, showStopLive, stopBack } from "./app/stop.js";
 import { markData, pathData, redraw } from "./app/style.js";
-import { openVehicle, refreshVehicleTrips, showVehicle, showVehicleLive, vehicleBack } from "./app/vehicle.js";
+import { openVehicle, pickStop, refreshVehicleTrips, showVehicle, showVehicleLive, vehicleBack } from "./app/vehicle.js";
 
 createMap();
 setUpMapControls();
@@ -48,7 +48,7 @@ setUpRoutes({ onPick: openRoute, onClear: () => openRoute(null) });
 setUpDirections({ onFollow: openVehicle, onDirection: openDirection, onStop: openStop });
 setUpStopPanel({ onClose: closeToOverview, onStopBack: stopBack, onFollow: openVehicle, onStopRow: openStopRow });
 setUpPlacePanel({ onClose: closeToOverview, onPlaceBack: placeBack, onNearbyFollow: openNearbyFollow, onStop: openStop });
-setUpVehiclePanel({ onClose: closeToOverview, onVehicleBack: vehicleBack });
+setUpVehiclePanel({ onClose: closeToOverview, onVehicleBack: vehicleBack, onStopPick: pickStop });
 setUpNearby({ onNearby: locate, onNearbyFollow: openNearbyFollow, onStop: openStop, onNearbyOpen: toggleNearby });
 
 setUpSearch({

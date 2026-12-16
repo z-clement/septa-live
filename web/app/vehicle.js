@@ -5,7 +5,8 @@ import { CAPSULES_LAYER, NOSES_LAYER, capsuleSpec, ringedSpec, takeoverSize } fr
 import { positionOf } from "../lib/directions.js";
 import { GLIDE_MS, glideEase } from "../lib/glide.js";
 import { clockTime } from "../lib/times.js";
-import { keptVehicle, positionLabel, riderPin, tripKey, tripStopLabel, vehicleDiagram, vehicleSign, withVehicle } from "../lib/vehicle.js";
+import { withStop } from "../lib/stop.js";
+import { choosableRows, keptVehicle, positionLabel, riderPin, tripKey, tripStopLabel, vehicleDiagram, vehicleSign, withVehicle } from "../lib/vehicle.js";
 import { FOLLOW_EDGE, VEHICLE_LINES_SOURCE, WAY_STOPS_SOURCE, nearEdge, vehicleFrame, vehicleLines } from "../lib/vehiclemap.js";
 import { joinVehicles } from "../lib/vehicles.js";
 import { showVehiclePanel } from "../ui/vehicle.js";
@@ -17,7 +18,7 @@ import { setTimesFailed } from "./notices.js";
 import { badgeOf } from "./route.js";
 import { fileDetours, fileDirections, fileLines, loadRouteFiles } from "./routefiles.js";
 import { state } from "./state.js";
-import { showStopLive, stopPosition } from "./stop.js";
+import { showStop, showStopLive, stopPosition } from "./stop.js";
 import { redraw } from "./style.js";
 
 /** The open vehicle: in the feed, or `gone` from it (keptVehicle); null when none is open or the feed hasn't listed it. */
@@ -176,7 +177,9 @@ export function showVehicleLive() {
         rows: labelled(diagram.next.rows),
       }
     );
-  showVehicleView({ ...view, diagram: { rows: labelled(diagram.rows), next, later: diagram.later } });
+  const choosable = choosableRows(diagram.rows, state.stops);
+  const rows = labelled(diagram.rows).map((row, i) => ({ ...row, choosable: choosable[i] }));
+  showVehicleView({ ...view, diagram: { rows, next, later: diagram.later } });
 }
 
 /**
@@ -312,6 +315,29 @@ export function openVehicle(id, replace = false) {
   state.vehiclePushed = true;
   history[replace ? "replaceState" : "pushState"](null, "", address(withVehicle(location.search, id)));
   showVehicle();
+}
+
+/**
+ * Make the stop `id` the open vehicle's rider's stop, as if the vehicle
+ * had been opened from it: the stop's panel goes under the vehicle's, and
+ * the map frames the two and follows again.
+ */
+export function pickStop(id) {
+  if (state.vehicleId === null || id === state.stopId) return;
+  // The vehicle's entry becomes the stop's, and the vehicle's goes over it, so the chevron and Back land on the stop.
+  const stopAlone = withVehicle(withStop(location.search, id), null);
+  history.replaceState(null, "", address(stopAlone));
+  history.pushState(null, "", address(withVehicle(stopAlone, state.vehicleId)));
+  // The stop's entry stands where the vehicle's did, so its chevron can go back in history when the vehicle's could.
+  state.stopPushed = state.vehiclePushed;
+  state.vehiclePushed = true;
+  state.stopId = id;
+  // Closing the stop returns to the view from before the vehicle, as when the stop was opened first.
+  state.viewBeforeStop ??= state.viewBeforeVehicle;
+  showStop();
+  state.vehicleFramed = false;
+  state.following = true;
+  showVehicleLive();
 }
 
 /** Close the vehicle panel without a history entry: the vehicle goes from the address. */

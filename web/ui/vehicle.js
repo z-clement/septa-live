@@ -52,7 +52,7 @@ function vehicleHead({ badge, direction, ringed, plain }) {
   return head;
 }
 
-/** A stop on the vehicle's trip, with this vehicle's time there. */
+/** A stop on the vehicle's trip, with this vehicle's time there; its name a button when a tap can make it the rider's stop. */
 function tripStop(row, extra) {
   const classes = ["stop", ...extra];
   if (row.name === null) classes.push("unnamed");
@@ -60,9 +60,14 @@ function tripStop(row, extra) {
   if (row.rider) classes.push("rider");
   if (row.after) classes.push("after");
   const item = element("li", classes.join(" "));
-  item.dataset.stop = row.stop_id;
   if (row.rider) item.append(stopKey());
-  item.append(element("span", "stop-name", row.name ?? "Unnamed stop"));
+  const name = element(row.choosable ? "button" : "span", "stop-name", row.name ?? "Unnamed stop");
+  if (row.choosable) {
+    name.type = "button";
+    // Names the stop, so a rebuild gives the focus back to the same stop's button, not to whichever now stands at its index.
+    name.dataset.stop = row.stop_id;
+  }
+  item.append(name);
   const cell = element("span", row.label.quiet ? "stop-time quiet" : "stop-time");
   cell.append(element("span", "time-value", row.label.value));
   if (row.label.unit !== null) cell.append(element("span", "time-unit", row.label.unit));
@@ -169,7 +174,8 @@ function tripDiagram({ rows, next, later }, capsule) {
  *   null; `pinned` the rider's stop under the sign as `{name, label,
  *   passed, listed}` (riderPin()'s, with tripStopLabel()'s `label`;
  *   `listed` whether the diagram has its row), or null; `diagram` vehicleDiagram()'s `{rows, next, later}`, each row
- *   with tripStopLabel()'s `label`, and `next` as `{color, turn, rows}`
+ *   with tripStopLabel()'s `label`, each of `rows` with
+ *   choosableRows()'s `choosable`, and `next` as `{color, turn, rows}`
  *   (the next route's colour, or null; `turn.leaves` with `clock`, its
  *   time as clockTime() reads it, or null), or null while it loads;
  *   `note` text in place of the diagram, or null. Or null to hide the
@@ -217,16 +223,27 @@ export function showVehiclePanel(view) {
 }
 
 /**
- * Make the vehicle panel's × and back chevron work, and the rider's pinned
- * stop scroll the diagram to its row.
+ * Make the vehicle panel's × and back chevron work, the rider's pinned
+ * stop scroll the diagram to its row, and a stop's name in the diagram
+ * make it the rider's stop.
  *
  * @param onClose called when the × is picked.
  * @param onVehicleBack called when the back chevron is picked.
+ * @param onStopPick called with a `stop_id` when a stop's name is picked.
  */
-export function setUpVehiclePanel({ onClose, onVehicleBack }) {
-  document.getElementById("vehicle-panel").addEventListener("click", (e) => {
+export function setUpVehiclePanel({ onClose, onVehicleBack, onStopPick }) {
+  const panel = document.getElementById("vehicle-panel");
+  panel.addEventListener("click", (e) => {
     if (e.target.closest(".panel-close") !== null) onClose();
     else if (e.target.closest(".panel-back") !== null) onVehicleBack();
     else if (e.target.closest("button.trip-pin") !== null) scrollToRider();
+    else {
+      const name = e.target.closest("button.stop-name");
+      if (name === null) return;
+      const held = document.activeElement === name;
+      onStopPick(name.dataset.stop);
+      // The picked stop's name is no longer a button: the focus it held goes to the pinned row rather than the page.
+      if (held && !panel.contains(document.activeElement)) panel.querySelector("button.trip-pin")?.focus({ preventScroll: true });
+    }
   });
 }

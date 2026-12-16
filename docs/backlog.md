@@ -4,45 +4,6 @@ Open work: known gaps, things not yet checked, and ideas. Finished work
 is in `git log`; the design rules are in [design.md](design.md). Within a
 section, items are in no particular order.
 
-## Next: choosing a stop ahead in the vehicle panel
-
-A tap on a stop ahead in the vehicle panel's diagram makes it the
-rider's stop, and the panel acts as if opened from it. The decisions are
-in [design.md](design.md), "The vehicle panel" ("A tap on a stop ahead").
-
-What is there already:
-
-- "Opened from a stop" is `state.stopId` set while `state.vehicleId` is:
-  the address holds both (`?stop=` and `&vehicle=`), and the stop's
-  panel is open under the vehicle's. Setting `state.stopId` from the
-  vehicle panel so opens the stop's panel under it too; pinning without
-  that would need a rider's stop of its own in `web/app/state.js`.
-- The pure side already takes the rider's stop: `vehicleDiagram`,
-  `tripStops` and `riderPin` in `web/lib/vehicle.js` (a stop the current
-  trip doesn't list is looked for on the next trip), and
-  `vehicleLines`, `stopsToRider` and `vehicleFrame` in
-  `web/lib/vehiclemap.js`.
-- `web/app/vehicle.js` frames and follows on `followedStop()`, and
-  tracks "Passed" in `riderSeen` and `state.riderPassed`, each keyed on
-  the vehicle and the stop. A stop under the vehicle not yet framed
-  (`state.stopFramed`) frames itself through `showStopLive`.
-- Each diagram row is an `li.stop` with `data-stop` (`tripStop` in
-  `web/ui/vehicle.js`), classed `bypassed` when skipped and `after` past
-  the rider's stop. It answers no tap. The panel's clicks go through one
-  listener in `setUpVehiclePanel`, whose callbacks `web/main.js` passes.
-- History: `openVehicle` pushes an entry, and `vehicleBack` goes back in
-  history when it did. For the chevron and Back to land on the picked
-  stop, the pick replaces the vehicle's entry with the stop's and pushes
-  the vehicle's again over it.
-
-To build, in the three layers: which rows can be chosen as a pure
-function in `web/lib/vehicle.js`, tested in `tests/web/vehicle.test.js`
-against the fixtures; the tap as a new callback in `web/ui/vehicle.js`;
-the pick in `web/app/vehicle.js`, wired in `web/main.js`. Check by eye: a
-pick after opening from the map, from a route's diagram and from a link;
-Back and the chevron after a pick; moving a pin, from a pick and from a
-panel opened from a stop; the vehicle passing the picked stop.
-
 ## Not yet checked by eye
 
 Each of these is built, but hasn't been seen in a real browser in every
@@ -58,7 +19,10 @@ state. Worth a look when working nearby.
   follow take-over's motion; two capsules close together on the map; a
   turn row with no destination; a next trip whose route file can't be
   read; a vehicle whose trips fail to load (the map falls back to the
-  stop's or route's lines).
+  stop's or route's lines); a picked stop the vehicle then passes
+  ("Passed", and the map following the vehicle alone); a pick on a touch
+  screen, where the focus should stay put rather than ring the pinned
+  row.
 - **Near you at a busy corner:** the plates' sides chosen again after a
   zoom, and the long leader on the tablet and wide layouts, where
   `PLATE_ROOM` may not hold a plate whole.
