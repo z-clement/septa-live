@@ -22,6 +22,8 @@ export const VEHICLE_ZOOM = 13.5;
 const FIT_PADDING = 40;
 /** How much less close a frame comes on a wide screen, whose map has room for the neighbourhood. */
 export const WIDE_ZOOM_OUT = 1;
+/** The data's credits, ahead of the map tiles' own in the attribution: one entry, as MapLibre sorts its entries. */
+const CREDITS = 'Live data: SEPTA | Routes and detours: <a href="https://phldetours.fyi/" target="_blank">phldetours.fyi</a> | Not affiliated with SEPTA';
 
 const darkScheme = matchMedia("(prefers-color-scheme: dark)");
 export const theme = () => (darkScheme.matches ? THEMES.dark : THEMES.light);
@@ -35,7 +37,7 @@ export function createMap() {
     container: "map",
     style: styleFor(theme()),
     ...HOME,
-    attributionControl: { compact: true },
+    attributionControl: { compact: true, customAttribution: CREDITS },
     hash: true,
     // Capsules stay level and their noses point by compass bearing, so north stays up.
     dragRotate: false,
