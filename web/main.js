@@ -1223,10 +1223,12 @@ function openStop(id, replace = false) {
   showStop();
 }
 
-/** The back chevron: back to where the panel was opened, or, when it was opened from a link, close it in place. */
+/** The back chevron: back to where the panel was opened, or, when it was opened from a link, close it in place. Returns whether it went back in history. */
 function stopBack() {
-  if (stopPushed) history.back();
+  const pushed = stopPushed;
+  if (pushed) history.back();
   else closeStopInPlace();
+  return pushed;
 }
 
 /** The route keys of each of the place's stops, by `stop_id`, once routes.json is loaded; null until then. */
@@ -1377,10 +1379,12 @@ function closePlaceInPlace() {
   showPlaceView();
 }
 
-/** The place's back chevron: back to where it was opened, or, when it was opened from a link, close it in place. */
+/** The place's back chevron: back to where it was opened, or, when it was opened from a link, close it in place. Returns whether it went back in history. */
 function placeBack() {
-  if (placePushed) history.back();
+  const pushed = placePushed;
+  if (pushed) history.back();
   else closePlaceInPlace();
+  return pushed;
 }
 
 /** Clear the place when a route opens in its stead; returns the `location.search` without it. */
@@ -1680,10 +1684,12 @@ function closeVehicleInPlace() {
   showVehicle();
 }
 
-/** The vehicle panel's back chevron: back to where it was opened, or, when it was opened from a link, close it in place. */
+/** The vehicle panel's back chevron: back to where it was opened, or, when it was opened from a link, close it in place. Returns whether it went back in history. */
 function vehicleBack() {
-  if (vehiclePushed) history.back();
+  const pushed = vehiclePushed;
+  if (pushed) history.back();
   else closeVehicleInPlace();
+  return pushed;
 }
 
 /** The stops Near you's routes read times at, so far as their files have loaded. */
@@ -1911,14 +1917,15 @@ function openSearch() {
   loadPlaces();
 }
 
-/** The chevron: back to before search, or, when the page opened on it, close it in place. */
+/** The chevron: back to before search, or, when the page opened on it, close it in place. Returns whether it went back in history. */
 function searchBack() {
   if (searchPushed) {
     history.back();
-    return;
+    return true;
   }
   setSearchOpen(false);
   history.replaceState(null, "", location.href);
+  return false;
 }
 
 /**
@@ -1999,13 +2006,33 @@ setUpSearch({
   onPlace: pickPlace,
 });
 
-/** Esc: close search, else the top panel, as its back chevron does, else the route on view. */
+/**
+ * Give the focus to the back chevron of the panel left on top, else the route field's ×, else the search button.
+ * The wide overview shows none of them, and focusing its search field would open search, so there the focus stays put.
+ */
+function focusLeftOnTop() {
+  const candidates = [document.querySelector("#sheet-body > section:not([hidden]) .panel-back"), document.getElementById("route-clear"), document.getElementById("search-open")];
+  candidates.find((c) => c?.checkVisibility())?.focus({ preventScroll: true });
+}
+
+/** Close search, else the top panel, as its back chevron does, else the route on view; returns whether the close waits for popstate. */
+function closeTop() {
+  if (!document.getElementById("search").hidden) return searchBack();
+  if (vehicleId !== null) return vehicleBack();
+  if (stopId !== null) return stopBack();
+  if (placeIds !== null) return placeBack();
+  if (focus !== null) openRoute(null);
+  return false;
+}
+
+/** Esc: closeTop(), and a focus left on something hidden by the close moves to what is now on top. */
 function escape() {
-  if (!document.getElementById("search").hidden) searchBack();
-  else if (vehicleId !== null) vehicleBack();
-  else if (stopId !== null) stopBack();
-  else if (placeIds !== null) placeBack();
-  else if (focus !== null) openRoute(null);
+  const held = document.activeElement;
+  const moveFocus = () => {
+    if (held !== null && held !== document.body && !held.checkVisibility()) focusLeftOnTop();
+  };
+  if (closeTop()) addEventListener("popstate", moveFocus, { once: true });
+  else moveFocus();
 }
 
 addEventListener("keydown", (e) => {

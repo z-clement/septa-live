@@ -12,11 +12,9 @@ new features wait for 1.1 (the backlog's last group).
 Next: the remaining backlog, in this order unless the user picks
 otherwise.
 
-1. **Esc with the focus inside a closing panel** (under "The laptop,
-   desktop and tablet layout").
-2. **The real tablet check,** below: the user runs it and reports what
+1. **The real tablet check,** below: the user runs it and reports what
    they find; the session fixes each finding as its own tested commit.
-3. Then "Still to design" (the look, revisited), "Data", and last 1.1.
+2. Then "Still to design" (the look, revisited), "Data", and last 1.1.
 
 ### Checks only the user can make
 
@@ -70,9 +68,9 @@ sheet over the map from 600 px (`sheetCover`, `clearOfSheet` in
 `web/main.js`), search in the panel's head, `WIDE_ZOOM_OUT`, `/` and
 Esc (`escape`), and hover.
 
-- **Esc with the focus inside a closing panel:** the focus falls to the
-  page. It moves instead to the panel left on top, or to the route field
-  when no panel is left.
+- **The back chevron picked from the keyboard** closes its panel and the
+  focus falls to the page; Esc moves it to what is left on top
+  (`focusLeftOnTop` in `web/main.js`), the chevron could too.
 - A real tablet is under "Checks only the user can make".
 
 ### Near you
