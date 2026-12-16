@@ -1,6 +1,7 @@
 // The search screen: its button on the map, the field, and the results.
 
 import { distanceLabel } from "../lib/nearby.js";
+import { element } from "./dom.js";
 import { modeGroups, paintBadge } from "./routes.js";
 
 /**
@@ -79,13 +80,6 @@ export function focusSearch() {
 
 /** The field's text. */
 export const searchText = () => document.getElementById("search-input").value;
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 /** A matching route: its badge and long name, the whole row a button that opens it. */
 function routeRow(route) {
