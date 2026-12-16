@@ -197,6 +197,16 @@ After the items above, once what is built is polished:
   overview, a route's view, search): listed first in Near you, the
   overview's sheet and search before anything is typed; saved and
   unsaved by a star in the route's field.
+- **Detours in words on a route's view:** a banner at the head of the
+  sheet for each detour or closure in effect on the route, read at a
+  glance without finding it on the map or the diagram. Today a detour
+  shows only on the diagram of the direction on view (its branch and
+  "Detour via ..." row), so one in the other direction, or below the
+  fold, goes unseen. Each banner could say the direction, the streets
+  it takes, the stops it bypasses and until when (its dates and daily
+  hours), and tapping it could pick that direction and scroll to the
+  branch. Its wording and look are to settle in
+  [design.md](design.md) (A route's view) first.
 - **Gaps on a route's view:** the minutes between each vehicle and the
   next in a direction, from the live feed alone, so bunching shows.
 - **A vehicle's trail:** the positions seen since the page opened, faint
