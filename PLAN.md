@@ -12,33 +12,17 @@ new features wait for 1.1 (the backlog's last group).
 Next: the remaining backlog, in this order unless the user picks
 otherwise.
 
-1. **Final checks: the ones only the user can make,** below. Every
-   headless check is done. The user runs these on their devices and
-   reports what they find; the session fixes each finding as its own
-   tested commit and moves the item out of this list. Two decisions also
-   wait for the user: where the focus goes after Esc closes a panel
-   (under "The laptop, desktop and tablet layout") and the `www` address
-   (under "Publishing").
-2. Then "Still to design" (the look, revisited), "Data", and last 1.1.
+1. **Esc with the focus inside a closing panel** (under "The laptop,
+   desktop and tablet layout").
+2. **The real tablet check,** below: the user runs it and reports what
+   they find; the session fixes each finding as its own tested commit.
+3. Then "Still to design" (the look, revisited), "Data", and last 1.1.
 
 ### Checks only the user can make
 
-- **A real phone:** the sheet's drag (a flick's feel, the list coasting
-  after a drag down, the map keeping its top as the sheet moves, a drag
-  while the map glides to a followed vehicle); the locate button's
-  first tap with the browser's prompt, and with the location denied
-  (Near you says so, the map stays); Near you's remembered permission on
-  a later visit and a tap on the rider's ring; a tap on a vehicle on the
-  map; installing (the Android prompt, Add to Home Screen on iOS, the
-  icon under the launcher's mask, the page opening standalone with the
-  bars in the land's colour, light and dark).
 - **A real tablet:** the sheet's drag, the keyboard over it, the
   rider's location, and the locate and follow buttons where the map's
   corner stands on the sheet.
-- **A real mouse:** the faint tint on the panel's rows under the
-  pointer (headless Brave reports no fine pointer).
-- **The Worker's logs** (Cloudflare dashboard): "different request
-  context" warnings or hung requests (see "Publishing").
 
 Design work: discovery questions with a recommendation. A bigger change
 then gets a rough board checked by eye (`look.mjs`); a minor one (a
@@ -78,15 +62,6 @@ route's other direction (faded), and the 250 ms take-over
   2-minute old-position threshold against more snapshots; a near-black
   route's diagram line is hard to see in dark mode.
 
-### The map's buttons, motion and the sheet
-
-- **The sheet's drag** (`setUpDrag` in `web/sheet.js`, `web/snap.js`;
-  headless Brave's emulated touches come too slowly to show a short
-  flick; `FLICK`'s speed, `resizeKeepingTop`): on a real phone, under
-  "Checks only the user can make".
-- **The locate and follow buttons:** on a real phone and tablet, under
-  "Checks only the user can make".
-
 ### The laptop, desktop and tablet layout
 
 Built (DESIGN.md, "Layout"): the side panel from 1024 px (`WIDE` in
@@ -96,17 +71,12 @@ sheet over the map from 600 px (`sheetCover`, `clearOfSheet` in
 Esc (`escape`), and hover.
 
 - **Esc with the focus inside a closing panel:** the focus falls to the
-  page. It could move to the panel left on top, or to the route field.
-- A real tablet and a real mouse (the tint was seen only with its rules
-  lifted out of the media query: the `forcehover` step) are under
-  "Checks only the user can make".
+  page. It moves instead to the panel left on top, or to the route field
+  when no panel is left.
+- A real tablet is under "Checks only the user can make".
 
 ### Near you
 
-- **On a real phone** (`web/nearby.js`; in `web/main.js` `locate`,
-  `showNearbyLive`, `refreshNearbyArrivals`; the sheet's `showNearby`):
-  under "Checks only the user can make". Check again after the
-  redesign.
 - **Marks at a busy corner, not yet seen by eye:** the sides chosen
   again after a zoom (`zoomend` in `web/main.js`), and the long leader
   (`PLATE_LEADER_LONG`) on the tablet and wide layouts, where
@@ -131,17 +101,10 @@ Esc (`escape`), and hover.
 
 ### Publishing
 
-- **The `www` address:** `www.live.phldetours.fyi` has no certificate
-  over https; it matters only if anything links to it.
-- **The Worker's logs** (Cloudflare dashboard, the user's to read):
-  "different request context" warnings or hung requests.
-  `createFeedCache` (`worker/feeds.js`) shares one fetch between
-  requests; if the logs show either, hand the shared fetch to
+- **The Worker's logs** showed no "different request context" warnings
+  or hung requests; `createFeedCache` (`worker/feeds.js`) shares one
+  fetch between requests. If either appears, hand the shared fetch to
   `ctx.waitUntil` so it outlives the request that started it.
-- **Installing, not yet seen on a phone** (`web/manifest.webmanifest`,
-  `web/icons/`): the install prompt on Android, Add to Home Screen on
-  iOS, the icon under each launcher's mask, and the page opening
-  standalone with the bars in the land's colour, light and dark.
 
 ### Still to design
 
