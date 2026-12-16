@@ -33,13 +33,16 @@ tablet, wide screen, mouse); what is left is that it looks generic.
   (`sketch2-enamel`/`-highvis`/`-poster`, `sketch3-spruce`/`-oxblood`/
   `-umber`), and `look.mjs`, the settled look's pieces that every board
   draws from.
-- **Next step:** discovery questions to the user, each with a
-  recommendation: what "distinct" should feel like (a reference point
-  in Philadelphia's own signage, print or places, not other apps); which
-  foundations stay (type, the cream map, spruce, the keylines); the
-  name; the icon. Then two or three rough boards of the same screen
-  (the overview and a stop panel, light and dark) in the candidate
-  looks, compared by eye; then DESIGN.md's "Foundations", then the code.
+- **Chosen (Sketch 17, `board17.mjs`):** enamel signs pushed further;
+  every foundation stays, dark mode included. The page's neutrals at
+  half their warmth, keylines on every sign-like mark, and a solid
+  plate for the open stop's sign, in mixed case. Bolder type and caps
+  were tried and left out: harder to read. The page was already flat.
+  Now in DESIGN.md's "Foundations".
+- **Next step:** the chosen look into `web/page.css` (the light
+  neutrals, the search field's and stop keys' keylines, the stop
+  panel's plate), checked by eye; then the name, then the icon drawn in
+  the chosen look.
 
 Design work: discovery questions with a recommendation. A bigger change
 then gets a rough board checked by eye (`look.mjs`); a minor one (a

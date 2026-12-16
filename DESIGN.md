@@ -52,8 +52,16 @@ data belong to septa-live alone. Each app keeps its own name and logo.
   - **Magenta** (`#D500F9`, which no route uses) marks detours and
     closures, in both apps. A closure is magenta and ink barricade
     stripes, so it doesn't rely on colour alone.
-- **Shape:** rounded corners, and a thin keyline inside plates and route
-  badges, like an enamel sign.
+  - **The page's neutrals** (ink, greys, the panels, hairlines, fields)
+    carry half the warmth of the map's: an off-white, not a cream, so
+    the cream reads as the map's own and the page has no golden cast.
+- **Shape:** rounded corners, and a thin keyline inside every sign-like
+  mark, like an enamel sign: plates, route badges, vehicles, the search
+  field and the map's stop keys.
+  - **The open stop's sign is a solid plate:** the accent, with white
+    letters in mixed case and a white keyline. It is the only solid
+    plate on a screen; signs in lists and the rider's stop in a list of
+    stops stay tinted, so a screen of several stops stays calm.
 - **Themes:** light and dark, following the device's setting. Dark mode
   is a warm neutral near-black, not tinted blue; marks on the map get a
   cream outline that sets them off from it.
@@ -405,7 +413,8 @@ What the page shows without the rider's location.
   the screen. The map keeps the rest.
 - **Its head is the stop's sign:** the key it had in search, else a
   stop's square on the accent (Near you and a route's diagram have no
-  letters), and the name.
+  letters), and the name, on the solid plate ("Shape"). The key is
+  inverted on it: the accent on white.
 - **Under the sign:** the distance and the age of the live data
   ("Updated 8 s ago"). The age is left out when no route at the stop
   has live data, since it would say nothing about them. Wheelchair
