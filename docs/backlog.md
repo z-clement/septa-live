@@ -190,5 +190,10 @@ After the items above, once what is built is polished:
   push, so a service worker and a server, against two decisions in
   [architecture.md](architecture.md#decisions).
 - **Spanish** for the page's words.
+- **Share features,** and with them the map's view in a shared link:
+  the address keeps `#zoom/lat/lon`, so a link copied after Near you is
+  centred near the rider (the README's "Privacy"). A share button could
+  build its link from what is open and leave the view out, or keep it
+  only once the rider has moved the map.
 - **SEPTA's service alerts and elevator outages:** the README rules out
   alerts; listed in case that changes.
