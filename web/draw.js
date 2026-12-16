@@ -253,8 +253,8 @@ const KEY_BASELINE = 5.6;
 
 /**
  * A stop's mark: its square, centred in the image, a leader up and to the
- * right, and the key at the leader's end, on the accent, outlined like the
- * map's other keys. The key holds `letter` when given (a stop near the
+ * right, and the key at the leader's end, on the accent with a keyline,
+ * outlined like the map's other keys. The key holds `letter` when given (a stop near the
  * rider), else a stop's square (the stop panel's stop).
  */
 function stopKey({ fill, stroke, leader, accent, onAccent, edge, letter = null }, ratio) {
@@ -282,6 +282,14 @@ function stopKey({ fill, stroke, leader, accent, onAccent, edge, letter = null }
   ctx.roundRect(kx - KEY_SIDE / 2, ky - KEY_SIDE / 2, KEY_SIDE, KEY_SIDE, KEY_RADIUS);
   ctx.fillStyle = accent;
   ctx.fill();
+  const lined = KEY_SIDE - 2 * KEYLINE_INSET;
+  ctx.beginPath();
+  ctx.roundRect(kx - lined / 2, ky - lined / 2, lined, lined, KEY_RADIUS - KEYLINE_INSET + 0.5);
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = onAccent;
+  ctx.globalAlpha = 0.8;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
   ctx.fillStyle = onAccent;
   if (letter === null) {
     const inner = KEY_SIDE * KEY_INNER;
