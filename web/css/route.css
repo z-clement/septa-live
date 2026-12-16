@@ -1,0 +1,297 @@
+/* A route's view: the direction picker, the stop diagram, detour branches and vehicles. */
+
+/* The direction on view: lifted onto the sheet, with a keyline. */
+#direction .direction-plate[aria-pressed="true"] {
+  background: var(--sheet);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  color: var(--ink);
+}
+
+.direction-plate .direction-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.direction-plate .direction-under {
+  font-size: 12.5px;
+}
+
+.direction-empty {
+  margin: 12px 0;
+  color: var(--secondary);
+  font-size: 15px;
+}
+
+/* The line diagram: each stop a square on a line in the route's colour. */
+.stops {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stops-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stops-age {
+  color: var(--secondary);
+  font-size: 12.5px;
+}
+
+.stop {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 9px 0 9px 34px;
+  font-size: 16px;
+  line-height: 18px;
+}
+
+.stop-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.stop-time {
+  flex: none;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.time-value {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.time-unit {
+  margin-left: 2px;
+  color: var(--secondary);
+  font-size: 12.5px;
+}
+
+.stop-time.quiet .time-value {
+  color: var(--secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* A scheduled time: lighter and smaller than a live one, so it never reads as live. */
+.scheduled .time-value {
+  color: var(--secondary);
+  font-weight: 500;
+}
+
+.stop-time.scheduled .time-value {
+  font-size: 16px;
+}
+
+.scheduled .time-unit {
+  margin-left: 3px;
+}
+
+.stop::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 9px;
+  width: 4px;
+  background: var(--route, var(--no-trip));
+}
+
+.stop:first-child::before {
+  top: 50%;
+}
+
+.stop:last-child::before {
+  bottom: 50%;
+}
+
+.stop:only-child::before {
+  display: none;
+}
+
+.stop::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 10px;
+  height: 10px;
+  translate: 0 -50%;
+  border: 2px solid var(--ink);
+  background: var(--sheet);
+}
+
+.stop.unnamed .stop-name {
+  color: var(--secondary);
+}
+
+/*
+ * A detour on the diagram: the stretch it skips faded and dashed with its
+ * stops hollow, as on the map, and a magenta branch beside it.
+ */
+/* Worked out on each row too, so a row on another route (a vehicle's next trip) takes its own colour. */
+.stops,
+.stops > li {
+  --line: var(--route, var(--no-trip));
+  --faded-line: color-mix(in srgb, var(--line) 40%, var(--sheet));
+  --dashed-line: repeating-linear-gradient(var(--faded-line) 0 5px, transparent 5px 9px);
+}
+
+.stop.bypassed::before,
+.detour-via::before {
+  background: var(--dashed-line);
+}
+
+/* The line is solid down to the stop the branch leaves at, and from the one it rejoins at. */
+.stop.branch-leave::before {
+  background: linear-gradient(var(--line) 50%, transparent 50%), var(--dashed-line);
+}
+
+.stop.branch-rejoin::before {
+  background: linear-gradient(transparent 50%, var(--line) 50%), var(--dashed-line);
+}
+
+.stop.branch-leave.branch-rejoin::before {
+  background: var(--dashed-line);
+}
+
+.stop.bypassed::after {
+  border: 2px dashed color-mix(in srgb, var(--secondary) 60%, var(--sheet));
+}
+
+.stop.bypassed .stop-name {
+  color: var(--secondary);
+}
+
+.detour-via {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0 8px 34px;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.detour-via::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 9px;
+  width: 4px;
+}
+
+.detour-via:first-child::before {
+  top: 50%;
+}
+
+.detour-diamond {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  rotate: 45deg;
+  background: var(--detour);
+}
+
+/* The branch runs left of the line, curving off it at the stop before the stretch and back at the stop after. */
+.branch {
+  position: absolute;
+  left: -5px;
+  width: 16px;
+  border-left: 4px solid var(--detour);
+  box-sizing: border-box;
+}
+
+.branch.through {
+  top: 0;
+  bottom: 0;
+}
+
+.branch.leave {
+  top: 50%;
+  bottom: 0;
+  border-top: 4px solid var(--detour);
+  border-top-left-radius: 10px;
+}
+
+.branch.rejoin {
+  top: 0;
+  bottom: 50%;
+  border-bottom: 4px solid var(--detour);
+  border-bottom-left-radius: 10px;
+}
+
+/*
+ * Vehicles on the diagram: on the line between two rows, or on the branch,
+ * over the rows below. The first capsule is centred on the line; on the
+ * branch it is kept inside the sheet's padding.
+ */
+.diagram-vehicles {
+  position: absolute;
+  z-index: 1;
+  left: 11px;
+  display: flex;
+  gap: 2px;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.diagram-vehicles.at-bottom {
+  top: 100%;
+}
+
+.diagram-vehicles.at-middle {
+  top: 50%;
+}
+
+.diagram-vehicles.on-branch {
+  left: -3px;
+}
+
+/* A vehicle on the diagram follows it; its touch area reaches past the capsule, for a finger. */
+.diagram-vehicle {
+  position: relative;
+  display: block;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.diagram-vehicle::after {
+  content: "";
+  position: absolute;
+  inset: -12px -4px;
+}
+
+.diagram-vehicle > canvas {
+  display: block;
+}
+
+.diagram-vehicles > :first-child {
+  margin-left: calc(-1 * var(--half));
+}
+
+.diagram-vehicles.on-branch > :first-child {
+  margin-left: max(-1 * var(--half), -12px);
+}
+
+/* A stop on the diagram opens its panel. */
+#direction .stop-name {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  line-height: inherit;
+}
+

@@ -1,0 +1,379 @@
+/* Near you: the routes list and the stops near the rider. */
+
+/* The routes list and the stops near the rider give way to the route on view. */
+.has-route #routes,
+.has-route #nearby,
+#nearby[hidden] {
+  display: none;
+}
+
+#nearby {
+  margin-bottom: 22px;
+}
+
+#nearby .section-label {
+  margin-top: 4px;
+}
+
+/* The offer to show the stops near the rider, in the accent. */
+#nearby .nearby-offer {
+  display: block;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nearby-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A route near the rider: its badge, then a line per direction. */
+.nearby-route {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0 11px;
+}
+
+/* The rule between routes starts at the lines, past the badges. */
+.nearby-route + .nearby-route::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 56px;
+  right: 0;
+  height: 1px;
+  background: var(--hairline);
+}
+
+.nearby-route {
+  cursor: pointer;
+}
+
+#nearby .nearby-toggle {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.nearby-toggle .badge {
+  display: block;
+  box-sizing: border-box;
+  min-width: 44px;
+  height: 34px;
+  font-size: 18px;
+  line-height: 34px;
+  text-align: center;
+}
+
+.nearby-toggle .badge.stacked {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  line-height: 1;
+}
+
+.nearby-toggle .badge-under {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.nearby-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.nearby-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A direction: its triangle, destination (cut short, to keep a line), distance and next time. */
+.nearby-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  cursor: pointer;
+}
+
+.nearby-destination {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.nearby-destination.quiet {
+  color: var(--secondary);
+  font-weight: 500;
+}
+
+.nearby-distance {
+  flex: none;
+  color: var(--secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Wide enough for "No live time", so every route's distances line up. */
+.nearby-line .row-times {
+  min-width: 78px;
+}
+
+.nearby-line .row-next .time-value {
+  font-size: 22px;
+  line-height: 24px;
+}
+
+.nearby-line .row-next .time-unit {
+  font-size: 12px;
+}
+
+.nearby-line .row-next.scheduled .time-value {
+  font-size: 18px;
+}
+
+/* An opened route: its long name and a chevron to fold it, then each direction in full. */
+.nearby-open-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+}
+
+.nearby-long-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--secondary);
+  font-size: 15px;
+  line-height: 18px;
+}
+
+.nearby-fold {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: 0 4px 0 0;
+  border-top: 2px solid var(--secondary);
+  border-left: 2px solid var(--secondary);
+  rotate: 45deg;
+  translate: 0 3px;
+}
+
+.nearby-directions {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nearby-direction {
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--hairline);
+}
+
+.nearby-direction-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.nearby-direction-head .direction-text {
+  flex: 1;
+}
+
+/* The direction's nearest stop: a tinted row that opens the stop's panel. */
+#nearby .nearby-stop-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 10px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--tint);
+}
+
+.nearby-stop-square {
+  flex: none;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--ink);
+  background: var(--sheet);
+}
+
+.nearby-stop-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.nearby-stop-name.unnamed {
+  color: var(--secondary);
+  font-weight: 500;
+}
+
+.nearby-stop-chevron {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid var(--accent-text);
+  border-right: 2px solid var(--accent-text);
+  rotate: 45deg;
+  margin-right: 3px;
+}
+
+.nearby-note {
+  margin: 8px 0 0;
+  color: var(--secondary);
+  font-size: 14px;
+}
+
+.nearby-route .row-closure {
+  margin: 4px 0 0;
+}
+
+#nearby button {
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+#nearby .time-follow {
+  display: inline-flex;
+  align-items: baseline;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+#direction[hidden] {
+  display: none;
+}
+
+#direction button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* A direction's compass arrow: a triangle pointing the way it runs. */
+.compass {
+  flex: none;
+  width: 9px;
+  height: 9px;
+}
+
+.compass[data-compass] {
+  background: currentColor;
+  clip-path: polygon(50% 8%, 100% 92%, 0 92%);
+}
+
+.compass[data-compass="east"] {
+  rotate: 90deg;
+}
+
+.compass[data-compass="south"] {
+  rotate: 180deg;
+}
+
+.compass[data-compass="west"] {
+  rotate: 270deg;
+}
+
+.direction-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.direction-under {
+  color: var(--secondary);
+}
+
+.direction-pick {
+  margin-top: 6px;
+}
+
+.direction-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 4px 14px 2px;
+  box-shadow: 0 1px 0 var(--hairline);
+}
+
+.direction-row .compass {
+  width: 12px;
+  height: 12px;
+}
+
+.direction-row .direction-title {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.direction-row .direction-under {
+  font-size: 14px;
+}
+
+/* The chevron that says the row opens something. */
+.direction-row::after {
+  content: "";
+  flex: none;
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border: solid var(--secondary);
+  border-width: 1.8px 1.8px 0 0;
+  rotate: 45deg;
+}
+
+.direction-switch {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 18px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--hairline);
+}
+
+#direction .direction-plate {
+  flex: 1 1 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 7px;
+  color: var(--secondary);
+}
+

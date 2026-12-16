@@ -1,0 +1,55 @@
+/* A stop's square, on the map and in lists. */
+
+/* A stop is a square, on the map and in lists. */
+.place-square {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  box-sizing: border-box;
+  border: 1.8px solid var(--ink);
+  background: var(--sheet);
+}
+
+.search-place-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.search-place-distance {
+  flex: none;
+  color: var(--secondary);
+  font-size: 13px;
+}
+
+.search-place-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 7px 0 0 23px;
+}
+
+.search-place-badges .badge {
+  min-width: 32px;
+  height: 22px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  font-size: 12px;
+  line-height: 22px;
+  text-align: center;
+  cursor: inherit;
+}
+
+.search-place-badges .badge::after {
+  inset: 2px;
+  border-radius: 3px;
+}
+
+.search-empty {
+  margin: 8px 0;
+  color: var(--secondary);
+  font-size: 15px;
+}
+

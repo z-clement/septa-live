@@ -1,0 +1,125 @@
+/* Hover, then the tablet layout, then the wide layout; these come last so they win. */
+
+/* A row under the mouse, the whole of what a click opens, out into the sheet's gutters. */
+@media (hover: hover) and (pointer: fine) {
+  #stop-panel .panel-row:hover,
+  #place-panel [data-stop]:hover,
+  .nearby-route:not(.open):hover,
+  .nearby-stop-row:hover,
+  #direction .stop:has(.stop-name:hover),
+  .search-route:hover,
+  .search-place:hover {
+    background: var(--hover);
+    box-shadow: -16px 0 0 var(--hover), 16px 0 0 var(--hover);
+  }
+}
+
+/*
+ * A tablet in portrait: the phone's sheet, narrower than the map and over
+ * it, so the map keeps the whole width. Its controls stand on the sheet's
+ * resting height, where sheetCover() in main.js measures it.
+ */
+@media (min-width: 600px) and (max-width: 1023px) {
+  #map {
+    inset: 0;
+  }
+
+  #map .maplibregl-ctrl-bottom-right {
+    bottom: var(--sheet-rest);
+  }
+
+  .sheet-peek #map .maplibregl-ctrl-bottom-right {
+    bottom: var(--sheet-peek);
+  }
+
+  #sheet {
+    left: calc(50% - 240px);
+    right: auto;
+    width: 480px;
+    overflow: hidden;
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 0 0 1px var(--hairline);
+  }
+}
+
+/* Last, so it overrides the rules above. The width matches WIDE in ui/sheet.js. */
+@media (min-width: 1024px) {
+  #map {
+    inset: 0 0 0 var(--panel);
+  }
+
+  /* Its top is the head, which holds search or the route on view; the body scrolls below it. */
+  #sheet,
+  #sheet.expanded,
+  .sheet-peek #sheet {
+    top: 0;
+    right: auto;
+    width: var(--panel);
+    height: auto;
+    box-sizing: border-box;
+    padding-top: 62px;
+    box-shadow: 1px 0 0 var(--hairline);
+  }
+
+  #sheet-handle,
+  #search-open {
+    display: none;
+  }
+
+  #sheet-body {
+    --body-top: 8px;
+  }
+
+  #notice,
+  .has-route #notice {
+    top: max(12px, env(safe-area-inset-top));
+    left: calc(var(--panel) + 12px);
+  }
+
+  /* The route on view hides the head's field, so the search button stands beside it as the way into search. */
+  .has-route #search-open {
+    display: block;
+    top: 12px;
+    right: auto;
+    left: calc(var(--panel) - 54px);
+  }
+
+  #route-field {
+    top: 12px;
+    right: auto;
+    width: calc(var(--panel) - 74px);
+  }
+
+  /* Open, in the panel's place; the map stays in view. */
+  #search {
+    right: auto;
+    width: var(--panel);
+    box-shadow: 1px 0 0 var(--hairline);
+  }
+
+  /* Closed, only its field, in the panel's head; picking it opens search. */
+  #search[hidden] {
+    display: flex;
+    bottom: auto;
+    box-shadow: none;
+  }
+
+  #search[hidden] #search-back,
+  #search[hidden] #search-results,
+  .has-route #search[hidden] {
+    display: none;
+  }
+
+  #search-head {
+    padding-top: 12px;
+  }
+
+  #search[hidden] #search-head {
+    padding-left: 12px;
+  }
+
+  /* Plain, like the route field, until search opens. */
+  #search[hidden] #search-field {
+    box-shadow: var(--field-edge);
+  }
+}

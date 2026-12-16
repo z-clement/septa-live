@@ -1,0 +1,127 @@
+/* The panels that take the sheet (stop, place, vehicle), with the close and back buttons. */
+
+/* The stop panel takes the sheet; the route's view and the routes list wait under it. */
+#stop-panel[hidden],
+.has-stop #direction,
+.has-stop #nearby,
+.has-stop #routes,
+.has-stop #route-note {
+  display: none;
+}
+
+/* A place takes the sheet as a stop does, and waits under a stop or vehicle opened from it. */
+#place-panel[hidden],
+.has-place #direction,
+.has-place #nearby,
+.has-place #routes,
+.has-place #route-note,
+.has-stop #place-panel,
+.has-vehicle #place-panel {
+  display: none;
+}
+
+/* The place's head: its name, with no key, since each of its stops has one. */
+.place-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.place-stop {
+  margin-top: 14px;
+}
+
+/* A stop's sign opens its panel; the plate is the stop panel's, kept from the panel's plain buttons. */
+#place-panel .place-sign {
+  width: 100%;
+  padding: 6px 12px 6px 11px;
+  background: var(--tint);
+}
+
+.place-sign .panel-name {
+  flex: 1;
+  font-size: 17px;
+}
+
+.place-distance {
+  flex: none;
+  color: var(--secondary);
+  font-size: 13px;
+}
+
+/* The vehicle panel takes the sheet in turn, over a stop panel it was opened from. */
+#vehicle-panel[hidden],
+.has-vehicle #stop-panel,
+.has-vehicle #direction,
+.has-vehicle #nearby,
+.has-vehicle #routes,
+.has-vehicle #route-note {
+  display: none;
+}
+
+#stop-panel button,
+#place-panel button,
+#vehicle-panel button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#stop-panel .panel-back,
+#place-panel .panel-back,
+#vehicle-panel .panel-back {
+  flex: none;
+  width: 22px;
+  height: 44px;
+  margin-left: -6px;
+}
+
+/* The × back to the overview, at the head's right. */
+#stop-panel .panel-close,
+#place-panel .panel-close,
+#vehicle-panel .panel-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+}
+
+/* Drawn as the route field's ×, which also returns to the overview. */
+.panel-close svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: var(--hairline);
+  fill: none;
+  stroke: var(--secondary);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.panel-back svg {
+  display: block;
+  width: 12px;
+  height: 20px;
+  margin: 0 auto;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+

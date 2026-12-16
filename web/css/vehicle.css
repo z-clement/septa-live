@@ -1,0 +1,272 @@
+/* The vehicle panel. */
+
+/* The vehicle's sign: a neutral plate keyed in the route's colour; the tinted plate is the rider's stop. */
+.vehicle-sign {
+  background: color-mix(in srgb, var(--route, var(--no-trip)) 6%, var(--sheet));
+}
+
+.vehicle-sign::after {
+  border-color: color-mix(in srgb, var(--route, var(--no-trip)) 45%, transparent);
+}
+
+.vehicle-sign .badge {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 40px;
+  height: 30px;
+  font-size: 17px;
+  line-height: 30px;
+  text-align: center;
+}
+
+.vehicle-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.vehicle-title.quiet {
+  color: var(--secondary);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* The followed vehicle's ringed capsule, as on the map; its width follows the number. */
+.vehicle-ringed {
+  flex: none;
+  margin: -4px 0;
+}
+
+/* A vehicle with no route: its grey capsule, as on the map. */
+.vehicle-no-route {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--no-trip);
+}
+
+/* The vehicle at the top of its trip's line, which runs down from it. */
+.trip-vehicle {
+  position: relative;
+  height: 24px;
+}
+
+.trip-vehicle::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  bottom: 0;
+  left: 9px;
+  width: 4px;
+  background: var(--line);
+}
+
+.trip-vehicle > canvas {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 11px;
+  translate: -50% -50%;
+}
+
+/* The rider's stop on its tinted plate with its key; the stops after it fade. */
+.trip-stops .stop.rider {
+  scroll-margin-bottom: 12px;
+  background: var(--tint);
+  box-shadow: -10px 0 0 var(--tint), 10px 0 0 var(--tint);
+  font-weight: 700;
+}
+
+.trip-stops .stop.rider::after {
+  display: none;
+}
+
+.trip-stops .stop.rider .panel-key {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: -1px;
+  translate: 0 -50%;
+}
+
+.trip-stops .stop.after .stop-name,
+.trip-stops .stop.after .stop-time,
+.trip-turn.after .direction-text {
+  opacity: 0.5;
+}
+
+/* The sign, its facts and the rider's stop stay put while the diagram scrolls; over the sheet's gutters and top padding too, so no row shows around them. */
+.vehicle-top {
+  position: sticky;
+  z-index: 2;
+  top: calc(-1 * var(--body-top));
+  margin: calc(-1 * var(--body-top)) -16px 0;
+  padding: var(--body-top) 16px 6px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--sheet);
+}
+
+/* The rider's stop pinned under the sign: its row from the diagram, lifted out. Over the panel's reset of its buttons. */
+#vehicle-panel .trip-pin {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  width: calc(100% + 20px);
+  align-items: center;
+  gap: 12px;
+  margin: 6px -10px 0;
+  padding: 9px 10px;
+  border-radius: 6px;
+  background: var(--tint);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.trip-pin::after {
+  content: "";
+  position: absolute;
+  inset: 2.5px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 4.5px;
+  pointer-events: none;
+}
+
+.trip-pin .panel-key {
+  margin-left: -1px;
+}
+
+.trip-pin.unnamed .stop-name {
+  color: var(--secondary);
+}
+
+/* Passed: faded, as the stops past the rider's are. */
+.trip-pin.passed {
+  opacity: 0.5;
+}
+
+/* The layover between trips: a dotted line from the last stop, through the turn row, to the next trip's first. */
+.trip-stops {
+  --dotted-line: repeating-linear-gradient(var(--line) 0 3px, transparent 3px 7px);
+}
+
+.trip-stops .stop.trip-end::before {
+  background: linear-gradient(var(--line) 50%, transparent 50%), var(--dotted-line);
+}
+
+.trip-stops .stop.trip-start::before {
+  top: 0;
+  background: linear-gradient(transparent 50%, var(--line) 50%), repeating-linear-gradient(var(--line) 0 3px, transparent 3px 7px);
+}
+
+.trip-turn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 10px 0 10px 34px;
+}
+
+.trip-turn::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 9px;
+  width: 4px;
+  background: var(--dotted-line);
+}
+
+/* The turn: a ring on the line with a turning arrow in it. */
+.turn-mark {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 1px;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  translate: 0 -50%;
+  border: 2.5px solid var(--line);
+  border-radius: 50%;
+  background: var(--sheet);
+}
+
+.turn-mark svg {
+  display: block;
+  width: 11px;
+  height: 11px;
+  margin: 2px auto 0;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.turn-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.turn-title .badge {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 32px;
+  height: 22px;
+  font-size: 14px;
+  line-height: 22px;
+  text-align: center;
+}
+
+/* The arrow stays on the first line when the turn's line wraps. */
+.trip-turn .row-under {
+  align-items: flex-start;
+}
+
+.trip-turn .row-under .compass {
+  margin-top: 4px;
+}
+
+.trip-later {
+  margin: 4px 0 0 34px;
+  color: var(--secondary);
+  font-size: 13.5px;
+}
+
+.row-reason {
+  padding-top: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.row-reason.quiet {
+  color: var(--secondary);
+}
+
+#notice {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  /* Clear of the search button. */
+  right: 62px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--sheet);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--ink);
+  font-size: 15px;
+  white-space: pre-line;
+}
+
+#map .map-button[hidden] {
+  display: none;
+}
+

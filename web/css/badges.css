@@ -1,0 +1,41 @@
+/* Route badges. */
+
+/* A route's badge: a rounded square in its colour, with an enamel keyline. */
+.badge {
+  position: relative;
+  min-width: 40px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--route, var(--no-trip));
+  box-shadow: inset 0 0 0 1px var(--badge-edge);
+  color: var(--route-text, var(--ink));
+  font: 700 15px/30px "Barlow", system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.badge::after {
+  content: "";
+  position: absolute;
+  inset: 2.5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+/* A route with no line to draw. */
+.badge.faded {
+  opacity: 0.4;
+}
+
+#sheet button:focus-visible,
+#route-field button:focus-visible,
+#search-open:focus-visible,
+#search button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+

@@ -1,0 +1,75 @@
+/* The locate and follow buttons on the map. */
+
+/* Locate and follow: plates of the search button's family, stacked in line with it above the attribution. */
+#map .map-button {
+  margin: 0 12px 8px 0;
+}
+
+#map .map-button button {
+  display: block;
+  width: 42px;
+  height: 42px;
+  padding: 9px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--field);
+  box-shadow: var(--field-edge);
+  cursor: pointer;
+}
+
+#map .map-button svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+#map .map-button .dot {
+  fill: var(--ink);
+  stroke: none;
+}
+
+/* Spruce marks the rider: the map is centred on them. */
+#map .locate.centred svg {
+  stroke: var(--accent-text);
+}
+
+/* Following: the plate in ink, its ring and dot in the field's colour. */
+#map .follow button[aria-pressed="true"] {
+  background: var(--ink);
+  box-shadow: none;
+}
+
+#map .follow button[aria-pressed="true"] svg {
+  stroke: var(--field);
+}
+
+#map .follow button[aria-pressed="true"] .dot {
+  fill: var(--field);
+}
+
+#map .map-button button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+#map .maplibregl-ctrl-attrib,
+#map .maplibregl-ctrl-attrib.maplibregl-compact {
+  background: var(--sheet);
+  color: var(--secondary);
+  font-family: inherit;
+}
+
+#map .maplibregl-ctrl-attrib a {
+  color: var(--secondary);
+}
+
+@media (prefers-color-scheme: dark) {
+  #map .maplibregl-ctrl-attrib-button {
+    filter: invert(1);
+  }
+}
+
