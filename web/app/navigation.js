@@ -73,13 +73,17 @@ function closeTop() {
   return false;
 }
 
-/** Esc: closeTop(), and a focus left on something hidden by the close moves to what is now on top. */
-function escape() {
+/**
+ * Run `close`, then move a focus it left on something hidden to what is now on top.
+ *
+ * @param close a back handler, such as `stopBack`; returns whether the close waits for popstate.
+ */
+export function closeKeepingFocus(close) {
   const held = document.activeElement;
   const moveFocus = () => {
     if (held !== null && held !== document.body && !held.checkVisibility()) focusLeftOnTop();
   };
-  if (closeTop()) addEventListener("popstate", moveFocus, { once: true });
+  if (close()) addEventListener("popstate", moveFocus, { once: true });
   else moveFocus();
 }
 
@@ -93,7 +97,7 @@ export function setUpNavigation() {
       e.preventDefault();
       focusSearch();
     } else if (e.key === "Escape") {
-      escape();
+      closeKeepingFocus(closeTop);
     }
   });
 

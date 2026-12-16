@@ -20,7 +20,7 @@ import { loadDetours, loadRoutes } from "./app/data.js";
 import { poll, showLive } from "./app/live.js";
 import { createMap, map, resizeKeepingTop, theme } from "./app/map.js";
 import { everyWhileShown } from "./app/timers.js";
-import { address, closeToOverview, setUpNavigation } from "./app/navigation.js";
+import { address, closeKeepingFocus, closeToOverview, setUpNavigation } from "./app/navigation.js";
 import {
   loadNearbyRoutes,
   locate,
@@ -47,14 +47,14 @@ setUpNearbyMap();
 setUpSheet({ onMapArea: resizeKeepingTop });
 setUpRoutes({ onPick: openRoute, onClear: () => openRoute(null) });
 setUpDirections({ onFollow: openVehicle, onDirection: openDirection, onStop: openStop });
-setUpStopPanel({ onClose: closeToOverview, onStopBack: stopBack, onFollow: openVehicle, onStopRow: openStopRow });
-setUpPlacePanel({ onClose: closeToOverview, onPlaceBack: placeBack, onNearbyFollow: openNearbyFollow, onStop: openStop });
-setUpVehiclePanel({ onClose: closeToOverview, onVehicleBack: vehicleBack, onStopPick: pickStop });
+setUpStopPanel({ onClose: closeToOverview, onStopBack: () => closeKeepingFocus(stopBack), onFollow: openVehicle, onStopRow: openStopRow });
+setUpPlacePanel({ onClose: closeToOverview, onPlaceBack: () => closeKeepingFocus(placeBack), onNearbyFollow: openNearbyFollow, onStop: openStop });
+setUpVehiclePanel({ onClose: closeToOverview, onVehicleBack: () => closeKeepingFocus(vehicleBack), onStopPick: pickStop });
 setUpNearby({ onNearby: locate, onNearbyFollow: openNearbyFollow, onStop: openStop, onNearbyOpen: toggleNearby });
 
 setUpSearch({
   onOpen: openSearch,
-  onBack: searchBack,
+  onBack: () => closeKeepingFocus(searchBack),
   onQuery: showSearch,
   onRoute: (key) => pickResult({ route: key }),
   onPlace: pickPlace,

@@ -131,6 +131,7 @@ data belong to Curbside alone. Each app keeps its own name and logo.
     maximum zoom about one level lower, so the neighbourhood shows.
   - **Keyboard:** everything is reached with Tab; `/` puts the cursor in
     search, and Esc closes the top panel, as its back chevron does.
+    After either, a focus on what closed moves to what is now on top.
   - **Hover:** a pointer cursor over the map's capsules and stops, and a
     faint tint on the panel's rows under the mouse. The map has no
     tooltips: a click opens the panel.

@@ -4,27 +4,6 @@ Open work: known gaps, things not yet checked, and ideas. Finished work
 is in `git log`; the design rules are in [design.md](design.md). Within a
 section, items are in no particular order.
 
-## Next: the focus after a back chevron
-
-A panel's back chevron picked from the keyboard closes the panel, and
-the focus falls to the page, since the chevron it was on is hidden. Esc
-already moves it to what is left on top: `escape()` in
-`web/app/navigation.js` runs `closeTop()`, then, if the focused element
-is no longer visible, `focusLeftOnTop()` (at once, or after `popstate`
-when the close went back in history).
-
-The back handlers (`stopBack`, `placeBack`, `vehicleBack`, and
-`searchBack` for search's chevron) each return whether they went back
-in history, as `closeTop()` does. Next step: split `escape()` into an
-exported `closeKeepingFocus(close)` that takes any of them, use it for
-Esc, and wrap the chevrons' callbacks in `web/main.js` with it
-(`onStopBack`, `onPlaceBack`, `onVehicleBack`, and search's `onBack`).
-Check by eye with the keyboard: a stop opened from a route's view, a
-vehicle opened from a stop, and a stop opened from a link (closed in
-place, with no history step); the focus lands on the chevron or field
-now on top, with its ring. A chevron picked by mouse or touch should
-not ring anything new.
-
 ## Not yet checked by eye
 
 Each of these is built, but hasn't been seen in a real browser in every
@@ -48,6 +27,9 @@ state. Worth a look when working nearby.
   network panel while hidden; on return, fresh times and positions at
   once; a vehicle's "Passed" across the gap, for a picked stop it passed
   while the tab was hidden.
+- **The focus after a back chevron** (`closeKeepingFocus`) in Firefox
+  and Safari: seen in Chromium only, where the keyboard rings what is
+  now on top and a mouse or touch rings nothing.
 - **Near you at a busy corner:** the plates' sides chosen again after a
   zoom, and the long leader on the tablet and wide layouts, where
   `PLATE_ROOM` may not hold a plate whole.
