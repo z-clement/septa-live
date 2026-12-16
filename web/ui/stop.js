@@ -1,0 +1,110 @@
+// The stop panel: a stop's sign and facts, and its routes with their times
+// (docs/design.md, "The stop panel").
+
+import { SVG, element, focusWithin, refocus, svg } from "./dom.js";
+import { backButton, closeButton, panelRow, stopKey } from "./panel.js";
+import { liftFromPeek } from "./sheet.js";
+
+/** The access symbol with a slash through it, drawn in the text's colour. */
+function noAccessSymbol() {
+  const node = svg("-7 -10 16 18", ["M0.8,-3.6V0.8H4.6L6.2,5", "M-2,-1.2A4.6,4.6 0 1 0 4.4,3.8", "M-5,6L7.5,-8.5"]);
+  node.classList.add("no-access");
+  const head = document.createElementNS(SVG, "circle");
+  head.setAttribute("cx", "1.5");
+  head.setAttribute("cy", "-6.5");
+  head.setAttribute("r", "1.6");
+  node.append(head);
+  return node;
+}
+
+/** The panel's head: the back chevron and the stop's sign, on the solid plate. */
+function panelHead(name, letter) {
+  const head = element("div", "panel-head");
+  const sign = element("div", "panel-sign solid");
+  const title = element("h2", name === null ? "panel-name unnamed" : "panel-name", name ?? "Unnamed stop");
+  sign.append(stopKey(letter), title);
+  head.append(backButton(), sign, closeButton());
+  return head;
+}
+
+/** The facts under the sign: the data's age, and step-free access when it isn't the usual yes. */
+function panelFacts(age, wheelchair) {
+  const facts = element("div", "panel-facts");
+  if (age !== null) facts.append(element("p", "panel-age", age));
+  if (wheelchair === false) {
+    const line = element("p", "panel-access");
+    line.append(noAccessSymbol(), document.createTextNode("No step-free boarding"));
+    facts.append(line);
+  } else if (wheelchair === null) {
+    facts.append(element("p", "panel-access quiet", "Step-free access not known"));
+  }
+  return facts;
+}
+
+/**
+ * Show the stop panel in the sheet, in place of what it holds, or hide it.
+ * The same panel as the one shown changes nothing, so the every-second
+ * recount touches the page only when a time's label changes.
+ *
+ * @param view `{name, letter, wheelchair, age, rows, note}`: the stop's
+ *   name (null when unknown), its key's letter (null for a stop's square)
+ *   and `wheelchair` (true, false or null); the age
+ *   line (null to leave it out); `rows` as `[{row, display}]`, stopRows()'s
+ *   and rowDisplay()'s, or null while they load; `note` text in place of
+ *   rows, or null. Or null to hide the panel.
+ */
+export function showStopPanel(view) {
+  const panel = document.getElementById("stop-panel");
+  document.body.classList.toggle("has-stop", view !== null);
+  panel.hidden = view === null;
+  const key = JSON.stringify(view);
+  if (panel.dataset.shown === key) return;
+  const opening = panel.dataset.shown === undefined || panel.dataset.shown === "null";
+  panel.dataset.shown = key;
+  const kept = focusWithin(panel);
+  panel.replaceChildren();
+  if (view === null) return;
+  panel.append(panelHead(view.name, view.letter), panelFacts(view.age, view.wheelchair));
+  if (view.note !== null) panel.append(element("p", "direction-empty", view.note));
+  if (view.rows !== null) {
+    const list = element("ul", "panel-rows");
+    list.append(...view.rows.map(panelRow));
+    panel.append(list);
+  }
+  refocus(panel, kept);
+  // A stop opens at the panel's head.
+  if (opening) {
+    document.getElementById("sheet-body").scrollTop = 0;
+    liftFromPeek();
+  }
+}
+
+/**
+ * Make the stop panel's × and back chevron work, a time with a dot follow
+ * its vehicle, and a row open its route.
+ *
+ * @param onClose called when the × is picked.
+ * @param onStopBack called when the back chevron is picked.
+ * @param onFollow called with a `vehicle_id` when a time with a dot is picked.
+ * @param onStopRow called with a route key and `direction_id` (or null) when a row is picked.
+ */
+export function setUpStopPanel({ onClose, onStopBack, onFollow, onStopRow }) {
+  document.getElementById("stop-panel").addEventListener("click", (e) => {
+    if (e.target.closest(".panel-close") !== null) {
+      onClose();
+      return;
+    }
+    if (e.target.closest(".panel-back") !== null) {
+      onStopBack();
+      return;
+    }
+    const time = e.target.closest("[data-vehicle]");
+    if (time !== null) {
+      onFollow(time.dataset.vehicle);
+      return;
+    }
+    // The whole row opens the route; its button is the way in for a keyboard or screen reader.
+    const row = e.target.closest(".panel-row");
+    if (row !== null) onStopRow(row.dataset.route, row.dataset.direction === "" ? null : Number(row.dataset.direction));
+  });
+}

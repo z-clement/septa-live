@@ -1,0 +1,232 @@
+// The vehicle panel: the vehicle's sign, its rider's stop pinned, and the
+// stops of its trip (docs/design.md, "The vehicle panel").
+
+import { paintCanvas } from "./draw.js";
+import { directionLabel, element, focusWithin, refocus, setText, svg } from "./dom.js";
+import { paintBadge } from "./routes.js";
+import { backButton, closeButton, stopKey } from "./panel.js";
+import { liftFromPeek } from "./sheet.js";
+
+/** The vehicle panel's head: the back chevron and the vehicle's sign, on a neutral plate keyed in the route's colour. */
+function vehicleHead({ badge, direction, ringed, plain }) {
+  const head = element("div", "panel-head");
+  const sign = element("div", "panel-sign vehicle-sign");
+  if (ringed !== null) {
+    // The map's mark for the followed vehicle leads its sign, where a route's view leads with the badge.
+    const canvas = paintCanvas(ringed, window.devicePixelRatio || 1);
+    canvas.classList.add("vehicle-ringed");
+    if (badge === null) canvas.setAttribute("aria-hidden", "true");
+    else {
+      canvas.setAttribute("role", "img");
+      canvas.setAttribute("aria-label", badge.label);
+    }
+    sign.append(canvas);
+  } else if (badge === null) {
+    const mark = element("span", "vehicle-no-route");
+    mark.setAttribute("aria-hidden", "true");
+    sign.append(mark);
+  } else {
+    const plate = element("span");
+    paintBadge(plate, { ...badge, faded: false });
+    sign.append(plate);
+  }
+  const text = element("div", "direction-text");
+  if (plain) {
+    text.append(element("h2", "vehicle-title", plain.title), element("span", "row-under", plain.under));
+  } else if (direction === null) {
+    text.append(element("h2", "vehicle-title quiet", badge === null ? "No route listed" : "Direction unavailable right now"));
+  } else {
+    const { title, under } = directionLabel(direction);
+    text.append(element("h2", "vehicle-title", title));
+    if (under !== null) {
+      const line = element("span", "row-under");
+      const arrow = element("span", "compass");
+      arrow.setAttribute("aria-hidden", "true");
+      if (direction.compass !== null) arrow.dataset.compass = direction.compass;
+      line.append(arrow, document.createTextNode(under));
+      text.append(line);
+    }
+  }
+  sign.append(text);
+  head.append(backButton(), sign, closeButton());
+  return head;
+}
+
+/** A stop on the vehicle's trip, with this vehicle's time there. */
+function tripStop(row, extra) {
+  const classes = ["stop", ...extra];
+  if (row.name === null) classes.push("unnamed");
+  if (row.skipped) classes.push("bypassed");
+  if (row.rider) classes.push("rider");
+  if (row.after) classes.push("after");
+  const item = element("li", classes.join(" "));
+  item.dataset.stop = row.stop_id;
+  if (row.rider) item.append(stopKey());
+  item.append(element("span", "stop-name", row.name ?? "Unnamed stop"));
+  const cell = element("span", row.label.quiet ? "stop-time quiet" : "stop-time");
+  cell.append(element("span", "time-value", row.label.value));
+  if (row.label.unit !== null) cell.append(element("span", "time-unit", row.label.unit));
+  item.append(cell);
+  return item;
+}
+
+/**
+ * The rider's stop pinned under the sign, as its row in the diagram; a
+ * button that scrolls to that row when the diagram lists it.
+ */
+function tripPin({ name, label, passed, listed }) {
+  const classes = ["trip-pin"];
+  if (name === null) classes.push("unnamed");
+  if (passed) classes.push("passed");
+  const pin = element(listed ? "button" : "div", classes.join(" "));
+  if (listed) pin.type = "button";
+  pin.append(stopKey(), element("span", "stop-name", name ?? "Unnamed stop"));
+  const cell = element("span", label.quiet ? "stop-time quiet" : "stop-time");
+  cell.append(element("span", "time-value", label.value));
+  if (label.unit !== null) cell.append(element("span", "time-unit", label.unit));
+  pin.append(cell);
+  return pin;
+}
+
+/**
+ * Scroll the vehicle panel's diagram to the rider's stop, at the sheet's
+ * foot: the stops before it are the ones to see, and the panel's top stays
+ * over the head of the diagram.
+ */
+function scrollToRider() {
+  document.querySelector("#vehicle-panel .stop.rider")?.scrollIntoView({ block: "end", behavior: "smooth" });
+}
+
+/** The turn row before the next trip: its badge when the route changes, "Then to" its destination, its direction and when it leaves. */
+function turnRow({ badge, direction, leaves }, after) {
+  const item = element("li", after ? "trip-turn after" : "trip-turn");
+  const mark = element("span", "turn-mark");
+  mark.setAttribute("aria-hidden", "true");
+  mark.append(svg("0 0 12 12", ["M3.5 10V5.5a2.5 2.5 0 0 1 5 0V8", "M6.5 6.5L8.5 8.5L10.5 6.5"]));
+  const text = element("span", "direction-text");
+  const title = element("span", "turn-title");
+  if (badge !== null) {
+    const plate = element("span");
+    paintBadge(plate, { ...badge, faded: false });
+    title.append(plate);
+  }
+  const { title: words } = direction === null ? { title: null } : directionLabel(direction);
+  title.append(document.createTextNode(words === null ? "Then on its next trip" : `Then ${words.charAt(0).toLowerCase()}${words.slice(1)}`));
+  text.append(title);
+  const parts = [];
+  if (direction?.destination !== null && direction?.name) parts.push(direction.name);
+  if (leaves !== null) parts.push(`leaves ${leaves.name ?? "its first stop"}${leaves.clock === null ? "" : ` at ${leaves.clock}`}`);
+  if (parts.length > 0) {
+    const line = element("span", "row-under");
+    const arrow = element("span", "compass");
+    arrow.setAttribute("aria-hidden", "true");
+    if (direction?.compass) arrow.dataset.compass = direction.compass;
+    line.append(arrow, document.createTextNode(parts.join(" · ")));
+    text.append(line);
+  }
+  item.append(mark, text);
+  return item;
+}
+
+/** The trip's stops ahead down a line, the vehicle at its top, then the next trip's after its turn row. */
+function tripDiagram({ rows, next, later }, capsule) {
+  const list = element("ol", "stops trip-stops");
+  list.setAttribute("aria-label", "Stops ahead");
+  const top = element("li", "trip-vehicle");
+  top.setAttribute("aria-hidden", "true");
+  if (capsule !== null) {
+    const ratio = window.devicePixelRatio || 1;
+    top.append(paintCanvas(capsule, ratio));
+  }
+  list.append(top);
+  rows.forEach((row, i) => list.append(tripStop(row, next !== null && i === rows.length - 1 ? ["trip-end"] : [])));
+  if (next !== null) {
+    list.append(turnRow(next.turn, rows.some((r) => r.rider || r.after)));
+    next.rows.forEach((row, i) => {
+      const item = tripStop(row, i === 0 ? ["next-trip", "trip-start"] : ["next-trip"]);
+      item.style.setProperty("--route", next.color ?? "var(--no-trip)");
+      list.append(item);
+    });
+  }
+  const box = document.createDocumentFragment();
+  box.append(list);
+  if (later) box.append(element("p", "trip-later", "Later stops: no live times yet"));
+  return box;
+}
+
+/**
+ * Show the vehicle panel in the sheet, in place of what it holds, or hide
+ * it. The position's age is written in place each second; the rest is
+ * rebuilt only when it changes.
+ *
+ * @param view `{sign, fleet, age, capsule, pinned, diagram, note}`: `sign`
+ *   vehicleSign()'s `{badge, direction}` with `ringed`, ringedSpec()'s
+ *   look to lead it (the badge leads while it is null), and optional
+ *   `plain` `{title, under}` written in place of the direction, or null
+ *   while unknown; the
+ *   vehicle's mode and number; the position's age (positionLabel()'s
+ *   text), or null; capsuleSpec()'s look for the top of the diagram, or
+ *   null; `pinned` the rider's stop under the sign as `{name, label,
+ *   passed, listed}` (riderPin()'s, with tripStopLabel()'s `label`;
+ *   `listed` whether the diagram has its row), or null; `diagram` vehicleDiagram()'s `{rows, next, later}`, each row
+ *   with tripStopLabel()'s `label`, and `next` as `{color, turn, rows}`
+ *   (the next route's colour, or null; `turn.leaves` with `clock`, its
+ *   time as clockTime() reads it, or null), or null while it loads;
+ *   `note` text in place of the diagram, or null. Or null to hide the
+ *   panel.
+ */
+export function showVehiclePanel(view) {
+  const panel = document.getElementById("vehicle-panel");
+  document.body.classList.toggle("has-vehicle", view !== null);
+  panel.hidden = view === null;
+  const key = JSON.stringify(view === null ? null : { ...view, age: undefined, ratio: window.devicePixelRatio || 1 });
+  if (panel.dataset.shown !== key) {
+    const opening = panel.dataset.shown === undefined || panel.dataset.shown === "null";
+    panel.dataset.shown = key;
+    const kept = focusWithin(panel);
+    panel.replaceChildren();
+    if (view === null) return;
+    if (view.sign !== null && view.sign.badge?.color) panel.style.setProperty("--route", view.sign.badge.color);
+    else panel.style.removeProperty("--route");
+    // The sign, its facts and the rider's stop stay at the sheet's top while the diagram scrolls.
+    const top = element("div", "vehicle-top");
+    if (view.sign !== null) top.append(vehicleHead(view.sign));
+    else {
+      const head = element("div", "panel-head");
+      head.append(backButton());
+      top.append(head);
+    }
+    const facts = element("div", "panel-facts");
+    facts.append(element("p", "panel-age"));
+    top.append(facts);
+    if (view.pinned !== null) top.append(tripPin(view.pinned));
+    panel.append(top);
+    if (view.note !== null) panel.append(element("p", "direction-empty", view.note));
+    if (view.diagram !== null) panel.append(tripDiagram(view.diagram, view.capsule));
+    refocus(panel, kept);
+    // A vehicle opens at its place on the diagram, the head of the panel.
+    if (opening) {
+      document.getElementById("sheet-body").scrollTop = 0;
+      liftFromPeek();
+    }
+  }
+  if (view === null) return;
+  // A sign that names the vehicle (`plain`) leaves the facts to the age alone.
+  const fleet = view.sign?.plain ? null : view.fleet;
+  setText(panel.querySelector(".panel-age"), [fleet, view.age].filter((x) => x !== null).join(" · "));
+}
+
+/**
+ * Make the vehicle panel's × and back chevron work, and the rider's pinned
+ * stop scroll the diagram to its row.
+ *
+ * @param onClose called when the × is picked.
+ * @param onVehicleBack called when the back chevron is picked.
+ */
+export function setUpVehiclePanel({ onClose, onVehicleBack }) {
+  document.getElementById("vehicle-panel").addEventListener("click", (e) => {
+    if (e.target.closest(".panel-close") !== null) onClose();
+    else if (e.target.closest(".panel-back") !== null) onVehicleBack();
+    else if (e.target.closest("button.trip-pin") !== null) scrollToRider();
+  });
+}

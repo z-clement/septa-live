@@ -1,7 +1,7 @@
 // The search screen: its button on the map, the field, and the results.
 
 import { distanceLabel } from "../lib/nearby.js";
-import { modeGroups, paintBadge } from "./sheet.js";
+import { modeGroups, paintBadge } from "./routes.js";
 
 /**
  * Make the button, or the field where it shows, open search with the keyboard up, the chevron close it,

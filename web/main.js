@@ -74,22 +74,13 @@ import { PLACE_SOURCE, placeCollection, placeFrame, placeLayers, placeParam, pla
 import { placeVehicle, stopPlace, stopsWithVehicle } from "./lib/placement.js";
 import { places, searchView } from "./lib/search.js";
 import { focusSearch, searchText, setSearchOpen, setUpSearch, showSearchResults } from "./ui/search.js";
-import {
-  fitSheet,
-  scrollToStop,
-  setUpSheet,
-  showDetours,
-  showDiagramVehicles,
-  showDirections,
-  showNearby,
-  showPlacePanel,
-  showRoute,
-  showRoutes,
-  showStopPanel,
-  showStopTimes,
-  showVehiclePanel,
-  WIDE,
-} from "./ui/sheet.js";
+import { showNearby } from "./ui/nearby.js";
+import { showPlacePanel } from "./ui/place.js";
+import { scrollToStop, showDetours, showDiagramVehicles, showDirections, showStopTimes } from "./ui/route.js";
+import { showRoute, showRoutes } from "./ui/routes.js";
+import { fitSheet, setUpSheet, WIDE } from "./ui/sheet.js";
+import { showStopPanel } from "./ui/stop.js";
+import { showVehiclePanel } from "./ui/vehicle.js";
 import { checkStatus } from "./lib/status.js";
 import { NO_LIVE_DATA, routeNote, rowDisplay, stopEntries, stopParam, stopRouteKeys, stopRows, withStop } from "./lib/stop.js";
 import {
@@ -613,7 +604,7 @@ function fitPadding() {
 
 /**
  * The map's height under the sheet at rest, where the map runs under a
- * sheet narrower than it (a tablet); else 0. page.css stands the map's
+ * sheet narrower than it (a tablet); else 0. css/layouts.css stands the map's
  * bottom-right controls on the sheet there.
  */
 function sheetCover() {
@@ -763,7 +754,7 @@ function glideTo(position) {
  * A plate on the map holding one icon button, added to the bottom-right
  * corner, where each one added stacks above the last.
  *
- * @param className the plate's class, for page.css.
+ * @param className the plate's class, for css/mapbuttons.css.
  * @param icon the button's SVG, on a 24 px grid.
  */
 function mapButton(className, icon) {
