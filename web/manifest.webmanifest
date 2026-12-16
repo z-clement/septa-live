@@ -1,6 +1,6 @@
 {
-  "name": "septa-live",
-  "short_name": "septa-live",
+  "name": "Curbside",
+  "short_name": "Curbside",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

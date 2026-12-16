@@ -29,12 +29,16 @@ test("the page links one manifest, which opens the page itself without the brows
   const { name, short_name, start_url, scope, display } = manifest();
   // Relative, so it works wherever web/ is served from.
   assert.deepEqual({ name, short_name, start_url, scope, display }, {
-    name: "septa-live",
-    short_name: "septa-live",
+    name: "Curbside",
+    short_name: "Curbside",
     start_url: "./",
     scope: "./",
     display: "standalone",
   });
+});
+
+test("the page's title is the manifest's name", () => {
+  assert.equal(html.match(/<title>([^<]*)<\/title>/)[1], manifest().name);
 });
 
 test("the browser's bars and the splash screen take the map's land colour, light and dark", () => {

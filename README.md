@@ -3,7 +3,9 @@
 A live SEPTA bus map: where the buses are, the stops, and when buses
 arrive at a selected stop or at the stops nearby, drawn over the detours
 that [phldetours.fyi](https://phldetours.fyi/) publishes. It is planned
-to live at `live.phldetours.fyi`.
+to live at `live.phldetours.fyi`. Riders see it as **Curbside**;
+septa-live is the project's name. Curbside isn't SEPTA's, so its name
+leaves SEPTA's out.
 
 It has two parts:
 
