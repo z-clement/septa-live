@@ -62,8 +62,25 @@ test("parseArgs picks the named set and folder", () => {
   );
 });
 
+test("parseArgs builds the timetables for the date in Philadelphia, with status.json and the feeds", () => {
+  // 03:30Z on the 17th: still the 16th in Philadelphia, already the 17th in Tokyo.
+  const late = new Date(Date.UTC(2026, 11, 17, 3, 30));
+  const { sources, outDir } = parseArgs(["timetables"], late);
+  assert.equal(outDir, "tests/fixtures");
+  assert.deepEqual(
+    sources.map((s) => [s.name, s.url, s.ext]),
+    [
+      ["detours-status", "https://phldetours.fyi/data/status.json", "json"],
+      ["detours-timetable-bus-L1", "https://phldetours.fyi/data/timetable/bus-L1/2026-12-16.json", "json"],
+      ["detours-timetable-bus-53", "https://phldetours.fyi/data/timetable/bus-53/2026-12-16.json", "json"],
+      ["vehicle-positions", SOURCE_SETS.feeds[0].url, "pb"],
+      ["trip-updates", SOURCE_SETS.feeds[1].url, "pb"],
+    ],
+  );
+});
+
 test("parseArgs refuses an unknown set, so a folder alone isn't taken for one", () => {
-  assert.throws(() => parseArgs(["tests/fixtures"]), /unknown set "tests\/fixtures": use feeds or detours/);
+  assert.throws(() => parseArgs(["tests/fixtures"]), /unknown set "tests\/fixtures": use feeds, detours, timetables/);
   assert.throws(() => parseArgs(["toString"]), /unknown set "toString"/);
 });
 

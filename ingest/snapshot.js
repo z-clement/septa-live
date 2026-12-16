@@ -1,8 +1,10 @@
 // Save one snapshot of a set of sources, untouched, for use as fixtures.
 //
 // Usage: node ingest/snapshot.js [set] [out_dir]
-//   set: feeds (SEPTA's live feeds, the default) or detours
-//   (phldetours.fyi's published data); out_dir defaults to tests/fixtures.
+//   set: feeds (SEPTA's live feeds, the default), detours
+//   (phldetours.fyi's published data) or timetables (two routes'
+//   timetables for today in Philadelphia, with status.json and the live
+//   feeds, to join them); out_dir defaults to tests/fixtures.
 //
 // Writes <out_dir>/<source>/<stamp>.<ext> (the body, byte for byte) and
 // <stamp>.meta.json beside it. Nothing is written unless every source
@@ -36,21 +38,36 @@ export const SOURCE_SETS = {
       ext: "json",
     })),
   ],
+  // A metro line, and a bus route at Erie & Broad.
+  timetables: (now) => {
+    const date = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(now);
+    return [
+      { name: "detours-status", url: `${DETOURS_DATA}/status.json`, ext: "json" },
+      ...["bus-L1", "bus-53"].map((key) => ({
+        name: `detours-timetable-${key}`,
+        url: `${DETOURS_DATA}/timetable/${key}/${date}.json`,
+        ext: "json",
+      })),
+      ...SOURCE_SETS.feeds,
+    ];
+  },
 };
 
 /**
  * Read the command line's arguments (after the script's path).
  *
+ * @param now the moment a set that depends on the date is built for.
  * @returns {{sources: object[], outDir: string}}
  * @throws {Error} when the set isn't one of SOURCE_SETS, so an out_dir
  *   given alone isn't taken for a set.
  */
-export function parseArgs(args) {
+export function parseArgs(args, now = new Date()) {
   const [set = "feeds", outDir = "tests/fixtures"] = args;
   if (!Object.hasOwn(SOURCE_SETS, set)) {
-    throw new Error(`unknown set "${set}": use ${Object.keys(SOURCE_SETS).join(" or ")}`);
+    throw new Error(`unknown set "${set}": use ${Object.keys(SOURCE_SETS).join(", ")}`);
   }
-  return { sources: SOURCE_SETS[set], outDir };
+  const sources = SOURCE_SETS[set];
+  return { sources: typeof sources === "function" ? sources(now) : sources, outDir };
 }
 
 const KEPT_HEADERS = ["content-type", "last-modified", "date", "etag", "cache-control"];
@@ -118,6 +135,7 @@ export async function snapshot(outDir, { fetchFn = fetch, now = new Date(), sour
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { sources, outDir } = parseArgs(process.argv.slice(2));
-  for (const path of await snapshot(outDir, { sources })) console.log(path);
+  const now = new Date();
+  const { sources, outDir } = parseArgs(process.argv.slice(2), now);
+  for (const path of await snapshot(outDir, { sources, now })) console.log(path);
 }
