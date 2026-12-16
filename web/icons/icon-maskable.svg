@@ -1,9 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- icon.svg, smaller, so the whole mark stays inside a maskable icon's safe circle (radius 204.8). -->
-  <rect width="512" height="512" fill="#F3EEE3"/>
-  <g transform="translate(256 256) scale(10) translate(-3.5 0)">
-    <polygon points="13,-6 22,0 13,6" fill="#221F1A"/>
-    <rect x="-15" y="-8.5" width="30" height="17" rx="8.5" fill="#221F1A"/>
-    <rect x="-12.5" y="-6" width="25" height="12" rx="6" fill="none" stroke="#F3EEE3" stroke-opacity="0.8"/>
-  </g>
+  <!-- icon.svg to the edges, its keyline and square smaller, so they stay inside a maskable icon's safe circle (radius 204.8). -->
+  <rect width="512" height="512" fill="#1E6A5A"/>
+  <rect x="111" y="111" width="290" height="290" rx="51" fill="none" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="12"/>
+  <rect x="192" y="192" width="128" height="128" fill="#FFFFFF"/>
 </svg>
