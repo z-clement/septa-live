@@ -708,10 +708,10 @@ function stopKey(letter = null) {
   return key;
 }
 
-/** The panel's head: the back chevron and the stop's sign. */
+/** The panel's head: the back chevron and the stop's sign, on the solid plate. */
 function panelHead(name, letter) {
   const head = element("div", "panel-head");
-  const sign = element("div", "panel-sign");
+  const sign = element("div", "panel-sign solid");
   const title = element("h2", name === null ? "panel-name unnamed" : "panel-name", name ?? "Unnamed stop");
   sign.append(stopKey(letter), title);
   head.append(backButton(), sign, closeButton());
