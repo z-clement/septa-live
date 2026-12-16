@@ -3,17 +3,25 @@
 Open work first, then the decisions and checked facts the code relies on.
 Finished work is in `git log`; design rules are in `DESIGN.md`.
 
-## Next: the backlog down to zero
+## Next: debugging and future work
 
 Every part of the page works end to end, on a phone, a tablet and a
-wide screen. Next is polishing what is built before any new feature;
-new features wait for 1.1 (the backlog's last group).
+wide screen, in its settled look, named Curbside. Next is debugging and
+future work, as the user brings them; the backlog below stays, but is
+not the immediate focus. Start by asking the user which bug or feature
+comes first.
 
-Next: the remaining backlog, in this order unless the user picks
-otherwise.
-
-1. The rest of "Still to design".
-2. Then "Data", and last 1.1.
+**Not yet seen by eye** since the look changed (the screenshot tools
+can't reach them; check on a device, or extend a tool):
+- the open search field: its spruce edge with the keyline inside;
+- a lettered key (A, B...) on the stop panel's solid plate, opened from
+  a picked place in search;
+- a picked place's tinted stop signs beside the solid plate
+  (`shoot-stop-panel.mjs` splits its arguments on commas, so it can't
+  open `?place=` with two stops);
+- the faint keyline on the fields and map buttons in dark mode.
+An installed home-screen app keeps its old icon until it is removed and
+added again.
 
 The look is settled (DESIGN.md's "Foundations", "Name and icon"). Bolder
 type and caps were tried in Sketch 17 and left out: harder to read. A
