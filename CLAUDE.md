@@ -1,13 +1,20 @@
 # septa-live
 
-Live SEPTA vehicle positions drawn over the detours that
+Curbside: live SEPTA vehicle positions drawn over the detours that
 https://phldetours.fyi/ publishes. `README.md` covers what it does;
-`PLAN.md` holds the next steps and open questions; `DESIGN.md` holds the
-design guidelines.
+`docs/` holds the rest: `architecture.md` (the parts and where code
+goes), `development.md`, `operating.md`, `data.md`, `api.md`,
+`design.md` (the design guidelines) and `backlog.md` (the next steps and
+open questions). `CONTRIBUTING.md` holds the conventions for any
+contributor; this file adds how Claude works here.
 
-`~/Projects/septa-detours` (the detours site) is a reference only: never
-edit it or import from it. septa-live reads phldetours.fyi's published
-data over HTTP, like any other client.
+septa-detours (the detours site's repository, if checked out beside this
+one) is a reference only: never edit it or import from it. septa-live
+reads phldetours.fyi's published data over HTTP, like any other client.
+
+The page's code is in layers: pure logic in `web/lib/` (tested), state
+and behaviour in `web/app/`, the DOM in `web/ui/`, styles in `web/css/`,
+and `web/main.js` starting it all.
 
 ## Working rules
 
@@ -16,9 +23,8 @@ data over HTTP, like any other client.
   the user's. After each commit, a short note (what changed, any edge
   case or choice worth review), then stop. When told to continue, make
   several tested commits, then one short summary.
-- **Spend tokens on the work, not on reading:** PLAN.md and DESIGN.md
-  are long, so grep for the section needed rather than reading them
-  whole.
+- **Spend tokens on the work, not on reading:** `docs/design.md` is
+  long, so grep for the section needed rather than reading it whole.
 - **Commits**: Claude may commit each tested step; never push. Check
   `git log` first (the user sometimes commits first). One focused change
   per commit, subject `area: summary` with a lowercase area (`worker`,
@@ -41,7 +47,7 @@ data over HTTP, like any other client.
 - **Doc comments**: a one-line summary, then only what a caller needs:
   arguments that aren't self-explanatory, the return shape, thrown
   errors, and edge cases that change behaviour. No tutorials, real-data
-  counts or open questions (those go in `PLAN.md`). Keep a short reason
+  counts or open questions (those go in `docs/backlog.md`). Keep a short reason
   when a choice looks wrong without it.
 - **Comments** say why, not what. Remove duplication instead of
   commenting on it.
@@ -50,9 +56,9 @@ data over HTTP, like any other client.
   names over comments. Network access and the DOM stay at the edges.
 - **Design**: septa-live has its own look. Never copy another app's
   (Transit's especially) icons, colours, layouts, real-time indicators or
-  wording; follow `DESIGN.md`.
+  wording; follow `docs/design.md`.
 - **Docs**: a neutral voice, present tense. One home for each fact:
-  open work in `PLAN.md`, history in `git log`.
+  open work in `docs/backlog.md`, history in `git log`.
 
 ## Data notes
 
