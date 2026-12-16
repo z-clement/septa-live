@@ -4,6 +4,61 @@ Open work: known gaps, things not yet checked, and ideas. Finished work
 is in `git log`; the design rules are in [design.md](design.md). Within a
 section, items are in no particular order.
 
+## Next: choosing a stop ahead in the vehicle panel
+
+Opened other than from a stop (the map, a route's diagram, a link to the
+vehicle alone), the vehicle panel pins nothing. A tap on a stop ahead in
+its diagram would make that the rider's stop, and the panel would then
+act as if opened from it ([design.md](design.md), "The vehicle panel":
+the pinned row, the stops after it faded, the map framed on the vehicle
+and the stop, the keyed stops to count, "Passed").
+
+What is there already:
+
+- "Opened from a stop" is `state.stopId` set while `state.vehicleId` is:
+  the address holds both (`?stop=` and `&vehicle=`), and the stop's
+  panel is open under the vehicle's. Setting `state.stopId` from the
+  vehicle panel so opens the stop's panel under it too; pinning without
+  that would need a rider's stop of its own in `web/app/state.js`.
+- The pure side already takes the rider's stop: `vehicleDiagram`,
+  `tripStops` and `riderPin` in `web/lib/vehicle.js` (a stop the current
+  trip doesn't list is looked for on the next trip), and
+  `vehicleLines`, `stopsToRider` and `vehicleFrame` in
+  `web/lib/vehiclemap.js`.
+- `web/app/vehicle.js` frames and follows on `followedStop()`, and
+  tracks "Passed" in `riderSeen` and `state.riderPassed`, each keyed on
+  the vehicle and the stop. A stop under the vehicle not yet framed
+  (`state.stopFramed`) frames itself through `showStopLive`.
+- Each diagram row is an `li.stop` with `data-stop` (`tripStop` in
+  `web/ui/vehicle.js`), classed `bypassed` when skipped and `after` past
+  the rider's stop. It answers no tap. The panel's clicks go through one
+  listener in `setUpVehiclePanel`, whose callbacks `web/main.js` passes.
+- History: `openVehicle` pushes an entry, and `vehicleBack` goes back in
+  history when it did. A stop pushed after the vehicle would make the
+  vehicle's back chevron undo the pick instead of closing the vehicle;
+  replacing the entry avoids that, but then Back can't undo the pick.
+
+To settle first, then write into design.md's "The vehicle panel" (its
+"Opened any other way ... nothing is pinned" changes):
+
+1. Does the tap open the stop's panel under the vehicle's, so the back
+   chevron lands on it, or only pin the stop?
+2. Does the pick go in the address as a new history entry (Back undoes
+   it) or in place?
+3. Can the next trip's stops, after the turn row, be chosen, or only this
+   trip's? Stops behind the vehicle and skipped stops can't be.
+4. Can a panel opened from a stop move its pin to another stop, and how
+   is a pick cleared?
+5. How do the rows show they can be tapped?
+
+Then build it in the three layers: which rows can be chosen as a pure
+function in `web/lib/vehicle.js`, tested in `tests/web/vehicle.test.js`
+against the fixtures; the tap as a new callback in `web/ui/vehicle.js`;
+the pick in `web/app/vehicle.js`, wired in `web/main.js`. Check by eye: a
+pick after opening from the map, from a route's diagram and from a link;
+Back and the chevron after a pick; a pick on the next trip; the vehicle
+passing the picked stop.
+
 ## Not yet checked by eye
 
 Each of these is built, but hasn't been seen in a real browser in every
@@ -60,16 +115,6 @@ added again.
 - Check the 2-minute threshold for an old position against more
   snapshots.
 - A near-black route's diagram line is hard to see in dark mode.
-- **Choosing a stop ahead:** opened other than from a stop, the panel
-  could let the rider tap a stop ahead in its diagram and then act as if
-  opened from that stop: the pinned row, the stops after it faded, the
-  map framed on the vehicle and the stop. The diagram's rows don't answer
-  a tap today. Open: whether the tap opens the stop's panel under the
-  vehicle's (so the back chevron lands on it) or only pins the stop;
-  whether it goes in the address, so Back undoes it and a link keeps it;
-  whether the next trip's stops can be chosen as well as this trip's;
-  whether a panel opened from a stop can move its pin, and how a choice
-  is cleared; how the rows show they can be tapped.
 
 ## Still to design
 
