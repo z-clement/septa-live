@@ -19,6 +19,7 @@ import { badgeOf } from "./route.js";
 import { fileDetours, fileDirections, fileLines, loadRouteFiles } from "./routefiles.js";
 import { state } from "./state.js";
 import { showStop, showStopLive, stopPosition } from "./stop.js";
+import { loadedTimetables, loadTimetables } from "./timetables.js";
 import { redraw } from "./style.js";
 
 /** The open vehicle: in the feed, or `gone` from it (keptVehicle); null when none is open or the feed hasn't listed it. */
@@ -150,8 +151,13 @@ export function showVehicleLive() {
     showVehicleView(view);
     return;
   }
+  // The current trip's timetable gives the stops behind the vehicle, which the trip feed has dropped.
+  const current = trips.find((trip) => trip.trip_id === vehicle.trip_id);
+  const currentKey = current === undefined ? null : tripKey(current, state.routes);
+  if (currentKey !== null) loadTimetables([currentKey], showVehicleLive);
+  const timetables = currentKey === null ? new Map() : loadedTimetables([currentKey], now);
   // The stop panel under this one is the rider's stop.
-  const diagram = vehicleDiagram({ vehicle, trips, feedTime: feed_timestamp, routes: state.routes, directions: fileDirections, stops: state.stops, riderStop: state.stopId });
+  const diagram = vehicleDiagram({ vehicle, trips, feedTime: feed_timestamp, routes: state.routes, directions: fileDirections, stops: state.stops, riderStop: state.stopId, timetables });
   const seen = riderSeen?.vehicleId === state.vehicleId && riderSeen.stopId === state.stopId ? riderSeen.tripId : null;
   const { pin, seenOn } = riderPin({ diagram, tripId: vehicle.trip_id, riderStop: state.stopId, name: state.stops?.get(state.stopId)?.name ?? null, seenOn: seen });
   riderSeen = seenOn === null ? null : { vehicleId: state.vehicleId, stopId: state.stopId, tripId: seenOn };
@@ -179,7 +185,13 @@ export function showVehicleLive() {
     );
   const choosable = choosableRows(diagram.rows, state.stops);
   const rows = labelled(diagram.rows).map((row, i) => ({ ...row, choosable: choosable[i] }));
-  showVehicleView({ ...view, diagram: { rows, next, later: diagram.later } });
+  showVehicleView({ ...view, diagram: { earlier: diagram.earlier, earlierOpen: state.earlierOpen, rows, next, later: diagram.later } });
+}
+
+/** Fold or unfold the open vehicle's earlier stops. */
+export function toggleEarlier() {
+  state.earlierOpen = !state.earlierOpen;
+  showVehicleLive();
 }
 
 /**
@@ -271,6 +283,7 @@ function startTakeover(opening, id) {
 /** Open the vehicle named in the address, or close the panel: load what it needs and draw it. */
 export function showVehicle() {
   state.vehicleTrips = null;
+  state.earlierOpen = false;
   state.vehicleDrawn = null;
   state.vehicleDrawnFrom = null;
   state.vehicleFramed = false;

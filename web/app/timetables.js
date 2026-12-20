@@ -1,4 +1,4 @@
-// The timetable files the stop panel reads, each loaded once and kept by route and date.
+// The timetable files the stop and vehicle panels read, each loaded once and kept by route and date.
 
 import { timetableDates } from "../lib/timetable.js";
 import { loadStatus, loadTimetable } from "./data.js";
@@ -43,7 +43,7 @@ export function loadTimetables(keys, onLoad) {
 }
 
 /**
- * stopRows()'s `timetables` for the routes `keys`: those whose every file
+ * The timetables for the routes `keys` (stopRows()'s and vehicleDiagram()'s `timetables`): those whose every file
  * for `now` (POSIX seconds) is loaded and read. A route missing one adds
  * no times, since the times it has might not be the next ones.
  */

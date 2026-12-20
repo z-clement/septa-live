@@ -95,6 +95,8 @@ export const state = {
   vehiclePushed: false,
   /** The Worker's last trips naming the open vehicle (`{vehicleId, feed_timestamp, trips}`); null until they come, or after a failed fetch. */
   vehicleTrips: null,
+  /** Whether the open vehicle's earlier stops are unfolded above it; folded again for each vehicle opened. */
+  earlierOpen: false,
   /** The open vehicle as last polled (keptVehicle()'s), so it stays at its last position once the feed drops it; null after a failed poll. */
   keptOpen: null,
   /** Whether the vehicle panel is complete (its rows, a note, a sign with nothing under it, or a vehicle gone from the feed), so the sheet can fit it. */

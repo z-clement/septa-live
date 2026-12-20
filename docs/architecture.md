@@ -93,7 +93,7 @@ The rest of `app/` serves every feature:
 | `style.js` | The map's style, and the vehicles drawn on it. |
 | `controls.js` | Taps and moves on the map, and the locate and follow buttons. |
 | `routefiles.js` | Route files the panels read, loaded once each. |
-| `timetables.js` | Timetable files the stop panel reads, loaded once each by route and date. |
+| `timetables.js` | Timetable files the stop and vehicle panels read, loaded once each by route and date. |
 | `navigation.js` | Back, Esc and `/`, and closing to the overview. |
 | `live.js` | The vehicle poll, and the redraw every second. |
 | `timers.js` | The page's repeating timers, which stop while the page is hidden and run at once when it's shown again. |
@@ -214,7 +214,10 @@ The map and the panels themselves are checked by eye
   per date is phldetours.fyi's choice, named in `status.json`; a file
   from another release is refused. The contract stays at
   `schema_version` 12, so data from before the timetables has no
-  `timetables` in `status.json`, and then no times are added.
+  `timetables` in `status.json`, and then no times are added. The
+  vehicle panel reads the same files for the stops behind the vehicle,
+  never for times, and only when every visit the feed lists for the trip
+  sits at its `stop_sequence` there.
 - **Scope:** the bus feed (buses, trolleys, trackless trolleys, the M1).
   The metro (L1, B1-B3) and the Media and Sharon Hill lines are in
   neither live feed; Regional Rail has its own feeds and isn't shown

@@ -133,11 +133,33 @@ function turnRow({ badge, direction, leaves }, after) {
   return item;
 }
 
-/** The trip's stops ahead down a line, the vehicle at its top, then the next trip's after its turn row. */
-function tripDiagram({ rows, next, later }, capsule) {
+/** A stop behind the vehicle: faded, with no time, since the feed doesn't say when the vehicle passed. */
+function earlierStop({ name }) {
+  const item = element("li", name === null ? "stop earlier unnamed" : "stop earlier");
+  item.append(element("span", "stop-name", name ?? "Unnamed stop"));
+  return item;
+}
+
+/**
+ * The trip's stops ahead down a line, the vehicle at its top, then the
+ * next trip's after its turn row; above the vehicle, a row that unfolds
+ * the stops behind it.
+ */
+function tripDiagram({ earlier, earlierOpen, rows, next, later }, capsule) {
+  const box = document.createDocumentFragment();
   const list = element("ol", "stops trip-stops");
-  list.setAttribute("aria-label", "Stops ahead");
-  const top = element("li", "trip-vehicle");
+  list.setAttribute("aria-label", earlierOpen && earlier?.length > 0 ? "Trip's stops" : "Stops ahead");
+  if (earlier !== null && earlier.length > 0) {
+    const toggle = element("button", "trip-earlier");
+    toggle.type = "button";
+    toggle.setAttribute("aria-expanded", String(earlierOpen));
+    const chevron = element("span", "trip-earlier-chevron");
+    chevron.setAttribute("aria-hidden", "true");
+    toggle.append(chevron, element("span", null, `Earlier stops (${earlier.length})`));
+    box.append(toggle);
+    if (earlierOpen) list.append(...earlier.map(earlierStop));
+  }
+  const top = element("li", earlierOpen && earlier?.length > 0 ? "trip-vehicle from-earlier" : "trip-vehicle");
   top.setAttribute("aria-hidden", "true");
   if (capsule !== null) {
     const ratio = window.devicePixelRatio || 1;
@@ -153,7 +175,6 @@ function tripDiagram({ rows, next, later }, capsule) {
       list.append(item);
     });
   }
-  const box = document.createDocumentFragment();
   box.append(list);
   if (later) box.append(element("p", "trip-later", "Later stops: no live times yet"));
   return box;
@@ -173,7 +194,9 @@ function tripDiagram({ rows, next, later }, capsule) {
  *   text), or null; capsuleSpec()'s look for the top of the diagram, or
  *   null; `pinned` the rider's stop under the sign as `{name, label,
  *   passed, listed}` (riderPin()'s, with tripStopLabel()'s `label`;
- *   `listed` whether the diagram has its row), or null; `diagram` vehicleDiagram()'s `{rows, next, later}`, each row
+ *   `listed` whether the diagram has its row), or null; `diagram`
+ *   vehicleDiagram()'s `{earlier, rows, next, later}` with `earlierOpen`,
+ *   whether the earlier stops are unfolded, each row
  *   with tripStopLabel()'s `label`, each of `rows` with
  *   choosableRows()'s `choosable`, and `next` as `{color, turn, rows}`
  *   (the next route's colour, or null; `turn.leaves` with `clock`, its
@@ -191,7 +214,10 @@ export function showVehiclePanel(view) {
     panel.dataset.shown = key;
     const kept = focusWithin(panel);
     panel.replaceChildren();
-    if (view === null) return;
+    if (view === null) {
+      panel.dataset.unfolded = "false";
+      return;
+    }
     if (view.sign !== null && view.sign.badge?.color) panel.style.setProperty("--route", view.sign.badge.color);
     else panel.style.removeProperty("--route");
     // The sign, its facts and the rider's stop stay at the sheet's top while the diagram scrolls.
@@ -215,6 +241,12 @@ export function showVehiclePanel(view) {
       document.getElementById("sheet-body").scrollTop = 0;
       liftFromPeek();
     }
+    // Unfolded, the vehicle stays in sight with the stops it passed last just above it, rather than pushed down past them all.
+    const unfolded = view.diagram?.earlierOpen === true && view.diagram.earlier?.length > 0;
+    if (unfolded && panel.dataset.unfolded !== "true") panel.querySelector(".trip-vehicle")?.scrollIntoView({ block: "center" });
+    // Folded again, the row that folded them stays in sight.
+    if (!unfolded && panel.dataset.unfolded === "true") panel.querySelector(".trip-earlier")?.scrollIntoView({ block: "center" });
+    panel.dataset.unfolded = String(unfolded);
   }
   if (view === null) return;
   // A sign that names the vehicle (`plain`) leaves the facts to the age alone.
@@ -230,12 +262,14 @@ export function showVehiclePanel(view) {
  * @param onClose called when the × is picked.
  * @param onVehicleBack called when the back chevron is picked.
  * @param onStopPick called with a `stop_id` when a stop's name is picked.
+ * @param onEarlier called when the row folding the earlier stops is picked.
  */
-export function setUpVehiclePanel({ onClose, onVehicleBack, onStopPick }) {
+export function setUpVehiclePanel({ onClose, onVehicleBack, onStopPick, onEarlier }) {
   const panel = document.getElementById("vehicle-panel");
   panel.addEventListener("click", (e) => {
     if (e.target.closest(".panel-close") !== null) onClose();
     else if (e.target.closest(".panel-back") !== null) onVehicleBack();
+    else if (e.target.closest(".trip-earlier") !== null) onEarlier();
     else if (e.target.closest("button.trip-pin") !== null) scrollToRider();
     else {
       const name = e.target.closest("button.stop-name");

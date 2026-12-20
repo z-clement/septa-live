@@ -63,6 +63,62 @@
   background: var(--line);
 }
 
+/* Unfolded, the faded way behind runs down into the vehicle. */
+.trip-vehicle.from-earlier::before {
+  top: 0;
+  background: linear-gradient(var(--faded-line) 50%, var(--line) 50%);
+}
+
+/* The row that unfolds the stops behind the vehicle: quiet, at the stops' names, its chevron on the line. Over the panel's reset of its buttons. */
+#vehicle-panel .trip-earlier {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 36px;
+  margin-top: 4px;
+  padding-left: 34px;
+  color: var(--secondary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.trip-earlier-chevron {
+  position: absolute;
+  top: 50%;
+  left: 7px;
+  width: 7px;
+  height: 7px;
+  border-top: 2px solid currentColor;
+  border-left: 2px solid currentColor;
+  translate: 0 -25%;
+  rotate: 45deg;
+}
+
+.trip-earlier[aria-expanded="true"] .trip-earlier-chevron {
+  translate: 0 -75%;
+  rotate: 225deg;
+}
+
+#vehicle-panel .trip-earlier:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* A stop behind the vehicle: faded on the faded line, with no time. */
+.trip-stops .stop.earlier::before {
+  background: var(--faded-line);
+}
+
+/* Grey rather than the faded line, which a near-black route's leaves unseen in dark mode. */
+.trip-stops .stop.earlier::after {
+  border-color: color-mix(in srgb, var(--secondary) 60%, var(--sheet));
+}
+
+.trip-stops .stop.earlier .stop-name {
+  color: var(--secondary);
+}
+
 .trip-vehicle > canvas {
   position: absolute;
   z-index: 1;

@@ -27,6 +27,7 @@ const {
   vehicleSign,
   withVehicle,
 } = await import("../../web/lib/vehicle.js");
+const { readTimetable } = await import("../../web/lib/timetable.js");
 
 const fixture = (path) => new URL(`../fixtures/${path}`, import.meta.url);
 const json = (path) => JSON.parse(readFileSync(fixture(path), "utf8"));
@@ -413,4 +414,50 @@ test("with no next trip the diagram is the current trip's, and with no current t
     vehicleDiagram({ vehicle: vehicle("3713"), trips: tripsOf("3713"), feedTime: TRIP_TIME, routes: ROUTES, directions: DIRECTIONS, stops: null, riderStop: null }),
     null,
   );
+});
+
+// The Wednesday rush-hour run, whose route 53 timetable was saved with its feeds.
+const WED = "20261216T221628Z";
+const wedTrips = decodeTripUpdates(new Uint8Array(readFileSync(fixture(`trip-updates/${WED}.pb`))));
+const wedVehicles = decodeVehiclePositions(new Uint8Array(readFileSync(fixture(`vehicle-positions/${WED}.pb`))));
+const TIMETABLES = new Map([["bus-53", [readTimetable(json(`detours-timetable-bus-53/${WED}.json`), "2026-12-16", "v202611220")]]]);
+const wedDiagram = (id, timetables) =>
+  vehicleDiagram({
+    vehicle: wedVehicles.vehicles.find((v) => v.vehicle_id === id),
+    trips: buildBody({ kind: "vehicle-trips", vehicleId: id }, wedTrips).body.trips,
+    feedTime: wedTrips.header.timestamp,
+    routes: ROUTES,
+    directions: DIRECTIONS,
+    stops: null,
+    riderStop: null,
+    timetables,
+  });
+
+test("the stops behind the vehicle come from its route's timetable, named by its direction", () => {
+  // 3790's position names 9th St & Hunting Park Av's next stop, 16148, which the feed has dropped: it is behind no one.
+  const d = wedDiagram("3790", TIMETABLES);
+  assert.equal(d.rows[0].stop_id, "1249");
+  assert.equal(d.earlier.length, 32);
+  assert.deepEqual(d.earlier.slice(0, 2), [
+    { stop_id: "341", name: "Richmond St & Westmoreland St Loop" },
+    { stop_id: "32688", name: "Ontario St & Salmon St" },
+  ]);
+  assert.deepEqual(d.earlier.slice(-2), [
+    { stop_id: "32328", name: "Hunting Park Av & 7th St" },
+    { stop_id: "32329", name: "9th St & Hunting Park Av" },
+  ]);
+  assert.equal(d.earlier.some((s) => s.stop_id === "16148"), false);
+  // Westbound 8615, at the trip's first listed stop.
+  const w = wedDiagram("8615", TIMETABLES);
+  assert.equal(w.rows[0].name, "Wayne Av & Logan St");
+  assert.equal(w.earlier.length, 20);
+  assert.deepEqual(w.earlier.at(-1), { stop_id: "16475", name: "Wayne Av & Seymour St" });
+});
+
+test("with no timetable loaded for the route there are no earlier stops", () => {
+  assert.equal(wedDiagram("3790", new Map()).earlier, null);
+  assert.equal(wedDiagram("3790", undefined).earlier, null);
+  assert.equal(wedDiagram("3790", new Map([["bus-47", TIMETABLES.get("bus-53")]])).earlier, null);
+  // The rest of the diagram doesn't wait for it.
+  assert.deepEqual(wedDiagram("3790", new Map()).rows, wedDiagram("3790", TIMETABLES).rows);
 });

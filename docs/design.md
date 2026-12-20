@@ -515,6 +515,18 @@ What the page shows without the rider's location.
   for a while after the vehicle passes it, so the diagram starts at the
   stop the vehicle's position names, when the trip lists it once. A stop the trip skips is hollow and faded, "Not served"; on a
   detour, the vehicle rides the magenta branch beside them.
+- **The stops behind the vehicle fold above it:** a quiet row, "Earlier
+  stops (32)" with a chevron on the line, unfolds them between it and
+  the vehicle, faded on the faded line, with grey squares and no times,
+  since the feed doesn't say when the vehicle passed. Unfolding keeps
+  the vehicle in sight, mid-sheet, with the stops it passed last just
+  above it; folding again keeps the row in sight. They come from the
+  route's timetable, only when the trip's listed stops sit there at
+  their `stop_sequence`, and end before the stop the position names,
+  which the feed can drop before the vehicle reaches it. Otherwise
+  there is no row. A stop a detour skipped can't be told from the
+  timetable, so it is listed with the rest. Folded again for each
+  vehicle opened.
 - **The next trip is joined on** wherever the feed names one: at the
   terminus, a turn row ("Then to Torresdale-Cottman", the direction,
   and when it leaves which stop), a dotted line for the layover, then
