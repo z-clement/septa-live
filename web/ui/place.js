@@ -17,7 +17,7 @@ function placeStop({ stop_id, letter, name, distance, rows, note }) {
   if (note !== null) stop.append(element("p", "direction-empty", note));
   if (rows !== null) {
     const list = element("ul", "panel-rows");
-    list.append(...rows.map(panelRow));
+    list.append(...rows.map((row) => panelRow(row, true)));
     stop.append(list);
   }
   return stop;

@@ -36,7 +36,7 @@ import { loadPlaceRoutes, placeBack, refreshPlaceArrivals, showPlaceLive, showPl
 import { focusRoute, openDirection, openRoute, refreshTimes, showDiagramDetours, showFocus, showNoticeOnDiagram, showRouteNotices, toggleRouteNotice } from "./app/route.js";
 import { loadPlaces, openSearch, pickPlace, pickResult, searchBack, showSearch } from "./app/search.js";
 import { state } from "./app/state.js";
-import { loadStopRoutes, openStop, openStopRow, refreshArrivals, showStop, showStopLive, stopBack } from "./app/stop.js";
+import { loadStopRoutes, openStop, openStopRow, refreshArrivals, showStop, showStopLive, stopBack, toggleStopNotice } from "./app/stop.js";
 import { markData, pathData, redraw } from "./app/style.js";
 import { openVehicle, pickStop, refreshVehicleTrips, showVehicle, showVehicleLive, toggleEarlier, vehicleBack } from "./app/vehicle.js";
 
@@ -48,7 +48,7 @@ setUpSheet({ onMapArea: resizeKeepingTop });
 setUpRoutes({ onPick: openRoute, onClear: () => openRoute(null) });
 setUpDirections({ onFollow: openVehicle, onDirection: openDirection, onStop: openStop });
 setUpRouteDetours({ onToggle: toggleRouteNotice, onShow: showNoticeOnDiagram });
-setUpStopPanel({ onClose: closeToOverview, onStopBack: () => closeKeepingFocus(stopBack), onFollow: openVehicle, onStopRow: openStopRow });
+setUpStopPanel({ onClose: closeToOverview, onStopBack: () => closeKeepingFocus(stopBack), onNotice: toggleStopNotice, onFollow: openVehicle, onStopRow: openStopRow });
 setUpPlacePanel({ onClose: closeToOverview, onPlaceBack: () => closeKeepingFocus(placeBack), onNearbyFollow: openNearbyFollow, onStop: openStop });
 setUpVehiclePanel({ onClose: closeToOverview, onVehicleBack: () => closeKeepingFocus(vehicleBack), onStopPick: pickStop, onEarlier: toggleEarlier });
 setUpNearby({ onNearby: locate, onNearbyFollow: openNearbyFollow, onStop: openStop, onNearbyOpen: toggleNearby });

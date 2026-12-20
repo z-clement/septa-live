@@ -1,7 +1,7 @@
 // The stop panel's stop and rows: one per route and direction serving it, with its live times
 // (docs/design.md, "The stop panel").
 
-import { stopClosurePlaces, stopDetourLabels } from "./detours.js";
+import { noticeWords, stopClosurePlaces, stopDetourNotices } from "./detours.js";
 import { positionOf, stopName } from "./directions.js";
 import { listedOnce, routeBadge } from "./routes.js";
 import { isRunning, scheduledLabel, timeKind, timeLabel, visitTime } from "./times.js";
@@ -151,7 +151,7 @@ const byLabel = new Intl.Collator("en", { numeric: true }).compare;
  *   as `{at, trip_id, vehicle_id, dot, scheduled}` (`dot`: a live time's
  *   vehicle has a position; a timetable's time has `vehicle_id` null). A
  *   row the feed skips the stop on, or a detour bypasses it on, gets no
- *   timetable times. `detours` is stopDetourLabels()'s and `closures`
+ *   timetable times. `detours` is stopDetourNotices()'s and `closures`
  *   stopClosurePlaces()'s, for the row's direction; a closure leaves the
  *   state as it is, since it may be another stop's. `state` is "times" when there are any, else "not-served" when a detour
  *   bypasses the stop, "no-live-data" for a route in NO_LIVE_DATA,
@@ -196,7 +196,7 @@ export function stopRows({ stopId, position, keys, routes, directions, detours, 
           return { ...t, dot: !scheduled && positioned.has(t.vehicle_id), scheduled };
         });
       const skipped = here.length > 0 && here.every((a) => a.status === "SKIPPED");
-      const bypassing = direction === null ? [] : stopDetourLabels(detours.get(key), direction, stopId, now);
+      const bypassing = direction === null ? [] : stopDetourNotices(detours.get(key), listed, id, stopId, now);
       const added =
         timetable === null || id === null || skipped || bypassing.length > 0 ? []
         : timesPastFeed({
@@ -237,6 +237,36 @@ export function stopRows({ stopId, position, keys, routes, directions, detours, 
     .filter((r) => r.times.length === 0)
     .sort((a, b) => byLabel(a.badge.label, b.badge.label) || (a.direction_id ?? -1) - (b.direction_id ?? -1));
   return [...timed, ...scheduled, ...rest];
+}
+
+/**
+ * The stop panel's detour notices: one for each detour that skips the stop
+ * on a row, in route-number order then by direction, so they keep their
+ * place as the rows reorder by time.
+ *
+ * @param rows stopRows()'s.
+ * @returns detourNotice()'s views: `title` "doesn't stop here" after the
+ *   row's badge, `under` "Detour via A and B" (else its hours and end),
+ *   and no action.
+ */
+export function stopNotices(rows) {
+  return rows
+    .filter((r) => r.detours.length > 0)
+    .sort((a, b) => byLabel(a.badge.label, b.badge.label) || a.direction_id - b.direction_id)
+    .flatMap((row) =>
+      row.detours.map((notice) => {
+        const { under, about } = noticeWords(notice);
+        return {
+          key: `${row.key} ${notice.key}`,
+          badge: row.badge,
+          title: "doesn't stop here",
+          under: notice.via === null ? under : `Detour ${notice.via}`,
+          about,
+          message: notice.message,
+          action: null,
+        };
+      }),
+    );
 }
 
 /**

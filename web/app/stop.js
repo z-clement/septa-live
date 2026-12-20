@@ -2,7 +2,7 @@
 
 import { positionOf } from "../lib/directions.js";
 import { withDirection, withRoute } from "../lib/route.js";
-import { NO_LIVE_DATA, rowDisplay, stopRouteKeys, stopRows, withStop } from "../lib/stop.js";
+import { NO_LIVE_DATA, rowDisplay, stopNotices, stopRouteKeys, stopRows, withStop } from "../lib/stop.js";
 import { stopFrame, stopVehicleIds } from "../lib/stopmap.js";
 import { ageLabel, isRunning } from "../lib/times.js";
 import { showStopPanel } from "../ui/stop.js";
@@ -91,7 +91,7 @@ export function showStopLive() {
   const entry = state.stops?.get(state.stopId) ?? null;
   // Until the stop is loaded nothing is said about access; a stop whose access is missing says it isn't known.
   const wheelchair = entry === null ? true : entry.wheelchair;
-  const base = { name: entry?.name ?? null, letter: null, wheelchair, age: null, rows: null, note: null };
+  const base = { name: entry?.name ?? null, letter: null, wheelchair, age: null, notices: [], open: [], rows: null, note: null };
   if (state.stopsFailed) {
     showPanel({ ...base, note: "This stop's details are unavailable right now." });
     return;
@@ -126,6 +126,8 @@ export function showStopLive() {
   showPanel({
     ...base,
     age: live ? ageLabel(state.stopArrivals.feed_timestamp, now) : null,
+    notices: stopNotices(rows),
+    open: [...state.stopNoticesOpen],
     rows: rows.map((row) => ({ row, display: rowDisplay(row, now, known) })),
     note: rows.length === 0 ? "No routes are listed for this stop." : null,
   });
@@ -179,6 +181,7 @@ export async function refreshArrivals() {
 
 /** Open the stop named in the address, or close the panel: load what it needs and draw it. */
 export function showStop() {
+  state.stopNoticesOpen = new Set();
   state.stopArrivals = null;
   state.stopNotRunning = null;
   state.stopVehicles = null;
@@ -251,6 +254,12 @@ export function stopBack() {
   if (pushed) history.back();
   else closeStopInPlace();
   return pushed;
+}
+
+/** Fold or unfold the stop panel's notice `key`. */
+export function toggleStopNotice(key) {
+  if (!state.stopNoticesOpen.delete(key)) state.stopNoticesOpen.add(key);
+  showStopLive();
 }
 
 /** A panel row: the route's view in the row's direction, at the stop. */

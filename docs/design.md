@@ -490,11 +490,14 @@ What the page shows without the rider's location.
   position, or that is scheduled, has no dot, and tapping it does
   nothing. Tapping a row opens
   the route's view at this stop, in the row's direction.
-- **Under its row,** a detour that bypasses the stop names the streets
-  it takes, beside a magenta diamond ("Detour via Erie Av, 2nd St and
-  Glenwood Av"). A closure for that route and direction near the stop
-  says "A stop near here is closed", with SEPTA's own name for the place
-  under it: the notice names no stop, so the rider judges which it is.
+- **A detour that bypasses the stop** has a notice above the rows (see
+  Detour notices). In a place's panel, where tapping opens the stop,
+  the row names its streets instead, beside a magenta diamond ("Detour
+  via Erie Av, 2nd St and Glenwood Av").
+- **Under its row,** a closure for that route and direction near the
+  stop says "A stop near here is closed", with SEPTA's own name for the
+  place under it: the notice names no stop, so the rider judges which
+  it is.
 - **The map** draws the stop with its key and the vehicles that have a
   live time at it, centred on the stop and zoomed out just far enough to
   hold each row's next vehicle.
@@ -639,10 +642,11 @@ What the page shows without the rider's location.
   placed on the route offers "Show on the diagram", which opens its
   direction and scrolls to where the branch leaves. The overview has no
   notices: its map's diamonds stand for them.
-- **In the stop panel** (not yet built), a detour that bypasses the stop
-  says "[badge] doesn't stop here", with the streets under it. A detour
-  whose bypassed stops aren't placed is left off: it may not touch the
-  stop.
+- **In the stop panel,** above the rows, a detour that bypasses the stop
+  says "[badge] doesn't stop here", with "Detour via …" under it, in
+  route-number order so the notices don't move as the rows reorder by
+  time. A detour whose bypassed stops aren't placed is left off: it may
+  not touch the stop.
 - **In the vehicle panel** (not yet built), "Detour ahead" with the
   streets when the detour's bypassed stops are among the trip's stops
   still to come; when they aren't placed, "{Direction} is on detour"

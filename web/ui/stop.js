@@ -1,6 +1,7 @@
 // The stop panel: a stop's sign and facts, and its routes with their times
 // (docs/design.md, "The stop panel").
 
+import { detourNotice } from "./detour.js";
 import { SVG, element, focusWithin, refocus, svg } from "./dom.js";
 import { backButton, closeButton, panelRow, stopKey } from "./panel.js";
 import { liftFromPeek } from "./sheet.js";
@@ -46,12 +47,13 @@ function panelFacts(age, wheelchair) {
  * The same panel as the one shown changes nothing, so the every-second
  * recount touches the page only when a time's label changes.
  *
- * @param view `{name, letter, wheelchair, age, rows, note}`: the stop's
- *   name (null when unknown), its key's letter (null for a stop's square)
- *   and `wheelchair` (true, false or null); the age
- *   line (null to leave it out); `rows` as `[{row, display}]`, stopRows()'s
- *   and rowDisplay()'s, or null while they load; `note` text in place of
- *   rows, or null. Or null to hide the panel.
+ * @param view `{name, letter, wheelchair, age, notices, open, rows,
+ *   note}`: the stop's name (null when unknown), its key's letter (null
+ *   for a stop's square) and `wheelchair` (true, false or null); the age
+ *   line (null to leave it out); `notices` detourNotice()'s views above
+ *   the rows, and `open` the keys of those unfolded; `rows` as `[{row,
+ *   display}]`, stopRows()'s and rowDisplay()'s, or null while they load;
+ *   `note` text in place of rows, or null. Or null to hide the panel.
  */
 export function showStopPanel(view) {
   const panel = document.getElementById("stop-panel");
@@ -66,9 +68,15 @@ export function showStopPanel(view) {
   if (view === null) return;
   panel.append(panelHead(view.name, view.letter), panelFacts(view.age, view.wheelchair));
   if (view.note !== null) panel.append(element("p", "direction-empty", view.note));
+  if (view.notices.length > 0) {
+    const section = element("section", "detour-notices");
+    section.setAttribute("aria-label", "Detours");
+    section.append(...view.notices.map((notice) => detourNotice(notice, view.open.includes(notice.key))));
+    panel.append(section);
+  }
   if (view.rows !== null) {
     const list = element("ul", "panel-rows");
-    list.append(...view.rows.map(panelRow));
+    list.append(...view.rows.map((row) => panelRow(row, false)));
     panel.append(list);
   }
   refocus(panel, kept);
@@ -80,18 +88,24 @@ export function showStopPanel(view) {
 }
 
 /**
- * Make the stop panel's × and back chevron work, a time with a dot follow
- * its vehicle, and a row open its route.
+ * Make the stop panel's × and back chevron work, a notice fold, a time
+ * with a dot follow its vehicle, and a row open its route.
  *
  * @param onClose called when the × is picked.
  * @param onStopBack called when the back chevron is picked.
+ * @param onNotice called with a notice's key when its head is picked.
  * @param onFollow called with a `vehicle_id` when a time with a dot is picked.
  * @param onStopRow called with a route key and `direction_id` (or null) when a row is picked.
  */
-export function setUpStopPanel({ onClose, onStopBack, onFollow, onStopRow }) {
+export function setUpStopPanel({ onClose, onStopBack, onNotice, onFollow, onStopRow }) {
   document.getElementById("stop-panel").addEventListener("click", (e) => {
     if (e.target.closest(".panel-close") !== null) {
       onClose();
+      return;
+    }
+    const notice = e.target.closest("[data-notice]");
+    if (notice !== null) {
+      onNotice(notice.dataset.notice);
       return;
     }
     if (e.target.closest(".panel-back") !== null) {

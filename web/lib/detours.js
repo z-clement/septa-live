@@ -271,18 +271,19 @@ function bypassSpans(detours, direction, now) {
 }
 
 /**
- * The "Detour via …" text of each detour in effect that skips a stop, as
- * diagramSpans() counts them, each text once.
+ * The notices of detours in effect that skip a stop in one direction, as
+ * diagramSpans() counts them: a detour whose bypassed stops aren't placed
+ * is left off, since it may not touch the stop.
  *
  * @param detours a route file's `detours`.
- * @param direction routeDirections()'s `{direction_id, stops}`.
+ * @param directions routeDirections()'s, or null when not read.
+ * @param directionId the direction's `direction_id`.
  * @param stopId the stop's `stop_id`.
  * @param {Date} now
+ * @returns detourNotices()'s.
  */
-export function stopDetourLabels(detours, direction, stopId, now) {
-  const stopIds = Array.isArray(direction.stops) ? direction.stops.map((s) => s.stop_id) : [];
-  const covers = ({ first, last }) => stopIds.slice(first, last + 1).includes(stopId);
-  return [...new Set(bypassSpans(detours, direction, now).filter(covers).flatMap((s) => s.labels))];
+export function stopDetourNotices(detours, directions, directionId, stopId, now) {
+  return detourNotices(detours, directions, now).filter((n) => n.direction_id === directionId && n.bypassed !== null && n.bypassed.includes(stopId));
 }
 
 /**

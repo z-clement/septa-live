@@ -93,8 +93,12 @@ export function rowTimes({ next, later, reason }) {
   return box;
 }
 
-/** A route and direction at the stop: its badge, destination and direction, and its times. */
-export function panelRow({ row, display }) {
+/**
+ * A route and direction at the stop: its badge, destination and direction, and its times.
+ *
+ * @param detourLines whether each detour that skips the stop is named under the row; the stop panel names them in its notices instead.
+ */
+export function panelRow({ row, display }, detourLines) {
   const item = element("li", "panel-row");
   item.dataset.route = row.key;
   item.dataset.direction = row.direction_id === null ? "" : String(row.direction_id);
@@ -120,7 +124,8 @@ export function panelRow({ row, display }) {
       text.append(line);
     }
   }
-  for (const label of row.detours) {
+  const labels = detourLines ? new Set(row.detours.map((n) => (n.via === null ? "Detour" : `Detour ${n.via}`))) : [];
+  for (const label of labels) {
     const line = element("span", "row-detour");
     const diamond = element("span", "detour-diamond");
     diamond.setAttribute("aria-hidden", "true");

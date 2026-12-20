@@ -10,7 +10,7 @@ import { buildBody } from "../../worker/api.js";
 import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.js";
 
 // Imported after TZ is set: times.js makes its clock format on load.
-const { NO_LIVE_DATA, routeNote, rowDisplay, stopEntries, stopParam, stopRouteKeys, stopRows, withStop } = await import("../../web/lib/stop.js");
+const { NO_LIVE_DATA, routeNote, rowDisplay, stopEntries, stopParam, stopNotices, stopRouteKeys, stopRows, withStop } = await import("../../web/lib/stop.js");
 const { readTimetable } = await import("../../web/lib/timetable.js");
 const { clockTime } = await import("../../web/lib/times.js");
 
@@ -210,10 +210,10 @@ test("6th St & Venango St: every trip skips it, so it is not served", () => {
   assert.deepEqual(rowsAt("16260"), [["bus-47", 0, "Southbound", "Whitman Plaza", "not-served", []]]);
 });
 
-const VIA = "Detour via Erie Av, 2nd St and Glenwood Av";
+const VIA = "via Erie Av, 2nd St and Glenwood Av";
 
 test("6th St & Venango St: route 47's detour in effect names its streets, and makes the row not served with no skips", () => {
-  const summary = (rows) => rows.map((r) => [r.key, r.direction_id, r.state, r.detours]);
+  const summary = (rows) => rows.map((r) => [r.key, r.direction_id, r.state, r.detours.map((n) => n.via)]);
   assert.deepEqual(summary(rowsOf("16260")), [["bus-47", 0, "not-served", [VIA]]]);
   assert.deepEqual(summary(rowsOf("16260", [])), [["bus-47", 0, "not-served", [VIA]]]);
   // Once the detour ends, only the feed's skips make it not served.
@@ -224,7 +224,39 @@ test("6th St & Venango St: route 47's detour in effect names its streets, and ma
 test("a stop a detour bypasses keeps the feed's live times, with the detour under them", () => {
   const timed = arrival("47", 0, { stop_id: "16260", arrival: NOW + 240, vehicle_id: "3335" });
   const [row] = rowsOf("16260", [timed]);
-  assert.deepEqual([row.state, row.times.map((t) => t.at - NOW), row.detours], ["times", [240], [VIA]]);
+  assert.deepEqual([row.state, row.times.map((t) => t.at - NOW), row.detours.map((n) => n.via)], ["times", [240], [VIA]]);
+});
+
+test("6th St & Venango St's panel has one notice, route 47's detour, whose streets lead and whose reason and SEPTA's words unfold", () => {
+  assert.deepEqual(stopNotices(rowsOf("16260")), [
+    {
+      key: `bus-47 ${DETOURS.get("bus-47")[0].source_key}`,
+      badge: routeBadge(ROUTES.find((r) => r.key === "bus-47")),
+      title: "doesn't stop here",
+      under: "Detour via Erie Av, 2nd St and Glenwood Av",
+      about: "Construction · Until Jan 31, 2027",
+      message: "24/7 until 1/31/2027, SB via 6th St, Left on Erie Ave, Right on 2nd St, Right on Glenwood Ave, Left on 6th St, Reg Rt",
+      action: null,
+    },
+  ]);
+  assert.deepEqual(stopNotices(rowsOf("16260", [], AFTER)), []);
+});
+
+test("a stop's notices go by route number then direction, whatever the rows' order, and one with no streets gives its hours", () => {
+  const notice = (key, via) => ({ key, direction_id: 0, title: "", via, when: "Daily 8 am to 6 pm", reason: null, message: null, bypassed: ["1"] });
+  const row = (key, label, direction_id, detours) => ({ key, badge: { label }, direction_id, detours });
+  const rows = [
+    row("bus-124", "124", 0, [notice("x", "via A St")]),
+    row("bus-21", "21", 1, [notice("y", null)]),
+    row("bus-9", "9", 0, []),
+    row("bus-21", "21", 0, [notice("z", "via B St"), notice("w", "via C St")]),
+  ];
+  assert.deepEqual(stopNotices(rows).map((n) => [n.key, n.under, n.about]), [
+    ["bus-21 z", "Detour via B St", "Daily 8 am to 6 pm"],
+    ["bus-21 w", "Detour via C St", "Daily 8 am to 6 pm"],
+    ["bus-21 y", "Daily 8 am to 6 pm", null],
+    ["bus-124 x", "Detour via A St", "Daily 8 am to 6 pm"],
+  ]);
 });
 
 test("a detour on a route with no live data makes its row not served, said before the arrivals come", () => {
@@ -232,7 +264,7 @@ test("a detour on a route with no live data makes its row not served, said befor
   const detours = new Map([["bus-B1", [{ ...DETOURS.get("bus-47")[0], bypassed_stops: ["140"] }]]]);
   assert.ok(southbound.stops.some((s) => s.stop_id === "140"));
   const [row] = rowsWith({ stopId: "140", keys: ["bus-B1"], detours, arrivals: [] });
-  assert.deepEqual([row.state, row.detours], ["not-served", ["Detour via Erie Av, 2nd St and Glenwood Av"]]);
+  assert.deepEqual([row.state, row.detours.map((n) => n.via)], ["not-served", [VIA]]);
   assert.deepEqual(rowDisplay(row, NOW, false).reason, { text: "Not served", quiet: false });
   assert.deepEqual(rowDisplay({ ...row, key: "bus-47" }, NOW, false).reason, null);
 });

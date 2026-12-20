@@ -7,6 +7,11 @@
   margin: 0 0 14px;
 }
 
+/* Clear of the facts over it. */
+#stop-panel .detour-notices {
+  margin: 12px 0 4px;
+}
+
 .detour-notices[hidden] {
   display: none;
 }
@@ -30,8 +35,8 @@
   background: var(--detour);
 }
 
-/* Over each panel's reset of its buttons. */
-.detour-notices .detour-notice-head {
+/* Over each panel's reset of its buttons, which is keyed by the panel's id. */
+:is(#route-detours, #stop-panel, #vehicle-panel) .detour-notice-head {
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -45,8 +50,8 @@
   cursor: pointer;
 }
 
-.detour-notices .detour-notice-head:focus-visible,
-.detour-notices .detour-notice-action:focus-visible {
+:is(#route-detours, #stop-panel, #vehicle-panel) .detour-notice-head:focus-visible,
+:is(#route-detours, #stop-panel, #vehicle-panel) .detour-notice-action:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: -2px;
 }
@@ -124,7 +129,7 @@
   line-height: 19px;
 }
 
-.detour-notices .detour-notice-action {
+:is(#route-detours, #stop-panel, #vehicle-panel) .detour-notice-action {
   margin-top: 10px;
   padding: 4px 0;
   border: 0;

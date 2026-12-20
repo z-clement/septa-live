@@ -73,6 +73,8 @@ export const state = {
   stopFramed: false,
   /** Whether the stop panel holds its rows or a note, so the sheet can fit it. */
   stopFits: false,
+  /** The keys of the stop panel's unfolded detour notices; emptied for each stop opened. */
+  stopNoticesOpen: new Set(),
 
   // A place picked in search.
 
