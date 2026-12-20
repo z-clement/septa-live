@@ -120,12 +120,97 @@ function detourStreets(steps) {
   return streets.map((s) => s.replace(/\bAve$/, "Av")).filter((s, i, all) => s !== all[i - 1]);
 }
 
+/** "via A, B and C", or null when no street is listed. */
+function viaStreets(steps) {
+  const streets = detourStreets(steps);
+  if (streets.length === 0) return null;
+  return `via ${streets.length === 1 ? streets[0] : `${streets.slice(0, -1).join(", ")} and ${streets.at(-1)}`}`;
+}
+
 /** "Detour via A, B and C", or "Detour" when no street is listed. */
 function detourLabel(steps) {
-  const streets = detourStreets(steps);
-  if (streets.length === 0) return "Detour";
-  const listed = streets.length === 1 ? streets[0] : `${streets.slice(0, -1).join(", ")} and ${streets.at(-1)}`;
-  return `Detour via ${listed}`;
+  const via = viaStreets(steps);
+  return via === null ? "Detour" : `Detour ${via}`;
+}
+
+/** 450 -> "7:30 am", 0 -> "midnight", 720 -> "noon". */
+function clockWords(minutes) {
+  if (minutes === 0) return "midnight";
+  if (minutes === 720) return "noon";
+  const hour = Math.floor(minutes / 60);
+  const minute = minutes % 60;
+  const twelve = hour % 12 === 0 ? 12 : hour % 12;
+  return `${twelve}${minute === 0 ? "" : `:${String(minute).padStart(2, "0")}`} ${hour < 12 ? "am" : "pm"}`;
+}
+
+const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** A route file's daily hours in words ("Weekdays 8 am to midnight"), or null for all day or hours that can't be read. */
+function hoursWords(hours) {
+  const read = routeFileHours(hours);
+  if (read === null || read === "all day") return null;
+  const days = [...new Set(read.days)].sort();
+  const key = days.join("");
+  const named = key === "01234" ? "Weekdays" : key === "56" ? "Weekends" : key === "0123456" ? "Daily" : days.map((d) => DAY_NAMES[d]).join(", ");
+  return `${named} ${clockWords(read.start)} to ${clockWords(read.end)}`;
+}
+
+let dateFormat = null;
+
+/** "until Jan 31", with the year when it isn't `now`'s and the time unless the day's last minute; null when `end` can't be read. */
+function untilWords(end, now) {
+  const at = instantOf(end);
+  if (Number.isNaN(at)) return null;
+  // Made on first use, as localClock()'s is.
+  dateFormat ??= new Intl.DateTimeFormat("en-US", { timeZone: SEPTA_TIME_ZONE, year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const part = (date) => Object.fromEntries(dateFormat.formatToParts(date).map(({ type, value }) => [type, value]));
+  const p = part(new Date(at));
+  const minutes = Number(p.hour) * 60 + Number(p.minute);
+  const year = p.year === part(now).year ? "" : `, ${p.year}`;
+  const time = minutes === 23 * 60 + 59 ? "" : `, ${clockWords(minutes)}`;
+  return `until ${p.month} ${p.day}${year}${time}`;
+}
+
+const text = (value) => (typeof value === "string" && value.trim() !== "" ? value.trim() : null);
+
+/**
+ * A route's detours in effect, as notices for its panels.
+ *
+ * @param detours a route file's `detours`.
+ * @param directions routeDirections()'s, or null when not read.
+ * @param {Date} now
+ * @returns `[{key, direction_id, title, via, when, reason, message,
+ *   bypassed}]` in the file's order, detours (`kind` "detour") in effect
+ *   (detourInEffect) only: `key` its `source_key`, else its index, to
+ *   tell it apart; `title` "Southbound detour", or "Detour" when its
+ *   direction isn't listed; `via` "via A and B", or null with no street;
+ *   `when` its daily hours and end ("Weekdays 8 am to midnight, until Dec
+ *   21, 5 pm"), or null; `reason` and `message` SEPTA's words, or null;
+ *   `bypassed` its bypassed `stop_id`s when they run unbroken, once,
+ *   through its direction's stops (as the diagram draws it), else null.
+ */
+export function detourNotices(detours, directions, now) {
+  if (!Array.isArray(detours)) return [];
+  const notices = [];
+  detours.forEach((detour, i) => {
+    if (detour?.kind !== "detour" || !detourInEffect(detour, now)) return;
+    const direction = Number.isInteger(detour.direction_id) ? (directions ?? []).find((d) => d.direction_id === detour.direction_id) : undefined;
+    const ids = detour.bypassed_stops;
+    const listed = Array.isArray(direction?.stops) ? direction.stops.map((s) => s.stop_id) : [];
+    const runs = Array.isArray(ids) && ids.length > 0 && ids.every((id) => typeof id === "string") && runIndex(listed, ids) !== -1;
+    const when = [hoursWords(detour.hours), untilWords(detour.end, now)].filter((w) => w !== null).join(", ");
+    notices.push({
+      key: text(detour.source_key) ?? String(i),
+      direction_id: direction === undefined ? null : direction.direction_id,
+      title: direction?.name ? `${direction.name} detour` : "Detour",
+      via: viaStreets(detour.route_steps),
+      when: when === "" ? null : when.charAt(0).toUpperCase() + when.slice(1),
+      reason: text(detour.reason),
+      message: text(detour.message),
+      bypassed: runs ? [...ids] : null,
+    });
+  });
+  return notices;
 }
 
 /** A route file's detour `path` as `[lon, lat]` points, or null when it has fewer than two or any can't be read. */

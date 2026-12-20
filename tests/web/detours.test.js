@@ -14,6 +14,7 @@ import {
   SAME_PLACE_METRES,
   SKIP_MATCH_METRES,
   detourInEffect,
+  detourNotices,
   diagramSpans,
   inEffect,
   markCollection,
@@ -701,4 +702,93 @@ test(`skippedPieces leaves the line solid when an end is more than ${SKIP_MATCH_
   assert.deepEqual(pieces(skippedPieces(lines, [{ ...long, skipped: [...long.skipped].reverse() }], now)), [[0, false, 72], [1, false, 63]]);
   assert.deepEqual(pieces(skippedPieces(lines, [{ ...long, direction_id: null }], now)), [[0, false, 72], [1, false, 63]]);
   assert.deepEqual(pieces(skippedPieces(lines, null, now)), [[0, false, 72], [1, false, 63]]);
+});
+
+const ROUTE_56 = JSON.parse(readFileSync(new URL("../fixtures/detours-route-bus-56/20261214T143904Z.json", import.meta.url), "utf8"));
+/** Monday 14 December, 3 pm in Philadelphia: route 23's evening detours and route 56's weekday ones are on. */
+const MONDAY_3PM = new Date("2026-12-14T20:00:00Z");
+
+test("the real route 47 detour's notice: its direction, streets, end, SEPTA's words and the stops it bypasses", () => {
+  assert.deepEqual(detourNotices(ROUTE_47.detours, routeDirections(ROUTE_47), ROUTE_47_TAKEN), [
+    {
+      key: "fc49fb2c86c67bb5",
+      direction_id: 0,
+      title: "Southbound detour",
+      via: "via Erie Av, 2nd St and Glenwood Av",
+      when: "Until Jan 31, 2027",
+      reason: "Construction",
+      message: "24/7 until 1/31/2027, SB via 6th St, Left on Erie Ave, Right on 2nd St, Right on Glenwood Ave, Left on 6th St, Reg Rt",
+      bypassed: ["16260", "16261", "26045"],
+    },
+  ]);
+});
+
+test("route 56's weekday detours aren't placed: daily hours in words, and no streets for the one that lists none", () => {
+  assert.deepEqual(detourNotices(ROUTE_56.detours, routeDirections(ROUTE_56), MONDAY_3PM), [
+    {
+      key: "8d4620cf25a026e0",
+      direction_id: 0,
+      title: "Westbound detour",
+      via: "via Harbison and Church",
+      when: "Weekdays 8 am to midnight, until Dec 21, 5 pm",
+      reason: "PECO",
+      message: "Mon -Fri 8am -12am, 12/21/26, WB via Torresdale, Left on Harbison, Right on Church, Left on Torresdale, Reg Rt",
+      bypassed: null,
+    },
+    {
+      key: "0b0b7f39a56ec92a",
+      direction_id: 1,
+      title: "Eastbound detour",
+      via: null,
+      when: "Weekdays 8 am to midnight, until Dec 21, 5 pm",
+      reason: "PECO",
+      message: "Mon -Fri 8am -12am, 12/21/26, EB via Torresdale, Right on Church, Left on Aramingo/Harbison, Right on Torresdale, Reg Rt",
+      bypassed: null,
+    },
+  ]);
+  // Sunday: neither runs.
+  assert.deepEqual(detourNotices(ROUTE_56.detours, routeDirections(ROUTE_56), new Date("2026-12-13T20:00:00Z")), []);
+});
+
+test("route 23 on Monday afternoon: each detour its own notice, in the file's order; a closure gives none", () => {
+  const notices = detourNotices(ROUTE_23.detours, routeDirections(ROUTE_23), MONDAY_3PM);
+  assert.deepEqual(
+    notices.map((n) => [n.title, n.when, n.bypassed?.length ?? null]),
+    [
+      ["Southbound detour", "Until Dec 31, 4 pm", 3],
+      ["Southbound detour", "Until Dec 14, 11 pm", 3],
+      ["Northbound detour", "Until Dec 14, 11 pm", null],
+    ],
+  );
+  // The evening's detours have ended by midnight.
+  assert.deepEqual(detourNotices(ROUTE_23.detours, routeDirections(ROUTE_23), new Date("2026-12-15T05:00:00Z")).map((n) => n.key), ["28fed854562ddd38"]);
+  assert.deepEqual(detourNotices(ROUTE_16.detours, routeDirections(ROUTE_16), ROUTE_16_TAKEN), []);
+});
+
+test("a notice's hours and end read in Philadelphia's words", () => {
+  // Monday 3 pm unless given: a notice is made only while its detour runs.
+  const when = (changes, at = "2026-12-14T20:00:00Z") => detourNotices([routeDetour(["a"], changes)], null, new Date(at))[0]?.when ?? "not in effect";
+  // Monday 11 pm, Monday 3 pm, Saturday 10 am.
+  assert.equal(when({ hours: { days: [5, 6, 0], start: "19:00", end: "06:00" } }, "2026-12-15T04:00:00Z"), "Mon, Sat, Sun 7 pm to 6 am, until Dec 31, 2027");
+  assert.equal(when({ hours: { days: [0, 1, 2, 3, 4, 5, 6], start: "12:00", end: "17:30" } }), "Daily noon to 5:30 pm, until Dec 31, 2027");
+  assert.equal(when({ hours: { days: [5, 6], start: "00:30", end: "12:30" } }, "2026-12-19T15:00:00Z"), "Weekends 12:30 am to 12:30 pm, until Dec 31, 2027");
+  // All day, ending this year at the day's last minute, or at 5 am.
+  assert.equal(when({ end: "2026-12-20T23:59:00-05:00" }), "Until Dec 20");
+  assert.equal(when({ end: "2026-12-24T05:00:00-05:00" }), "Until Dec 24, 5 am");
+  // Read in Philadelphia, not the device's zone: 11:30 pm on the 20th there is the 21st in Tokyo.
+  assert.equal(when({ end: "2026-12-21T04:30:00Z" }), "Until Dec 20, 11:30 pm");
+});
+
+test("a detour with no direction listed, unreadable words, or not in effect", () => {
+  const now = new Date("2026-12-14T20:00:00Z");
+  const [unknown] = detourNotices([routeDetour(["a"], { direction_id: 5, source_key: "  ", reason: "", message: 7 })], [direction(["a"])], now);
+  assert.deepEqual(unknown, { key: "0", direction_id: null, title: "Detour", via: null, when: "Until Dec 31, 2027", reason: null, message: null, bypassed: null });
+  // A direction with no name still gives no direction word.
+  assert.equal(detourNotices([routeDetour(["a"])], [{ ...direction(["a"]), name: null }], now)[0].title, "Detour");
+  // Bypassed stops that don't run through the direction once aren't placed.
+  assert.equal(detourNotices([routeDetour(["a", "c"])], [{ ...direction(["a", "b", "c"]), name: "Westbound" }], now)[0].bypassed, null);
+  assert.deepEqual(detourNotices([routeDetour(["b", "c"])], [{ ...direction(["a", "b", "c"]), name: "Westbound" }], now)[0].bypassed, ["b", "c"]);
+  // A closure, or a detour ended, gives none.
+  assert.deepEqual(detourNotices([routeDetour(["a"], { kind: "stop_closure" }), routeDetour(["a"], { end: "2026-12-01T00:00:00-05:00" })], null, now), []);
+  assert.deepEqual(detourNotices(null, null, now), []);
 });
