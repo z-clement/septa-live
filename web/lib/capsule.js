@@ -2,6 +2,7 @@
 
 import { fade } from "./network.js";
 import { OTHER_DIRECTION_ALPHA } from "./route.js";
+import { ageLabel } from "./times.js";
 
 /** The capsule's height, and the font and padding of its number, in CSS pixels. */
 export const CAPSULE_HEIGHT = 17;
@@ -153,6 +154,20 @@ export const OLD_POSITION_S = 120;
 /** Whether a position taken at `timestamp` is old at `now` (both POSIX seconds); an unknown time is old. */
 export function isOld(timestamp, now) {
   return !Number.isFinite(timestamp) || now - timestamp >= OLD_POSITION_S;
+}
+
+/**
+ * The vehicles feed's age, for the map's chip.
+ *
+ * @param timestamp the feed's `feed_timestamp`, POSIX seconds, or null.
+ * @param now POSIX seconds.
+ * @returns `{label, stale}`: ageLabel()'s text, and `stale` once the feed
+ *   is old by isOld()'s rule, when every position in it is drawn hollow;
+ *   or null when the feed gives no time.
+ */
+export function feedAge(timestamp, now) {
+  const label = ageLabel(timestamp, now);
+  return label === null ? null : { label, stale: isOld(timestamp, now) };
 }
 
 /**

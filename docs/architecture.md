@@ -75,7 +75,8 @@ Each feature has a module of the same name in each layer:
 Shared pieces have their own modules: `lib/times.js` (how times read),
 `lib/timetable.js` (reading the timetable files and joining them to the
 feed),
-`lib/capsule.js` (a vehicle's mark), `lib/detours.js` (which detours are
+`lib/capsule.js` (a vehicle's mark, and the feed's age the map's chip
+gives, drawn by `ui/feedage.js`), `lib/detours.js` (which detours are
 in effect), `lib/network.js` and `lib/basemap.js` (the map's style),
 `ui/dom.js` (building elements, and keeping the keyboard focus across a
 rebuild), `ui/panel.js` (parts every panel shares), `ui/sheet.js` (the

@@ -244,6 +244,13 @@ The routes near the rider, each once, its directions folded in.
   vehicle panel). In steps, set at each poll, so a vehicle that has
   stopped reporting reads as less sure before it reads as lost. The
   vehicle panel's sign fades with it.
+- **The feed's age is on the map:** a small plate at its top-left, where
+  the notices go, with a spruce dot and the panels' words ("Updated 8 s
+  ago"), ticking each second. Once the feed is 2 minutes old, when every
+  vehicle in it is hollow, the dot turns hollow and the words ink. Below
+  the route field while a route is open; beside the panel in the wide
+  layout. A notice takes its place: with no vehicles to be had, an age
+  would say there are.
 - **Following a vehicle,** the map glides to keep it in view, so its
   movement has a frame of reference; the map's glide runs with the
   vehicle's, the same length and easing. With reduced motion both jump.

@@ -72,7 +72,9 @@
   }
 
   #notice,
-  .has-route #notice {
+  .has-route #notice,
+  #feed-age,
+  .has-route #feed-age {
     top: max(12px, env(safe-area-inset-top));
     left: calc(var(--panel) + 12px);
   }

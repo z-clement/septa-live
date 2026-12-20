@@ -1,4 +1,52 @@
-/* The locate and follow buttons on the map. */
+/* The locate and follow buttons on the map, and the feed's age. */
+
+/* The feed's age: a small plate where the notices go, which give way to it only when there are none. */
+#feed-age {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 5px 10px 5px 9px;
+  border-radius: 8px;
+  background: var(--field);
+  box-shadow: var(--field-edge);
+  color: var(--secondary);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+
+#feed-age[hidden],
+#notice:not([hidden]) ~ #feed-age {
+  display: none;
+}
+
+.has-route #feed-age {
+  top: calc(max(12px, env(safe-area-inset-top)) + 52px);
+}
+
+.feed-age-dot {
+  flex: none;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* Stale: every position in the feed is hollow, and so is the dot; the words in ink. */
+#feed-age.stale {
+  color: var(--ink);
+}
+
+#feed-age.stale .feed-age-dot {
+  border: 1.5px solid var(--ink);
+  background: none;
+}
 
 /* Locate and follow: plates of the search button's family, stacked in line with it above the attribution. */
 #map .map-button {

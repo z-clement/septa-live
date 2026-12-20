@@ -5,6 +5,7 @@ import { test } from "node:test";
 import {
   CAPSULE_HEIGHT,
   agingAlpha,
+  feedAge,
   capsuleId,
   capsuleSpec,
   capsuleWidth,
@@ -150,6 +151,21 @@ test("in the real feed a few positions are aging, between the fresh and the holl
   // Trolleys in one green: 9005 (T3) 51 s old, 9010 (T1) 65 s old, each a step paler, nose and all.
   assert.deepEqual(props.get("9005"), { vehicle_id: "9005", capsule: "capsule|T3|%2371A32B|%23FDFCFB|%23FDFCFB", nose: "nose|%2371A32B|%23FDFCFB|11.5", rotate: 135 });
   assert.deepEqual(props.get("9010"), { vehicle_id: "9010", capsule: "capsule|T1|%2388B04B|%23FBFAF7|%23FBFAF7", nose: "nose|%2388B04B|%23FBFAF7|11.5", rotate: 135 });
+});
+
+test("the feed's age reads as the panels' does, and is stale when its positions would all be hollow", () => {
+  const at = (age) => feedAge(HEADER.timestamp, HEADER.timestamp + age);
+  assert.deepEqual([8, 59, 60, 119, 120, 1000].map(at), [
+    { label: "Updated 8 s ago", stale: false },
+    { label: "Updated 59 s ago", stale: false },
+    { label: "Updated 1 min ago", stale: false },
+    { label: "Updated 1 min ago", stale: false },
+    { label: "Updated 2 min ago", stale: true },
+    { label: "Updated 16 min ago", stale: true },
+  ]);
+  // A feed time ahead of the clock is fresh; none at all gives no chip.
+  assert.deepEqual(at(-5), { label: "Updated 0 s ago", stale: false });
+  assert.equal(feedAge(null, HEADER.timestamp), null);
 });
 
 test("a position is old from 2 minutes, or when its time is unknown", () => {

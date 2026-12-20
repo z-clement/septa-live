@@ -22,6 +22,8 @@ export const state = {
   vehicles: [],
   /** Whether the Worker has answered for the vehicles, or failed to, at least once. */
   vehiclesPolled: false,
+  /** The vehicles feed's `feed_timestamp` from the last answer; null before one, after a failed poll, or when it gives none. */
+  vehiclesFeedTime: null,
   /** Whether CAPSULE_FONT has loaded: capsules and plates are measured in it, so none is drawn before. */
   fontReady: false,
 

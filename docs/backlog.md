@@ -155,7 +155,6 @@ added again.
 
 ## Still to design
 
-- The feed's age outside the panels.
 - Wheelchair access on a stop's sign.
 
 ## Data

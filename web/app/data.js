@@ -86,11 +86,11 @@ export async function loadArrivals(ids) {
   return joinArrivals(bodies);
 }
 
-/** Every vehicle in the Worker's feed. */
+/** Every vehicle in the Worker's feed, and the feed's time: `{vehicles, feedTime}`, `feedTime` POSIX seconds or null. */
 export async function loadVehicles() {
   const body = await getJson(`${WORKER}/bus/vehicles`);
   if (!Array.isArray(body?.vehicles)) throw new Error("/bus/vehicles has no vehicle list");
-  return body.vehicles;
+  return { vehicles: body.vehicles, feedTime: Number.isFinite(body.feed_timestamp) ? body.feed_timestamp : null };
 }
 
 /** The Worker's body of trips naming the vehicle `id`: `{feed_timestamp, trips}`. */

@@ -1,7 +1,9 @@
 // What changes with the feed and the clock: the vehicles polled, and the open
 // views redrawn every second.
 
+import { feedAge } from "../lib/capsule.js";
 import { keptVehicle } from "../lib/vehicle.js";
+import { showFeedAge } from "../ui/feedage.js";
 import { loadVehicles } from "./data.js";
 import { showNearbyLive } from "./nearby.js";
 import { VEHICLES_UNAVAILABLE, setNotice } from "./notices.js";
@@ -20,19 +22,22 @@ export function showLive() {
   showPlaceLive();
   showVehicleLive();
   showNearbyLive();
+  showFeedAge(feedAge(state.vehiclesFeedTime, Date.now() / 1000));
 }
 
 /** Fetch the vehicles from the Worker, then draw them and every view that shows them. */
 export async function poll() {
   try {
     const before = shownOpen();
-    state.vehicles = await loadVehicles();
+    ({ vehicles: state.vehicles, feedTime: state.vehiclesFeedTime } = await loadVehicles());
     state.keptOpen = state.vehicleId === null ? null : keptVehicle(state.vehicles, state.vehicleId, before);
     setNotice(VEHICLES_UNAVAILABLE, false);
   } catch (error) {
     // An old position is a wrong one, so the vehicles go rather than stay put.
     console.error(error);
     state.vehicles = [];
+    // The notice says why; an age would say there is data.
+    state.vehiclesFeedTime = null;
     // A failed poll isn't the feed dropping the vehicle.
     state.keptOpen = null;
     setNotice(VEHICLES_UNAVAILABLE, true);
@@ -44,4 +49,5 @@ export async function poll() {
   showStopLive();
   showPlaceLive();
   showVehicleLive();
+  showFeedAge(feedAge(state.vehiclesFeedTime, Date.now() / 1000));
 }
