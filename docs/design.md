@@ -238,6 +238,12 @@ The routes near the rider, each once, its directions folded in.
   rests there. Sliding over the whole time between readings would show
   places the feed never reported; a short glide only takes the jolt out
   of the jump.
+- **A position fades as it ages:** nearly every position is a few seconds
+  old, so from 30 s the capsule, nose and edge are drawn paler over the
+  land, a step more at 60 s and 90 s, and hollow from 2 minutes (see the
+  vehicle panel). In steps, set at each poll, so a vehicle that has
+  stopped reporting reads as less sure before it reads as lost. The
+  vehicle panel's sign fades with it.
 - **Following a vehicle,** the map glides to keep it in view, so its
   movement has a frame of reference; the map's glide runs with the
   vehicle's, the same length and easing. With reduced motion both jump.

@@ -4,6 +4,7 @@ import { test } from "node:test";
 
 import {
   CAPSULE_HEIGHT,
+  agingAlpha,
   capsuleId,
   capsuleSpec,
   capsuleWidth,
@@ -122,11 +123,33 @@ test("a capsule's look takes the page and edge it sits on: hollow in the page's 
   const route = { label: "47", color: "#E6007E", text_color: "#FFFFFF" };
   const on = { page: "#FDFCFA", edge: "#11100E" };
   const at = (timestamp, changes = {}) => capsuleSpec({ timestamp, route, ...changes }, THEMES.light, on, NOW);
-  assert.deepEqual(at(NOW - 119), { kind: "capsule", label: "47", fill: "#E6007E", ink: "#FFFFFF", edge: "#11100E" });
+  assert.deepEqual(at(NOW - 29), { kind: "capsule", label: "47", fill: "#E6007E", ink: "#FFFFFF", edge: "#11100E" });
+  // Aging: faded over the land, edge and all.
+  assert.deepEqual(at(NOW - 119), { kind: "capsule", label: "47", fill: "#EC6BAB", ink: "#FAF7F2", edge: "#77746E" });
   assert.deepEqual(at(NOW - 120), { kind: "hollow", label: "47", fill: "#FDFCFA", ink: "#E6007E", edge: "#11100E" });
   // Gone from the feed, however recent its last position.
   assert.deepEqual(at(NOW - 5, { gone: true }), { kind: "hollow", label: "47", fill: "#FDFCFA", ink: "#E6007E", edge: "#11100E" });
   assert.deepEqual(at(NOW, { route: null }), { kind: "capsule", label: "", fill: "#A5A29C", ink: "#A5A29C", edge: "#11100E" });
+});
+
+test("a position fades in steps from 30 s until it turns hollow at 2 minutes", () => {
+  const now = 1797111000;
+  const alphas = [0, 29, 30, 59, 60, 89, 90, 119].map((age) => agingAlpha(now - age, now));
+  assert.deepEqual(alphas, [1, 1, 0.85, 0.85, 0.7, 0.7, 0.55, 0.55]);
+  // A time ahead of the clock is fresh; an unknown one is left to isOld.
+  assert.equal(agingAlpha(now + 5, now), 1);
+  assert.equal(agingAlpha(null, now), 1);
+});
+
+test("in the real feed a few positions are aging, between the fresh and the hollow", () => {
+  const joined = joinVehicles(VEHICLES, ROUTES);
+  const props = new Map(vehicleCollection(joined, THEMES.light, measure, NOW).features.map((f) => [f.properties.vehicle_id, f.properties]));
+  // 28 of 906: 13 at each of the first two steps, 2 at the last.
+  const steps = joined.filter((v) => Number.isFinite(v.lon) && !isOld(v.timestamp, NOW)).map((v) => agingAlpha(v.timestamp, NOW));
+  assert.deepEqual([0.85, 0.7, 0.55].map((a) => steps.filter((s) => s === a).length), [13, 13, 2]);
+  // Trolleys in one green: 9005 (T3) 51 s old, 9010 (T1) 65 s old, each a step paler, nose and all.
+  assert.deepEqual(props.get("9005"), { vehicle_id: "9005", capsule: "capsule|T3|%2371A32B|%23FDFCFB|%23FDFCFB", nose: "nose|%2371A32B|%23FDFCFB|11.5", rotate: 135 });
+  assert.deepEqual(props.get("9010"), { vehicle_id: "9010", capsule: "capsule|T1|%2388B04B|%23FBFAF7|%23FBFAF7", nose: "nose|%2388B04B|%23FBFAF7|11.5", rotate: 135 });
 });
 
 test("a position is old from 2 minutes, or when its time is unknown", () => {
@@ -143,7 +166,8 @@ test("an old position loses its nose, whatever its bearing", () => {
   const v = { vehicle_id: "1", lon: -75.16, lat: 39.95, bearing: 90, timestamp: NOW - 119, route };
   const out = vehicleCollection([v, { ...v, vehicle_id: "2", timestamp: NOW - 120 }, { ...v, vehicle_id: "3", timestamp: null }], THEMES.light, measure, NOW);
   assert.deepEqual(out.features.map((f) => f.properties), [
-    { vehicle_id: "1", capsule: "capsule|47|%23E6007E|%23FFFFFF|%23FFFFFF", nose: "nose|%23E6007E|%23FFFFFF|15", rotate: 0 },
+    // Aging, it keeps its nose, faded as it is.
+    { vehicle_id: "1", capsule: "capsule|47|%23EC6BAB|%23FAF7F2|%23FAF7F2", nose: "nose|%23EC6BAB|%23FAF7F2|15", rotate: 0 },
     { vehicle_id: "2", capsule: "hollow|47|%23FDFCFA|%23E6007E|%23FFFFFF" },
     { vehicle_id: "3", capsule: "hollow|47|%23FDFCFA|%23E6007E|%23FFFFFF" },
   ]);

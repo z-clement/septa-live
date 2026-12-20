@@ -156,6 +156,28 @@ export function isOld(timestamp, now) {
 }
 
 /**
+ * How strongly a position is drawn as it ages, `[seconds old, alpha]`, the
+ * last step that has been reached applying: nearly every position is a few
+ * seconds old, so one 30 s old already says the vehicle has stopped
+ * reporting. In steps rather than smoothly, since each colour is an image.
+ */
+const AGING = [
+  [30, 0.85],
+  [60, 0.7],
+  [90, 0.55],
+];
+
+/**
+ * The alpha a position taken at `timestamp` is drawn at, at `now` (both
+ * POSIX seconds): 1 while fresh, less with each step of AGING. An old
+ * position (isOld) is drawn hollow instead, so this doesn't apply to it.
+ */
+export function agingAlpha(timestamp, now) {
+  if (!Number.isFinite(timestamp)) return 1;
+  return AGING.findLast(([seconds]) => now - timestamp >= seconds)?.[1] ?? 1;
+}
+
+/**
  * What a vehicle's capsule looks like, for `paint`.
  *
  * @param vehicle one of `joinVehicles`'s, or keptVehicle()'s.
@@ -163,15 +185,19 @@ export function isOld(timestamp, now) {
  * @param edge the colour of the capsule's casing.
  * @param now POSIX seconds, to tell an old position.
  * @returns `{kind, label, fill, ink, edge}`: kind "hollow" when the
- *   position is old or the vehicle is `gone` from the feed, else "capsule"; grey with no number for a vehicle
- *   without a route.
+ *   position is old or the vehicle is `gone` from the feed, else
+ *   "capsule", its colours faded over the land as the position ages
+ *   (agingAlpha); grey with no number for a vehicle without a route.
  */
 export function capsuleSpec(vehicle, t, { page, edge }, now) {
   const label = vehicle.route?.label ?? "";
   const fill = vehicle.route?.color ?? t.noTrip;
   const ink = vehicle.route?.text_color ?? t.noTrip;
   if (vehicle.gone === true || isOld(vehicle.timestamp, now)) return { kind: "hollow", label, fill: page, ink: fill, edge };
-  return { kind: "capsule", label, fill, ink, edge };
+  const alpha = agingAlpha(vehicle.timestamp, now);
+  if (alpha === 1) return { kind: "capsule", label, fill, ink, edge };
+  const aged = (color) => fade(color, alpha, t.land);
+  return { kind: "capsule", label, fill: aged(fill), ink: aged(ink), edge: aged(edge) };
 }
 
 /** A capsule's look with every colour faded over the land: opaque, so the line under it doesn't show through. */
