@@ -118,6 +118,11 @@ added again.
 
 ## Known issues
 
+- **`tests/web/vehicle.test.js` loads `times.js` before setting TZ:** its
+  static import of `web/lib/stop.js` pulls in `times.js`, whose clock
+  format is made on load, before `process.env.TZ = "Asia/Tokyo"` runs, so
+  the file's time-zone guard doesn't hold for it. Importing `stop.js`
+  after TZ is set, as `vehicle.js` is, fixes it.
 - **A route's fit, or a panel's frame, moves a few pixels** depending on
   whether the map's attribution has filled in when it is made:
   `fitPadding`'s bottom is the attribution's height at that moment.
