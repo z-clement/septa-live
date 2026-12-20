@@ -86,6 +86,8 @@ export function styleFor(t) {
   const stopLeads = state.stopId !== null && state.stopLineRows !== null;
   const placeLeads = placeOnTop() && state.placeLineRows !== null;
   const nearbyLeads = nearbyShown() && state.nearbyOpen !== null && fileLines.get(state.nearbyOpen) != null;
+  // A route, a stop or a vehicle's route has a handful of vehicles and detours, so they show at every zoom.
+  const streetZoom = state.focus === null && state.stopId === null && state.vehicleId === null ? VEHICLE_ZOOM : 0;
   if (state.routes !== null) {
     Object.assign(sources, networkSource(`${DETOURS_DATA}/network.geojson`));
     const faint = vehicleBadge !== null || stopLeads || placeLeads || nearbyLeads ? { except: null, web: true } : state.focus !== null ? { except: state.focus, web: false } : null;
@@ -112,11 +114,11 @@ export function styleFor(t) {
   } else if (route !== null && state.lines !== null) {
     sources[ROUTE_SOURCE] = { type: "geojson", data: skippedPieces(state.lines, state.routeDetours, new Date()) };
     // Dashed from where the detours' own paths appear.
-    lineLayers.push(...routeLayers(t, route.badge, directionShown(), VEHICLE_ZOOM));
+    lineLayers.push(...routeLayers(t, route.badge, directionShown(), streetZoom));
   }
   if (state.detours !== null) {
     sources[PATHS_SOURCE] = { type: "geojson", data: pathData() };
-    lineLayers.push(...pathLayers(t, VEHICLE_ZOOM));
+    lineLayers.push(...pathLayers(t, streetZoom));
   }
   const style = insertBelowLabels(baseStyle(t, GLYPHS), sources, lineLayers);
   // The marks go over the names, so a name that would cover one is left out.
@@ -132,8 +134,6 @@ export function styleFor(t) {
   // A new style (a new theme's looks, say) ends a glide where it is headed, so the glide's later frames don't bring the old looks back.
   glide = null;
   vehiclesShown = vehicleData(t);
-  // A route, a stop or a vehicle's route has a handful of vehicles, so they show at every zoom.
-  const vehicleZoom = state.focus === null && state.stopId === null && state.vehicleId === null ? VEHICLE_ZOOM : 0;
   return {
     ...style,
     sources: { ...style.sources, ...marks, ...wayStops, ...stop, ...place, ...plates, ...rider, [VEHICLES_SOURCE]: { type: "geojson", data: vehiclesShown } },
@@ -148,7 +148,7 @@ export function styleFor(t) {
       ...(nearbyShown() ? nearbyPlateLayers() : []),
       // The rider's ring over the stops' marks, so a stop at the rider's feet doesn't hide them.
       ...riderRing,
-      ...vehicleLayers(vehicleZoom),
+      ...vehicleLayers(streetZoom),
     ],
   };
 }

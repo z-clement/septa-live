@@ -79,6 +79,10 @@ Still to build with the timetable:
 Each of these is built, but hasn't been seen in a real browser in every
 state. Worth a look when working nearby.
 
+- **Detours zoomed out:** a route, a stop or a vehicle opened at the
+  zoom it frames to shows its detours' magenta paths and the route's
+  dashed skipped stretch; the overview still draws them only at street
+  scale.
 - **Search and the stop panel:** the open search field's spruce edge
   with its keyline inside; a lettered key (A, B...) on the stop panel's
   solid plate, opened from a place picked in search, with the place's
