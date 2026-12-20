@@ -19,6 +19,7 @@ import {
   inEffect,
   markCollection,
   markLayers,
+  noticeWords,
   parseMarkId,
   pathCollection,
   pathLayers,
@@ -777,6 +778,14 @@ test("a notice's hours and end read in Philadelphia's words", () => {
   assert.equal(when({ end: "2026-12-24T05:00:00-05:00" }), "Until Dec 24, 5 am");
   // Read in Philadelphia, not the device's zone: 11:30 pm on the 20th there is the 21st in Tokyo.
   assert.equal(when({ end: "2026-12-21T04:30:00Z" }), "Until Dec 20, 11:30 pm");
+});
+
+test("a notice's folded line is its streets, else its hours; unfolded, its reason, then its hours when the streets took the line", () => {
+  const [westbound, eastbound] = detourNotices(ROUTE_56.detours, routeDirections(ROUTE_56), MONDAY_3PM);
+  assert.deepEqual(noticeWords(westbound), { under: "via Harbison and Church", about: "PECO · Weekdays 8 am to midnight, until Dec 21, 5 pm" });
+  assert.deepEqual(noticeWords(eastbound), { under: "Weekdays 8 am to midnight, until Dec 21, 5 pm", about: "PECO" });
+  assert.deepEqual(noticeWords({ ...eastbound, reason: null }), { under: "Weekdays 8 am to midnight, until Dec 21, 5 pm", about: null });
+  assert.deepEqual(noticeWords({ via: null, when: null, reason: null }), { under: null, about: null });
 });
 
 test("a detour with no direction listed, unreadable words, or not in effect", () => {

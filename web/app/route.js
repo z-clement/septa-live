@@ -2,14 +2,14 @@
 // and times in the sheet.
 
 import { capsuleSpec } from "../lib/capsule.js";
-import { diagramSpans } from "../lib/detours.js";
+import { detourNotices, diagramSpans, noticeWords } from "../lib/detours.js";
 import { directionOnView } from "../lib/directions.js";
 import { placeVehicle, stopPlace, stopsWithVehicle } from "../lib/placement.js";
 import { routeBounds, withDirection, withRoute } from "../lib/route.js";
 import { listedOnce, routeBadge } from "../lib/routes.js";
 import { NO_LIVE_DATA, routeNote } from "../lib/stop.js";
 import { ageLabel, nextTimes, stopLabel } from "../lib/times.js";
-import { scrollToStop, showDetours, showDiagramVehicles, showDirections, showStopTimes } from "../ui/route.js";
+import { scrollToStop, showDetours, showDiagramVehicles, showDirections, showRouteDetours, showStopTimes } from "../ui/route.js";
 import { showRoute } from "../ui/routes.js";
 import { loadRoute, loadRouteTrips } from "./data.js";
 import { showLive } from "./live.js";
@@ -37,6 +37,7 @@ export function showFocus() {
   state.directions = null;
   state.routeDetours = null;
   state.routeTrips = null;
+  state.routeNoticesOpen = new Set();
   setNotice(ROUTE_LINE_UNAVAILABLE, false);
   setTimesFailed("route", false);
   const route = focusRoute();
@@ -66,9 +67,46 @@ export function showFocus() {
   );
 }
 
+/** The notices of the detours in effect now on the route on view, once its file is loaded. */
+function routeNotices() {
+  return focusRoute() === null || state.directions === null ? [] : detourNotices(state.routeDetours, state.directions, new Date());
+}
+
+/** The route on view's detour notices above its directions, folded or unfolded as the rider left them. */
+export function showRouteNotices() {
+  const views = routeNotices().map((notice) => ({
+    key: notice.key,
+    badge: null,
+    title: notice.title,
+    ...noticeWords(notice),
+    message: notice.message,
+    action: notice.bypassed !== null ? "Show on the diagram" : null,
+  }));
+  showRouteDetours(views, state.routeNoticesOpen);
+}
+
+/** Fold or unfold the route on view's notice `key`. */
+export function toggleRouteNotice(key) {
+  if (!state.routeNoticesOpen.delete(key)) state.routeNoticesOpen.add(key);
+  showRouteNotices();
+}
+
+/** Show the detour of the notice `key` on the diagram: its direction, scrolled to the first stop it bypasses, where its branch leaves. */
+export function showNoticeOnDiagram(key) {
+  const notice = routeNotices().find((n) => n.key === key);
+  if (notice === undefined || notice.bypassed === null) return;
+  if (notice.direction_id === state.direction) {
+    scrollToStop(notice.bypassed[0]);
+    return;
+  }
+  state.scrollTarget = notice.bypassed[0];
+  openDirection(notice.direction_id);
+}
+
 /** The route on view's directions in the sheet, once loaded: the one the address names, or the ones to pick from. */
 export function showDirection() {
   const route = focusRoute();
+  showRouteNotices();
   if (route === null || state.directions === null) {
     showDirections(null);
     return;

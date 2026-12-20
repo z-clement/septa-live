@@ -2,7 +2,8 @@
 // detours, vehicles and times (docs/design.md, "A route's view").
 
 import { paintCanvas } from "./draw.js";
-import { directionLabel, element, setText } from "./dom.js";
+import { detourNotice } from "./detour.js";
+import { directionLabel, element, focusWithin, refocus, setText } from "./dom.js";
 
 /** A button naming a direction, with its compass arrow when its name gives one. */
 function directionButton(direction, className) {
@@ -230,6 +231,39 @@ export function showDirections(view) {
   }
   // A new list opens at its head, not where the last one was scrolled to.
   document.getElementById("sheet-body").scrollTop = 0;
+}
+
+/**
+ * Show the route's detour notices above its directions, or hide them; the
+ * same notices, folded the same, change nothing.
+ *
+ * @param views detourNotice()'s views, or an empty list for none.
+ * @param open the keys of the unfolded notices.
+ */
+export function showRouteDetours(views, open) {
+  const section = document.getElementById("route-detours");
+  const key = JSON.stringify([views, [...open]]);
+  if (section.dataset.shown === key) return;
+  section.dataset.shown = key;
+  const kept = focusWithin(section);
+  section.hidden = views.length === 0;
+  section.replaceChildren(...views.map((view) => detourNotice(view, open.has(view.key))));
+  refocus(section, kept);
+}
+
+/**
+ * Make a notice fold or unfold, and its action show the detour on the diagram.
+ *
+ * @param onToggle called with a notice's key when its head is picked.
+ * @param onShow called with a notice's key when its action is picked.
+ */
+export function setUpRouteDetours({ onToggle, onShow }) {
+  document.getElementById("route-detours").addEventListener("click", (e) => {
+    const head = e.target.closest("[data-notice]");
+    if (head !== null) onToggle(head.dataset.notice);
+    const action = e.target.closest("[data-notice-action]");
+    if (action !== null) onShow(action.dataset.noticeAction);
+  });
 }
 
 /**

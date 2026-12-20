@@ -8,7 +8,7 @@ import { withRoute } from "./lib/route.js";
 import { routeGroups } from "./lib/routes.js";
 import { setUpNearby } from "./ui/nearby.js";
 import { setUpPlacePanel } from "./ui/place.js";
-import { setUpDirections } from "./ui/route.js";
+import { setUpDirections, setUpRouteDetours } from "./ui/route.js";
 import { setUpRoutes, showRoutes } from "./ui/routes.js";
 import { setSearchOpen, setUpSearch } from "./ui/search.js";
 import { setUpSheet } from "./ui/sheet.js";
@@ -33,7 +33,7 @@ import {
 } from "./app/nearby.js";
 import { ROUTE_DATA_UNAVAILABLE, setNotice } from "./app/notices.js";
 import { loadPlaceRoutes, placeBack, refreshPlaceArrivals, showPlaceLive, showPlaceView } from "./app/place.js";
-import { focusRoute, openDirection, openRoute, refreshTimes, showDiagramDetours, showFocus } from "./app/route.js";
+import { focusRoute, openDirection, openRoute, refreshTimes, showDiagramDetours, showFocus, showNoticeOnDiagram, showRouteNotices, toggleRouteNotice } from "./app/route.js";
 import { loadPlaces, openSearch, pickPlace, pickResult, searchBack, showSearch } from "./app/search.js";
 import { state } from "./app/state.js";
 import { loadStopRoutes, openStop, openStopRow, refreshArrivals, showStop, showStopLive, stopBack } from "./app/stop.js";
@@ -47,6 +47,7 @@ setUpNearbyMap();
 setUpSheet({ onMapArea: resizeKeepingTop });
 setUpRoutes({ onPick: openRoute, onClear: () => openRoute(null) });
 setUpDirections({ onFollow: openVehicle, onDirection: openDirection, onStop: openStop });
+setUpRouteDetours({ onToggle: toggleRouteNotice, onShow: showNoticeOnDiagram });
 setUpStopPanel({ onClose: closeToOverview, onStopBack: () => closeKeepingFocus(stopBack), onFollow: openVehicle, onStopRow: openStopRow });
 setUpPlacePanel({ onClose: closeToOverview, onPlaceBack: () => closeKeepingFocus(placeBack), onNearbyFollow: openNearbyFollow, onStop: openStop });
 setUpVehiclePanel({ onClose: closeToOverview, onVehicleBack: () => closeKeepingFocus(vehicleBack), onStopPick: pickStop, onEarlier: toggleEarlier });
@@ -128,8 +129,9 @@ navigator.permissions?.query({ name: "geolocation" }).then(
   },
   (error) => console.error(error),
 );
-// A detour starts or ends on the diagram as it does on the map.
+// A detour starts or ends on the diagram and in the notices as it does on the map.
 everyWhileShown(showDiagramDetours, DETOUR_CHECK_MS);
+everyWhileShown(showRouteNotices, DETOUR_CHECK_MS);
 // Every second, so the data's age, each countdown and an old position are never a step behind the clock.
 everyWhileShown(showLive, 1000);
 

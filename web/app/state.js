@@ -39,6 +39,8 @@ export const state = {
   directions: null,
   /** The route on view's file's `detours`, unchecked (diagramSpans checks them); null until its file is loaded, or if it can't be. */
   routeDetours: null,
+  /** The keys of the route on view's unfolded detour notices; emptied for each route opened. */
+  routeNoticesOpen: new Set(),
   /** The Worker's last trips for the route on view (`{key, feed_timestamp, trips}`); null until they come, or after a failed fetch. */
   routeTrips: null,
   /** A stop to scroll the diagram to, once its direction is listed: the stop a panel row was opened from. */

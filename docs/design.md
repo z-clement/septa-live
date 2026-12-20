@@ -361,6 +361,9 @@ What the page shows without the rider's location.
   a trip not yet started reaches shows that trip's scheduled time.
   The age of the data ("Updated 8 s ago") sits across from the "Stops"
   label. When the times can't be fetched they are cleared, not kept.
+- **Detours in effect head the sheet,** above the direction switch and
+  the diagram, one notice each in both directions, so one in the other
+  direction or below the fold is still seen (see Detour notices).
 - **A detour on the diagram** is a magenta branch beside the stretch it
   skips, which is faded and dashed with its stops hollow, as on the map.
   A row where the branch leaves names the streets it takes.
@@ -619,6 +622,31 @@ What the page shows without the rider's location.
   "Vehicle", since its mode isn't known, and nothing more, since
   "Not in service" would be a guess. A trip update naming the vehicle
   doesn't change this: its position decides.
+
+## Detour notices
+
+- **A notice is a plate keyed in magenta:** a magenta edge at its left
+  and the detour's diamond, its title ("Southbound detour", or "Detour"
+  when the direction isn't named), and under it the streets it takes
+  ("via Erie Av, 2nd St and Glenwood Av"), or its hours and end when
+  the data names no streets. Two detours in one direction are two
+  notices. Closures have none: the map and the stop panel show them.
+- **Tapping it unfolds SEPTA's words:** the reason and the hours and end
+  ("Construction · Until Jan 31, 2027"; the year only when it isn't this
+  one, the time only when it isn't the day's end), then SEPTA's message
+  in quotes, as SEPTA wrote it. A chevron shows which way it folds.
+- **On a route's view,** an unfolded notice whose bypassed stops are
+  placed on the route offers "Show on the diagram", which opens its
+  direction and scrolls to where the branch leaves. The overview has no
+  notices: its map's diamonds stand for them.
+- **In the stop panel** (not yet built), a detour that bypasses the stop
+  says "[badge] doesn't stop here", with the streets under it. A detour
+  whose bypassed stops aren't placed is left off: it may not touch the
+  stop.
+- **In the vehicle panel** (not yet built), "Detour ahead" with the
+  streets when the detour's bypassed stops are among the trip's stops
+  still to come; when they aren't placed, "{Direction} is on detour"
+  with its hours under it. Otherwise nothing.
 
 ## Live times
 

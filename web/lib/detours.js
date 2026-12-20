@@ -174,6 +174,20 @@ function untilWords(end, now) {
 const text = (value) => (typeof value === "string" && value.trim() !== "" ? value.trim() : null);
 
 /**
+ * A notice's words, folded and unfolded.
+ *
+ * @param notice detourNotices()'s.
+ * @returns `{under, about}`: `under` the line under its title, the
+ *   streets it takes, else its hours and end, else null; `about` the
+ *   first line unfolded, its reason and (when `under` gave the streets)
+ *   its hours and end, joined by " · ", or null.
+ */
+export function noticeWords({ via, when, reason }) {
+  const about = [reason, via === null ? null : when].filter((w) => w !== null).join(" · ");
+  return { under: via ?? when, about: about === "" ? null : about };
+}
+
+/**
  * A route's detours in effect, as notices for its panels.
  *
  * @param detours a route file's `detours`.
