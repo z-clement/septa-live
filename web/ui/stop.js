@@ -1,7 +1,7 @@
 // The stop panel: a stop's sign and facts, and its routes with their times
 // (docs/design.md, "The stop panel").
 
-import { detourNotice } from "./detour.js";
+import { noticeSection } from "./detour.js";
 import { SVG, element, focusWithin, refocus, svg } from "./dom.js";
 import { backButton, closeButton, panelRow, stopKey } from "./panel.js";
 import { liftFromPeek } from "./sheet.js";
@@ -68,12 +68,7 @@ export function showStopPanel(view) {
   if (view === null) return;
   panel.append(panelHead(view.name, view.letter), panelFacts(view.age, view.wheelchair));
   if (view.note !== null) panel.append(element("p", "direction-empty", view.note));
-  if (view.notices.length > 0) {
-    const section = element("section", "detour-notices");
-    section.setAttribute("aria-label", "Detours");
-    section.append(...view.notices.map((notice) => detourNotice(notice, view.open.includes(notice.key))));
-    panel.append(section);
-  }
+  if (view.notices.length > 0) panel.append(noticeSection(view.notices, view.open));
   if (view.rows !== null) {
     const list = element("ul", "panel-rows");
     list.append(...view.rows.map((row) => panelRow(row, false)));

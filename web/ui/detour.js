@@ -51,3 +51,16 @@ export function detourNotice({ key, badge, title, under, about, message, action 
   }
   return notice;
 }
+
+/**
+ * A panel's detour notices, one under another.
+ *
+ * @param views detourNotice()'s views.
+ * @param open the keys of those unfolded.
+ */
+export function noticeSection(views, open) {
+  const section = element("section", "detour-notices");
+  section.setAttribute("aria-label", "Detours");
+  section.append(...views.map((view) => detourNotice(view, open.includes(view.key))));
+  return section;
+}

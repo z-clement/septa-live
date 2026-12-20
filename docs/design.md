@@ -647,10 +647,15 @@ What the page shows without the rider's location.
   route-number order so the notices don't move as the rows reorder by
   time. A detour whose bypassed stops aren't placed is left off: it may
   not touch the stop.
-- **In the vehicle panel** (not yet built), "Detour ahead" with the
-  streets when the detour's bypassed stops are among the trip's stops
-  still to come; when they aren't placed, "{Direction} is on detour"
-  with its hours under it. Otherwise nothing.
+- **In the vehicle panel,** between the sign and the diagram, "Detour
+  ahead" with the streets when the detour's skipped stretch overlaps
+  the trip's stops still to come, by their places in the direction's
+  stop list (the feed may drop a skipped stop or list it as skipped),
+  and "On detour" once the trip's next stop is one it skips. A detour
+  the trip has passed or won't reach has none. When the detour's
+  stops or the trip's can't be placed, "Southbound is on detour", with
+  its hours and end under it: true, though it may be behind the
+  vehicle.
 
 ## Live times
 

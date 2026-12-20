@@ -83,6 +83,9 @@ state. Worth a look when working nearby.
   zoom it frames to shows its detours' magenta paths and the route's
   dashed skipped stretch; the overview still draws them only at street
   scale.
+- **Detour notices:** in the wide layout; several on one route or stop;
+  one with no streets ("Southbound is on detour" over its hours); a
+  place's panel naming a detour under its row.
 - **Search and the stop panel:** the open search field's spruce edge
   with its keyline inside; a lettered key (A, B...) on the stop panel's
   solid plate, opened from a place picked in search, with the place's
@@ -218,8 +221,6 @@ After the items above, once what is built is polished:
   overview, a route's view, search): listed first in Near you, the
   overview's sheet and search before anything is typed; saved and
   unsaved by a star in the route's field.
-- **Detour notices in the stop and vehicle panels**
-  ([design.md](design.md): Detour notices), as on a route's view.
 - **Gaps on a route's view:** the minutes between each vehicle and the
   next in a direction, from the live feed alone, so bunching shows.
 - **A vehicle's trail:** the positions seen since the page opened, faint

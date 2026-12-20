@@ -234,7 +234,7 @@ function pathOf(path) {
 }
 
 /** The index of the one place `ids` run unbroken through `stopIds`, or -1 if none or more than one. */
-function runIndex(stopIds, ids) {
+export function runIndex(stopIds, ids) {
   let found = -1;
   for (let i = 0; i + ids.length <= stopIds.length; i++) {
     if (!ids.every((id, j) => stopIds[i + j] === id)) continue;

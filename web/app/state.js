@@ -103,6 +103,8 @@ export const state = {
   vehicleTrips: null,
   /** Whether the open vehicle's earlier stops are unfolded above it; folded again for each vehicle opened. */
   earlierOpen: false,
+  /** The keys of the vehicle panel's unfolded detour notices; emptied for each vehicle opened. */
+  vehicleNoticesOpen: new Set(),
   /** The open vehicle as last polled (keptVehicle()'s), so it stays at its last position once the feed drops it; null after a failed poll. */
   keptOpen: null,
   /** Whether the vehicle panel is complete (its rows, a note, a sign with nothing under it, or a vehicle gone from the feed), so the sheet can fit it. */

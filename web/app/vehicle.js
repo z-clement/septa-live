@@ -2,11 +2,12 @@
 // following it.
 
 import { CAPSULES_LAYER, NOSES_LAYER, capsuleSpec, ringedSpec, takeoverSize } from "../lib/capsule.js";
+import { detourNotices } from "../lib/detours.js";
 import { positionOf } from "../lib/directions.js";
 import { GLIDE_MS, glideEase } from "../lib/glide.js";
 import { clockTime } from "../lib/times.js";
 import { withStop } from "../lib/stop.js";
-import { choosableRows, keptVehicle, positionLabel, riderPin, tripKey, tripStopLabel, vehicleDiagram, vehicleSign, withVehicle } from "../lib/vehicle.js";
+import { choosableRows, keptVehicle, positionLabel, riderPin, tripKey, tripStopLabel, vehicleDiagram, vehicleNotices, vehicleSign, withVehicle } from "../lib/vehicle.js";
 import { FOLLOW_EDGE, VEHICLE_LINES_SOURCE, WAY_STOPS_SOURCE, nearEdge, vehicleFrame, vehicleLines } from "../lib/vehiclemap.js";
 import { joinVehicles } from "../lib/vehicles.js";
 import { showVehiclePanel } from "../ui/vehicle.js";
@@ -95,7 +96,7 @@ export function showVehicleLive() {
     showVehicleView(null);
     return;
   }
-  const waiting = { sign: null, fleet: `Vehicle ${state.vehicleId}`, age: null, capsule: null, pinned: null, diagram: null, note: null };
+  const waiting = { sign: null, fleet: `Vehicle ${state.vehicleId}`, age: null, capsule: null, pinned: null, notices: [], open: [], diagram: null, note: null };
   if (!state.vehiclesPolled || state.routes === null) {
     showVehicleView(waiting);
     return;
@@ -126,6 +127,8 @@ export function showVehicleLive() {
     age: positionLabel(vehicle.timestamp, now).text,
     capsule,
     pinned: null,
+    notices: [],
+    open: [],
     diagram: null,
     note: null,
   };
@@ -185,7 +188,21 @@ export function showVehicleLive() {
     );
   const choosable = choosableRows(diagram.rows, state.stops);
   const rows = labelled(diagram.rows).map((row, i) => ({ ...row, choosable: choosable[i] }));
+  const tripDirections = fileDirections.get(currentKey) ?? null;
+  view.notices = vehicleNotices({
+    notices: detourNotices(fileDetours.get(currentKey), tripDirections, new Date(now * 1000)),
+    directionId: current.direction_id,
+    directions: tripDirections,
+    rows: diagram.rows,
+  });
+  view.open = [...state.vehicleNoticesOpen];
   showVehicleView({ ...view, diagram: { earlier: diagram.earlier, earlierOpen: state.earlierOpen, rows, next, later: diagram.later } });
+}
+
+/** Fold or unfold the vehicle panel's notice `key`. */
+export function toggleVehicleNotice(key) {
+  if (!state.vehicleNoticesOpen.delete(key)) state.vehicleNoticesOpen.add(key);
+  showVehicleLive();
 }
 
 /** Fold or unfold the open vehicle's earlier stops. */
@@ -284,6 +301,7 @@ function startTakeover(opening, id) {
 export function showVehicle() {
   state.vehicleTrips = null;
   state.earlierOpen = false;
+  state.vehicleNoticesOpen = new Set();
   state.vehicleDrawn = null;
   state.vehicleDrawnFrom = null;
   state.vehicleFramed = false;

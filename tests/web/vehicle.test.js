@@ -23,11 +23,13 @@ const {
   tripStops,
   turnOf,
   vehicleDiagram,
+  vehicleNotices,
   vehicleParam,
   vehicleSign,
   withVehicle,
 } = await import("../../web/lib/vehicle.js");
 const { readTimetable } = await import("../../web/lib/timetable.js");
+const { detourNotices } = await import("../../web/lib/detours.js");
 
 const fixture = (path) => new URL(`../fixtures/${path}`, import.meta.url);
 const json = (path) => JSON.parse(readFileSync(fixture(path), "utf8"));
@@ -460,4 +462,64 @@ test("with no timetable loaded for the route there are no earlier stops", () => 
   assert.equal(wedDiagram("3790", new Map([["bus-47", TIMETABLES.get("bus-53")]])).earlier, null);
   // The rest of the diagram doesn't wait for it.
   assert.deepEqual(wedDiagram("3790", new Map()).rows, wedDiagram("3790", TIMETABLES).rows);
+});
+
+const ROUTE_47 = json("detours-route-bus-47/20261214T041848Z.json");
+const AT_TRIPS = new Date(TRIP_TIME * 1000);
+const notices47 = () => detourNotices(ROUTE_47.detours, DIRECTIONS.get("bus-47"), AT_TRIPS);
+const noticesOf = (id, notices = notices47()) => {
+  const diagram = vehicleDiagram({ vehicle: vehicle(id), trips: tripsOf(id), feedTime: TRIP_TIME, routes: ROUTES, directions: DIRECTIONS, stops: ENTRIES, riderStop: null });
+  const directionId = currentTrip(tripsOf(id), vehicle(id)).direction_id;
+  return vehicleNotices({ notices, directionId, directions: DIRECTIONS.get("bus-47"), rows: diagram.rows });
+};
+
+const AHEAD_47 = {
+  key: ROUTE_47.detours[0].source_key,
+  badge: null,
+  title: "Detour ahead",
+  under: "via Erie Av, 2nd St and Glenwood Av",
+  about: "Construction · Until Jan 31, 2027",
+  message: "24/7 until 1/31/2027, SB via 6th St, Left on Erie Ave, Right on 2nd St, Right on Glenwood Ave, Left on 6th St, Reg Rt",
+  action: null,
+};
+
+test("route 47's southbound detour is ahead of a bus before it, on one on its stretch, and not for one past it or northbound", () => {
+  // 8601 is 9 stops before the stretch, 3247 heads to its second stop, 3810 is 54 stops past it; 8602 runs northbound.
+  assert.deepEqual(noticesOf("8601"), [AHEAD_47]);
+  assert.deepEqual(noticesOf("3247"), [{ ...AHEAD_47, title: "On detour" }]);
+  assert.deepEqual(noticesOf("3810"), []);
+  assert.deepEqual(noticesOf("8602"), []);
+  // Once it ends, none.
+  assert.deepEqual(noticesOf("8601", detourNotices(ROUTE_47.detours, DIRECTIONS.get("bus-47"), new Date("2027-02-01T17:00:00Z"))), []);
+});
+
+test("a detour or trip that can't be placed says the direction is on detour, over its hours", () => {
+  const [notice] = notices47();
+  const unplaced = { ...notice, bypassed: null, when: "Weekdays 8 am to 6 pm, until Jan 31, 2027" };
+  const onDetour = {
+    ...AHEAD_47,
+    title: "Southbound is on detour",
+    under: "Weekdays 8 am to 6 pm, until Jan 31, 2027",
+    about: "Construction · via Erie Av, 2nd St and Glenwood Av",
+  };
+  // Placed, a bus past the stretch gets none; unplaced, it may still be ahead.
+  assert.deepEqual(noticesOf("3810", [unplaced]), [onDetour]);
+  // The trip's stops can't be placed: none listed, or a first stop the direction doesn't list.
+  const directions = DIRECTIONS.get("bus-47");
+  const rowsOf = (ids) => ids.map((stop_id) => ({ stop_id }));
+  const southbound = directions[0].stops.map((s) => s.stop_id);
+  const of = (rows, notices = [notice]) => vehicleNotices({ notices, directionId: 0, directions, rows });
+  assert.deepEqual(of([]), [{ ...onDetour, under: "Until Jan 31, 2027" }]);
+  assert.deepEqual(of(rowsOf(["99999", southbound[40]])).map((n) => n.title), ["Southbound is on detour"]);
+  // Placed, a trip that ends before the stretch, reaches only its first stop, starts at the stop before it, on its first, on its last, or after it.
+  assert.deepEqual(of(rowsOf(southbound.slice(10, 27))), []);
+  assert.deepEqual(of(rowsOf(southbound.slice(10, 28))).map((n) => n.title), ["Detour ahead"]);
+  assert.deepEqual(of(rowsOf(southbound.slice(26, 60))).map((n) => n.title), ["Detour ahead"]);
+  assert.deepEqual(of(rowsOf(southbound.slice(27, 60))).map((n) => n.title), ["On detour"]);
+  assert.deepEqual(of(rowsOf(southbound.slice(29, 60))).map((n) => n.title), ["On detour"]);
+  assert.deepEqual(of(rowsOf(southbound.slice(30, 60))), []);
+  // Another direction, or one not listed.
+  assert.deepEqual(vehicleNotices({ notices: [notice], directionId: 1, directions, rows: rowsOf(southbound.slice(10, 60)) }), []);
+  assert.deepEqual(vehicleNotices({ notices: [notice], directionId: 0, directions: null, rows: rowsOf(southbound.slice(10, 60)) }), []);
+  assert.deepEqual(vehicleNotices({ notices: [notice], directionId: null, directions, rows: rowsOf(southbound.slice(10, 60)) }), []);
 });

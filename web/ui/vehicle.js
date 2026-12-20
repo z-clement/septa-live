@@ -1,6 +1,7 @@
 // The vehicle panel: the vehicle's sign, its rider's stop pinned, and the
 // stops of its trip (docs/design.md, "The vehicle panel").
 
+import { noticeSection } from "./detour.js";
 import { paintCanvas } from "./draw.js";
 import { directionLabel, element, focusWithin, refocus, setText, svg } from "./dom.js";
 import { paintBadge } from "./routes.js";
@@ -185,7 +186,8 @@ function tripDiagram({ earlier, earlierOpen, rows, next, later }, capsule) {
  * it. The position's age is written in place each second; the rest is
  * rebuilt only when it changes.
  *
- * @param view `{sign, fleet, age, capsule, pinned, diagram, note}`: `sign`
+ * @param view `{sign, fleet, age, capsule, pinned, notices, open,
+ *   diagram, note}`: `sign`
  *   vehicleSign()'s `{badge, direction}` with `ringed`, ringedSpec()'s
  *   look to lead it (the badge leads while it is null), and optional
  *   `plain` `{title, under}` written in place of the direction, or null
@@ -194,7 +196,9 @@ function tripDiagram({ earlier, earlierOpen, rows, next, later }, capsule) {
  *   text), or null; capsuleSpec()'s look for the top of the diagram, or
  *   null; `pinned` the rider's stop under the sign as `{name, label,
  *   passed, listed}` (riderPin()'s, with tripStopLabel()'s `label`;
- *   `listed` whether the diagram has its row), or null; `diagram`
+ *   `listed` whether the diagram has its row), or null; `notices`
+ *   detourNotice()'s views above the diagram, and `open` the keys of
+ *   those unfolded; `diagram`
  *   vehicleDiagram()'s `{earlier, rows, next, later}` with `earlierOpen`,
  *   whether the earlier stops are unfolded, each row
  *   with tripStopLabel()'s `label`, each of `rows` with
@@ -234,6 +238,7 @@ export function showVehiclePanel(view) {
     if (view.pinned !== null) top.append(tripPin(view.pinned));
     panel.append(top);
     if (view.note !== null) panel.append(element("p", "direction-empty", view.note));
+    if (view.notices.length > 0) panel.append(noticeSection(view.notices, view.open));
     if (view.diagram !== null) panel.append(tripDiagram(view.diagram, view.capsule));
     refocus(panel, kept);
     // A vehicle opens at its place on the diagram, the head of the panel.
@@ -263,13 +268,15 @@ export function showVehiclePanel(view) {
  * @param onVehicleBack called when the back chevron is picked.
  * @param onStopPick called with a `stop_id` when a stop's name is picked.
  * @param onEarlier called when the row folding the earlier stops is picked.
+ * @param onNotice called with a notice's key when its head is picked.
  */
-export function setUpVehiclePanel({ onClose, onVehicleBack, onStopPick, onEarlier }) {
+export function setUpVehiclePanel({ onClose, onVehicleBack, onStopPick, onEarlier, onNotice }) {
   const panel = document.getElementById("vehicle-panel");
   panel.addEventListener("click", (e) => {
     if (e.target.closest(".panel-close") !== null) onClose();
     else if (e.target.closest(".panel-back") !== null) onVehicleBack();
     else if (e.target.closest(".trip-earlier") !== null) onEarlier();
+    else if (e.target.closest("[data-notice]") !== null) onNotice(e.target.closest("[data-notice]").dataset.notice);
     else if (e.target.closest("button.trip-pin") !== null) scrollToRider();
     else {
       const name = e.target.closest("button.stop-name");

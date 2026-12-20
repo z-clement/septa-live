@@ -1,6 +1,7 @@
 // The vehicle panel's sign and its trip's stops still ahead (docs/design.md, "The vehicle panel").
 
 import { isOld } from "./capsule.js";
+import { noticeWords, runIndex } from "./detours.js";
 import { listedOnce, routeBadge } from "./routes.js";
 import { keysByRouteId } from "./stop.js";
 import { isRunning, timeLabel, visitTime } from "./times.js";
@@ -307,6 +308,57 @@ export function vehicleDiagram({ vehicle, trips, feedTime, routes, directions, s
     },
     later: goesOn(trip, directionsOf(trip), feedTime),
   };
+}
+
+/**
+ * The vehicle panel's detour notices: the detours in effect in its current
+ * trip's direction that the trip still has ahead.
+ *
+ * A detour is ahead when its skipped stretch and the trip's stops ahead
+ * overlap in the direction's stop list, placing the first and last of
+ * those stops where the list has them once. A detour the trip has passed
+ * or won't reach has none.
+ *
+ * @param notices detourNotices()'s for the trip's route.
+ * @param directionId the current trip's `direction_id`.
+ * @param directions routeDirections() of the trip's route, or null.
+ * @param rows vehicleDiagram()'s `rows`.
+ * @returns detourNotice()'s views, with no badge or action: "Detour
+ *   ahead" over its streets for a detour ahead, "On detour" once the
+ *   trip's next stop is one it skips; "Southbound is on detour" over its
+ *   hours and end when the detour or the trip's stops can't be placed.
+ */
+export function vehicleNotices({ notices, directionId, directions, rows }) {
+  const direction = Number.isInteger(directionId) ? directions?.find((d) => d.direction_id === directionId) : undefined;
+  if (direction === undefined) return [];
+  const listed = Array.isArray(direction.stops) ? direction.stops.map((s) => s.stop_id) : [];
+  const once = (id) => (id !== undefined && listed.indexOf(id) === listed.lastIndexOf(id) ? listed.indexOf(id) : -1);
+  const from = once(rows[0]?.stop_id);
+  const to = once(rows.at(-1)?.stop_id);
+  const placed = from !== -1 && to !== -1 && from <= to;
+  return notices
+    .filter((n) => n.direction_id === directionId)
+    .flatMap((n) => {
+      const first = n.bypassed === null ? -1 : runIndex(listed, n.bypassed);
+      if (placed && first !== -1) {
+        if (from > first + n.bypassed.length - 1 || to < first) return [];
+        // A next stop the detour skips is one the vehicle has left its route for.
+        const title = from >= first ? "On detour" : "Detour ahead";
+        return [{ key: n.key, badge: null, title, ...noticeWords(n), message: n.message, action: null }];
+      }
+      const about = [n.reason, n.when === null ? null : n.via].filter((w) => w !== null).join(" · ");
+      return [
+        {
+          key: n.key,
+          badge: null,
+          title: `${direction.name ?? "This direction"} is on detour`,
+          under: n.when ?? n.via,
+          about: about === "" ? null : about,
+          message: n.message,
+          action: null,
+        },
+      ];
+    });
 }
 
 /**

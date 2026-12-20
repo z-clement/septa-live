@@ -8,7 +8,8 @@
 }
 
 /* Clear of the facts over it. */
-#stop-panel .detour-notices {
+#stop-panel .detour-notices,
+#vehicle-panel .detour-notices {
   margin: 12px 0 4px;
 }
 
