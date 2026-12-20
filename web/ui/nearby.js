@@ -1,7 +1,7 @@
 // The Near you section: the offer to find the rider, and the routes near them
 // (docs/design.md, "Near you").
 
-import { element, focusWithin, refocus } from "./dom.js";
+import { element, focusWithin, refocus, svg } from "./dom.js";
 import { paintBadge } from "./routes.js";
 import { rowTimes } from "./panel.js";
 
@@ -120,6 +120,25 @@ function nearbyRoute({ key, badge, long_name, state, lines }, open) {
 }
 
 /**
+ * The offer as a card, so it reads as something to tap rather than a
+ * heading: the locate button's crosshair, its words and a chevron.
+ *
+ * @param first true for the first offer, false to try again after a failed fix.
+ */
+function nearbyOffer(first) {
+  const offer = element("button", "nearby-offer");
+  offer.type = "button";
+  const icon = svg("0 0 24 24", ["M17.5 12a5.5 5.5 0 1 1-11 0a5.5 5.5 0 1 1 11 0", "M12 2.5v4M21.5 12h-4M12 21.5v-4M2.5 12h4"]);
+  const text = element("span", "nearby-offer-text");
+  text.append(element("span", "nearby-offer-title", first ? "Routes near you" : "Try again"));
+  if (first) text.append(element("span", "nearby-offer-under", "Asks for your location"));
+  const chevron = element("span", "nearby-offer-chevron");
+  chevron.setAttribute("aria-hidden", "true");
+  offer.append(icon, text, chevron);
+  return offer;
+}
+
+/**
  * Show the Near you section: the offer, a note, or the routes near the
  * rider. The same view as the one shown changes nothing.
  *
@@ -140,11 +159,7 @@ export function showNearby(view) {
   section.replaceChildren();
   if (view.state !== "offer") section.append(element("h2", "section-label", "Near you"));
   if (view.state in NEARBY_NOTES) section.append(element("p", "direction-empty", NEARBY_NOTES[view.state]));
-  if (view.state === "offer" || view.state === "unavailable") {
-    const offer = element("button", "nearby-offer", view.state === "offer" ? "Show routes near you" : "Try again");
-    offer.type = "button";
-    section.append(offer);
-  }
+  if (view.state === "offer" || view.state === "unavailable") section.append(nearbyOffer(view.state === "offer"));
   if (view.state === "list") {
     const list = element("ul", "nearby-list");
     list.append(...view.items.map((item) => nearbyRoute(item, item.key === view.open)));
