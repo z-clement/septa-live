@@ -8,7 +8,7 @@ import { buildBody } from "../../worker/api.js";
 import { decodeTripUpdates } from "../../worker/gtfsrt.js";
 
 // Imported after TZ is set: times.js makes its clock format on load.
-const { LOOKAHEAD, ROW_TIMES, feedReach, joinsFeed, readTimetable, serviceStart, timesPastFeed, timetableDates } = await import(
+const { LOOKAHEAD, ROW_TIMES, feedReach, joinsFeed, readTimetable, serviceStart, stopsBefore, timesPastFeed, timetableDates } = await import(
   "../../web/lib/timetable.js"
 );
 const { clockTime } = await import("../../web/lib/times.js");
@@ -174,4 +174,82 @@ test("a visit with no pickup, an unknown one, or no time is left out; a departur
     { at: at + 180, trip_id: "4" },
     { at: at + 240, trip_id: "5" },
   ]);
+});
+
+const tripOf = (tripId) => buildBody({ kind: "trip", tripId }, tripFeed).body.trip;
+/** The timetable's stop_ids for a trip up to (not including) a stop_sequence, straight from the file. */
+const listedBefore = (tripId, sequence) =>
+  TT53.find((t) => t.trip_id === tripId)
+    .stop_times.filter((row) => row[1] < sequence)
+    .map((row) => row[0]);
+/** FILE53 with one trip's rows changed by `edit`. */
+const editedFile = (tripId, edit) => {
+  const file = new Map(FILE53);
+  const trip = FILE53.get(tripId);
+  file.set(tripId, { ...trip, stop_times: edit(trip.stop_times.map((row) => [...row])) });
+  return file;
+};
+// Vehicle 8615 runs westbound 974641; its position names 16476, the trip's first listed stop (sequence 21).
+const T974641 = tripOf("974641");
+// Vehicle 3790 runs eastbound 974498; its position names 16148 (sequence 33), which the feed has already dropped.
+const T974498 = tripOf("974498");
+
+test("the stops before a vehicle come from its trip in the timetable", () => {
+  assert.equal(T974641.stops[0].stop_sequence, 21);
+  assert.equal(T974641.stops[0].stop_id, "16476");
+  const got = stopsBefore({ files: [FILE53], trip: T974641, before: 21, stopId: "16476" });
+  assert.equal(got.length, 20);
+  assert.deepEqual(got, listedBefore("974641", 21));
+  // The same with no stop named.
+  assert.deepEqual(stopsBefore({ files: [FILE53], trip: T974641, before: 21, stopId: null }), got);
+});
+
+test("a stop the position names but the feed has dropped isn't counted behind the vehicle", () => {
+  assert.equal(T974498.stops[0].stop_sequence, 34);
+  const got = stopsBefore({ files: [FILE53], trip: T974498, before: 34, stopId: "16148" });
+  assert.equal(got.length, 32);
+  assert.deepEqual(got, listedBefore("974498", 33));
+  assert.equal(got.includes("16148"), false);
+});
+
+test("a trip in two dates' files is read when they agree, and not when they don't", () => {
+  const args = { trip: T974641, before: 21, stopId: "16476" };
+  const one = stopsBefore({ files: [FILE53], ...args });
+  assert.deepEqual(stopsBefore({ files: [FILE53, FILE53], ...args }), one);
+  const other = editedFile("974641", (rows) => rows.map((row) => (row[1] === 5 ? ["99999", ...row.slice(1)] : row)));
+  assert.equal(stopsBefore({ files: [FILE53, other], ...args }), null);
+  // A file without the trip changes nothing.
+  assert.deepEqual(stopsBefore({ files: [FILEL1, FILE53], ...args }), one);
+});
+
+test("a stop with neither pickup nor drop-off is left out; one with either is kept", () => {
+  const codes = { 5: [1, 1], 6: [1, 0], 7: [0, 1] };
+  const file = editedFile("974641", (rows) => rows.map((row) => (row[1] in codes ? [...row.slice(0, 4), ...codes[row[1]], row[6]] : row)));
+  const got = stopsBefore({ files: [file], trip: T974641, before: 21, stopId: "16476" });
+  const fifth = TT53.find((t) => t.trip_id === "974641").stop_times.find((row) => row[1] === 5)[0];
+  assert.deepEqual(got, listedBefore("974641", 21).filter((id, i, all) => !(id === fifth && all.indexOf(id) === i)));
+  assert.equal(got.length, 19);
+});
+
+test("no earlier stops when the timetable can't be trusted for the trip", () => {
+  const args = { files: [FILE53], trip: T974641, before: 21, stopId: "16476" };
+  // Not in any file, or not a scheduled trip.
+  assert.equal(stopsBefore({ ...args, files: [FILEL1] }), null);
+  assert.equal(stopsBefore({ ...args, files: [] }), null);
+  assert.equal(stopsBefore({ ...args, trip: { ...T974641, schedule_relationship: "ADDED" } }), null);
+  // Another direction, or a visit at another stop than the timetable's.
+  assert.equal(stopsBefore({ ...args, trip: { ...T974641, direction_id: 0 } }), null);
+  const moved = T974641.stops.map((s, i) => (i === 3 ? { ...s, stop_id: "16148" } : s));
+  assert.equal(stopsBefore({ ...args, trip: { ...T974641, stops: moved } }), null);
+  // A visit with no sequence, or `before` no visit's.
+  const unnumbered = T974641.stops.map((s, i) => (i === 3 ? { ...s, stop_sequence: null } : s));
+  assert.equal(stopsBefore({ ...args, trip: { ...T974641, stops: unnumbered } }), null);
+  assert.equal(stopsBefore({ ...args, before: 20 }), null);
+  // A named stop the trip doesn't have, or has twice.
+  assert.equal(stopsBefore({ ...args, stopId: "99999" }), null);
+  const twice = editedFile("974641", (rows) => rows.map((row) => (row[1] === 2 ? ["16476", ...row.slice(1)] : row)));
+  assert.equal(stopsBefore({ ...args, files: [twice] }), null);
+  // An earlier row that can't be read.
+  const broken = editedFile("974641", (rows) => rows.map((row) => (row[1] === 4 ? null : row)));
+  assert.equal(stopsBefore({ ...args, files: [broken] }), null);
 });

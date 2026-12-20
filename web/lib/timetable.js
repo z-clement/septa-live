@@ -149,6 +149,53 @@ export function feedReach(arrivals) {
 }
 
 /**
+ * A running trip's stops before one of its visits, from the timetable,
+ * since the trip feed drops a stop soon after the vehicle passes it.
+ *
+ * @param files readTimetable()'s for the trip's route, one per date read:
+ *   a trip can run on more than one date's file.
+ * @param trip a trip update as `/bus/trips` gives it, every stop the feed
+ *   lists.
+ * @param before the `stop_sequence` of the visit the stops come before.
+ * @param stopId the stop the vehicle's position names, or null: the feed
+ *   can drop it before the vehicle reaches it, so the stops end before it
+ *   too.
+ * @returns the `stop_id`s in order, leaving out a stop with neither pickup
+ *   nor drop-off. Null unless the trip is `SCHEDULED`, every visit the feed
+ *   lists has a `stop_sequence`, one of them is `before`, and each file
+ *   holding the trip has it in the trip's direction, with each visit's
+ *   `stop_id` at its `stop_sequence`, `stopId` once, and every earlier row
+ *   readable, the files agreeing. A stop the trip skips on a detour can't
+ *   be told from the timetable, so it is listed.
+ */
+export function stopsBefore({ files, trip, before, stopId }) {
+  if (trip?.schedule_relationship !== "SCHEDULED") return null;
+  const visits = Array.isArray(trip.stops) ? trip.stops : [];
+  if (visits.length === 0 || !visits.every((v) => Number.isInteger(v?.stop_sequence)) || !visits.some((v) => v.stop_sequence === before)) return null;
+  let found = null;
+  for (const file of files) {
+    const listed = file.get(trip.trip_id);
+    if (listed === undefined) continue;
+    if (listed.direction_id !== trip.direction_id) return null;
+    const rows = listed.stop_times;
+    const at = new Map(rows.filter(isRow).map((row) => [row[1], row[0]]));
+    if (!visits.every((v) => at.get(v.stop_sequence) === v.stop_id)) return null;
+    const named = stopId === null ? [] : rows.filter((row) => isRow(row) && row[0] === stopId);
+    if (stopId !== null && (named.length !== 1 || !Number.isInteger(named[0][1]))) return null;
+    const end = stopId === null ? before : Math.min(before, named[0][1]);
+    const earlier = rows.filter((row) => !isRow(row) || !Number.isInteger(row[1]) || row[1] < end);
+    if (!earlier.every((row) => isRow(row) && Number.isInteger(row[1]) && typeof row[0] === "string" && row[0] !== "")) return null;
+    const ids = earlier
+      .toSorted((a, b) => a[1] - b[1])
+      .filter((row) => !(row[4] === 1 && row[5] === 1))
+      .map((row) => row[0]);
+    if (found !== null && (found.length !== ids.length || found.some((id, i) => id !== ids[i]))) return null;
+    found = ids;
+  }
+  return found;
+}
+
+/**
  * The scheduled times a stop panel row adds past the live feed's reach.
  *
  * @param files readTimetable()'s for the row's route, one per date read.
