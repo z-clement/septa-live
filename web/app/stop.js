@@ -7,7 +7,7 @@ import { stopFrame, stopVehicleIds } from "../lib/stopmap.js";
 import { ageLabel } from "../lib/times.js";
 import { lastTimedStops } from "../lib/timetable.js";
 import { showStopPanel } from "../ui/stop.js";
-import { loadStopArrivals, loadStops } from "./data.js";
+import { loadStopArrivals } from "./data.js";
 import { fitPanels, map, moveToFrame } from "./map.js";
 import { address } from "./navigation.js";
 import { setTimesFailed, timesFailedFor } from "./notices.js";
@@ -15,6 +15,7 @@ import { dropPlace } from "./place.js";
 import { showDirection, showFocus } from "./route.js";
 import { fileDetours, fileDirections, loadRouteFiles } from "./routefiles.js";
 import { state } from "./state.js";
+import { needStops } from "./stops.js";
 import { redraw, refreshVehicles } from "./style.js";
 import { loadedTimetables, loadTimetables } from "./timetables.js";
 
@@ -193,31 +194,23 @@ export function showStop() {
   state.viewBeforeStop ??= { center: map.getCenter(), zoom: map.getZoom() };
   showStopLive();
   redraw();
-  const id = state.stopId;
-  const routesKnown = stopKeys() !== null;
   refreshArrivals();
-  loadStops().then(
-    (loaded) => {
-      state.stops = loaded;
-      if (state.stopId !== id) return;
-      // The stop's mark, now its position is known.
-      redraw();
-      if (!state.stops.has(id)) {
-        // A stop stops.geojson doesn't list closes the panel, rather than showing a stop that may not exist.
-        closeStopInPlace();
-        return;
-      }
-      loadStopRoutes();
-      showStopLive();
-      // The first fetch couldn't name the routes, so it brought no trips.
-      if (!routesKnown && stopKeys() !== null) refreshArrivals();
-    },
-    (error) => {
-      console.error(error);
-      state.stopsFailed = true;
-      showStopLive();
-    },
-  );
+  if (state.stops === null) needStops();
+  else showListedStop();
+}
+
+/** Draw the open stop, and load its routes, now that the stops are in. */
+export function showListedStop() {
+  if (state.stopId === null) return;
+  // The stop's mark, now its position is known.
+  redraw();
+  if (!state.stops.has(state.stopId)) {
+    // A stop stops.geojson doesn't list closes the panel, rather than showing a stop that may not exist.
+    closeStopInPlace();
+    return;
+  }
+  loadStopRoutes();
+  showStopLive();
 }
 
 /** Close the panel without a history entry: the stop goes from the address. */

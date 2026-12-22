@@ -12,7 +12,7 @@ import { FOLLOW_EDGE, VEHICLE_LINES_SOURCE, WAY_STOPS_SOURCE, nearEdge, vehicleF
 import { joinVehicles } from "../lib/vehicles.js";
 import { showVehiclePanel } from "../ui/vehicle.js";
 import { showFollow } from "./controls.js";
-import { loadStops, loadVehicleTrips } from "./data.js";
+import { loadVehicleTrips } from "./data.js";
 import { fitPadding, fitPanels, map, moveToFrame, reducedMotion, theme } from "./map.js";
 import { address } from "./navigation.js";
 import { setTimesFailed } from "./notices.js";
@@ -20,6 +20,7 @@ import { badgeOf } from "./route.js";
 import { fileDetours, fileDirections, fileLines, loadRouteFiles } from "./routefiles.js";
 import { state } from "./state.js";
 import { showStop, showStopLive, stopPosition } from "./stop.js";
+import { needStops } from "./stops.js";
 import { loadedTimetables, loadTimetables } from "./timetables.js";
 import { redraw } from "./style.js";
 
@@ -326,13 +327,7 @@ export function showVehicle() {
   showVehicleLive();
   refreshVehicleTrips();
   // Names a stop the route's file doesn't list.
-  loadStops().then(
-    (loaded) => {
-      state.stops = loaded;
-      showVehicleLive();
-    },
-    (error) => console.error(error),
-  );
+  needStops();
 }
 
 /**

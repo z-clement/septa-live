@@ -7,42 +7,37 @@ import { places, searchView } from "../lib/search.js";
 import { withStop } from "../lib/stop.js";
 import { withVehicle } from "../lib/vehicle.js";
 import { searchText, setSearchOpen, showSearchResults } from "../ui/search.js";
-import { loadStops } from "./data.js";
 import { address } from "./navigation.js";
 import { showPlaceView } from "./place.js";
 import { showDirection, showFocus } from "./route.js";
 import { state } from "./state.js";
 import { showStop } from "./stop.js";
+import { needStops } from "./stops.js";
 import { redraw } from "./style.js";
 import { showVehicle } from "./vehicle.js";
 
 /** The stops grouped into places for search, built once the stops load: about 70 ms, too slow for each keystroke. */
 let allPlaces = null;
-let placesFailed = false;
 
 /** The search results for the field's text, places nearest the rider's last fix first when there is one. */
 export function showSearch() {
   const text = searchText();
   searchShown = searchView(state.routes, allPlaces, text, state.nearby?.position ?? null);
-  showSearchResults(searchShown, text, placesFailed);
+  showSearchResults(searchShown, text, state.stopsFailed);
 }
 
-/** Start loading the stops search finds places among, and list the places once they're in. */
+/** Load the stops search finds places among, and list the places once they're in. */
 export function loadPlaces() {
   if (allPlaces !== null) return;
-  loadStops().then(
-    (loaded) => {
-      state.stops = loaded;
-      allPlaces ??= places(loaded);
-      placesFailed = false;
-      showSearch();
-    },
-    (error) => {
-      console.error(error);
-      placesFailed = true;
-      showSearch();
-    },
-  );
+  needStops();
+  if (state.stops !== null) showPlaces();
+}
+
+/** With search open, list the places among the stops, or say that they can't be read. */
+export function showPlaces() {
+  if (document.getElementById("search").hidden) return;
+  if (state.stops !== null) allPlaces ??= places(state.stops);
+  showSearch();
 }
 
 /** Search opened from its button: a history entry of its own, so Back closes it. */

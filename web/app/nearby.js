@@ -21,17 +21,20 @@ import { measure } from "../ui/draw.js";
 import { showNearby } from "../ui/nearby.js";
 import { WIDE } from "../ui/sheet.js";
 import { showCentred } from "./controls.js";
-import { loadArrivals, loadStops } from "./data.js";
+import { loadArrivals } from "./data.js";
 import { WIDE_ZOOM_OUT, centreOn, fitPadding, map, moveToFrame, theme } from "./map.js";
 import { setTimesFailed } from "./notices.js";
 import { fileDetours, fileDirections, loadRouteFiles } from "./routefiles.js";
 import { state } from "./state.js";
 import { openStop } from "./stop.js";
+import { needStops } from "./stops.js";
 import { redraw } from "./style.js";
 import { openVehicle } from "./vehicle.js";
 
 /** The plates' sides last drawn (spreadPlates()'s), to tell when a zoom changes them; null before any. */
 let plateSides = null;
+/** A fix taken before the stops were in (`{position, accuracy}`), or null. */
+let fixWaiting = null;
 /** The closest a framing of the rider and their stops comes. */
 const NEARBY_MAX_ZOOM = 17;
 
@@ -95,30 +98,14 @@ export function locate() {
     locationFailed("unavailable");
     return;
   }
+  fixWaiting = null;
   state.nearby = { position: null, accuracy: null, listed: null, ...state.nearby, state: "locating" };
   showNearbyLive();
   navigator.geolocation.getCurrentPosition(
-    (fix) => {
-      const position = [fix.coords.longitude, fix.coords.latitude];
-      loadStops().then(
-        (loaded) => {
-          state.stops = loaded;
-          state.nearby = { state: "fixed", position, accuracy: fix.coords.accuracy, listed: nearbyRoutes(loaded, position) };
-          state.nearbyFramed = state.centreOnFix;
-          if (state.centreOnFix) centreOn(position);
-          state.centreOnFix = false;
-          showCentred();
-          loadNearbyRoutes();
-          redraw();
-          showNearbyLive();
-          refreshNearbyArrivals();
-        },
-        (error) => {
-          console.error(error);
-          state.stopsFailed = true;
-          locationFailed("unavailable");
-        },
-      );
+    ({ coords }) => {
+      fixWaiting = { position: [coords.longitude, coords.latitude], accuracy: coords.accuracy };
+      needStops();
+      showFix();
     },
     (error) => {
       console.error(error);
@@ -127,6 +114,29 @@ export function locate() {
     // A fix half a minute old is still the rider's corner.
     { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 },
   );
+}
+
+/** List the routes near a fix that waits for the stops, once they are in, and frame their stops. */
+export function showFix() {
+  if (fixWaiting === null || state.stops === null) return;
+  const { position, accuracy } = fixWaiting;
+  fixWaiting = null;
+  // The rider has been told of a failure since, and may have moved the map: it stays where it is.
+  const late = state.nearby.state === "unavailable";
+  state.nearby = { state: "fixed", position, accuracy, listed: nearbyRoutes(state.stops, position) };
+  state.nearbyFramed = state.centreOnFix || late;
+  if (state.centreOnFix) centreOn(position);
+  state.centreOnFix = false;
+  showCentred();
+  loadNearbyRoutes();
+  redraw();
+  showNearbyLive();
+  refreshNearbyArrivals();
+}
+
+/** Note that the stops a fix waits for can't be read; the fix waits on for a later try. */
+export function fixFailed() {
+  if (fixWaiting !== null && state.nearby.state === "locating") locationFailed("unavailable");
 }
 
 export const loadNearbyRoutes = () => loadRouteFiles(nearbyListed().map((r) => r.key));

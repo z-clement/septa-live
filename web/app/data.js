@@ -87,11 +87,10 @@ export async function loadRoute(key) {
   return { lines: routeLines(detail), directions: routeDirections(detail), routeDetours: detail.detours };
 }
 
-/** The bus stops by id (stopEntries), loaded once, the first time something needs them: 2.7 MB, which the overview doesn't. */
-let stopsLoading = null;
-export function loadStops() {
-  stopsLoading ??= loadStatus().then(() => features("stops.geojson")).then((list) => stopEntries({ features: list }));
-  return stopsLoading;
+/** The bus stops by id (stopEntries). */
+export async function loadStops() {
+  await loadStatus();
+  return stopEntries({ features: await features("stops.geojson") });
 }
 
 const idList = (ids) => ids.map(encodeURIComponent).join(",");

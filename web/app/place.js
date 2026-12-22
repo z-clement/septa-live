@@ -6,12 +6,13 @@ import { placeFrame, placeSigns, placeTitle, withPlace } from "../lib/place.js";
 import { NO_LIVE_DATA, rowDisplay, stopRouteKeys, stopRows } from "../lib/stop.js";
 import { ageLabel } from "../lib/times.js";
 import { showPlacePanel } from "../ui/place.js";
-import { loadArrivals, loadStops } from "./data.js";
+import { loadArrivals } from "./data.js";
 import { fitPanels, moveToFrame } from "./map.js";
 import { address } from "./navigation.js";
 import { setTimesFailed } from "./notices.js";
 import { fileDetours, fileDirections, loadRouteFiles } from "./routefiles.js";
 import { state } from "./state.js";
+import { needStops } from "./stops.js";
 import { redraw } from "./style.js";
 
 /** The open place's stops, keyed, once stops.geojson is loaded; else empty. */
@@ -136,27 +137,22 @@ export function showPlaceView() {
   redraw();
   if (state.placeIds === null) return;
   refreshPlaceArrivals();
-  const ids = state.placeIds;
-  loadStops().then(
-    (loaded) => {
-      state.stops = loaded;
-      if (state.placeIds !== ids) return;
-      if (placeSignsNow().length === 0) {
-        // Stops stops.geojson doesn't list close the place, rather than showing stops that may not exist.
-        closePlaceInPlace();
-        return;
-      }
-      // The keys, now their positions are known.
-      redraw();
-      loadPlaceRoutes();
-      showPlaceLive();
-    },
-    (error) => {
-      console.error(error);
-      state.stopsFailed = true;
-      showPlaceLive();
-    },
-  );
+  if (state.stops === null) needStops();
+  else showListedPlace();
+}
+
+/** Draw the open place, and load its routes, now that the stops are in. */
+export function showListedPlace() {
+  if (state.placeIds === null) return;
+  if (placeSignsNow().length === 0) {
+    // Stops stops.geojson doesn't list close the place, rather than showing stops that may not exist.
+    closePlaceInPlace();
+    return;
+  }
+  // The keys, now their positions are known.
+  redraw();
+  loadPlaceRoutes();
+  showPlaceLive();
 }
 
 /** Close the place without a history entry: it goes from the address. */

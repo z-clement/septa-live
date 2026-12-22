@@ -175,6 +175,33 @@ const CASES = {
     }
   },
 
+  async "stops that load on a later try"(page, server) {
+    page.allowErrors(/HTTP 503/);
+    const search = async () => {
+      await page.click("#search-open");
+      await page.type("germantown erie");
+    };
+    const nearYou = () => page.click("#nearby .nearby-offer");
+    const later = () => page.advance(30 * SECOND);
+    for (const [path, start, failed, again, loaded] of [
+      ["/?stop=21260", null, ["#stop-panel .direction-empty", "This stop's details are unavailable right now."], later, ["#stop-panel .row-later", /6:05 sched\.$/]],
+      ["/?place=21260", null, ["#place-panel .direction-empty", "This place's stops are unavailable right now."], later, ["#place-panel .panel-name", "Erie Av & Broad St"]],
+      ["/", search, ["#search-results .search-empty", "Stops can't be searched right now."], later, ["#search-results .search-place-name", "Germantown Av & Erie Av"]],
+      ["/", nearYou, ["#nearby .direction-empty", "Your location is unavailable right now."], later, ["#nearby .nearby-line .time-value", TIME]],
+      // A rider who tries again isn't kept waiting.
+      ["/", nearYou, ["#nearby .direction-empty", "Your location is unavailable right now."], nearYou, ["#nearby .nearby-line .time-value", TIME]],
+    ]) {
+      server.fail("/data/stops.geojson");
+      await page.open(path, { location: GIRARD_11TH });
+      await start?.();
+      await page.waitForText(...failed);
+      server.restore("/data/stops.geojson");
+      await again();
+      await page.waitForText(...loaded);
+      assert.deepEqual(await page.texts(failed[0]), []);
+    }
+  },
+
   async "detours published again"(page, server) {
     const marks = async () => (await page.features(MARKS_SOURCE)).length;
     const notices = () => page.texts("#route-detours .detour-notice");

@@ -25,19 +25,6 @@ phldetours.fyi's files, on `/bus/vehicles`, or on the font
 with `page.allowErrors()`; and a missing WebGL2 by a map stand-in
 (`tests/browser/map.mjs`) that throws when made.
 
-2. **Failed loads retry.** A failed first load is kept for the life of
-   the page: `checkedStatus` and `loadStops` (`web/app/data.js`),
-   `routefiles.js`, `timetables.js`, and `loadRoutes` and `loadDetours`
-   in `web/main.js`. Forget the failure and try again on a later poll,
-   waiting longer each time, and clear the notice once it loads. The
-   check every 15 minutes (`checkPublished`, `web/app/published.js`)
-   doesn't do this: it waits for the first loads, and a `status.json`
-   that failed is held as failed. A route
-   file that fails when it is read again (`loadRouteFiles`,
-   `rereadRoute`) needs the same: until phldetours.fyi next publishes,
-   its panels keep the old detours beside a map with the new ones, and
-   nothing says so. `showVehicleLive` calls `loadRouteFiles` every
-   second, so forgetting the failure alone would ask that often.
 3. **Vehicles start without the font.** At the end of `web/main.js`,
    `poll` starts only if `document.fonts.load(CAPSULE_FONT)` resolves; if
    it fails there are no vehicles and no notice.
@@ -204,6 +191,9 @@ added again.
 - **A press is lost when a time's label changes under it:** a panel is
   rebuilt whole when any of its times moves on a minute, so a row held at
   that moment never hears the click. Touch is untested.
+- **`network.geojson` isn't tried again when it fails:** MapLibre fetches
+  it, not `web/app/data.js`, so the routes' faint lines, and the notice
+  that they are missing, stay as they are until the page is reloaded.
 - **`tests/web/vehicle.test.js` loads `times.js` before setting TZ:** its
   static import of `web/lib/stop.js` pulls in `times.js`, whose clock
   format is made on load, before `process.env.TZ = "Asia/Tokyo"` runs, so

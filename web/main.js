@@ -38,6 +38,7 @@ import { retryRouteFiles } from "./app/routefiles.js";
 import { loadPlaces, openSearch, pickPlace, pickResult, searchBack, showSearch } from "./app/search.js";
 import { state } from "./app/state.js";
 import { loadStopRoutes, openStop, openStopRow, refreshArrivals, showStop, showStopLive, stopBack, stopKeys, toggleStopNotice } from "./app/stop.js";
+import { retryStops } from "./app/stops.js";
 import { redraw, refreshDetours } from "./app/style.js";
 import { openVehicle, pickStop, refreshVehicleTrips, showVehicle, showVehicleLive, toggleEarlier, toggleVehicleNotice, vehicleBack } from "./app/vehicle.js";
 
@@ -117,6 +118,7 @@ everyWhileShown(() => {
   // What failed to load is tried again, once its wait is over.
   loadFirstRoutes();
   loadFirstDetours();
+  retryStops();
   retryRouteFiles();
   if (state.focus !== null) refreshTimes();
   refreshArrivals();
