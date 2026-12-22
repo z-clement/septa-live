@@ -2,6 +2,7 @@
 
 import { positionOf } from "../lib/directions.js";
 import { withDirection, withRoute } from "../lib/route.js";
+import { isSaved } from "../lib/saved.js";
 import { NO_LIVE_DATA, rowDisplay, stopNotices, stopRouteKeys, stopRows, withStop } from "../lib/stop.js";
 import { stopFrame, stopVehicleIds } from "../lib/stopmap.js";
 import { ageLabel } from "../lib/times.js";
@@ -74,7 +75,9 @@ export function showStopLive() {
   const entry = state.stops?.get(state.stopId) ?? null;
   // Until the stop is loaded nothing is said about access; a stop whose access is missing says it isn't known.
   const wheelchair = entry === null ? true : entry.wheelchair;
-  const base = { name: entry?.name ?? null, letter: null, wheelchair, age: null, notices: [], open: [], rows: null, note: null };
+  // A stop is offered for saving once it is known to exist.
+  const saved = entry === null ? null : isSaved(state.saved, "stops", state.stopId);
+  const base = { name: entry?.name ?? null, letter: null, saved, wheelchair, age: null, notices: [], open: [], rows: null, note: null };
   if (state.stopsFailed) {
     showPanel({ ...base, note: "This stop's details are unavailable right now." });
     return;

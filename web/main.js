@@ -39,6 +39,7 @@ import { loadPlaceRoutes, placeBack, refreshPlaceArrivals, showPlaceLive, showPl
 import { checkPublished, showDetoursAge } from "./app/published.js";
 import { focusRoute, openDirection, openRoute, refreshTimes, showDiagramDetours, showFocus, showNoticeOnDiagram, showRouteNotices, showVehiclesOnDiagram, toggleRouteNotice } from "./app/route.js";
 import { retryRouteFiles } from "./app/routefiles.js";
+import { setUpSaved, toggleSaved } from "./app/saved.js";
 import { loadPlaces, openSearch, pickPlace, pickResult, searchBack, showSearch } from "./app/search.js";
 import { state } from "./app/state.js";
 import { loadStopRoutes, openStop, openStopRow, refreshArrivals, showStop, showStopLive, stopBack, stopKeys, toggleStopNotice } from "./app/stop.js";
@@ -58,12 +59,12 @@ setUpMapControls();
 setUpNearbyMap();
 
 setUpSheet({ onMapArea: resizeKeepingTop });
-setUpRoutes({ onPick: openRoute, onClear: () => openRoute(null) });
+setUpRoutes({ onPick: openRoute, onSave: () => toggleSaved("routes", state.focus), onClear: () => openRoute(null) });
 setUpDetourList({ onOpen: openDetourList, onClose: closeToOverview, onBack: () => closeKeepingFocus(detourListBack), onRoute: openRoute, onRow: toggleDetourRow, onEntry: toggleDetourEntry, onShow: openDetour });
 setUpDetourPanel({ onClose: closeToOverview, onBack: () => closeKeepingFocus(detourBack), onRoute: openDetourRoute, onEntry: toggleDetourPlaceEntry });
 setUpDirections({ onFollow: openVehicle, onDirection: openDirection, onStop: openStop });
 setUpRouteDetours({ onToggle: toggleRouteNotice, onShow: showNoticeOnDiagram });
-setUpStopPanel({ onClose: closeToOverview, onStopBack: () => closeKeepingFocus(stopBack), onNotice: toggleStopNotice, onFollow: openVehicle, onStopRow: openStopRow });
+setUpStopPanel({ onClose: closeToOverview, onStopBack: () => closeKeepingFocus(stopBack), onSave: () => toggleSaved("stops", state.stopId), onNotice: toggleStopNotice, onFollow: openVehicle, onStopRow: openStopRow });
 setUpPlacePanel({ onClose: closeToOverview, onPlaceBack: () => closeKeepingFocus(placeBack), onNearbyFollow: openNearbyFollow, onStop: openStop });
 setUpVehiclePanel({ onClose: closeToOverview, onVehicleBack: () => closeKeepingFocus(vehicleBack), onStopPick: pickStop, onEarlier: toggleEarlier, onNotice: toggleVehicleNotice });
 setUpNearby({ onNearby: locate, onNearbyFollow: openNearbyFollow, onStop: openStop, onNearbyOpen: toggleNearby });
@@ -77,6 +78,7 @@ setUpSearch({
 });
 
 setUpNavigation();
+setUpSaved();
 
 /** Load routes.json, unless it is in, under way or waiting after a failure, and draw every view that names a route. */
 function loadFirstRoutes() {

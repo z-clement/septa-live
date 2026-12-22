@@ -4,6 +4,7 @@
 import { element, focusWithin, refocus } from "./dom.js";
 import { plateButton } from "./plate.js";
 import { WIDE } from "./sheet.js";
+import { setStar, starButton } from "./star.js";
 
 /** Whether the rider has unfolded the routes list (true) or folded it (false); null until then, while the screen decides. */
 let unfolded = null;
@@ -116,13 +117,17 @@ export function showRoute(route) {
   name.hidden = route.name === null;
 }
 
+/** Show whether the route on view is saved, on the field's star (setStar()'s `saved`). */
+export const showRouteStar = (saved) => setStar(document.getElementById("route-star"), saved);
+
 /**
- * Make the routes list fold, a badge open its route, and the field's button clear it.
+ * Make the routes list fold, a badge open its route, and the field's buttons save it and clear it.
  *
  * @param onPick called with a route's key when its badge is picked.
+ * @param onSave called when the star of the route on view is picked.
  * @param onClear called when the route on view is cleared.
  */
-export function setUpRoutes({ onPick, onClear }) {
+export function setUpRoutes({ onPick, onSave, onClear }) {
   const section = document.getElementById("routes");
   section.addEventListener("click", (e) => {
     const badge = e.target.closest(".badge");
@@ -134,5 +139,10 @@ export function setUpRoutes({ onPick, onClear }) {
     if (unfolded) section.scrollIntoView({ block: "nearest", behavior: "smooth" });
   });
   matchMedia(WIDE).addEventListener("change", foldRoutes);
-  document.getElementById("route-clear").addEventListener("click", onClear);
+  const star = starButton("Save this route", null);
+  star.id = "route-star";
+  star.addEventListener("click", onSave);
+  const clear = document.getElementById("route-clear");
+  clear.before(star);
+  clear.addEventListener("click", onClear);
 }

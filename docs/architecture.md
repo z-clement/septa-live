@@ -14,9 +14,10 @@ phldetours.fyi/data/ ── routes, lines, stops, detours (CORS) ─────
 OpenFreeMap ── vector tiles ──────────────────────────────────────────────┘
 ```
 
-Nothing is stored between visits: the page has no back end of its own
-and no service worker, and the Worker keeps only a few seconds of each
-feed in memory.
+Only the rider's saved stops and routes are stored between visits, by the
+browser (`app/saved.js`): the page has no back end of its own and no
+service worker, and the Worker keeps only a few seconds of each feed in
+memory.
 
 ## The Worker (`worker/`)
 
@@ -63,6 +64,7 @@ Each feature has a module of the same name in each layer:
 | Detours now | `detourlist.js` | `detourlist.js` | `detourlist.js` |
 | a detour's place | `detourplace.js` | `detourplace.js` | `detourplace.js` |
 | search | `search.js` | `search.js` | `search.js` |
+| what is saved | `saved.js` | `saved.js` | `star.js` |
 
 - **`lib/`** modules are pure functions of their arguments: phldetours.fyi's
   files, the Worker's bodies, a time. They return plain data (rows, labels,
@@ -117,7 +119,8 @@ callbacks to `app/`, and starts the loads and the timers.
   direction, the open stop, place, vehicle and detour's mark, and whether
   the list of detours is open.
 - **What is loaded:** routes.json, the detours, the stops, the vehicles,
-  each panel's arrivals or trips, and the rider's location.
+  each panel's arrivals or trips, the rider's location, and what they
+  have saved.
 - **Each panel's bookkeeping:** whether its map has been framed, the view
   to return to when it closes, whether it was opened by this page (so its
   back chevron can go back in history).

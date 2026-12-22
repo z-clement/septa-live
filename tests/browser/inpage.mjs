@@ -84,6 +84,15 @@ export function installLocation(position) {
   Object.defineProperty(navigator, "geolocation", { value: { getCurrentPosition } });
 }
 
+/** Refuse the page its storage, as a browser does whose settings block it. */
+export function refuseStorage() {
+  Object.defineProperty(window, "localStorage", {
+    get() {
+      throw new DOMException("The operation is insecure.", "SecurityError");
+    },
+  });
+}
+
 /** The text of each element `selector` matches that shows, its white space collapsed. */
 export function shownText(selector) {
   return [...document.querySelectorAll(selector)].filter((e) => e.checkVisibility()).map((e) => e.innerText.replace(/\s+/g, " ").trim());

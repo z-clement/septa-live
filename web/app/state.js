@@ -165,6 +165,11 @@ export const state = {
   /** The map's view when the mark was opened (`{center, zoom}`), to return to when it closes. */
   viewBeforeDetour: null,
 
+  // Saved stops and routes.
+
+  /** What the rider has saved (savedFrom()'s `{stops, routes}`); null when the browser refuses its storage. */
+  saved: null,
+
   // Search.
 
   /** Whether this page put the open search's history entry there, so Back can close it. */

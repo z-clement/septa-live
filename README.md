@@ -40,9 +40,12 @@ shown as unknown rather than guessed.
 
 ## Privacy
 
-Curbside has no accounts, cookies, analytics or storage of its own:
-nothing about you is kept between visits.
+Curbside has no accounts, cookies or analytics. The only thing it keeps
+between visits is what you save.
 
+- **Your saved stops and routes** are saved only on your device, in this
+  browser. To remove one, tap its star again; to remove them all, clear
+  this site's data in the browser's settings.
 - **Your location,** when you allow it, stays in your browser. The stops
   near you are worked out there, and the location itself is sent
   nowhere.

@@ -7,10 +7,11 @@ import { directionOnView } from "../lib/directions.js";
 import { placeVehicle, stopPlace, stopsWithVehicle } from "../lib/placement.js";
 import { routeBounds, withDirection, withRoute } from "../lib/route.js";
 import { listedOnce, routeBadge } from "../lib/routes.js";
+import { isSaved } from "../lib/saved.js";
 import { NO_LIVE_DATA, routeNote } from "../lib/stop.js";
 import { ageLabel, nextTimes, stopLabel } from "../lib/times.js";
 import { scrollToStop, showDetours, showDiagramVehicles, showDirections, showRouteDetours, showStopTimes } from "../ui/route.js";
-import { showRoute } from "../ui/routes.js";
+import { showRoute, showRouteStar } from "../ui/routes.js";
 import { loadRouteTrips, staysShown } from "./data.js";
 import { showLive } from "./live.js";
 import { fitPadding, map, theme } from "./map.js";
@@ -42,6 +43,7 @@ export function showFocus(fit = true) {
   takeFocusFile();
   const route = focusRoute();
   showRoute(route === null ? null : { ...route.badge, name: route.entry.long_name ?? null, note: routeNote(route.entry.key, route.badge.faded) });
+  showFocusStar();
   showDirection();
   redraw();
   if (route === null) return;
@@ -52,6 +54,11 @@ export function showFocus(fit = true) {
   refreshTimes();
   hurryRouteFiles();
   loadFocusFile();
+}
+
+/** Show whether the route on view is saved, on its star. */
+export function showFocusStar() {
+  showRouteStar(isSaved(state.saved, "routes", state.focus));
 }
 
 /** The key of the route on view when it has a line, and so a file; else null. */

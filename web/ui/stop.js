@@ -5,6 +5,7 @@ import { noticeSection } from "./detour.js";
 import { SVG, element, focusWithin, refocus, setText, svg } from "./dom.js";
 import { backButton, closeButton, panelRow, stopKey } from "./panel.js";
 import { liftFromPeek } from "./sheet.js";
+import { starButton } from "./star.js";
 
 /** The access symbol with a slash through it, drawn in the text's colour. */
 function noAccessSymbol() {
@@ -18,12 +19,12 @@ function noAccessSymbol() {
   return node;
 }
 
-/** The panel's head: the back chevron and the stop's sign, on the solid plate. */
-function panelHead(name, letter) {
+/** The panel's head: the back chevron and the stop's sign, on the solid plate, with its star. */
+function panelHead(name, letter, saved) {
   const head = element("div", "panel-head");
   const sign = element("div", "panel-sign solid");
   const title = element("h2", name === null ? "panel-name unnamed" : "panel-name", name ?? "Unnamed stop");
-  sign.append(stopKey(letter), title);
+  sign.append(stopKey(letter), title, starButton("Save this stop", saved));
   head.append(backButton(), sign, closeButton());
   return head;
 }
@@ -48,9 +49,10 @@ function panelFacts(aged, wheelchair) {
  * when it changes, since a press on a row is lost when the row is replaced
  * under it.
  *
- * @param view `{name, letter, wheelchair, age, notices, open, rows,
+ * @param view `{name, letter, saved, wheelchair, age, notices, open, rows,
  *   note}`: the stop's name (null when unknown), its key's letter (null
- *   for a stop's square) and `wheelchair` (true, false or null); the age
+ *   for a stop's square), whether it is `saved` (null for no star) and
+ *   `wheelchair` (true, false or null); the age
  *   line (null to leave it out); `notices` detourNotice()'s views above
  *   the rows, and `open` the keys of those unfolded; `rows` as `[{row,
  *   display}]`, stopRows()'s and rowDisplay()'s, or null while they load;
@@ -68,7 +70,7 @@ export function showStopPanel(view) {
     const kept = focusWithin(panel);
     panel.replaceChildren();
     if (view === null) return;
-    panel.append(panelHead(view.name, view.letter), panelFacts(aged, view.wheelchair));
+    panel.append(panelHead(view.name, view.letter, view.saved),panelFacts(aged, view.wheelchair));
     if (view.note !== null) panel.append(element("p", "direction-empty", view.note));
     if (view.notices.length > 0) panel.append(noticeSection(view.notices, view.open));
     if (view.rows !== null) {
@@ -92,14 +94,19 @@ export function showStopPanel(view) {
  *
  * @param onClose called when the × is picked.
  * @param onStopBack called when the back chevron is picked.
+ * @param onSave called when the sign's star is picked.
  * @param onNotice called with a notice's key when its head is picked.
  * @param onFollow called with a `vehicle_id` when a time with a dot is picked.
  * @param onStopRow called with a route key and `direction_id` (or null) when a row is picked.
  */
-export function setUpStopPanel({ onClose, onStopBack, onNotice, onFollow, onStopRow }) {
+export function setUpStopPanel({ onClose, onStopBack, onSave, onNotice, onFollow, onStopRow }) {
   document.getElementById("stop-panel").addEventListener("click", (e) => {
     if (e.target.closest(".panel-close") !== null) {
       onClose();
+      return;
+    }
+    if (e.target.closest(".star-button") !== null) {
+      onSave();
       return;
     }
     const notice = e.target.closest("[data-notice]");

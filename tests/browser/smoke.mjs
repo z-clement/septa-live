@@ -433,6 +433,52 @@ const CASES = {
     assert.equal((await page.features(NEARBY_PLATES_SOURCE)).some((plate) => plate.properties.faded), true);
   },
 
+  async "a stop and a route, saved on the device"(page, server) {
+    const pressed = (star) => page.evaluate((star) => document.querySelector(star).getAttribute("aria-pressed"), star);
+    const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem("saved")));
+    const [stopStar, routeStar] = ["#stop-panel .star-button", "#route-star"];
+    // Until the stops are in, the address may name one that doesn't exist.
+    const release = server.hold("/data/stops.geojson");
+    await page.open("/?stop=21260");
+    await page.waitForText("#stop-panel .panel-name", "Unnamed stop");
+    assert.deepEqual(await page.texts(stopStar), []);
+    release();
+    await page.waitForText("#stop-panel .row-next .time-value", TIME);
+    assert.equal(await pressed(stopStar), "false");
+    await page.click(stopStar);
+    assert.deepEqual([await pressed(stopStar), await stored()], ["true", { stops: ["21260"], routes: [] }]);
+
+    await page.open("/?route=bus-56");
+    await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
+    assert.equal(await pressed(routeStar), "false");
+    await page.click(routeStar);
+    assert.deepEqual([await pressed(routeStar), await stored()], ["true", { stops: ["21260"], routes: ["bus-56"] }]);
+    await page.click("#route-clear");
+    await pickRoute(page, "bus-53");
+    await page.waitForText("#route-name", "Emlen-Carpenter to Rich-Westmorland");
+    assert.equal(await pressed(routeStar), "false");
+
+    // On another visit it is still saved, until its star is tapped again, here or in another tab.
+    await page.open("/?route=bus-56&stop=21260");
+    await page.waitForText("#stop-panel .row-next .time-value", TIME);
+    assert.deepEqual([await pressed(stopStar), await pressed(routeStar)], ["true", "true"]);
+    await page.click(stopStar);
+    assert.deepEqual([await pressed(stopStar), await stored()], ["false", { stops: [], routes: ["bus-56"] }]);
+    await page.evaluate(() => {
+      localStorage.removeItem("saved");
+      dispatchEvent(new StorageEvent("storage", { key: "saved" }));
+    });
+    assert.equal(await pressed(routeStar), "false");
+  },
+
+  async "a browser that refuses storage"(page) {
+    await page.open("/?route=bus-56&stop=21260", { storage: false });
+    await page.waitForText("#stop-panel .row-next .time-value", TIME);
+    await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
+    // No star offers what the page can't keep.
+    assert.deepEqual(await page.texts(".star-button"), []);
+  },
+
   async "live data that stops coming, then comes again"(page, server) {
     page.allowErrors(/HTTP 503/);
     const nearYou = () => page.click("#nearby .nearby-offer");

@@ -2,7 +2,7 @@
 // clicked and typed into, with its clock in the test's hands.
 
 import { setTimeout as sleep } from "node:timers/promises";
-import { aim, installClock, installLocation, shownText } from "./inpage.mjs";
+import { aim, installClock, installLocation, refuseStorage, shownText } from "./inpage.mjs";
 import { SAVED_AT } from "./server.mjs";
 
 /** How long the page may take to show what a test waits for, in real ms. */
@@ -70,13 +70,14 @@ export async function createPage(firefox, server) {
      * Open the page at `path`, such as `/?stop=21260`, its clock stopped at SAVED_AT.
      *
      * @param location the rider's `[lon, lat]`, given when the page asks; null has the page told there is none.
+     * @param storage false for a browser that refuses the page its storage.
      */
-    async open(path, { location = null } = {}) {
+    async open(path, { location = null, storage = true } = {}) {
       // Leaving a page cancels its requests, which it would log as errors.
       await page.settled();
       for (const script of preloads) await firefox.send("script.removePreloadScript", { script });
       preloads = [];
-      for (const [install, value] of [[installClock, SAVED_AT], [installLocation, location]]) {
+      for (const [install, value] of [[installClock, SAVED_AT], [installLocation, location], ...(storage ? [] : [[refuseStorage, null]])]) {
         const { script } = await firefox.send("script.addPreloadScript", { functionDeclaration: `() => (${install})(${JSON.stringify(value)})` });
         preloads.push(script);
       }
@@ -147,8 +148,15 @@ export async function createPage(firefox, server) {
       allowed.push(pattern);
     },
 
-    /** Leave the page, and forget its errors and those allowed. */
+    /** Leave the page, and forget what it stored, its errors and those allowed. */
     async reset() {
+      await evaluate(() => {
+        try {
+          localStorage.clear();
+        } catch {
+          // A blank page, or one opened with its storage refused, has none.
+        }
+      });
       await firefox.send("browsingContext.navigate", { context, url: "about:blank", wait: "complete" });
       errors.length = 0;
       allowed = [];
