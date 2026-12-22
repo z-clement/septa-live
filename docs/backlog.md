@@ -4,57 +4,180 @@ Open work: known gaps, things not yet checked, and ideas. Finished work
 is in `git log`; the design rules are in [design.md](design.md). Within a
 section, items are in no particular order.
 
-## Next: more from the timetable
+## Next: five steps
 
-The stop panel adds the timetable's times past the live feed's reach
-([design.md](design.md), "The stop panel"; `web/lib/timetable.js`,
-`stopRows` in `web/lib/stop.js`, loading in `web/app/timetables.js` and
-`web/app/stop.js`). It is tested against fixtures but not yet seen in a
-browser.
+Daily riders come first, and detours are what sets Curbside apart. The
+steps are approved in this order, **one session each: take the first one
+listed here, delete each item as it is committed, and stop at the end of
+the step.** Steps 3 and 4 start with questions and rough sketches for the
+user. `tools/audit/` and `tools/feed-record/` (gitignored, on the user's
+machine) hold the scripts, live snapshot and screenshots named below; run
+them from the repo's root.
 
-**Start here: check it by eye, then review its choices with the user.**
+### Step 1: show the right information
 
-1. Screenshots, in one batch, only once the user approves it: the
-   wide layout and the phone layout, light and dark, of Erie & Broad
-   (`?stop=21260`), a route 53 stop where the feed gives one or two times
-   (`16398` had two), a metro station (69th St, `20845`), and any stop late
-   at night (the night's last trips and the morning's first). The page
-   needs a local server run outside the sandbox, against the live feeds.
-2. The choices to settle with the user, each a constant or rule in
-   `web/lib/timetable.js` unless named:
-   - `ROW_TIMES` 3: scheduled times fill a row to three, never lengthen it.
-   - `LOOKAHEAD` 8 hours.
-   - `MIN_JOIN` 0.9 of the feed's `SCHEDULED` visits at the stop must
-     match the timetable (`stop_id` at `stop_sequence`), or the route
-     adds none. At one stop that is often only two or three visits.
-   - The feed's reach is the stop's latest feed time over every route
-     (`feedReach`); a line in `NO_LIVE_DATA` takes its times from now.
-   - Scheduled times are on the stop panel only, not Near you or a
-     route's view.
-   - The cost: one `/bus/routes/<route_id>` request per route at the open
-     stop on each poll (`refreshNotRunning` in `web/app/stop.js`), and up
-     to three timetable files per route (route 47's weekday file is 172 KB
-     gzipped).
+1. **Read the feed's recording:** `node tools/feed-record/read.mjs`
+   reports on what `record.mjs` has saved so far (ten routes every 5
+   minutes for a day; `record.log` says when it is done). It answers two
+   questions: whether the feed lists a trip from about 45 minutes before
+   its start at every hour, and whether a trip it doesn't list by then
+   ever runs. The next item can be built first and checked against it.
+   Then put the finding in [data.md](data.md), whose "only so far ahead"
+   gives no figure.
+2. **Fill the stop panel's gaps.** A row can leave out a trip between the
+   times it shows: 466 of 1,409 rows on ten routes in one weekday-morning
+   snapshot, 211 of them leaving out a trip already running with a real
+   vehicle. One G1 stop showed 6, 22 and 201 minutes and left out a trip
+   scheduled in 61. The feed's times end about 45 minutes ahead, but
+   `feedReach` (`web/lib/timetable.js`) takes its reach at a stop to be
+   the latest time it gives there, and one trip listed early sets that
+   hours ahead; `timesPastFeed` then adds nothing before it. In
+   `stopRows` (`web/lib/stop.js`), add the timetable's time, marked
+   "sched.", for:
+   - a running trip whose last live time is before its scheduled time at
+     this stop;
+   - a trip the feed doesn't list that starts 45 minutes or more from
+     now.
 
-Open questions from building it:
+   Still left out: a trip due to start within 45 minutes, or already
+   started, that the feed doesn't list, since it may not be running; one
+   listed with no times; one with live times past this stop but none at
+   it. `ROW_TIMES` then limits only the times after the row's last live
+   one, so a gap is always filled. `refreshNotRunning`
+   (`web/app/stop.js`) already fetches each route's trips, and has to
+   keep their last times and starts as well as the cancelled ones. Test
+   on route 53's `20261216T221628Z` fixtures: Clarissa & Wayne shows
+   5:19, 5:39 and 6:20 sched. and should gain 5:59. Checks:
+   `node tools/audit/holes.mjs` (fixtures; 65 left out before the fix)
+   and `node tools/audit/rule.mjs 2026-12-22 v202612200 3 17 21 23 47 52
+   53 56 66 G1` (the live snapshot).
+3. **One request for a stop's trips.** `/bus/arrivals` takes
+   `&routes=<route_id>,<route_id>` and adds `trips`: each of those
+   routes' trips without its stops (`trip_id`, `route_id`,
+   `schedule_relationship`, `vehicle_id`, its last time). It replaces
+   `refreshNotRunning`'s request per route on each poll (14 requests a
+   poll at Frankford Transit Center). It only adds to the body, so the
+   page now live keeps working. **The user pastes the Worker's bundle in
+   before the page that needs it goes live** ([operating.md](operating.md)):
+   say so when it is ready. Update [api.md](api.md).
+4. **A stop's map draws only its own routes' detours.** `detourKey`
+   (`web/app/style.js`) is null with a stop open and no route, so every
+   route's detours are drawn (magenta lines at Erie & Broad for routes
+   that don't stop there). Check a place's map for the same.
+5. **Detours refresh.** phldetours.fyi publishes every 15 minutes; the
+   page reads its files once (`loadDetours` in `web/main.js`;
+   `checkedStatus` in `web/app/data.js`; `web/app/routefiles.js` holds
+   each route's detours). Every 15 minutes while shown, and when a hidden
+   tab returns, fetch `status.json`, and when its `generated_at` has
+   changed, reload the starts, the paths, `routes.json` and the route
+   files in use. Say how old the detours are once `generated_at` is over
+   an hour old. The same reread gives `timetables.js` its new dates, which
+   a page left open past a day lacks today.
 
-- **Trips the feed has but gives no time at the stop:** the feed gives a
-  trip's stops only so far ahead ([data.md](data.md)), so within its
-  reach at a stop a running trip can have no time there (route 53's
-  `974643` at Erie & Broad in the `20261216T221628Z` fixtures). Its
-  scheduled time isn't shown, since a trip missing from the stop's
-  arrivals may not run. Telling the two apart needs the route's trips,
-  which the stop panel now fetches for the cancelled ones.
-- **One request per route on each poll:** the cancelled trips come from
-  `/bus/routes/<route_id>` for each route at the stop. A Worker field
-  listing the cancelled trips of the routes at the asked stops would
-  save them.
-- **`status.json` is read once:** a page left open past a day keeps the
-  old dates, so a row can lose its scheduled times until reloaded (never
-  gain wrong ones: a re-exported file from another release is refused).
-- **Yesterday's file is read until noon:** a service day's trip running
-  past noon the next day would be missed. None in the fixtures run past
-  2:14 am.
+By eye, once these are in: a route 53 stop with one or two live times
+(`16398`), a metro station (69th St, `20845`), and any stop late at night.
+
+### Step 2: make it reliable
+
+1. **A browser test,** first, so the fixes below are seen to fail and
+   then pass. `tools/audit/clicks.mjs` is the starting point: a server
+   over the fixtures, headless Firefox driven over WebDriver BiDi with
+   Node's own `WebSocket`, and a stand-in for the map library (headless
+   Firefox has no WebGL2 in the sandbox). No dependency. Name it so
+   `node --test` doesn't collect it (`tests/browser/smoke.mjs`), with its
+   own npm script and CI job. Cover opening a stop, a route, a vehicle,
+   search and Near you with no error logged. CI is on Node 20, past its
+   end of life, which has `WebSocket` only behind
+   `--experimental-websocket`: move it to a supported LTS.
+2. **Lost clicks.** `showStopPanel` (`web/ui/stop.js`) and
+   `showPlacePanel` (`web/ui/place.js`) rebuild the whole panel every
+   second, since the age line is in the key they compare: 12 of 100
+   mouse presses of 120 ms on a row were lost, and none with the rebuilds
+   blocked (`tools/audit/control.mjs`). `web/ui/vehicle.js` leaves `age`
+   out of its key and writes it with `setText`: do the same. Correct the
+   doc comment in `ui/stop.js` on when it touches the page, and the one
+   in `ui/sheet.js` ("Near you's, every second"). Touch is untested.
+3. **Failed loads retry.** A failed first load is kept for the life of
+   the page: `checkedStatus` and `loadStops` (`web/app/data.js`),
+   `routefiles.js`, `timetables.js`, and `loadRoutes` and `loadDetours`
+   in `web/main.js`. Forget the failure and try again on a later poll,
+   waiting longer each time, and clear the notice once it loads.
+4. **Vehicles start without the font.** At the end of `web/main.js`,
+   `poll` starts only if `document.fonts.load(CAPSULE_FONT)` resolves; if
+   it fails there are no vehicles and no notice.
+5. **Data stays for 2 minutes after a failed request,** visibly aging,
+   rather than clearing at once: vehicles (`web/app/live.js`) and each
+   panel's times (`refreshArrivals` and its like). Then it clears, with
+   the notice, as today. This changes the "Old data isn't kept" rule in
+   [data.md](data.md) and the matching paragraph in
+   [architecture.md](architecture.md); the Worker still never answers
+   with an older feed.
+6. **A message without WebGL2.** `createMap` (`web/app/map.js`) throws,
+   which stops `main.js` and leaves the page blank.
+7. **Near you redraws only on a change.** `showNearbyLive`
+   (`web/app/nearby.js`) calls `setData` on the plates every second
+   though nothing has changed.
+
+### Step 3: detours to explore
+
+1. **"Detours now" on the opening sheet,** with a key to the diamond, the
+   striped square and the magenta line. The overview shows about 30
+   diamonds and never says what they are
+   (`tools/audit/shots/light-overview.png`).
+2. **A list of the detours in effect, by route,** saying which aren't on
+   the map. `routes.json`'s `detours.windows` gives every matched
+   detour's dates and hours, placed or not, and `status.json`'s
+   `unmatched` the ones whose route isn't in GTFS, so it needs no new
+   file: in one snapshot 104 on 46 routes and 7 unmatched were in effect,
+   82 of them on the map (`tools/audit/now-list.mjs`). A route's words
+   come from its file (`detourNotices`), fetched when it is opened.
+3. **Tappable diamonds and closed stops** (`web/app/controls.js`), opening
+   the streets, hours, end and SEPTA's own words.
+
+### Step 4: saved stops and routes
+
+1. **A star on a stop and on a route,** kept in `localStorage`, on the
+   device only; the page still works when storage is refused.
+   [design.md](design.md) designs saved routes (Near you, the network
+   overview, a route's view, search); saved stops are new.
+2. **Saved ones come first** on the opening sheet, in Near you, and in
+   search before anything is typed.
+3. **The README's "Privacy"** says nothing is kept between visits: it
+   becomes "saved only on your device", with how to remove them.
+
+### Step 5: the map and the finish
+
+1. **Tappable stops** at street zoom, from `stops.geojson`; today only
+   vehicles, the rider's ring and Near you's plates can be tapped.
+2. **Search order without a location:** `matchPlaces` (`web/lib/search.js`)
+   sorts by name, so "broad" lists 12 routes, then a stop 21 miles away.
+3. **A link keeps its map position with a route open:** `showFocus`
+   (`web/app/route.js`) always fits the route, so `#zoom/lat/lon` is lost.
+4. **Clutter on a phone:** the credits cover three lines of the map until
+   the first drag; the age shows on both the map's chip and the stop and
+   route views; vehicles at a diagram's first stop hide the start of its
+   name (route 47 southbound at 5th-Godfrey Loop in the fixtures); Near
+   you's plates and vehicles overlap at Erie & Broad.
+5. **A black route's live dot in dark mode** (53, 16) looks hollow, which
+   elsewhere means old data.
+6. **A page title for each view,** a meta description and link preview
+   tags (`web/index.html` has only "Curbside").
+7. **Scheduled times in Near you,** for the opened route only: a timetable
+   file is up to 172 KB gzipped, and City Hall has 30 routes.
+
+**Alongside, in any step:** 12 of the 18 modules in `web/app/` are in one
+import cycle around a state object of 53 fields (`tools/audit/graph.mjs`).
+Untangle each as it is touched, not as a task of its own.
+
+## The timetable
+
+Open choices, each a constant in `web/lib/timetable.js`: `LOOKAHEAD` (8
+hours), and `MIN_JOIN` (0.9 of the feed's `SCHEDULED` visits at the stop
+must match the timetable, or the route adds none; at one stop that is
+often only two or three visits).
+
+**Yesterday's file is read until noon:** a service day's trip running past
+noon the next day would be missed. None in the fixtures run past 2:14 am.
 
 Still to build with the timetable:
 
@@ -142,9 +265,6 @@ added again.
   closes search, the history step before it, and the panel stays open.
   Making the covered panel `inert` while search is open would keep the
   keyboard in what shows.
-- **Two vehicles at a diagram's first stop** sit side by side over the
-  start of its name and hide it: route 47 southbound at 5th-Godfrey Loop,
-  with the vehicles in `tests/fixtures/`.
 
 ## The vehicle panel
 
@@ -215,12 +335,8 @@ added again.
 
 ## Next features
 
-After the items above, once what is built is polished:
+After the five steps:
 
-- **Saved routes** ([design.md](design.md): Near you, the network
-  overview, a route's view, search): listed first in Near you, the
-  overview's sheet and search before anything is typed; saved and
-  unsaved by a star in the route's field.
 - **Gaps on a route's view:** the minutes between each vehicle and the
   next in a direction, from the live feed alone, so bunching shows.
 - **A vehicle's trail:** the positions seen since the page opened, faint
