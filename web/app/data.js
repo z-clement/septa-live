@@ -50,7 +50,8 @@ export function holdStatus(status) {
 export async function loadTimetable(key, date, version) {
   await checkedStatus();
   const url = `${DETOURS_DATA}/timetable/${encodeURIComponent(key)}/${date}.json`;
-  const response = await fetch(url);
+  // Not the browser's copy unchecked, as getPublished: another release's is refused.
+  const response = await fetch(url, { cache: "no-cache" });
   if (response.status === 404) return new Map();
   if (!response.ok) throw new Error(`HTTP ${response.status} from ${url}`);
   return readTimetable(await response.json(), date, version);

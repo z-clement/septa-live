@@ -36,7 +36,7 @@ import { checkPublished, showDetoursAge } from "./app/published.js";
 import { focusRoute, openDirection, openRoute, refreshTimes, showDiagramDetours, showFocus, showNoticeOnDiagram, showRouteNotices, toggleRouteNotice } from "./app/route.js";
 import { loadPlaces, openSearch, pickPlace, pickResult, searchBack, showSearch } from "./app/search.js";
 import { state } from "./app/state.js";
-import { loadStopRoutes, openStop, openStopRow, refreshArrivals, showStop, showStopLive, stopBack, toggleStopNotice } from "./app/stop.js";
+import { loadStopRoutes, openStop, openStopRow, refreshArrivals, showStop, showStopLive, stopBack, stopKeys, toggleStopNotice } from "./app/stop.js";
 import { redraw, refreshDetours } from "./app/style.js";
 import { openVehicle, pickStop, refreshVehicleTrips, showVehicle, showVehicleLive, toggleEarlier, toggleVehicleNotice, vehicleBack } from "./app/vehicle.js";
 
@@ -78,6 +78,8 @@ loadRoutes().then(
     loadStopRoutes();
     loadPlaceRoutes();
     loadNearbyRoutes();
+    // The stop's arrivals were asked for before its routes could be named, so they came without their trips.
+    if (stopKeys() !== null) refreshArrivals();
     showStopLive();
     showPlaceLive();
     showVehicleLive();

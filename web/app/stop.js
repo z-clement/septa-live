@@ -30,7 +30,7 @@ function frameStop(rows) {
 }
 
 /** The stop panel's route keys, once the stop and routes.json are loaded; null until then. */
-function stopKeys() {
+export function stopKeys() {
   if (state.stopId === null || state.stops === null || state.routes === null) return null;
   const arrivals = state.stopArrivals?.stopId === state.stopId ? state.stopArrivals.arrivals : [];
   return stopRouteKeys({ stopId: state.stopId, entry: state.stops.get(state.stopId) ?? null, arrivals, routes: state.routes });
