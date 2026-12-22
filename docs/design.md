@@ -479,8 +479,9 @@ starts at that place and every stop closed there, by route.
 - **While the rider types, the sheet rises to the top,** with the field
   at its head and the results under it. The map is hidden: the keyboard
   leaves too little of it to use.
-- **Before anything is typed:** saved routes (not yet built), then every route as a badge
-  grouped by mode, as in the overview's sheet. Searches are not kept.
+- **Before anything is typed:** the saved stops and routes, then every
+  route as a badge grouped by mode, as in the overview's sheet. Searches
+  are not kept.
 - **Routes come first, then stops:** few routes match, and a typed
   number is almost always a route. A route ranks by its exact number,
   then a number that starts with what was typed, then the words of its

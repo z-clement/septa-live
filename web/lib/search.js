@@ -2,6 +2,7 @@
 
 import { metresBetween } from "./nearby.js";
 import { listedOnce, MODES, routeBadge, routeGroups } from "./routes.js";
+import { savedRoutes } from "./saved.js";
 
 /** Stops naming the same streets this close, in metres, are one place. */
 export const PLACE_METRES = 150;
@@ -219,6 +220,41 @@ function listedBadges(routes) {
   return badges;
 }
 
+/** The badges of the routes among `keys`, from listedBadges(), in label order. */
+const badgesOf = (keys, badges) => keys.filter((key) => badges.has(key)).map((key) => badges.get(key)).sort((a, b) => byName(a.label, b.label));
+
+/**
+ * The saved stops and routes, as search lists them before anything is
+ * typed: in the order saved, without any SEPTA's data no longer has, which
+ * the opening sheet tells of.
+ *
+ * @param saved savedFrom()'s, or null when the browser refuses its storage.
+ * @param routes phldetours.fyi's `routes.json`, or null while it loads.
+ * @param entries stopEntries()'s Map, or null while the stops load: they
+ *   then have their saved names alone.
+ * @param position the rider's `[lon, lat]`, or null when unknown.
+ * @returns `{stops, routes}`: `[{stop_id, name, metres, badges}]`, `metres`
+ *   from the rider or null when either's position isn't known, `badges` the
+ *   routeBadge()s of the routes listed that stop there, in label order; and
+ *   savedRoutes()'s `badges`.
+ */
+export function savedResults(saved, routes, entries, position) {
+  if (saved === null) return { stops: [], routes: [] };
+  const badges = routes === null ? new Map() : listedBadges(routes);
+  const stops = saved.stops
+    .filter(({ id }) => entries === null || entries.has(id))
+    .map(({ id, name }) => {
+      const entry = entries?.get(id) ?? { name: null, position: null, routes: [] };
+      return {
+        stop_id: id,
+        name: entry.name ?? name ?? "Unnamed stop",
+        metres: position === null || entry.position === null ? null : metresBetween(position, entry.position),
+        badges: badgesOf(entry.routes, badges),
+      };
+    });
+  return { stops, routes: savedRoutes(saved.routes, routes).badges };
+}
+
 /**
  * What search lists for the field's text.
  *
@@ -235,11 +271,10 @@ function listedBadges(routes) {
 export function searchView(routes, all, query, position) {
   if (typeof query !== "string" || query.trim() === "") return { typed: false, groups: routes === null ? [] : routeGroups(routes) };
   const badges = routes === null ? new Map() : listedBadges(routes);
-  const badgesAt = (place) => place.routes.filter((key) => badges.has(key)).map((key) => badges.get(key)).sort((a, b) => byName(a.label, b.label));
   return {
     typed: true,
     routes: routes === null ? [] : matchRoutes(routes, query),
-    places: all === null ? [] : matchPlaces(all, query, position).map((found) => ({ ...found, badges: badgesAt(found.place) })),
+    places: all === null ? [] : matchPlaces(all, query, position).map((found) => ({ ...found, badges: badgesOf(found.place.routes, badges) })),
     placesLoaded: all !== null,
   };
 }

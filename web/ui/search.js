@@ -2,19 +2,20 @@
 
 import { distanceLabel } from "../lib/nearby.js";
 import { element } from "./dom.js";
-import { modeGroups, paintBadge } from "./routes.js";
+import { badgeButton, modeGroups, paintBadge } from "./routes.js";
 
 /**
  * Make the button, or the field where it shows, open search with the keyboard up, the chevron close it,
- * × clear the text, and a picked route open.
+ * × clear the text, and a picked result open.
  *
  * @param onOpen called after search opens from its button.
  * @param onBack called when the chevron is picked; the caller closes search.
  * @param onQuery called with the field's text whenever it changes.
  * @param onRoute called with a route's key when one is picked.
+ * @param onStop called with a saved stop's `stop_id` when one is picked.
  * @param onPlace called with a place's index in the results shown when one is picked.
  */
-export function setUpSearch({ onOpen, onBack, onQuery, onRoute, onPlace }) {
+export function setUpSearch({ onOpen, onBack, onQuery, onRoute, onStop, onPlace }) {
   const input = document.getElementById("search-input");
   const clear = document.getElementById("search-clear");
   document.getElementById("search-open").addEventListener("click", () => {
@@ -49,6 +50,11 @@ export function setUpSearch({ onOpen, onBack, onQuery, onRoute, onPlace }) {
     const route = e.target.closest("[data-route]");
     if (route !== null) {
       onRoute(route.dataset.route);
+      return;
+    }
+    const stop = e.target.closest("[data-stop]");
+    if (stop !== null) {
+      onStop(stop.dataset.stop);
       return;
     }
     const place = e.target.closest("[data-place]");
@@ -95,18 +101,24 @@ function routeRow(route) {
   return item;
 }
 
-/** A matching place: a stop's square, its name, its distance (from City Hall when the rider's isn't known), and the badges of its routes; the whole row opens it. */
-function placeRow({ name, metres, fromCityHall, badges }, index) {
+/**
+ * A place or a saved stop: a stop's square, its name, its distance (from
+ * City Hall when `fromCityHall`; none when `metres` is null), and the
+ * badges of its routes; the whole row opens it.
+ *
+ * @param data what the row's button names, as `{place}` or `{stop}`.
+ */
+function placeRow({ name, metres, fromCityHall = false, badges }, data) {
   const row = element("li");
   const item = element("button", "search-place");
   item.type = "button";
-  item.dataset.place = String(index);
+  Object.assign(item.dataset, data);
   row.append(item);
   const square = element("span", "place-square");
   square.setAttribute("aria-hidden", "true");
   const head = element("span", "search-place-head");
   head.append(square, element("span", "search-place-name", name));
-  head.append(element("span", "search-place-distance", fromCityHall ? `${distanceLabel(metres)} from City Hall` : distanceLabel(metres)));
+  if (metres !== null) head.append(element("span", "search-place-distance", fromCityHall ? `${distanceLabel(metres)} from City Hall` : distanceLabel(metres)));
   item.append(head);
   if (badges.length > 0) {
     const list = element("span", "search-place-badges");
@@ -130,17 +142,37 @@ function placesHead(places, nearestFirst) {
   return head;
 }
 
+/** What is saved, under its own label: the stops as rows, then the routes' badges; empty when nothing is. */
+function savedNodes({ stops, routes }) {
+  if (stops.length === 0 && routes.length === 0) return [];
+  const nodes = [element("h2", "section-label", "Saved")];
+  if (stops.length > 0) {
+    const list = element("ul", "search-places");
+    list.append(...stops.map((stop) => placeRow(stop, { stop: stop.stop_id })));
+    nodes.push(list);
+  }
+  if (routes.length > 0) {
+    const list = element("div", "badges search-saved-routes");
+    list.setAttribute("role", "group");
+    list.setAttribute("aria-label", "Saved routes");
+    list.append(...routes.map(badgeButton));
+    nodes.push(list);
+  }
+  return nodes;
+}
+
 /**
  * Show the results.
  *
  * @param view searchView()'s.
+ * @param saved savedResults()'s, shown before anything is typed.
  * @param text the field's text, quoted when nothing matches it.
  * @param placesFailed whether the stops couldn't be loaded, so places can't be searched.
  */
-export function showSearchResults(view, text, placesFailed) {
+export function showSearchResults(view, saved, text, placesFailed) {
   const results = document.getElementById("search-results");
   if (!view.typed) {
-    results.replaceChildren(element("h2", "section-label", "Routes"), ...modeGroups(view.groups, "search-mode"));
+    results.replaceChildren(...savedNodes(saved), element("h2", "section-label", "Routes"), ...modeGroups(view.groups, "search-mode"));
     return;
   }
   const nodes = [];
@@ -151,7 +183,7 @@ export function showSearchResults(view, text, placesFailed) {
   }
   if (view.places.length > 0) {
     const list = element("ul", "search-places");
-    list.append(...view.places.map(placeRow));
+    list.append(...view.places.map((found, i) => placeRow(found, { place: i })));
     nodes.push(placesHead(view.places, !view.places[0].fromCityHall), list);
   }
   if (placesFailed) {

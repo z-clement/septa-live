@@ -210,6 +210,15 @@
   border-bottom: 0;
 }
 
+/* The saved routes, under the saved stops or their label. */
+.search-saved-routes {
+  margin: 10px 0 24px;
+}
+
+.search-places + .search-saved-routes {
+  margin-top: -8px;
+}
+
 .search-place-head {
   display: flex;
   align-items: baseline;

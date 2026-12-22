@@ -4,13 +4,14 @@ import { test } from "node:test";
 
 import { routeGroups } from "../../web/lib/routes.js";
 import { distanceLabel } from "../../web/lib/nearby.js";
-import { CITY_HALL, commonStreets, matchPlaces, matchRoutes, nameParts, placeName, places, PLACE_METRES, queryWords, searchView } from "../../web/lib/search.js";
+import { CITY_HALL, commonStreets, matchPlaces, matchRoutes, nameParts, placeName, places, PLACE_METRES, queryWords, savedResults, searchView } from "../../web/lib/search.js";
 import { stopEntries } from "../../web/lib/stop.js";
 
 const fixture = (path) => JSON.parse(readFileSync(new URL(`../fixtures/${path}`, import.meta.url), "utf8"));
 const ROUTES = fixture("detours-routes/20261214T143904Z.json");
 const ENTRIES = stopEntries(fixture("detours-stops/20261214T143904Z.geojson"));
 const PLACES = places(ENTRIES);
+const ERIE_AND_BROAD = [-75.151, 40.0095];
 
 const labels = (query) => matchRoutes(ROUTES, query).map((r) => r.label);
 const found = (query, position = CITY_HALL) => matchPlaces(PLACES, query, position).map((f) => [f.name, f.place.stops]);
@@ -185,6 +186,26 @@ test("a place found carries the badges of the routes that stop there, in label o
   const unlisted = ROUTES.filter((r) => r.key !== "bus-84");
   assert.deepEqual(badgeLabels(searchView(unlisted, PLACES, "rhawn state", CITY_HALL)), [["70"], ["70"]]);
   assert.deepEqual(badgeLabels(searchView(ROUTES, PLACES, "rhawn state", CITY_HALL)), [["70"], ["70", "84"]]);
+});
+
+test("before anything is typed, the saved stops and routes are listed in the order saved, but not what SEPTA's data no longer has", () => {
+  const entry = (id, name) => ({ id, name });
+  const saved = { stops: [entry("99999", "Market St & 9th St"), entry("21260", "Broad & Erie"), entry("16260", null)], routes: [entry("bus-47", "47"), entry("bus-888", "888"), entry("bus-G1", "G1")] };
+  const plain = ({ stops, routes }) => ({
+    stops: stops.map((s) => [s.stop_id, s.name, s.metres === null ? null : Math.round(s.metres), s.badges.map((b) => b.label).join(" ")]),
+    routes: routes.map((r) => r.label),
+  });
+  assert.deepEqual(plain(savedResults(saved, ROUTES, ENTRIES, ERIE_AND_BROAD)), {
+    stops: [["21260", "Erie Av & Broad St", 50, "53 56"], ["16260", "6th St & Venango St", 1068, "47"]],
+    routes: ["47", "G1"],
+  });
+  assert.deepEqual(plain(savedResults(saved, ROUTES, ENTRIES, null)).stops.map((s) => s[2]), [null, null]);
+  // While the data loads, all are listed by the names they were saved under.
+  assert.deepEqual(plain(savedResults(saved, null, null, ERIE_AND_BROAD)), {
+    stops: [["99999", "Market St & 9th St", null, ""], ["21260", "Broad & Erie", null, ""], ["16260", "Unnamed stop", null, ""]],
+    routes: ["47", "888", "G1"],
+  });
+  assert.deepEqual(savedResults(null, ROUTES, ENTRIES, null), { stops: [], routes: [] });
 });
 
 test("search lists what has loaded: no routes before routes.json, no places before the stops", () => {

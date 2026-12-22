@@ -4,7 +4,7 @@
 import { withDetourList } from "../lib/detourlist.js";
 import { withPlace } from "../lib/place.js";
 import { withDirection, withRoute } from "../lib/route.js";
-import { places, searchView } from "../lib/search.js";
+import { places, savedResults, searchView } from "../lib/search.js";
 import { withStop } from "../lib/stop.js";
 import { withVehicle } from "../lib/vehicle.js";
 import { searchText, setSearchOpen, showSearchResults } from "../ui/search.js";
@@ -22,11 +22,12 @@ import { showVehicle } from "./vehicle.js";
 /** The stops grouped into places for search, built once the stops load: about 70 ms, too slow for each keystroke. */
 let allPlaces = null;
 
-/** The search results for the field's text, places nearest the rider's last fix first when there is one. */
+/** The search results for the field's text, places nearest the rider's last fix first when there is one; before any, what is saved, then every route. */
 export function showSearch() {
   const text = searchText();
-  searchShown = searchView(state.routes, allPlaces, text, state.nearby?.position ?? null);
-  showSearchResults(searchShown, text, state.stopsFailed);
+  const position = state.nearby?.position ?? null;
+  searchShown = searchView(state.routes, allPlaces, text, position);
+  showSearchResults(searchShown, savedResults(state.saved, state.routes, state.stops, position), text, state.stopsFailed);
 }
 
 /** Load the stops search finds places among, and list the places once they're in. */

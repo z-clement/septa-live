@@ -407,6 +407,38 @@ const CASES = {
     assert.deepEqual(await marked(page, server), ["bus-23", "bus-56"]);
   },
 
+  async "what is saved, in search"(page, server) {
+    const results = async () => ({
+      labels: await page.texts("#search-results .section-label"),
+      stops: await page.texts("#search-results .search-place"),
+      routes: await page.texts("#search-results .search-saved-routes .badge"),
+    });
+    const search = () => page.evaluate(() => location.search);
+    await page.open("/");
+    await page.click("#search-open");
+    await page.settled();
+    assert.deepEqual(await results(), { labels: ["ROUTES"], stops: [], routes: [] });
+    await save(page, [ERIE], [R56]);
+    assert.deepEqual(await results(), { labels: ["SAVED", "ROUTES"], stops: ["Erie Av & Broad St 53 56"], routes: ["56"] });
+    await page.type("23");
+    assert.deepEqual((await results()).routes, []);
+    await page.click("#search-clear");
+    await page.click('#search-results [data-stop="21260"]');
+    await page.waitForText("#stop-panel .panel-name", "Erie Av & Broad St");
+    assert.equal(await search(), "?stop=21260");
+    // On another visit they are listed at once, by the names they were saved under.
+    await page.settled();
+    const release = server.hold("/data/stops.geojson");
+    await page.open("/");
+    await page.click("#search-open");
+    assert.deepEqual((await results()).stops, ["Erie Av & Broad St"]);
+    release();
+    await page.waitForText("#search-results .search-place", "Erie Av & Broad St 53 56");
+    await page.click('#search-results .search-saved-routes [data-route="bus-56"]');
+    await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
+    assert.equal(await search(), "?route=bus-56");
+  },
+
   async "a press held while a panel's age counts on"(page) {
     for (const [path, panel, pressed, opened] of [
       ["/?stop=21260", "#stop-panel", ".row-title", "#route-name"],

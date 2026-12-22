@@ -76,6 +76,7 @@ setUpSearch({
   onBack: () => closeKeepingFocus(searchBack),
   onQuery: showSearch,
   onRoute: (key) => pickResult({ route: key }),
+  onStop: (id) => pickResult({ stop: id }),
   onPlace: pickPlace,
 });
 

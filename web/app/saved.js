@@ -13,6 +13,7 @@ import { loadNearbyRoutes, nearbyShownState, onNearbyList, refreshNearbyArrivals
 import { setTimesFailed } from "./notices.js";
 import { focusRoute, showFocusStar } from "./route.js";
 import { fileDetours, fileDirections, loadRouteFiles, onRouteFile } from "./routefiles.js";
+import { showPlaces } from "./search.js";
 import { state } from "./state.js";
 import { showStopLive } from "./stop.js";
 import { needStops, onStops } from "./stops.js";
@@ -136,6 +137,7 @@ export function showSaved() {
   showStopLive();
   showFocusStar();
   showNearbyLive();
+  showPlaces();
   showSavedLive();
   loadSavedStops();
   loadNearbyRoutes();
