@@ -2,6 +2,7 @@
 
 const ROUTE_DATA_UNAVAILABLE ="Route data is unavailable right now.";
 export const ROUTE_LINE_UNAVAILABLE = "This route's line is unavailable right now.";
+export const DETOURS_MAY_BE_OLD = "Some detours may be out of date.";
 export const VEHICLES_UNAVAILABLE = "Live vehicles are unavailable right now.";
 const TIMES_UNAVAILABLE = "Live times are unavailable right now.";
 const notices = new Set();

@@ -34,6 +34,7 @@ import { setRouteDataFailed } from "./app/notices.js";
 import { loadPlaceRoutes, placeBack, refreshPlaceArrivals, showPlaceLive, showPlaceView } from "./app/place.js";
 import { checkPublished, showDetoursAge } from "./app/published.js";
 import { focusRoute, openDirection, openRoute, refreshTimes, showDiagramDetours, showFocus, showNoticeOnDiagram, showRouteNotices, toggleRouteNotice } from "./app/route.js";
+import { retryRouteFiles } from "./app/routefiles.js";
 import { loadPlaces, openSearch, pickPlace, pickResult, searchBack, showSearch } from "./app/search.js";
 import { state } from "./app/state.js";
 import { loadStopRoutes, openStop, openStopRow, refreshArrivals, showStop, showStopLive, stopBack, stopKeys, toggleStopNotice } from "./app/stop.js";
@@ -116,6 +117,7 @@ everyWhileShown(() => {
   // What failed to load is tried again, once its wait is over.
   loadFirstRoutes();
   loadFirstDetours();
+  retryRouteFiles();
   if (state.focus !== null) refreshTimes();
   refreshArrivals();
   refreshPlaceArrivals();

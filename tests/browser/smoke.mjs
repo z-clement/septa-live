@@ -154,6 +154,27 @@ const CASES = {
     await page.waitForText("#stop-panel .row-later", /min 6:05 sched\.$/);
   },
 
+  async "a route's file that loads on a later try"(page, server) {
+    page.allowErrors(/HTTP 503/);
+    for (const [path, failed, loaded] of [
+      ["/?route=bus-56", ["#notice", "This route's line is unavailable right now."], ["#route-detours .detour-notice", /^Westbound detour/]],
+      ["/?stop=21260", ["#stop-panel .row-next .time-value", TIME], ["#stop-panel .row-title", "Torresdale-Cottman"]],
+      ["/?vehicle=7350", ["#vehicle-panel .vehicle-title", "Direction unavailable right now"], ["#vehicle-panel .vehicle-title", "To Torresdale-Cottman"]],
+    ]) {
+      server.fail("/data/routes/bus-56.json");
+      await page.open(path);
+      await page.waitForText(...failed);
+      await page.settled();
+      const asked = server.asked("/data/routes/bus-56.json");
+      await page.advance(29 * SECOND);
+      assert.equal(server.asked("/data/routes/bus-56.json"), asked);
+      server.restore("/data/routes/bus-56.json");
+      await page.advance(SECOND);
+      await page.waitForText(...loaded);
+      assert.deepEqual(await page.texts("#notice"), []);
+    }
+  },
+
   async "detours published again"(page, server) {
     const marks = async () => (await page.features(MARKS_SOURCE)).length;
     const notices = () => page.texts("#route-detours .detour-notice");
@@ -189,13 +210,14 @@ const CASES = {
       await page.setHidden(false);
       return page.texts("#stop-panel .detour-notice-title");
     };
-    // The route's own file can't be read: what it gave before stays.
+    // The route's own file can't be read: what it gave before stays, with a notice, until it can.
     await publishWithout(server, "bus-23");
     server.fail("/data/routes/bus-23.json");
     page.allowErrors(/HTTP 503/);
-    assert.deepEqual(await checked(), ["23 doesn't stop here"]);
-    await publishWithout(server, "bus-23", "2026-12-16T23:26:31Z");
-    assert.deepEqual(await checked(), []);
+    assert.deepEqual([await checked(), await page.texts("#notice")], [["23 doesn't stop here"], ["Some detours may be out of date."]]);
+    await publishWithout(server, "bus-23");
+    await page.advance(30 * SECOND);
+    assert.deepEqual([await page.texts("#stop-panel .detour-notice-title"), await page.texts("#notice")], [[], []]);
     assert.deepEqual(await marked(page, server), []);
   },
 };
@@ -208,10 +230,10 @@ async function marked(page, server) {
   return [...new Set(marks.map((mark) => routeAt.get(JSON.stringify(mark.geometry))))].sort();
 }
 
-/** Have phldetours.fyi publish again, by default an hour after the fixtures' status, with the route `key`'s detours over. */
-async function publishWithout(server, key, generatedAt = "2026-12-16T23:11:31Z") {
+/** Have phldetours.fyi publish again, an hour after the fixtures' status, with the route `key`'s detours over. */
+async function publishWithout(server, key) {
   const [status, starts, route] = await Promise.all(["status.json", "starts.geojson", `routes/${key}.json`].map((name) => server.fixture(`/data/${name}`)));
-  server.answer("/data/status.json", { ...status, generated_at: generatedAt });
+  server.answer("/data/status.json", { ...status, generated_at: "2026-12-16T23:11:31Z" });
   server.answer("/data/starts.geojson", { ...starts, features: starts.features.filter((start) => start.properties.key !== key) });
   server.answer(`/data/routes/${key}.json`, { ...route, detours: [] });
 }

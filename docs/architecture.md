@@ -95,7 +95,7 @@ The rest of `app/` serves every feature:
 | `style.js` | The map's style, and the vehicles drawn on it. |
 | `controls.js` | Taps and moves on the map, and the locate and follow buttons. |
 | `published.js` | Reading phldetours.fyi's data again once it has published, and the notice of its age when it hasn't for over an hour. |
-| `routefiles.js` | Route files the panels read, loaded once each until phldetours.fyi publishes again. |
+| `routefiles.js` | Route files the views read, loaded once each until phldetours.fyi publishes again. |
 | `timetables.js` | Timetable files the stop and vehicle panels read, loaded once each by route, date and release. |
 | `navigation.js` | Back, Esc and `/`, and closing to the overview. |
 | `live.js` | The vehicle poll, and the redraw every second. |
@@ -117,7 +117,7 @@ callbacks to `app/`, and starts the loads and the timers.
   back chevron can go back in history).
 
 Anything only one module needs stays private to that module. Route files
-(`routes/<key>.json`), shared by every panel, are cached in
+(`routes/<key>.json`), shared by every view, are cached in
 `app/routefiles.js`; timetable files
 (`timetable/<key>/<date>.json`) in `app/timetables.js`.
 
@@ -142,7 +142,8 @@ The page redraws from state, never in increments:
   for phldetours.fyi's `status.json` (`checkPublished` in
   `app/published.js`). When `generated_at` has changed it reads the
   detours, `routes.json` and the open routes' files again; what is on
-  show stays until each has come, and stays if one can't be read. These
+  show stays until each has come, and stays, with a notice, while a
+  route's file can't be read. These
   requests always check with the server, since the browser may keep a
   file for 10 minutes and pair it with a newer status.
 - **The map's style** is rebuilt whole (`styleFor` in `app/style.js`)

@@ -8,7 +8,7 @@ import { holdStatus, loadDetours, loadRoutes, loadStatus, newerStatus } from "./
 import { loadNearbyRoutes } from "./nearby.js";
 import { setNotice } from "./notices.js";
 import { loadPlaceRoutes } from "./place.js";
-import { rereadRoute } from "./route.js";
+import { loadFocusFile } from "./route.js";
 import { forgetRouteFiles } from "./routefiles.js";
 import { state } from "./state.js";
 import { loadStopRoutes } from "./stop.js";
@@ -73,7 +73,7 @@ function showPublished(detours, routes) {
     redraw();
   }
   forgetRouteFiles();
-  rereadRoute();
+  loadFocusFile();
   loadStopRoutes();
   loadPlaceRoutes();
   loadNearbyRoutes();

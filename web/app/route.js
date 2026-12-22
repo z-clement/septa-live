@@ -11,12 +11,13 @@ import { NO_LIVE_DATA, routeNote } from "../lib/stop.js";
 import { ageLabel, nextTimes, stopLabel } from "../lib/times.js";
 import { scrollToStop, showDetours, showDiagramVehicles, showDirections, showRouteDetours, showStopTimes } from "../ui/route.js";
 import { showRoute } from "../ui/routes.js";
-import { loadRoute, loadRouteTrips } from "./data.js";
+import { loadRouteTrips } from "./data.js";
 import { showLive } from "./live.js";
 import { fitPadding, map, theme } from "./map.js";
 import { address } from "./navigation.js";
 import { ROUTE_LINE_UNAVAILABLE, setNotice, setTimesFailed } from "./notices.js";
 import { dropPlace } from "./place.js";
+import { fileDetours, fileDirections, fileLines, hurryRouteFiles, loadRouteFiles } from "./routefiles.js";
 import { state } from "./state.js";
 import { redraw, shownVehicles } from "./style.js";
 
@@ -33,13 +34,10 @@ export function focusRoute() {
  * its lines and directions once loaded, and the map fitted to it.
  */
 export function showFocus() {
-  state.lines = null;
-  state.directions = null;
-  state.routeDetours = null;
   state.routeTrips = null;
   state.routeNoticesOpen = new Set();
-  setNotice(ROUTE_LINE_UNAVAILABLE, false);
   setTimesFailed("route", false);
+  takeFocusFile();
   const route = focusRoute();
   showRoute(route === null ? null : { ...route.badge, name: route.entry.long_name ?? null, note: routeNote(route.entry.key, route.badge.faded) });
   showDirection();
@@ -49,40 +47,38 @@ export function showFocus() {
   // Under an open stop, the route's view is where closing the stop returns to.
   if (bounds !== null && state.stopId !== null) state.viewBeforeStop = map.cameraForBounds(bounds, { padding: fitPadding() }) ?? state.viewBeforeStop;
   else if (bounds !== null) map.fitBounds(bounds, { padding: fitPadding() });
-  if (route.badge.faded) return;
   refreshTimes();
-  const key = state.focus;
-  loadRoute(key).then(
-    (loaded) => {
-      // The rider may have moved on to another route meanwhile.
-      if (state.focus !== key) return;
-      ({ lines: state.lines, directions: state.directions, routeDetours: state.routeDetours } = loaded);
-      showDirection();
-      redraw();
-    },
-    (error) => {
-      console.error(error);
-      if (state.focus === key) setNotice(ROUTE_LINE_UNAVAILABLE, true);
-    },
-  );
+  hurryRouteFiles();
+  loadFocusFile();
 }
 
-/** Read the route on view's file again, once it has been read: its detours change where they are, and a read that fails leaves them. */
-export async function rereadRoute() {
-  if (focusRoute() === null || state.directions === null) return;
-  const key = state.focus;
-  let loaded;
-  try {
-    loaded = await loadRoute(key);
-  } catch (error) {
-    console.error(error);
-    return;
-  }
-  // The rider may have moved on to another route meanwhile.
-  if (state.focus !== key || state.directions === null) return;
-  const same = JSON.stringify(loaded.directions) === JSON.stringify(state.directions);
-  ({ lines: state.lines, directions: state.directions, routeDetours: state.routeDetours } = loaded);
-  if (same) {
+/** The key of the route on view when it has a line, and so a file; else null. */
+function focusFileKey() {
+  const route = focusRoute();
+  return route === null || route.badge.faded ? null : state.focus;
+}
+
+/** Load the route on view's file (loadRouteFiles). */
+export function loadFocusFile() {
+  const key = focusFileKey();
+  if (key !== null) loadRouteFiles([key]);
+}
+
+/** Take what the route on view's file has given into the state, with a notice when it can't be read. */
+function takeFocusFile() {
+  const key = focusFileKey();
+  state.lines = fileLines.get(key) ?? null;
+  state.directions = fileDirections.get(key) ?? null;
+  state.routeDetours = fileDetours.get(key) ?? null;
+  setNotice(ROUTE_LINE_UNAVAILABLE, fileDirections.get(key) === null);
+}
+
+/** Draw the route on view again if its file is another than the one shown: come at last, or read again. */
+export function showFocusFile() {
+  const before = state.directions;
+  takeFocusFile();
+  if (state.directions === before) return;
+  if (before !== null && JSON.stringify(state.directions) === JSON.stringify(before)) {
     // Listing the stops again would scroll the sheet to its head.
     showRouteNotices();
     showDiagramDetours();

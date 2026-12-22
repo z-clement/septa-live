@@ -1,52 +1,77 @@
-// The route files the panels read, each loaded once and kept by key.
+// The route files the views read, each loaded once and kept by key.
 
-import { loadRoute } from "./data.js";
+import { keptFiles, loadRoute } from "./data.js";
 import { nearbyListed, refreshNearbyArrivals, showNearbyLive } from "./nearby.js";
+import { DETOURS_MAY_BE_OLD, setNotice } from "./notices.js";
 import { showPlaceLive } from "./place.js";
+import { showFocusFile } from "./route.js";
+import { state } from "./state.js";
 import { showStopLive } from "./stop.js";
+import { redraw } from "./style.js";
 import { showVehicleLive } from "./vehicle.js";
 
-/** Route files loaded for the panels, by key: a promise of loadRoute()'s, or of null when the file can't be read. */
-const routeFiles = new Map();
+/** The files by key: loadRoute()'s. */
+const files = keptFiles();
 /** The settled route files' directions by key, for stopRows and the vehicle panel: null when the file can't be read. */
 export const fileDirections = new Map();
 /** The settled route files' detours by key, for stopRows. */
 export const fileDetours = new Map();
 /** The settled route files' lines (routeLines) by key, for stopLines: null when the file can't be read. */
 export const fileLines = new Map();
-
-/** Have each route's file read again the next time it is asked for; until that settles, what it gave stays. */
-export function forgetRouteFiles() {
-  routeFiles.clear();
-}
+/** The keys whose file couldn't be read again, so what it gave before may be out of date. */
+const unread = new Set();
 
 /**
- * Load the file of each route `keys` names not loaded yet, and draw the
- * panels again as each settles. One read again that fails leaves what it
- * gave before.
+ * Have each route's file read again the next time it is asked for; until
+ * that settles, what it gave stays. One that had failed is read again now,
+ * on view or not, since a notice may stand for it.
+ */
+export function forgetRouteFiles() {
+  const again = [...files.failed(), ...unread];
+  files.forget();
+  loadRouteFiles(again);
+}
+
+/** Load the files that failed again, each once its wait is over. */
+export const retryRouteFiles = () => loadRouteFiles(files.failed());
+
+/** End the failed files' waits, for a rider who has just opened a route. */
+export const hurryRouteFiles = files.hurry;
+
+/**
+ * Load the file of each route `keys` names, unless it is loaded, under way
+ * or waiting after a failure, and draw the views again as each settles. One
+ * read again that fails leaves what it gave before.
  */
 export function loadRouteFiles(keys) {
   for (const key of keys) {
-    if (routeFiles.has(key)) continue;
-    const loading = loadRoute(key).catch((error) => {
-      console.error(error);
-      return null;
-    });
-    routeFiles.set(key, loading);
-    loading.then((loaded) => {
-      // Forgotten while it loaded, so it may be older than what is held.
-      if (routeFiles.get(key) !== loading && fileDirections.has(key)) return;
-      const first = !fileDirections.has(key);
-      if (loaded === null && !first) return;
-      fileDirections.set(key, loaded?.directions ?? null);
-      fileLines.set(key, loaded?.lines ?? null);
-      if (loaded !== null) fileDetours.set(key, loaded.routeDetours);
-      showStopLive();
-      showPlaceLive();
-      showVehicleLive();
-      showNearbyLive();
-      // Near you waits for every file before its first times; after that they come with each poll.
-      if (first && nearbyListed().some((r) => r.key === key)) refreshNearbyArrivals();
-    });
+    const loading = files.ask(key, () => loadRoute(key));
+    loading?.then(
+      (loaded) => settle(key, loading, loaded),
+      () => settle(key, loading, null),
+    );
   }
+}
+
+/** Hold what the route `key`'s load `loading` gave, null when it failed, and draw the views that read it. */
+function settle(key, loading, loaded) {
+  // Forgotten while it loaded, so it may be older than what is held.
+  if (files.latest(key) !== loading && fileDirections.has(key)) return;
+  const had = (fileDirections.get(key) ?? null) !== null;
+  if (loaded === null && had) unread.add(key);
+  else unread.delete(key);
+  setNotice(DETOURS_MAY_BE_OLD, unread.size > 0);
+  if (loaded === null && fileDirections.has(key)) return;
+  fileDirections.set(key, loaded?.directions ?? null);
+  fileLines.set(key, loaded?.lines ?? null);
+  if (loaded !== null) fileDetours.set(key, loaded.routeDetours);
+  showFocusFile();
+  showStopLive();
+  showPlaceLive();
+  showVehicleLive();
+  showNearbyLive();
+  // The line of the route opened in Near you is part of the map's style.
+  if (key === state.nearbyOpen) redraw();
+  // Near you waits for every file before its first times, and a file that comes late adds stops; else times come with each poll.
+  if (!had && nearbyListed().some((r) => r.key === key)) refreshNearbyArrivals();
 }

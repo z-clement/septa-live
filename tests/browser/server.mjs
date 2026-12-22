@@ -66,15 +66,16 @@ async function configAt(origin) {
  * A path is an address's path alone, without its query: `/data/routes.json`
  * for phldetours.fyi, `/bus/vehicles` for the Worker, and any file of web/.
  *
- * @returns `{origin, port, unexpected, fixture, fail, answer, restore, hold, reset, close}`:
+ * @returns `{origin, port, unexpected, asked, fixture, fail, answer, restore, hold, reset, close}`:
  *   `unexpected` lists the requests nothing here answers;
+ *   `asked(path)` counts the requests for a path since the last reset();
  *   `fixture(path)` resolves to one of phldetours.fyi's files as saved,
  *   parsed, for a test to change and answer() with;
  *   `fail(path, status)` makes a path fail (HTTP 503 by default);
  *   `answer(path, body, status)` gives it another body (a string, bytes, or
  *   an object sent as JSON); `restore(path)` undoes either; `hold(path)`
  *   keeps a path's answers back until the function it returns is called;
- *   `reset()` undoes them all and empties `unexpected`.
+ *   `reset()` undoes them all, and empties `unexpected` and the counts.
  */
 export async function startServer() {
   const feeds = {
@@ -84,6 +85,7 @@ export async function startServer() {
   const changed = new Map();
   const held = new Map();
   const unexpected = [];
+  const asked = new Map();
   let origin;
 
   const saved = (path) => readFile(new URL(DATA_FILES[path], FIXTURES));
@@ -116,6 +118,7 @@ export async function startServer() {
       return;
     }
     const url = new URL(request.url, origin);
+    asked.set(url.pathname, (asked.get(url.pathname) ?? 0) + 1);
     let found;
     try {
       found = await reply(url);
@@ -142,6 +145,7 @@ export async function startServer() {
     origin,
     port,
     unexpected,
+    asked: (path) => asked.get(path) ?? 0,
     fixture: async (path) => JSON.parse(await saved(path)),
     fail(path, status = 503) {
       changed.set(path, { status, body: "" });
@@ -161,6 +165,7 @@ export async function startServer() {
     reset() {
       changed.clear();
       held.clear();
+      asked.clear();
       unexpected.length = 0;
     },
     close() {
