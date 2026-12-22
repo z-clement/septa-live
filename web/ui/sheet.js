@@ -162,7 +162,7 @@ function setUpDrag() {
       coasting = null;
       if (touch !== null) touchEnd();
       if (wide() || e.touches.length !== 1) return;
-      // A touch's events go to the element it began on, even once a redraw (Near you's, every second) takes that out of
+      // A touch's events go to the element it began on, even once a redraw (as a time's label changes) takes that out of
       // the page, where they no longer reach the body: so they are heard there.
       const target = e.target;
       target.addEventListener("touchmove", touchMove, { passive: false });

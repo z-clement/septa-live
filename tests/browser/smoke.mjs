@@ -95,6 +95,23 @@ const CASES = {
     assert.deepEqual(await marked(page, server), ["bus-23", "bus-56"]);
   },
 
+  async "a press held while a panel's age counts on"(page) {
+    for (const [path, panel, pressed, opened] of [
+      ["/?stop=21260", "#stop-panel", ".row-title", "#route-name"],
+      ["/?place=21260", "#place-panel", ".place-sign", "#stop-panel .panel-name"],
+    ]) {
+      await page.open(path);
+      await page.waitForText(`${panel} .row-next .time-value`, TIME);
+      await page.settled();
+      const [age] = await page.texts(`${panel} .panel-age`);
+      await page.click(`${panel} ${pressed}`, async () => {
+        await page.advance(1000);
+        assert.deepEqual(await page.texts(`${panel} .panel-age`), [age.replace(/\d+(?= s ago)/,(seconds) => Number(seconds) + 1)]);
+      });
+      await page.waitForText(opened, /./);
+    }
+  },
+
   async "Near you"(page) {
     await page.open("/", { location: GIRARD_11TH });
     await page.click("#nearby .nearby-offer");

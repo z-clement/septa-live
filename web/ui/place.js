@@ -1,7 +1,7 @@
 // A place's panel: the stops that its search names, each with its routes and
 // times (docs/design.md, "Search").
 
-import { element, focusWithin, refocus } from "./dom.js";
+import { element, focusWithin, refocus, setText } from "./dom.js";
 import { backButton, closeButton, panelRow, stopKey } from "./panel.js";
 import { liftFromPeek } from "./sheet.js";
 
@@ -24,8 +24,9 @@ function placeStop({ stop_id, letter, name, distance, rows, note }) {
 }
 
 /**
- * Show a place's stops in the sheet, or hide them; the same view as the
- * one shown changes nothing.
+ * Show a place's stops in the sheet, or hide them. The facts, which hold
+ * the data's age, are written in place each second; the rest is rebuilt
+ * only when it changes, as showStopPanel()'s is.
  *
  * @param view `{title, facts, stops, note}`: the place's name (null when
  *   unknown), a line under it or null, and `stops` as `[{stop_id, letter,
@@ -37,28 +38,31 @@ export function showPlacePanel(view) {
   const panel = document.getElementById("place-panel");
   document.body.classList.toggle("has-place", view !== null);
   panel.hidden = view === null;
-  const key = JSON.stringify(view);
-  if (panel.dataset.shown === key) return;
-  const opening = panel.dataset.shown === undefined || panel.dataset.shown === "null";
-  panel.dataset.shown = key;
-  const kept = focusWithin(panel);
-  panel.replaceChildren();
-  if (view === null) return;
-  const head = element("div", "panel-head");
-  head.append(backButton(), element("h2", view.title === null ? "place-title unnamed" : "place-title", view.title ?? "Stops here"), closeButton());
-  panel.append(head);
-  if (view.facts !== null) {
-    const facts = element("div", "panel-facts");
-    facts.append(element("p", "panel-age", view.facts));
-    panel.append(facts);
+  const hasFacts = view !== null && view.facts !== null;
+  const key = JSON.stringify(view === null ? null : { ...view, facts: hasFacts });
+  if (panel.dataset.shown !== key) {
+    const opening = panel.dataset.shown === undefined || panel.dataset.shown === "null";
+    panel.dataset.shown = key;
+    const kept = focusWithin(panel);
+    panel.replaceChildren();
+    if (view === null) return;
+    const head = element("div", "panel-head");
+    head.append(backButton(), element("h2", view.title === null ? "place-title unnamed" : "place-title", view.title ?? "Stops here"), closeButton());
+    panel.append(head);
+    if (hasFacts) {
+      const facts = element("div", "panel-facts");
+      facts.append(element("p", "panel-age"));
+      panel.append(facts);
+    }
+    if (view.note !== null) panel.append(element("p", "direction-empty", view.note));
+    if (view.stops !== null) panel.append(...view.stops.map(placeStop));
+    refocus(panel, kept);
+    if (opening) {
+      document.getElementById("sheet-body").scrollTop = 0;
+      liftFromPeek();
+    }
   }
-  if (view.note !== null) panel.append(element("p", "direction-empty", view.note));
-  if (view.stops !== null) panel.append(...view.stops.map(placeStop));
-  refocus(panel, kept);
-  if (opening) {
-    document.getElementById("sheet-body").scrollTop = 0;
-    liftFromPeek();
-  }
+  if (hasFacts) setText(panel.querySelector(".panel-age"), view.facts);
 }
 
 /**

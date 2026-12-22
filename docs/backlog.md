@@ -16,7 +16,7 @@ them from the repo's root.
 
 ### Step 2: make it reliable
 
-Start with item 1. Give each fix a case in the browser test
+Take them in order. Give each fix a case in the browser test
 (`tests/browser/smoke.mjs`; [development.md](development.md) says how a
 case drives the page), seen to fail before the fix and pass after it. The
 test can already bring about each failure: `server.fail()` on one of
@@ -25,16 +25,6 @@ phldetours.fyi's files, on `/bus/vehicles`, or on the font
 with `page.allowErrors()`; and a missing WebGL2 by a map stand-in
 (`tests/browser/map.mjs`) that throws when made.
 
-1. **Lost clicks.** `showStopPanel` (`web/ui/stop.js`) and
-   `showPlacePanel` (`web/ui/place.js`) rebuild the whole panel every
-   second, since the age line is in the key they compare: 12 of 100
-   mouse presses of 120 ms on a row were lost, and none with the rebuilds
-   blocked (`tools/audit/control.mjs`). `web/ui/vehicle.js` leaves `age`
-   out of its key and writes it with `setText`: do the same. Correct the
-   doc comment in `ui/stop.js` on when it touches the page, and the one
-   in `ui/sheet.js` ("Near you's, every second"). The browser test loses
-   the click with `page.click(selector, () => page.advance(1000))`. Touch
-   is untested.
 2. **Failed loads retry.** A failed first load is kept for the life of
    the page: `checkedStatus` and `loadStops` (`web/app/data.js`),
    `routefiles.js`, `timetables.js`, and `loadRoutes` and `loadDetours`
@@ -211,6 +201,9 @@ added again.
 
 ## Known issues
 
+- **A press is lost when a time's label changes under it:** a panel is
+  rebuilt whole when any of its times moves on a minute, so a row held at
+  that moment never hears the click. Touch is untested.
 - **`tests/web/vehicle.test.js` loads `times.js` before setting TZ:** its
   static import of `web/lib/stop.js` pulls in `times.js`, whose clock
   format is made on load, before `process.env.TZ = "Asia/Tokyo"` runs, so
