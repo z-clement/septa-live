@@ -73,11 +73,16 @@ async function features(name) {
   return collection.features;
 }
 
-/** The detours' starts and paths, as `{starts, paths}`: each a list of GeoJSON features. */
-export async function loadDetours() {
-  await loadStatus();
+/**
+ * The detours as `{starts, paths, unmatched, generated_at}`: the first two
+ * each a list of GeoJSON features, the others the status's own.
+ *
+ * @param status the status they were published with, when it isn't yet the one held.
+ */
+export async function loadDetours(status = null) {
+  const { unmatched, generated_at } = status ?? (await loadStatus());
   const [starts, paths] = await Promise.all([features("starts.geojson"), features("paths.geojson")]);
-  return { starts, paths };
+  return { starts, paths, unmatched, generated_at };
 }
 
 /** The route `key`'s file, as `{lines, directions, routeDetours}` (routeLines, routeDirections, and its `detours` unchecked). */

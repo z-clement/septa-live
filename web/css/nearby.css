@@ -1,12 +1,8 @@
 /* Near you: the routes near the rider. */
 
-#nearby {
-  margin-bottom: 22px;
-}
-
-/* Its offer is a plate, as far from the next as they are from each other. */
-#nearby:has(.nearby-offer) {
-  margin-bottom: 8px;
+/* Clear of the plates under it, unless its last row is one. */
+#nearby:not(:has(.nearby-offer)) {
+  margin-bottom: 14px;
 }
 
 .direction-empty + .nearby-offer {
@@ -52,30 +48,6 @@
   padding: 0;
   border: 0;
   background: none;
-}
-
-.nearby-toggle .badge {
-  display: block;
-  box-sizing: border-box;
-  min-width: 44px;
-  height: 34px;
-  font-size: 18px;
-  line-height: 34px;
-  text-align: center;
-}
-
-.nearby-toggle .badge.stacked {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  line-height: 1;
-}
-
-.nearby-toggle .badge-under {
-  font-size: 11px;
-  letter-spacing: 0.04em;
 }
 
 .nearby-body {

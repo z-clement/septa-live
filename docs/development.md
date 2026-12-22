@@ -37,6 +37,7 @@ or shared:
 | `?stop=` | the open stop's `stop_id` | `?stop=21260` |
 | `?vehicle=` | the followed vehicle's `vehicle_id` | `?stop=21260&vehicle=3237` |
 | `?place=` | a place's `stop_id`s, from search | `?place=21260,30285` |
+| `?detours=now` | the list of detours in effect, which stays in the address under a route opened from it | `?detours=now&route=bus-47` |
 | `#zoom/lat/lon` | the map's view (MapLibre's zooms, 512 px tiles) | `#15.2/39.9526/-75.1652` |
 
 Each change is a history entry (`history.pushState`), so Back closes what
@@ -119,6 +120,8 @@ open for errors:
 - Near you: allow the location (DevTools' **Sensors** panel can fake
   one, such as 40.0093, -75.1513 at Erie & Broad), open a route, then
   its stop;
+- Detours now (`?detours=now`): unfold a route and one of its detours,
+  open the route by its badge, and close it again;
 - search: a route number, a street name, a place with several stops;
 - the keyboard: `/` focuses search, Esc closes what is on top;
 - on a phone, or with touch emulation: drag the sheet to its peek and to

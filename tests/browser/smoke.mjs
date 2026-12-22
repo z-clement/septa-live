@@ -100,6 +100,75 @@ const CASES = {
     assert.equal(stops[0], "Torresdale Av & Cottman Av Loop");
   },
 
+  async "the detours now"(page) {
+    const row = '.detour-row[data-row="bus-56"]';
+    await page.open("/");
+    await page.waitForText("#detours-now .plate-count", "43 routes");
+    await page.click("#detours-now .plate-button");
+    await page.waitForText("#detour-list .panel-facts", /^43 routes · Updated \d+ min ago$/);
+    assert.deepEqual(await page.texts("#overview .plate"), []);
+    assert.deepEqual([await page.texts(`${row} .detour-count`), await page.texts(`${row} .detour-unplaced`)], [["1 detour"], ["1 more not on the map"]]);
+
+    // Unfolded, a route's row has the detours of its file; SEPTA's words are behind another tap.
+    await page.click(`${row} .detour-row-toggle`);
+    await page.waitForText(`${row} .detour-entry-title`, "Eastbound detour");
+    assert.deepEqual(await page.texts(`${row} .detour-entry-title`), ["Eastbound detour", "Westbound detour"]);
+    assert.deepEqual(await page.texts(`${row} .detour-entry-off`), ["Not on the map"]);
+    assert.deepEqual(await page.texts(`${row} .detour-entry-message`), []);
+    await page.click(`${row} .detour-entry-head`);
+    await page.waitForText(`${row} .detour-entry-message`, /^SEPTA: “Mon -Fri 8am -12am, 12\/21\/26, EB via Torresdale/);
+
+    // The badge opens the route over the list, and closing it shows the list as it was.
+    const scrolled = () => page.evaluate(() => document.getElementById("sheet-body").scrollTop);
+    const before = await scrolled();
+    assert.ok(before > 0);
+    await page.click(`${row} .detour-row-route`);
+    await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
+    assert.deepEqual(await page.texts("#detour-list"), []);
+    await page.click("#route-clear");
+    await page.waitForText(`${row} .detour-entry-message`, /^SEPTA/);
+    assert.equal(await scrolled(), before);
+    await page.click("#detour-list .panel-back");
+    await page.waitForText("#detours-now .plate-title", "Detours now");
+    assert.deepEqual([await page.texts("#detour-list"), await page.evaluate(() => location.search)], [[], ""]);
+  },
+
+  async "the detours now, from a link"(page, server) {
+    page.allowErrors(/HTTP 503/);
+    server.fail("/data/routes/bus-56.json");
+    await page.open("/?detours=now");
+    await page.waitForText("#detour-list .panel-name", "Detours now");
+    // The names SEPTA's schedules don't have are a group of their own, in words.
+    await page.waitForText(".detour-unmatched .detour-row-name", "G");
+    assert.deepEqual(await page.texts(".detour-unmatched .detour-row-name"), ["G", "J"]);
+    assert.deepEqual(await page.texts(".detour-unmatched .detour-count"), ["3 detours", "1 detour"]);
+    await page.click('[data-row="unmatched J"] .detour-row-toggle');
+    // A row's only entry is unfolded with it.
+    await page.waitForText('[data-row="unmatched J"] .detour-entry-message', /^SEPTA: “/);
+
+    // A route's file that can't be read is said, then read on a later try.
+    await page.click('[data-row="bus-56"] .detour-row-toggle');
+    await page.waitForText('[data-row="bus-56"] .detour-row-note', "Couldn't load this route's detours.");
+    await page.settled();
+    server.restore("/data/routes/bus-56.json");
+    await page.advance(30 * SECOND);
+    await page.waitForText('[data-row="bus-56"] .detour-entry-title', "Eastbound detour");
+    assert.deepEqual(await page.texts('[data-row="bus-56"] .detour-row-note'), []);
+
+    // A search pick replaces the list, so closing it shows the overview; Back returns to the list.
+    await page.click("#search-open");
+    await page.type("56");
+    await page.click('#search-results [data-route="bus-56"]');
+    await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
+    assert.equal(await page.evaluate(() => location.search), "?route=bus-56");
+    await page.click("#route-clear");
+    await page.waitForText("#detours-now .plate-title", "Detours now");
+    await page.evaluate(() => history.go(-2));
+    await page.waitForText("#detour-list .panel-name", "Detours now");
+    await page.click("#detour-list .panel-close");
+    await page.waitForText("#detours-now .plate-title", "Detours now");
+  },
+
   async "a vehicle"(page) {
     await page.open("/?stop=21260");
     await page.click("#stop-panel .row-next[data-vehicle]");

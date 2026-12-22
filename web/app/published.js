@@ -5,6 +5,7 @@ import { routeGroups } from "../lib/routes.js";
 import { oldDataNotice } from "../lib/status.js";
 import { showRoutes } from "../ui/routes.js";
 import { holdStatus, loadDetours, loadRoutes, loadStatus, newerStatus } from "./data.js";
+import { showDetourListView } from "./detourlist.js";
 import { loadNearbyRoutes } from "./nearby.js";
 import { setNotice } from "./notices.js";
 import { loadPlaceRoutes } from "./place.js";
@@ -49,7 +50,7 @@ export async function checkPublished() {
   try {
     const status = await newerStatus();
     if (status !== null) {
-      const [detours, routes] = await Promise.all([loadDetours(), loadRoutes()]);
+      const [detours, routes] = await Promise.all([loadDetours(status), loadRoutes()]);
       holdStatus(status);
       showPublished(detours, routes);
     }
@@ -77,5 +78,6 @@ function showPublished(detours, routes) {
   loadStopRoutes();
   loadPlaceRoutes();
   loadNearbyRoutes();
+  showDetourListView();
   showVehicleLive();
 }

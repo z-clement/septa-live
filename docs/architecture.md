@@ -60,6 +60,7 @@ Each feature has a module of the same name in each layer:
 | a place (search) | `place.js` | `place.js` | `place.js` |
 | the vehicle panel | `vehicle.js`, `vehiclemap.js` | `vehicle.js` | `vehicle.js` |
 | Near you | `nearby.js` | `nearby.js` | `nearby.js` |
+| Detours now | `detourlist.js` | `detourlist.js` | `detourlist.js` |
 | search | `search.js` | `search.js` | `search.js` |
 
 - **`lib/`** modules are pure functions of their arguments: phldetours.fyi's
@@ -159,12 +160,12 @@ The page redraws from state, never in increments:
 ### The address and history
 
 Everything open is in the address (`?route=`, `&dir=`, `?stop=`,
-`?vehicle=`, `?place=`, and the map's `#zoom/lat/lon`), so a view can be
-reloaded or shared. Opening something pushes a history entry, and the
-browser's Back closes it (`app/navigation.js` handles `popstate`). A
-panel's back chevron goes back in history when this page opened it, and
-otherwise closes it in place, so a shared link's chevron never leaves the
-site.
+`?vehicle=`, `?place=`, `?detours=now`, and the map's `#zoom/lat/lon`),
+so a view can be reloaded or shared. Opening something pushes a history
+entry, and the browser's Back closes it (`app/navigation.js` handles
+`popstate`). A panel's back chevron goes back in history when this page
+opened it, and otherwise closes it in place, so a shared link's chevron
+never leaves the site.
 
 ### Failures
 

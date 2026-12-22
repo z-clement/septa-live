@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { SCHEMA_VERSION, SchemaError, checkStatus, oldDataNotice } from "../../web/lib/status.js";
+import { SCHEMA_VERSION, SchemaError, checkStatus, newDataAge, oldDataNotice } from "../../web/lib/status.js";
 
 const STATUS = JSON.parse(
   readFileSync(new URL("../fixtures/detours-status/20261213T144844Z.json", import.meta.url), "utf8"),
@@ -63,6 +63,18 @@ test("an age that can't be read isn't guessed, even from a time with no offset",
   for (const generatedAt of ["2026-12-22T08:16:26", "2026-12-22", "yesterday", "", null, undefined, 1797945386]) {
     assert.equal(oldDataNotice(generatedAt, now), null, String(generatedAt));
   }
+});
+
+test("data from the last hour has an age in whole minutes, where older data has its notice", () => {
+  const [MINUTE, HOUR] = [60_000, 3_600_000];
+  const at = (ms) => newDataAge(STATUS.generated_at, Date.parse(STATUS.generated_at) + ms);
+  assert.equal(at(12 * MINUTE + 59_000), "Updated 12 min ago");
+  assert.equal(at(HOUR), "Updated 60 min ago");
+  assert.equal(at(HOUR + 1), null);
+  // A device whose clock is behind.
+  assert.equal(at(-5 * MINUTE), "Updated 0 min ago");
+  assert.equal(newDataAge("2026-12-22T08:16:26", Date.parse("2026-12-22T13:20:00Z")), null);
+  assert.equal(newDataAge(undefined, Date.now()), null);
 });
 
 test("a status that isn't an object is refused", () => {

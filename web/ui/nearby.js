@@ -4,7 +4,7 @@
 import { element, focusWithin, refocus, svg } from "./dom.js";
 import { rowTimes } from "./panel.js";
 import { plateButton } from "./plate.js";
-import { paintBadge } from "./routes.js";
+import { columnBadge } from "./routes.js";
 
 /** What the Near you section says in place of its routes, by state. */
 const NEARBY_NOTES = {
@@ -84,15 +84,7 @@ function nearbyRoute({ key, badge, long_name, state, lines }, open) {
   toggle.type = "button";
   toggle.setAttribute("aria-expanded", String(open));
   toggle.setAttribute("aria-label", `Route ${badge.label}`);
-  const mark = element("span");
-  paintBadge(mark, { ...badge, faded: false });
-  // A label too wide for the list's badge column ("B1 OWL") stacks its words, so every route's lines start at one edge.
-  const [first, ...rest] = badge.label.split(" ");
-  if (rest.length > 0) {
-    mark.classList.add("stacked");
-    mark.replaceChildren(element("span", null, first), element("span", "badge-under", rest.join(" ")));
-  }
-  toggle.append(mark);
+  toggle.append(columnBadge(badge));
   item.append(toggle);
   const body = element("div", "nearby-body");
   if (open) {

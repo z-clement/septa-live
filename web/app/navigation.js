@@ -1,12 +1,14 @@
 // Moving between views: the address, Back and Esc, and closing to the
 // overview.
 
+import { detourListParam, withDetourList } from "../lib/detourlist.js";
 import { placeParam, withPlace } from "../lib/place.js";
 import { directionParam, routeParam, withRoute } from "../lib/route.js";
 import { stopParam, withStop } from "../lib/stop.js";
 import { vehicleParam, withVehicle } from "../lib/vehicle.js";
 import { focusSearch, setSearchOpen } from "../ui/search.js";
 import { HOME } from "./config.js";
+import { detourListBack, showDetourListView } from "./detourlist.js";
 import { map } from "./map.js";
 import { nearbyShownState, showNearbyLive } from "./nearby.js";
 import { placeBack, showPlaceView } from "./place.js";
@@ -21,10 +23,9 @@ import { showVehicle, vehicleBack } from "./vehicle.js";
 export const address = (search) => `${location.pathname}${search}${location.hash}`;
 
 /**
- * A panel's ×: close the vehicle, the stop and the route at once and show
- * the overview, framed on the stops near the rider when there is a fix,
- * else on the city's core. A new history entry, so the browser's back
- * returns to what was open.
+ * A panel's ×: close everything open at once and show the overview, framed
+ * on the stops near the rider when there is a fix, else on the city's core.
+ * A new history entry, so the browser's back returns to what was open.
  */
 export function closeToOverview() {
   const [hadVehicle, hadStop, hadRoute, hadPlace] = [state.vehicleId !== null, state.stopId !== null, state.focus !== null, state.placeIds !== null];
@@ -39,7 +40,9 @@ export function closeToOverview() {
   // The views to return to are those panels', not the overview's.
   state.viewBeforeVehicle = null;
   state.viewBeforeStop = null;
-  history.pushState(null, "", address(withPlace(withVehicle(withStop(withRoute(location.search, null), null), null), null)));
+  state.detourListOpen = false;
+  history.pushState(null, "", address(withDetourList(withPlace(withVehicle(withStop(withRoute(location.search, null), null), null), null), false)));
+  showDetourListView();
   if (hadVehicle) showVehicle();
   if (hadStop) showStop();
   if (hadRoute) showFocus();
@@ -63,13 +66,14 @@ function focusLeftOnTop() {
   candidates.find((c) => c?.checkVisibility())?.focus({ preventScroll: true });
 }
 
-/** Close search, else the top panel, as its back chevron does, else the route on view; returns whether the close waits for popstate. */
+/** Close search, else the top panel, as its back chevron does, else the route on view, else the list of detours; returns whether the close waits for popstate. */
 function closeTop() {
   if (!document.getElementById("search").hidden) return searchBack();
   if (state.vehicleId !== null) return vehicleBack();
   if (state.stopId !== null) return stopBack();
   if (state.placeIds !== null) return placeBack();
   if (state.focus !== null) openRoute(null);
+  else if (state.detourListOpen) return detourListBack();
   return false;
 }
 
@@ -109,6 +113,12 @@ export function setUpNavigation() {
     if (searching) {
       showSearch();
       loadPlaces();
+    }
+    if (detourListParam(location.search) !== state.detourListOpen) {
+      state.detourListOpen = !state.detourListOpen;
+      // History may hold no entry before this one, so the chevron closes the list in place.
+      state.detourListPushed = false;
+      showDetourListView();
     }
     const key = routeParam(location.search);
     const id = directionParam(location.search);

@@ -41,10 +41,10 @@ contract is defined by the phldetours.fyi project
 
 | File | What Curbside uses |
 |---|---|
-| `status.json` | `generated_at`, which tells the page whether to read the rest again; and `schema_version`, read first. Any version but 12 is refused (`web/lib/status.js`): no other file is read under a schema this code wasn't written for. |
-| `routes.json` | every route: `key`, `feed`, `route_id`, `short_name`, `long_name`, `mode`, `color`, `text_color`, `bounds`. |
+| `status.json` | `generated_at`, which tells the page whether to read the rest again; `unmatched`, the detours whose route name isn't in GTFS, with SEPTA's words; and `schema_version`, read first. Any version but 12 is refused (`web/lib/status.js`): no other file is read under a schema this code wasn't written for. |
+| `routes.json` | every route: `key`, `feed`, `route_id`, `short_name`, `long_name`, `mode`, `color`, `text_color`, `bounds`; and `detours.windows`, the `[start, end, hours]` of each of its detours and closed stops, with no kind or id. |
 | `network.geojson` | every route's lines, for the overview. |
-| `starts.geojson`, `paths.geojson` | each detour's or stop closure's start, and each detour's path, with its dates and daily hours. |
+| `starts.geojson`, `paths.geojson` | each detour's or stop closure's start, and each detour's path, with its route's `key`, its `source_key`, dates and daily hours. Only those phldetours.fyi could place are here, and one can have two starts: a route's windows in effect less its `source_key`s here is how many aren't on the map. |
 | `stops.geojson` | every stop: `stop_id`, `name`, `wheelchair`, `routes` (route keys joined with commas). 2.7 MB, so it is loaded only when a stop, place, search or Near you needs it. |
 | `routes/<key>.json` | one route's directions with their stops in order, its shapes as pieces with a `trip_count`, and its detours with `bypassed_stops`. |
 

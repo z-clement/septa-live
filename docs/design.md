@@ -282,8 +282,8 @@ What the page shows without the rider's location.
   is left off.
 - **Old detours say so:** once phldetours.fyi's data is more than an hour
   old, a notice under the map says "Detours were last updated 3 hours
-  ago", in whole hours, then days. Newer than that, nothing is said: it
-  publishes every 15 minutes.
+  ago", in whole hours, then days. Newer than that, only the list of them
+  gives their age (see Detours now): it publishes every 15 minutes.
 - **Each detour is its mark** until the map is zoomed in; its magenta
   path appears at street scale, with the vehicles. A detour with no path
   is its mark alone.
@@ -304,14 +304,47 @@ What the page shows without the rider's location.
     the accent, "Asks for your location" under it ("Try again", with
     nothing under it, when the location was unavailable). Once there is a
     location, the routes near the rider take its place.
+  - **"Detours now",** marked with a large magenta diamond, opens the
+    list of them (see Detours now). It says how many routes have any, and
+    the line under its name is the map's key: the diamond "a detour", the
+    magenta line "its streets", the striped square "a closed stop". It
+    waits until both the routes and the detours are loaded.
   - **"All routes",** marked with three small badges, unfolds in place to
     every route as a plain badge, grouped by mode (metro, trolley,
     trackless trolley, bus) and in number order. It starts folded on a
     phone and a tablet, and unfolded on a wide screen, whose panel has
     the room; it then stays as the rider leaves it. The badges carry no
-    detour mark: the list is for picking a route. A route with no shapes
-    (a shuttle standing in for a rail line) has a faded badge, and still
-    opens.
+    detour mark: this list is for picking a route, and "Detours now" says
+    which have one. A route with no shapes (a shuttle standing in for a
+    rail line) has a faded badge, and still opens.
+
+## Detours now
+
+The detours and closed stops in effect across the network, by route.
+
+- **A panel of its own,** with an address, a back chevron and a ×. The
+  line under its sign says how many routes are listed and, for data under
+  an hour old, its age ("43 routes · Updated 4 min ago"); older data has
+  its notice under the map.
+- **One list in number order,** whatever the mode. A row is the route's
+  badge and a count beside each mark the map has for it ("◆ 2 detours
+  ▨ 3 closed stops"), with those the map can't place under them ("2 more
+  not on the map"): the map alone would say there are none.
+- **A row's two parts:** the badge opens the route, and the rest unfolds
+  the row.
+- **Unfolded, a row lists each of its detours and closed stops,** those on
+  the map first: its mark; "Southbound detour" and its streets, or
+  "Closed stop" and SEPTA's name for the place with the direction
+  ("Broad & Erie, northbound"); its reason, hours and end; and "Not on
+  the map" when it isn't. A tap on one unfolds SEPTA's words. A row's only
+  one has them unfolded already.
+- **Names SEPTA's schedules don't have** (SEPTA posts detours for "G" and
+  "J") are a group at the end, "Not in SEPTA's schedules", in plain text:
+  a badge would say they are routes the page knows, and matching one to a
+  route would be a guess.
+- **What opens from the list opens over it:** closing a route returns to
+  the list as it was, with the same rows unfolded at the same place. A
+  panel's ×, or a pick in search, closes the list too.
 
 ## A route's view
 
@@ -656,7 +689,8 @@ What the page shows without the rider's location.
   when the direction isn't named), and under it the streets it takes
   ("via Erie Av, 2nd St and Glenwood Av"), or its hours and end when
   the data names no streets. Two detours in one direction are two
-  notices. Closures have none: the map and the stop panel show them.
+  notices. Closures have none: the map, the stop panel and Detours now
+  show them.
 - **Tapping it unfolds SEPTA's words:** the reason and the hours and end
   ("Construction · Until Jan 31, 2027"; the year only when it isn't this
   one, the time only when it isn't the day's end), then SEPTA's message
@@ -664,7 +698,7 @@ What the page shows without the rider's location.
 - **On a route's view,** an unfolded notice whose bypassed stops are
   placed on the route offers "Show on the diagram", which opens its
   direction and scrolls to where the branch leaves. The overview has no
-  notices: its map's diamonds stand for them.
+  notices: its map's marks and Detours now stand for them.
 - **In the stop panel,** above the rows, a detour that bypasses the stop
   says "[badge] doesn't stop here", with "Detour via …" under it, in
   route-number order so the notices don't move as the rows reorder by

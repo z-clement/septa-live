@@ -26,6 +26,31 @@
   pointer-events: none;
 }
 
+/* In a list's badge column, 44px wide. */
+.badge.column {
+  display: block;
+  box-sizing: border-box;
+  min-width: 44px;
+  height: 34px;
+  font-size: 18px;
+  line-height: 34px;
+  text-align: center;
+}
+
+.badge.column.stacked {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  line-height: 1;
+}
+
+.badge-under {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
 /* A route with no line to draw. */
 .badge.faded {
   opacity: 0.4;

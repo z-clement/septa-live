@@ -52,6 +52,41 @@ export function detourNotice({ key, badge, title, under, about, message, action 
   return notice;
 }
 
+/** `words` with a no-break space in each time, so a line never ends between "5" and "pm". */
+const timesWhole = (words) => words.replace(/(\d) (?=[ap]m\b)/g, "$1\u00a0");
+
+/**
+ * A detour or a closed stop in a list of them: its mark, what it is, and
+ * its reason, hours and end; unfolded, SEPTA's message too. One with no
+ * message doesn't fold.
+ *
+ * @param view detourEntries()'s, whose `key` tells entries apart in their list.
+ * @param open whether it is unfolded.
+ */
+export function detourEntry({ key, kind, title, under, about, message, onMap }, open) {
+  const entry = element("li", open ? "detour-entry open" : "detour-entry");
+  const folds = message !== null;
+  const head = element(folds ? "button" : "div", folds ? "detour-entry-head" : "detour-entry-head plain");
+  const mark = element("span", kind === "detour" ? "detour-diamond" : "closure-mark");
+  mark.setAttribute("aria-hidden", "true");
+  const text = element("span", "detour-entry-text");
+  text.append(element("span", "detour-entry-title", title));
+  if (under !== null) text.append(element("span", "detour-entry-under", timesWhole(under)));
+  if (about !== null) text.append(element("span", "detour-entry-about", timesWhole(about)));
+  if (!onMap) text.append(element("span", "detour-entry-off", "Not on the map"));
+  head.append(mark, text);
+  entry.append(head);
+  if (!folds) return entry;
+  head.type = "button";
+  head.dataset.entry = key;
+  head.setAttribute("aria-expanded", String(open));
+  const chevron = element("span", "fold-chevron");
+  chevron.setAttribute("aria-hidden", "true");
+  head.append(chevron);
+  if (open) entry.append(element("p", "detour-entry-message", `SEPTA: “${message}”`));
+  return entry;
+}
+
 /**
  * A panel's detour notices, one under another.
  *

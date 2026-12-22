@@ -204,27 +204,63 @@ export function noticeWords({ via, when, reason }) {
  *   through its direction's stops (as the diagram draws it), else null.
  */
 export function detourNotices(detours, directions, now) {
-  if (!Array.isArray(detours)) return [];
-  const notices = [];
-  detours.forEach((detour, i) => {
-    if (detour?.kind !== "detour" || !detourInEffect(detour, now)) return;
-    const direction = Number.isInteger(detour.direction_id) ? (directions ?? []).find((d) => d.direction_id === detour.direction_id) : undefined;
+  return noticesOf("detour", detours, now).map(({ detour, words }) => {
+    const direction = directionOf(detour, directions);
     const ids = detour.bypassed_stops;
     const listed = Array.isArray(direction?.stops) ? direction.stops.map((s) => s.stop_id) : [];
     const runs = Array.isArray(ids) && ids.length > 0 && ids.every((id) => typeof id === "string") && runIndex(listed, ids) !== -1;
-    const when = [hoursWords(detour.hours), untilWords(detour.end, now)].filter((w) => w !== null).join(", ");
-    notices.push({
-      key: text(detour.source_key) ?? String(i),
+    return {
+      ...words,
       direction_id: direction === undefined ? null : direction.direction_id,
       title: direction?.name ? `${direction.name} detour` : "Detour",
       via: viaStreets(detour.route_steps),
-      when: when === "" ? null : when.charAt(0).toUpperCase() + when.slice(1),
-      reason: text(detour.reason),
-      message: text(detour.message),
       bypassed: runs ? [...ids] : null,
+    };
+  });
+}
+
+/**
+ * A route's closed stops in effect, in words.
+ *
+ * @param detours a route file's `detours`.
+ * @param directions routeDirections()'s, or null when not read.
+ * @param {Date} now
+ * @returns `[{key, direction, place, when, reason, message}]` in the file's
+ *   order, closures (`kind` "stop_closure") in effect (detourInEffect)
+ *   only: `direction` "Southbound", or null when its direction isn't
+ *   listed; `place` SEPTA's name for where the stop is, or null; the rest
+ *   as detourNotices()'s.
+ */
+export function closureNotices(detours, directions, now) {
+  return noticesOf("stop_closure", detours, now).map(({ detour, words }) => ({
+    ...words,
+    direction: directionOf(detour, directions)?.name ?? null,
+    place: text(detour.location_start),
+  }));
+}
+
+/** The listed direction a route file's detour names, or undefined. */
+const directionOf = (detour, directions) =>
+  Number.isInteger(detour.direction_id) ? (directions ?? []).find((d) => d.direction_id === detour.direction_id) : undefined;
+
+/** A route file's detours of `kind` in effect, each with the `words` every kind has: `{key, when, reason, message}`. */
+function noticesOf(kind, detours, now) {
+  if (!Array.isArray(detours)) return [];
+  const found = [];
+  detours.forEach((detour, i) => {
+    if (detour?.kind !== kind || !detourInEffect(detour, now)) return;
+    const when = [hoursWords(detour.hours), untilWords(detour.end, now)].filter((w) => w !== null).join(", ");
+    found.push({
+      detour,
+      words: {
+        key: text(detour.source_key) ?? String(i),
+        when: when === "" ? null : when.charAt(0).toUpperCase() + when.slice(1),
+        reason: text(detour.reason),
+        message: text(detour.message),
+      },
     });
   });
-  return notices;
+  return found;
 }
 
 /** A route file's detour `path` as `[lon, lat]` points, or null when it has fewer than two or any can't be read. */

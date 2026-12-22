@@ -22,6 +22,23 @@ export function paintBadge(element, { label, color, text_color, faded }) {
   }
 }
 
+/**
+ * A badge for a list's badge column. A label too wide for it ("B1 OWL")
+ * stacks its words, so every row's text starts at one edge.
+ *
+ * @param badge routeBadge()'s, drawn at full strength.
+ */
+export function columnBadge(badge) {
+  const plate = element("span", "column");
+  paintBadge(plate, { ...badge, faded: false });
+  const [first, ...rest] = badge.label.split(" ");
+  if (rest.length > 0) {
+    plate.classList.add("stacked");
+    plate.replaceChildren(element("span", null, first), element("span", "badge-under", rest.join(" ")));
+  }
+  return plate;
+}
+
 function badgeButton(route) {
   const button = document.createElement("button");
   button.type = "button";

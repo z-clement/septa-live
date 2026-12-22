@@ -222,6 +222,8 @@ export function openRoute(key) {
   if (key === state.focus) return;
   state.focus = key;
   state.direction = null;
+  // The entry before the list of detours is now the closed route's, so the list's chevron closes it in place.
+  if (key === null) state.detourListPushed = false;
   history.pushState(null, "", address(withRoute(key === null ? location.search : dropPlace(location.search), key)));
   showFocus();
 }

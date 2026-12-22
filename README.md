@@ -28,7 +28,8 @@ Curbside is not made by or affiliated with SEPTA. The repository is
 - **A vehicle:** follow it on the map, with its trip's stops still ahead
   and the times it will reach them.
 - **Search** by route number or name, or by street.
-- **Detours and stop closures** in effect now, from phldetours.fyi.
+- **Detours and stop closures** in effect now, from phldetours.fyi: on
+  the map, and in a list by route with SEPTA's own words.
 
 It is deliberately small: no trip planning, no alerts, no full
 timetables. Times come from SEPTA's live feed; past its reach a stop

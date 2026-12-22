@@ -1,7 +1,15 @@
-/* The opening sheet's plates: Routes near you and All routes. */
+/* The opening sheet's plates: Routes near you, Detours now and All routes. */
 
-/* A route, stop, place or vehicle on view takes the overview's place in the sheet. */
-:is(.has-route, .has-stop, .has-place, .has-vehicle) #overview {
+#overview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The list of detours takes the overview's place in the sheet, and a route, stop, place or vehicle takes either's. */
+.has-detour-list #overview,
+#detour-list[hidden],
+:is(.has-route, .has-stop, .has-place, .has-vehicle) :is(#overview, #detour-list) {
   display: none;
 }
 
@@ -10,10 +18,6 @@
   border-radius: 10px;
   background: var(--field);
   box-shadow: var(--field-edge);
-}
-
-.plate + .plate {
-  margin-top: 8px;
 }
 
 #overview .plate-button {

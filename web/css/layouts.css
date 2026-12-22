@@ -6,6 +6,8 @@
   #place-panel [data-stop]:hover,
   .nearby-route:not(.open):hover,
   .nearby-stop-row:hover,
+  .detour-row-head:has(.detour-row-toggle:hover),
+  #detour-list .detour-entry-head:not(.plain):hover,
   #direction .stop:has(.stop-name:hover),
   #vehicle-panel .stop:has(button.stop-name:hover),
   .search-route:hover,

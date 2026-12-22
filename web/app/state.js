@@ -2,6 +2,7 @@
 // opens, what is loaded, and each view's bookkeeping. One object, as a module
 // can't assign another's bindings; what one module alone uses stays in it.
 
+import { detourListParam } from "../lib/detourlist.js";
 import { placeParam } from "../lib/place.js";
 import { directionParam, routeParam } from "../lib/route.js";
 import { stopParam } from "../lib/stop.js";
@@ -12,7 +13,7 @@ export const state = {
 
   /** phldetours.fyi's routes, once loaded and checked; null until then, or if they can't be used. */
   routes: null,
-  /** phldetours.fyi's detour starts and paths (`{starts, paths}`, their features); null until loaded, or if they can't be. */
+  /** phldetours.fyi's detours (loadDetours()'s `{starts, paths, unmatched, generated_at}`); null until loaded, or if they can't be. */
   detours: null,
   /** The bus stops by id (stopEntries); null until loaded. */
   stops: null,
@@ -142,6 +143,13 @@ export const state = {
   nearbyFramed: false,
   /** Set by a tap on locate: the next fix centres the map, rather than Near you framing its stops. */
   centreOnFix: false,
+
+  // The list of detours in effect.
+
+  /** Whether the list is open, from the address; a route, stop, place or vehicle opened from it goes over it. */
+  detourListOpen: detourListParam(location.search),
+  /** Whether this page put the open list in the address, so its chevron can go back. */
+  detourListPushed: false,
 
   // Search.
 

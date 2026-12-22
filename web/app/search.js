@@ -1,12 +1,14 @@
 // Search: routes and places, opened over the sheet with a history entry of
 // its own.
 
+import { withDetourList } from "../lib/detourlist.js";
 import { withPlace } from "../lib/place.js";
 import { withDirection, withRoute } from "../lib/route.js";
 import { places, searchView } from "../lib/search.js";
 import { withStop } from "../lib/stop.js";
 import { withVehicle } from "../lib/vehicle.js";
 import { searchText, setSearchOpen, showSearchResults } from "../ui/search.js";
+import { showDetourListView } from "./detourlist.js";
 import { address } from "./navigation.js";
 import { showPlaceView } from "./place.js";
 import { showDirection, showFocus } from "./route.js";
@@ -81,9 +83,11 @@ export function pickResult({ route = null, stop = null, place = null }) {
   state.direction = null;
   state.placeIds = place;
   state.placePushed = place !== null && fromSearch;
-  const url = address(withPlace(withVehicle(withStop(withDirection(withRoute(location.search, route), null), stop), null), place));
+  state.detourListOpen = false;
+  const url = address(withDetourList(withPlace(withVehicle(withStop(withDirection(withRoute(location.search, route), null), stop), null), place), false));
   if (fromSearch) history.replaceState(null, "", url);
   else history.pushState(null, "", url);
+  showDetourListView();
   if (hadVehicle) showVehicle();
   if (stopChanged) showStop();
   if (placeChanged) showPlaceView();
