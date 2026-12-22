@@ -37,19 +37,58 @@ goes first; take item 1 in whichever session is open once it can be done.
 
 ### Step 3: detours to explore
 
+Nothing is built or sketched yet. Ask the questions below first, then
+draw one board of rough sketches for the big ones
+(`tools/design-sketches/`: copy `board17.mjs` and `render-board17.sh`,
+which build on `look.mjs`), and code only what is settled.
+
 1. **"Detours now" on the opening sheet,** with a key to the diamond, the
    striped square and the magenta line. The overview shows about 30
    diamonds and never says what they are
-   (`tools/audit/shots/light-overview.png`).
-2. **A list of the detours in effect, by route,** saying which aren't on
-   the map. `routes.json`'s `detours.windows` gives every matched
-   detour's dates and hours, placed or not, and `status.json`'s
-   `unmatched` the ones whose route isn't in GTFS, so it needs no new
-   file: in one snapshot 104 on 46 routes and 7 unmatched were in effect,
-   82 of them on the map (`tools/audit/now-list.mjs`). A route's words
-   come from its file (`detourNotices`), fetched when it is opened.
-3. **Tappable diamonds and closed stops** (`web/app/controls.js`), opening
-   the streets, hours, end and SEPTA's own words.
+   (`tools/audit/shots/light-overview.png`). The sheet's routes are drawn
+   by `web/ui/routes.js`, from `loadFirstRoutes` in `web/main.js`.
+2. **A list of the detours in effect, by route,** saying how many aren't
+   on the map. It needs no new file:
+   - `routes.json`'s `detours.windows` gives `[start, end, hours]` for
+     each of a route's detours and closed stops, placed or not, for
+     `detourInEffect` (`web/lib/detours.js`). It gives no kind and no id,
+     so it can't say which of them is a closed stop or has no mark.
+   - `starts.geojson` gives those with a mark, by `key`, `source_key` and
+     `kind`. One closed stop can have two marks, so count by
+     `source_key`. A route's windows in effect less these is how many
+     aren't on the map.
+   - `status.json`'s `unmatched` gives those whose route isn't in GTFS,
+     with SEPTA's words. In one snapshot they are all on G, H, J and L.
+   - A route's file (`loadRouteFiles`, `web/app/routefiles.js`) gives the
+     rest: `detourNotices` puts a detour in words, and leaves closed
+     stops out.
+
+   In that snapshot 104 were in effect on 46 routes, detours and closed
+   stops together: 81 have a mark and 23 don't. 7 more were unmatched
+   (`tools/audit/now-list.mjs`, which counts marks: 82).
+3. **Tappable diamonds and closed stops,** opening the streets, hours, end
+   and SEPTA's own words. The taps are in `web/app/controls.js`.
+   `markCollection` (`web/lib/detours.js`) joins marks within 30 m and
+   keeps only their `kind`, so each needs its members' `key` and
+   `source_key` too, which find them in the routes' files. A closed
+   stop's words are new: SEPTA's name for the place (`location_start`),
+   its reason, end and message.
+
+**Questions for the user:**
+
+- Where "Detours now" sits among "Routes near you" and the routes, given
+  that step 4 puts saved ones first; and whether the list unfolds there
+  or opens as a panel of its own, with an address and a back chevron.
+- Whether closed stops are in the same list as detours, and how a row
+  says that some of its route's aren't on the map.
+- How to list the unmatched ones: they have no badge, and their route
+  names aren't to be guessed into the numbered ones.
+- What a tap opens where one mark stands for several routes' detours, and
+  whether it does the same with a route, a stop or a vehicle open.
+
+[design.md](design.md) changes with it: "The network overview" says the
+badges carry no detour mark, and "Detour notices" that the overview has
+no notices.
 
 ### Step 4: saved stops and routes
 
