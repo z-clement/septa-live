@@ -151,6 +151,8 @@ const CASES = {
     await page.click(`${row} .detour-row-route`);
     await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
     assert.deepEqual(await page.texts("#detour-list"), []);
+    // The list's place is kept as the route is drawn, which a busy machine can put off past the next click.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
     await page.click("#route-clear");
     await page.waitForText(`${row} .detour-entry-message`, /^SEPTA/);
     assert.equal(await scrolled(), before);
