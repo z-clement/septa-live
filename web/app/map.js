@@ -12,7 +12,7 @@ import { parseWayStopId } from "../lib/vehiclemap.js";
 import { paint } from "../ui/draw.js";
 import { WIDE, fitSheet } from "../ui/sheet.js";
 import { HOME } from "./config.js";
-import { ROUTE_DATA_UNAVAILABLE, setNotice } from "./notices.js";
+import { setRouteDataFailed } from "./notices.js";
 import { state } from "./state.js";
 import { redraw, styleFor } from "./style.js";
 
@@ -57,7 +57,7 @@ export function createMap() {
   });
 
   map.on("error", (e) => {
-    if (e.sourceId === NETWORK_SOURCE) setNotice(ROUTE_DATA_UNAVAILABLE, true);
+    if (e.sourceId === NETWORK_SOURCE) setRouteDataFailed("network", true);
     console.error(e.error ?? e);
   });
 

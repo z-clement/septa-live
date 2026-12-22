@@ -1,12 +1,12 @@
 // The timetable files the stop and vehicle panels read, each loaded once and kept by route and date.
 
 import { timetableDates } from "../lib/timetable.js";
-import { loadStatus, loadTimetable } from "./data.js";
+import { keptFiles, loadStatus, loadTimetable } from "./data.js";
 
-/** Settled files by fileId(): readTimetable()'s, or null when the file can't be read. */
-const files = new Map();
-/** Files being loaded, by fileId(). */
-const loading = new Set();
+/** The files by fileId(). */
+const files = keptFiles();
+/** Those loaded: readTimetable()'s, by fileId(). */
+const loaded = new Map();
 /** `status.json`'s `timetables`, once loaded; null until then. */
 let published = null;
 
@@ -15,7 +15,8 @@ const fileId = (key, { date, version }) => `${key} ${date} ${version}`;
 
 /**
  * Load the files the routes `keys` need now (timetableDates) that aren't
- * loaded yet, and call `onLoad` as each settles.
+ * loaded yet, and call `onLoad` as each comes. One that failed is tried
+ * again when this is called after its wait.
  */
 export function loadTimetables(keys, onLoad) {
   loadStatus().then(
@@ -24,22 +25,19 @@ export function loadTimetables(keys, onLoad) {
       for (const { date, version } of timetableDates(published, Date.now() / 1000)) {
         for (const key of keys) {
           const id = fileId(key, { date, version });
-          if (files.has(id) || loading.has(id)) continue;
-          loading.add(id);
-          loadTimetable(key, date, version)
-            .catch((error) => {
-              console.error(error);
-              return null;
-            })
-            .then((file) => {
-              loading.delete(id);
-              files.set(id, file);
+          files.ask(id, () => loadTimetable(key, date, version))?.then(
+            (timetable) => {
+              loaded.set(id, timetable);
               onLoad();
-            });
+            },
+            // Its route goes without timetable times, as while it loads.
+            () => {},
+          );
         }
       }
     },
-    (error) => console.error(error),
+    // The routes' notice says that phldetours.fyi can't be read.
+    () => {},
   );
 }
 
@@ -49,12 +47,12 @@ export function loadTimetables(keys, onLoad) {
  * no times, since the times it has might not be the next ones.
  */
 export function loadedTimetables(keys, now) {
-  const loaded = new Map();
+  const ready = new Map();
   const dates = timetableDates(published, now);
-  if (dates.length === 0) return loaded;
+  if (dates.length === 0) return ready;
   for (const key of keys) {
-    const list = dates.map((dated) => files.get(fileId(key, dated)));
-    if (list.every((file) => file instanceof Map)) loaded.set(key, list);
+    const list = dates.map((dated) => loaded.get(fileId(key, dated)));
+    if (list.every((timetable) => timetable !== undefined)) ready.set(key, list);
   }
-  return loaded;
+  return ready;
 }

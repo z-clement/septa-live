@@ -74,7 +74,8 @@ Each feature has a module of the same name in each layer:
 
 Shared pieces have their own modules: `lib/times.js` (how times read),
 `lib/timetable.js` (reading the timetable files and joining them to the
-feed),
+feed), `lib/retry.js` (keeping what has loaded, and when to try again what
+failed),
 `lib/capsule.js` (a vehicle's mark, and the feed's age the map's chip
 gives, drawn by `ui/feedage.js`), `lib/detours.js` (which detours are
 in effect, and their notices' words, drawn by `ui/detour.js`), `lib/network.js` and `lib/basemap.js` (the map's style),
@@ -170,6 +171,12 @@ vehicles, and live times. Data that can't be fetched is cleared, not
 kept, since an old position or time would read as a current one. A file
 from phldetours.fyi under a schema other than 12 is refused outright
 (`lib/status.js`).
+
+A file from phldetours.fyi that fails to load is tried again on the first
+15-second poll 30 seconds or more later, then after a wait that doubles
+with each failure, up to 15 minutes (`createKept` in `lib/retry.js`). A
+file that failed only because `status.json` did waits as long as that
+one. The notice goes once the file is in.
 
 ### Layouts
 

@@ -18,7 +18,9 @@ const LIMIT_MS = 120_000;
 const TIME = /^(Due|Now|\d+|\d+:\d\d)$/;
 /** 11th St & Girard Av, as `[lon, lat]`: every route near it has a fixture. */
 const GIRARD_11TH = [-75.1541, 39.9707];
-const MINUTE = 60_000;
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+const ROUTE_DATA_UNAVAILABLE = "Route data is unavailable right now.";
 
 /** The cases by what they cover. Each is given the page (createPage()) and the server (startServer()), both as new. */
 const CASES = {
@@ -119,6 +121,37 @@ const CASES = {
     await page.settled();
     assert.deepEqual(await page.texts("#nearby .nearby-route .badge"), ["23", "G1", "47"]);
     assert.deepEqual(await page.texts('#nearby [data-route="bus-G1"] .nearby-destination'), ["63rd-Girard", "Richmond-Westmoreland"]);
+  },
+
+  async "routes and detours that load on a later try"(page, server) {
+    page.allowErrors(/HTTP 503/);
+    server.fail("/data/status.json");
+    await page.open("/");
+    await page.waitForText("#notice", ROUTE_DATA_UNAVAILABLE);
+
+    // The detours come first; the notice stays for the routes.
+    server.restore("/data/status.json");
+    server.fail("/data/routes.json");
+    await page.advance(30 * SECOND);
+    assert.notEqual((await page.features(MARKS_SOURCE)).length, 0);
+    assert.deepEqual([await page.texts("#notice"), await page.texts("#routes .badge")], [[ROUTE_DATA_UNAVAILABLE], []]);
+
+    server.restore("/data/routes.json");
+    await page.advance(30 * SECOND);
+    await page.waitForText("#routes .badge", "56");
+    assert.deepEqual(await page.texts("#notice"), []);
+  },
+
+  async "a timetable that loads on a later try"(page, server) {
+    page.allowErrors(/HTTP 503/);
+    server.fail("/data/timetable/bus-53/2026-12-16.json");
+    await page.open("/?stop=21260");
+    // Without it, the bus after the 6:05, which the feed has a time for.
+    await page.waitForText("#stop-panel .row-later", "29 min 6:26 sched.");
+    await page.settled();
+    server.restore("/data/timetable/bus-53/2026-12-16.json");
+    await page.advance(30 * SECOND);
+    await page.waitForText("#stop-panel .row-later", /min 6:05 sched\.$/);
   },
 
   async "detours published again"(page, server) {

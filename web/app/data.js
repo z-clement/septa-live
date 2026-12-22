@@ -3,6 +3,7 @@
 
 import { chunked, joinArrivals } from "../lib/arrivals.js";
 import { routeDirections } from "../lib/directions.js";
+import { createKept } from "../lib/retry.js";
 import { checkRouteDetail, routeLines } from "../lib/route.js";
 import { checkStatus } from "../lib/status.js";
 import { stopEntries } from "../lib/stop.js";
@@ -24,31 +25,31 @@ async function fetchStatus() {
   return status;
 }
 
-/** phldetours.fyi's status, fetched and checked once: no other file of it is read under another schema. */
-let statusChecked = null;
-const checkedStatus = () => (statusChecked ??= fetchStatus());
+/** A store of files (createKept) on the page's clock, each failure logged once. */
+export const keptFiles = () => createKept({ now: () => Date.now(), onFailure: (error) => console.error(error) });
 
-/** phldetours.fyi's checked `status.json`, as last held. */
-export const loadStatus = checkedStatus;
+/** phldetours.fyi's files that are one for the whole page, by name. */
+export const files = keptFiles();
+
+/** phldetours.fyi's checked `status.json`, as last held: no other file of it is read under another schema. */
+export const loadStatus = () => files.get("status.json", fetchStatus);
 
 /** phldetours.fyi's `status.json` fetched again, when it was made at another time than the one held; else null. */
 export async function newerStatus() {
-  const held = await checkedStatus();
+  const held = await loadStatus();
   const status = await fetchStatus();
   return status.generated_at === held.generated_at ? null : status;
 }
 
 /** Hold newerStatus()'s, once the files that go with it are read. */
-export function holdStatus(status) {
-  statusChecked = Promise.resolve(status);
-}
+export const holdStatus = (status) => files.set("status.json", status);
 
 /**
  * The route `key`'s timetable for a service date (readTimetable). A route
  * with no trips that date has no file: an empty Map.
  */
 export async function loadTimetable(key, date, version) {
-  await checkedStatus();
+  await loadStatus();
   const url = `${DETOURS_DATA}/timetable/${encodeURIComponent(key)}/${date}.json`;
   // Not the browser's copy unchecked, as getPublished: another release's is refused.
   const response = await fetch(url, { cache: "no-cache" });
@@ -59,7 +60,7 @@ export async function loadTimetable(key, date, version) {
 
 /** routes.json's list of routes. */
 export async function loadRoutes() {
-  await checkedStatus();
+  await loadStatus();
   const list = await getPublished("routes.json");
   if (!Array.isArray(list)) throw new Error("routes.json is not a list");
   return list;
@@ -73,14 +74,14 @@ async function features(name) {
 
 /** The detours' starts and paths, as `{starts, paths}`: each a list of GeoJSON features. */
 export async function loadDetours() {
-  await checkedStatus();
+  await loadStatus();
   const [starts, paths] = await Promise.all([features("starts.geojson"), features("paths.geojson")]);
   return { starts, paths };
 }
 
 /** The route `key`'s file, as `{lines, directions, routeDetours}` (routeLines, routeDirections, and its `detours` unchecked). */
 export async function loadRoute(key) {
-  await checkedStatus();
+  await loadStatus();
   const detail = await getPublished(`routes/${encodeURIComponent(key)}.json`);
   checkRouteDetail(detail, key);
   return { lines: routeLines(detail), directions: routeDirections(detail), routeDetours: detail.detours };
@@ -89,7 +90,7 @@ export async function loadRoute(key) {
 /** The bus stops by id (stopEntries), loaded once, the first time something needs them: 2.7 MB, which the overview doesn't. */
 let stopsLoading = null;
 export function loadStops() {
-  stopsLoading ??= checkedStatus().then(() => features("stops.geojson")).then((list) => stopEntries({ features: list }));
+  stopsLoading ??= loadStatus().then(() => features("stops.geojson")).then((list) => stopEntries({ features: list }));
   return stopsLoading;
 }
 

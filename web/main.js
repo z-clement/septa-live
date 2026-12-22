@@ -15,7 +15,7 @@ import { setUpStopPanel } from "./ui/stop.js";
 import { setUpVehiclePanel } from "./ui/vehicle.js";
 import { DETOUR_CHECK_MS, POLL_MS, PUBLISHED_CHECK_MS } from "./app/config.js";
 import { setUpMapControls } from "./app/controls.js";
-import { loadDetours, loadRoutes } from "./app/data.js";
+import { files, loadDetours, loadRoutes } from "./app/data.js";
 import { poll, showLive } from "./app/live.js";
 import { createMap, map, resizeKeepingTop, theme } from "./app/map.js";
 import { everyWhileShown } from "./app/timers.js";
@@ -30,7 +30,7 @@ import {
   showNearbyLive,
   toggleNearby,
 } from "./app/nearby.js";
-import { ROUTE_DATA_UNAVAILABLE, setNotice } from "./app/notices.js";
+import { setRouteDataFailed } from "./app/notices.js";
 import { loadPlaceRoutes, placeBack, refreshPlaceArrivals, showPlaceLive, showPlaceView } from "./app/place.js";
 import { checkPublished, showDetoursAge } from "./app/published.js";
 import { focusRoute, openDirection, openRoute, refreshTimes, showDiagramDetours, showFocus, showNoticeOnDiagram, showRouteNotices, toggleRouteNotice } from "./app/route.js";
@@ -63,49 +63,59 @@ setUpSearch({
 
 setUpNavigation();
 
-loadRoutes().then(
-  (list) => {
-    state.routes = list;
-    showRoutes(routeGroups(list));
-    if (state.focus !== null && focusRoute() === null) {
-      // A key routes.json doesn't list opens nothing, rather than a route that may not exist.
-      state.focus = null;
-      state.direction = null;
-      history.replaceState(null, "", address(withRoute(location.search, null)));
-    }
-    showFocus();
-    showSearch();
-    loadStopRoutes();
-    loadPlaceRoutes();
-    loadNearbyRoutes();
-    // The stop's arrivals were asked for before its routes could be named, so they came without their trips.
-    if (stopKeys() !== null) refreshArrivals();
-    showStopLive();
-    showPlaceLive();
-    showVehicleLive();
-    showNearbyLive();
-  },
-  (error) => {
-    console.error(error);
-    setNotice(ROUTE_DATA_UNAVAILABLE, true);
-  },
-);
+/** Load routes.json, unless it is in, under way or waiting after a failure, and draw every view that names a route. */
+function loadFirstRoutes() {
+  files.ask("routes.json", loadRoutes)?.then(
+    (list) => {
+      setRouteDataFailed("routes", false);
+      state.routes = list;
+      showRoutes(routeGroups(list));
+      if (state.focus !== null && focusRoute() === null) {
+        // A key routes.json doesn't list opens nothing, rather than a route that may not exist.
+        state.focus = null;
+        state.direction = null;
+        history.replaceState(null, "", address(withRoute(location.search, null)));
+      }
+      showFocus();
+      showSearch();
+      loadStopRoutes();
+      loadPlaceRoutes();
+      loadNearbyRoutes();
+      // The stop's arrivals were asked for before its routes could be named, so they came without their trips.
+      if (stopKeys() !== null) refreshArrivals();
+      showStopLive();
+      showPlaceLive();
+      showVehicleLive();
+      showNearbyLive();
+    },
+    () => setRouteDataFailed("routes", true),
+  );
+}
 
-// Without its detours the map would read as having none, so their failure
-// is noticed like the routes'.
-loadDetours().then(
-  (loaded) => {
-    state.detours = loaded;
-    redraw();
-    everyWhileShown(refreshDetours, DETOUR_CHECK_MS);
-  },
-  (error) => {
-    console.error(error);
-    setNotice(ROUTE_DATA_UNAVAILABLE, true);
-  },
-);
+/**
+ * Load the detours as loadFirstRoutes() does the routes, and draw them.
+ * Without them the map would read as having none, so their failure is
+ * noticed like the routes'.
+ */
+function loadFirstDetours() {
+  files.ask("detours", loadDetours)?.then(
+    (loaded) => {
+      setRouteDataFailed("detours", false);
+      state.detours = loaded;
+      redraw();
+      everyWhileShown(refreshDetours, DETOUR_CHECK_MS);
+    },
+    () => setRouteDataFailed("detours", true),
+  );
+}
+
+loadFirstRoutes();
+loadFirstDetours();
 
 everyWhileShown(() => {
+  // What failed to load is tried again, once its wait is over.
+  loadFirstRoutes();
+  loadFirstDetours();
   if (state.focus !== null) refreshTimes();
   refreshArrivals();
   refreshPlaceArrivals();
