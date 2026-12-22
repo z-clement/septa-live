@@ -23,8 +23,10 @@ reading this first will save a round trip.
    subject of the form `area: summary` (`web`, `worker`, `ingest`,
    `tests`, `docs`, `deps`, `repo`), such as
    `web: the stop panel names a closure within 40 m`.
-3. `npm test` passes before every commit. A pull request runs it too
-   (`.github/workflows/tests.yml`).
+3. `npm test` passes before every commit, and `npm run test:browser`
+   before one that changes `web/` or `worker/`. A pull request runs both
+   (`.github/workflows/tests.yml`), and `main` deploys only when both
+   pass.
 4. A change to the page is checked by eye, in light and dark, on a
    phone-sized window and a wide one; say in the pull request what you
    looked at.

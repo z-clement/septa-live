@@ -29,7 +29,9 @@ and `web/main.js` starting it all.
   `git log` first (the user sometimes commits first). One focused change
   per commit, subject `area: summary` with a lowercase area (`worker`,
   `web`, `ingest`, `tests`, `docs`, `deps`, `repo`).
-- **Before every commit**: the tests pass (`node --test`).
+- **Before every commit**: the tests pass (`node --test`), and for a
+  change to `web/` or `worker/` the browser test too
+  (`npm run test:browser`): a push to `main` deploys only when both pass.
 - **Stay in scope.** Say so before changing anything outside the item at
   hand. Ask before adding a dependency.
 - **Review the user's code** when they share it: bugs, edge cases and

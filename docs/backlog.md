@@ -14,27 +14,16 @@ user. `tools/audit/` and `tools/feed-record/` (gitignored, on the user's
 machine) hold the scripts, live snapshot and screenshots named below; run
 them from the repo's root.
 
-### Step 1: show the right information
-
-1. **Read the feed's recording:** `node tools/feed-record/read.mjs`
-   reports on what `record.mjs` has saved so far (ten routes every 5
-   minutes for a day; `record.log` says when it is done). It answers two
-   questions: whether the feed gives a trip times from about 45 minutes
-   before its start at every hour, and whether a trip with none by then
-   ever runs. The stop panel's rule rests on both: correct `FEED_LEAD`
-   (`web/lib/timetable.js`) if the recording disagrees. Then put the
-   finding in [data.md](data.md), whose "only so far ahead" gives no
-   figure.
-
-By eye: a route 53 stop with one or two live times
-(`16398`), a metro station (69th St, `20845`), any stop late at night, and
-the detours on the map at Erie & Broad (`21260`), from the overview and
-from a route: only those of routes that stop there.
-
 ### Step 2: make it reliable
 
-Give each fix a case in the browser test ([development.md](development.md)),
-seen to fail before the fix and pass after it.
+Start with item 1. Give each fix a case in the browser test
+(`tests/browser/smoke.mjs`; [development.md](development.md) says how a
+case drives the page), seen to fail before the fix and pass after it. The
+test can already bring about each failure: `server.fail()` on one of
+phldetours.fyi's files, on `/bus/vehicles`, or on the font
+(`/vendor/barlow-condensed-5.3.1/barlow-condensed-latin-700-normal.woff2`),
+with `page.allowErrors()`; and a missing WebGL2 by a map stand-in
+(`tests/browser/map.mjs`) that throws when made.
 
 1. **Lost clicks.** `showStopPanel` (`web/ui/stop.js`) and
    `showPlacePanel` (`web/ui/place.js`) rebuild the whole panel every
@@ -50,7 +39,10 @@ seen to fail before the fix and pass after it.
    the page: `checkedStatus` and `loadStops` (`web/app/data.js`),
    `routefiles.js`, `timetables.js`, and `loadRoutes` and `loadDetours`
    in `web/main.js`. Forget the failure and try again on a later poll,
-   waiting longer each time, and clear the notice once it loads. A route
+   waiting longer each time, and clear the notice once it loads. The
+   check every 15 minutes (`checkPublished`, `web/app/published.js`)
+   doesn't do this: it waits for the first loads, and a `status.json`
+   that failed is held as failed. A route
    file that fails when it is read again (`loadRouteFiles`,
    `rereadRoute`) needs the same: until phldetours.fyi next publishes,
    its panels keep the old detours beside a map with the new ones, and
@@ -71,6 +63,27 @@ seen to fail before the fix and pass after it.
 6. **Near you redraws only on a change.** `showNearbyLive`
    (`web/app/nearby.js`) calls `setData` on the plates every second
    though nothing has changed.
+
+### Left of step 1: show the right information
+
+Its code is done. These two wait on the clock and on the user, so step 2
+goes first; take item 1 in whichever session is open once it can be done.
+
+1. **Read the feed's recording,** complete about 8:30 am on 2026-12-23:
+   `node tools/feed-record/read.mjs`
+   reports on what `record.mjs` has saved so far (ten routes every 5
+   minutes for a day; `record.log` says when it is done). It answers two
+   questions: whether the feed gives a trip times from about 45 minutes
+   before its start at every hour, and whether a trip with none by then
+   ever runs. The stop panel's rule rests on both: correct `FEED_LEAD`
+   (`web/lib/timetable.js`) if the recording disagrees. Then put the
+   finding in [data.md](data.md), whose "only so far ahead" gives no
+   figure.
+2. **By eye, the user's to do** on the live page: a route 53 stop with one
+   or two live times (`16398`), a metro station (69th St, `20845`), any
+   stop late at night, and the detours on the map at Erie & Broad
+   (`21260`), from the overview and from a route: only those of routes
+   that stop there.
 
 ### Step 3: detours to explore
 
