@@ -11,7 +11,7 @@ import { NO_LIVE_DATA, routeNote } from "../lib/stop.js";
 import { ageLabel, nextTimes, stopLabel } from "../lib/times.js";
 import { scrollToStop, showDetours, showDiagramVehicles, showDirections, showRouteDetours, showStopTimes } from "../ui/route.js";
 import { showRoute } from "../ui/routes.js";
-import { loadRouteTrips } from "./data.js";
+import { loadRouteTrips, staysShown } from "./data.js";
 import { showLive } from "./live.js";
 import { fitPadding, map, theme } from "./map.js";
 import { address } from "./navigation.js";
@@ -165,14 +165,16 @@ export async function refreshTimes() {
     const body = await loadRouteTrips(route.entry.route_id);
     // The rider may have moved on to another route meanwhile.
     if (state.focus !== key) return;
-    state.routeTrips = { key, feed_timestamp: body.feed_timestamp, trips: body.trips };
+    state.routeTrips = { key, received: Date.now() / 1000, feed_timestamp: body.feed_timestamp, trips: body.trips };
     setTimesFailed("route", false);
   } catch (error) {
     console.error(error);
     if (state.focus !== key) return;
-    // An old time is a wrong one, so the times go rather than stay.
-    state.routeTrips = null;
-    setTimesFailed("route", true);
+    // The last times stay a while, aging; then they are wrong ones, so they go.
+    if (!staysShown(state.routeTrips?.received)) {
+      state.routeTrips = null;
+      setTimesFailed("route", true);
+    }
   }
   showLive();
 }

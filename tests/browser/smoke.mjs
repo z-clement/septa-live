@@ -133,6 +133,58 @@ const CASES = {
     assert.deepEqual(await page.texts('#nearby [data-route="bus-G1"] .nearby-destination'), ["63rd-Girard", "Richmond-Westmoreland"]);
   },
 
+  async "live data that stops coming, then comes again"(page, server) {
+    page.allowErrors(/HTTP 503/);
+    const nearYou = () => page.click("#nearby .nearby-offer");
+    for (const [path, start, asked, times] of [
+      ["/?stop=21260", null, "/bus/arrivals", "#stop-panel .row-next .time-value"],
+      ["/?place=21260", null, "/bus/arrivals", "#place-panel .row-next .time-value"],
+      ["/?route=bus-56&dir=0", null, "/bus/routes/56", "#direction .stop-time .time-value"],
+      ["/?vehicle=7350", null, "/bus/vehicles/7350/trips", "#vehicle-panel .trip-stops .time-value"],
+      ["/", nearYou, "/bus/arrivals", "#nearby .nearby-line .time-value"],
+    ]) {
+      const shown = async () => {
+        const [values, vehicles, notices] = [await page.texts(times), await page.features(VEHICLES_SOURCE), await page.texts("#notice")];
+        return { times: values.some((text) => TIME.test(text)), vehicles: vehicles.length > 0, notice: notices.join() };
+      };
+      await page.open(path, { location: GIRARD_11TH });
+      await start?.();
+      await page.waitForText(times, TIME);
+      await page.waitForFeatures(VEHICLES_SOURCE);
+      await page.settled();
+
+      // Each view asks every 15 seconds, and what it had last stays until it is 2 minutes old.
+      server.fail(asked);
+      server.fail("/bus/vehicles");
+      await page.advance(105 * SECOND);
+      assert.deepEqual(await shown(), { times: true, vehicles: true, notice: "" }, path);
+      await page.advance(15 * SECOND);
+      const { notice, ...gone } = await shown();
+      assert.deepEqual(gone, { times: false, vehicles: false }, path);
+      assert.match(notice, /Live vehicles are unavailable right now\./);
+      assert.match(notice, /Live times are unavailable right now\./);
+
+      server.restore(asked);
+      server.restore("/bus/vehicles");
+      await page.advance(15 * SECOND);
+      assert.deepEqual(await shown(), { times: true, vehicles: true, notice: "" }, path);
+    }
+  },
+
+  async "live data that can't be had after an hour away"(page, server) {
+    page.allowErrors(/HTTP 503/);
+    await page.open("/?stop=21260");
+    await page.waitForText("#stop-panel .row-next .time-value", TIME);
+    await page.settled();
+    await page.setHidden(true);
+    await page.advance(60 * MINUTE);
+    server.fail("/bus/arrivals");
+    server.fail("/bus/vehicles");
+    await page.setHidden(false);
+    assert.deepEqual(await page.texts("#stop-panel .panel-age"), []);
+    assert.deepEqual(await page.features(VEHICLES_SOURCE), []);
+  },
+
   async "routes and detours that load on a later try"(page, server) {
     page.allowErrors(/HTTP 503/);
     server.fail("/data/status.json");

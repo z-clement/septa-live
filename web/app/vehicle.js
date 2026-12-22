@@ -12,7 +12,7 @@ import { FOLLOW_EDGE, VEHICLE_LINES_SOURCE, WAY_STOPS_SOURCE, nearEdge, vehicleF
 import { joinVehicles } from "../lib/vehicles.js";
 import { showVehiclePanel } from "../ui/vehicle.js";
 import { showFollow } from "./controls.js";
-import { loadVehicleTrips } from "./data.js";
+import { loadVehicleTrips, staysShown } from "./data.js";
 import { fitPadding, fitPanels, map, moveToFrame, reducedMotion, theme } from "./map.js";
 import { address } from "./navigation.js";
 import { setTimesFailed } from "./notices.js";
@@ -254,14 +254,16 @@ export async function refreshVehicleTrips() {
     const body = await loadVehicleTrips(id);
     // The rider may have closed the panel or opened another vehicle meanwhile.
     if (state.vehicleId !== id) return;
-    state.vehicleTrips = { vehicleId: id, feed_timestamp: body.feed_timestamp, trips: body.trips };
+    state.vehicleTrips = { vehicleId: id, received: Date.now() / 1000, feed_timestamp: body.feed_timestamp, trips: body.trips };
     setTimesFailed("vehicle", false);
   } catch (error) {
     console.error(error);
     if (state.vehicleId !== id) return;
-    // An old time is a wrong one, so the times go rather than stay.
-    state.vehicleTrips = null;
-    setTimesFailed("vehicle", true);
+    // The last times stay a while, aging; then they are wrong ones, so they go.
+    if (!staysShown(state.vehicleTrips?.received)) {
+      state.vehicleTrips = null;
+      setTimesFailed("vehicle", true);
+    }
   }
   showVehicleLive();
 }

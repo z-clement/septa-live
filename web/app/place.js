@@ -6,7 +6,7 @@ import { placeFrame, placeSigns, placeTitle, withPlace } from "../lib/place.js";
 import { NO_LIVE_DATA, rowDisplay, stopRouteKeys, stopRows } from "../lib/stop.js";
 import { ageLabel } from "../lib/times.js";
 import { showPlacePanel } from "../ui/place.js";
-import { loadArrivals } from "./data.js";
+import { loadArrivals, staysShown } from "./data.js";
 import { fitPanels, moveToFrame } from "./map.js";
 import { address } from "./navigation.js";
 import { setTimesFailed } from "./notices.js";
@@ -113,14 +113,16 @@ export async function refreshPlaceArrivals() {
     const body = await loadArrivals(state.placeIds);
     // The rider may have closed the place or opened another meanwhile.
     if (state.placeIds?.join(",") !== ids) return;
-    state.placeArrivals = { ids, feed_timestamp: body.feed_timestamp, arrivals: body.arrivals };
+    state.placeArrivals = { ids, received: Date.now() / 1000, feed_timestamp: body.feed_timestamp, arrivals: body.arrivals };
     setTimesFailed("place", false);
   } catch (error) {
     console.error(error);
     if (state.placeIds?.join(",") !== ids) return;
-    // An old time is a wrong one, so the times go rather than stay.
-    state.placeArrivals = null;
-    setTimesFailed("place", true);
+    // The last times stay a while, aging; then they are wrong ones, so they go.
+    if (!staysShown(state.placeArrivals?.received)) {
+      state.placeArrivals = null;
+      setTimesFailed("place", true);
+    }
   }
   loadPlaceRoutes();
   showPlaceLive();

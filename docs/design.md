@@ -367,7 +367,8 @@ What the page shows without the rider's location.
   the soonest, live or scheduled (see Live times), so a stop that only
   a trip not yet started reaches shows that trip's scheduled time.
   The age of the data ("Updated 8 s ago") sits across from the "Stops"
-  label. When the times can't be fetched they are cleared, not kept.
+  label. When new times can't be fetched the last ones stay until they
+  are 2 minutes old, then are cleared.
 - **Detours in effect head the sheet,** above the direction switch and
   the diagram, one notice each in both directions, so one in the other
   direction or below the fold is still seen (see Detour notices).

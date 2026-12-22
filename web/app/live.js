@@ -4,7 +4,7 @@
 import { feedAge } from "../lib/capsule.js";
 import { keptVehicle } from "../lib/vehicle.js";
 import { showFeedAge } from "../ui/feedage.js";
-import { loadVehicles } from "./data.js";
+import { loadVehicles, staysShown } from "./data.js";
 import { showNearbyLive } from "./nearby.js";
 import { VEHICLES_UNAVAILABLE, setNotice } from "./notices.js";
 import { showPlaceLive } from "./place.js";
@@ -14,7 +14,10 @@ import { showStopLive } from "./stop.js";
 import { refreshVehicles } from "./style.js";
 import { followVehicle, showVehicleLive, shownOpen } from "./vehicle.js";
 
-/** The direction on view's times and vehicles, and the panels', after their data changes or a second passes. */
+/** When the vehicles last came from the Worker, POSIX seconds; null before they have. */
+let received = null;
+
+/** The direction on view's times and vehicles,and the panels', after their data changes or a second passes. */
 export function showLive() {
   showTimes();
   showVehiclesOnDiagram();
@@ -30,17 +33,20 @@ export async function poll() {
   try {
     const before = shownOpen();
     ({ vehicles: state.vehicles, feedTime: state.vehiclesFeedTime } = await loadVehicles());
+    received = Date.now() / 1000;
     state.keptOpen = state.vehicleId === null ? null : keptVehicle(state.vehicles, state.vehicleId, before);
     setNotice(VEHICLES_UNAVAILABLE, false);
   } catch (error) {
-    // An old position is a wrong one, so the vehicles go rather than stay put.
     console.error(error);
-    state.vehicles = [];
-    // The notice says why; an age would say there is data.
-    state.vehiclesFeedTime = null;
-    // A failed poll isn't the feed dropping the vehicle.
-    state.keptOpen = null;
-    setNotice(VEHICLES_UNAVAILABLE, true);
+    // The last positions stay a while, aging; then they are wrong ones, so the vehicles go.
+    if (!staysShown(received)) {
+      state.vehicles = [];
+      // The notice says why; an age would say there is data.
+      state.vehiclesFeedTime = null;
+      // A failed poll isn't the feed dropping the vehicle.
+      state.keptOpen = null;
+      setNotice(VEHICLES_UNAVAILABLE, true);
+    }
   }
   state.vehiclesPolled = true;
   refreshVehicles();

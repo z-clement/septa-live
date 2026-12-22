@@ -2,6 +2,7 @@
 // the shape the page reads. A failed or malformed fetch rejects.
 
 import { chunked, joinArrivals } from "../lib/arrivals.js";
+import { isOld } from "../lib/capsule.js";
 import { routeDirections } from "../lib/directions.js";
 import { createKept } from "../lib/retry.js";
 import { checkRouteDetail, routeLines } from "../lib/route.js";
@@ -92,6 +93,13 @@ export async function loadStops() {
   await loadStatus();
   return stopEntries({ features: await features("stops.geojson") });
 }
+
+/**
+ * Whether the Worker's last answer, which came at `received` (POSIX
+ * seconds, or null or undefined for none), stays on view when a newer one
+ * can't be had: until it is as old as a position drawn hollow.
+ */
+export const staysShown = (received) => !isOld(received, Date.now() / 1000);
 
 const idList = (ids) => ids.map(encodeURIComponent).join(",");
 

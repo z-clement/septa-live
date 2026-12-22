@@ -18,11 +18,11 @@ export const state = {
   stops: null,
   /** Whether `stops.geojson` couldn't be loaded or read. */
   stopsFailed: false,
-  /** The Worker's last vehicles; empty until the first answer, or after a failed one. */
+  /** The Worker's last vehicles; empty until the first answer, or once they are cleared as old (staysShown). */
   vehicles: [],
   /** Whether the Worker has answered for the vehicles, or failed to, at least once. */
   vehiclesPolled: false,
-  /** The vehicles feed's `feed_timestamp` from the last answer; null before one, after a failed poll, or when it gives none. */
+  /** The vehicles feed's `feed_timestamp` from the last answer; null while there are no vehicles, or when it gives none. */
   vehiclesFeedTime: null,
   /** Whether CAPSULE_FONT has loaded, or failed to: capsules and plates are measured in it, so none is drawn before. */
   fontReady: false,
@@ -41,7 +41,7 @@ export const state = {
   routeDetours: null,
   /** The keys of the route on view's unfolded detour notices; emptied for each route opened. */
   routeNoticesOpen: new Set(),
-  /** The Worker's last trips for the route on view (`{key, feed_timestamp, trips}`); null until they come, or after a failed fetch. */
+  /** The Worker's last trips for the route on view (`{key, received, feed_timestamp, trips}`); null until they come, or once they are cleared as old (staysShown). */
   routeTrips: null,
   /** A stop to scroll the diagram to, once its direction is listed: the stop a panel row was opened from. */
   scrollTarget: null,
@@ -52,12 +52,12 @@ export const state = {
   stopId: stopParam(location.search),
   /** Whether this page put the open stop in the address, so the back chevron can go back to where it was opened. */
   stopPushed: false,
-  /** The Worker's last arrivals at the open stop (`{stopId, feed_timestamp, arrivals}`); null until they come, or after a failed fetch. */
+  /** The Worker's last arrivals at the open stop (`{stopId, received, feed_timestamp, arrivals}`); null until they come, or once they are cleared as old (staysShown). */
   stopArrivals: null,
   /**
    * The live feed's trips on the open stop's routes, as `{stopId, keys,
    * feed}`: the route keys whose trips were fetched, and stopRows()'s
-   * `feed`. Null until they come, or after a failed fetch: until then no
+   * `feed`. Null while stopArrivals is, or until they come: until then no
    * route in the feed gets timetable times.
    */
   stopTrips: null,
@@ -82,7 +82,7 @@ export const state = {
   placeIds: placeParam(location.search),
   /** Whether this page put the open place in the address, so its chevron can go back. */
   placePushed: false,
-  /** The Worker's last arrivals at the place's stops (`{ids, feed_timestamp, arrivals}`); null until they come, or after a failed fetch. */
+  /** The Worker's last arrivals at the place's stops (`{ids, received, feed_timestamp, arrivals}`); null until they come, or once they are cleared as old (staysShown). */
   placeArrivals: null,
   /** Whether the map has been framed on the open place. */
   placeFramed: false,
@@ -99,13 +99,13 @@ export const state = {
   vehicleId: vehicleParam(location.search),
   /** Whether this page put the open vehicle in the address, so the back chevron can go back to where it was opened. */
   vehiclePushed: false,
-  /** The Worker's last trips naming the open vehicle (`{vehicleId, feed_timestamp, trips}`); null until they come, or after a failed fetch. */
+  /** The Worker's last trips naming the open vehicle (`{vehicleId, received, feed_timestamp, trips}`); null until they come, or once they are cleared as old (staysShown). */
   vehicleTrips: null,
   /** Whether the open vehicle's earlier stops are unfolded above it; folded again for each vehicle opened. */
   earlierOpen: false,
   /** The keys of the vehicle panel's unfolded detour notices; emptied for each vehicle opened. */
   vehicleNoticesOpen: new Set(),
-  /** The open vehicle as last polled (keptVehicle()'s), so it stays at its last position once the feed drops it; null after a failed poll. */
+  /** The open vehicle as last polled (keptVehicle()'s), so it stays at its last position once the feed drops it; null once the vehicles are cleared as old. */
   keptOpen: null,
   /** Whether the vehicle panel is complete (its rows, a note, a sign with nothing under it, or a vehicle gone from the feed), so the sheet can fit it. */
   vehicleFits: false,
@@ -131,7 +131,7 @@ export const state = {
    * stops until it settles.
    */
   nearby: null,
-  /** The Worker's last arrivals at the stops near the rider (`{ids, feed_timestamp, arrivals}`); null until they come, or after a failed fetch. */
+  /** The Worker's last arrivals at the stops near the rider (`{ids, received, feed_timestamp, arrivals}`); null until they come, or once they are cleared as old (staysShown). */
   nearbyArrivals: null,
   /** The key of the route opened in place in Near you, or null: one at a time. */
   nearbyOpen: null,

@@ -7,7 +7,7 @@ import { stopFrame, stopVehicleIds } from "../lib/stopmap.js";
 import { ageLabel } from "../lib/times.js";
 import { lastTimedStops } from "../lib/timetable.js";
 import { showStopPanel } from "../ui/stop.js";
-import { loadStopArrivals } from "./data.js";
+import { loadStopArrivals, staysShown } from "./data.js";
 import { fitPanels, map, moveToFrame } from "./map.js";
 import { address } from "./navigation.js";
 import { setTimesFailed, timesFailedFor } from "./notices.js";
@@ -153,7 +153,7 @@ export async function refreshArrivals() {
     const body = await loadStopArrivals(id, routeIds);
     // The rider may have closed the panel or opened another stop meanwhile.
     if (state.stopId !== id) return;
-    state.stopArrivals = { stopId: id, feed_timestamp: body.feed_timestamp, arrivals: body.arrivals };
+    state.stopArrivals = { stopId: id, received: Date.now() / 1000, feed_timestamp: body.feed_timestamp, arrivals: body.arrivals };
     if (body.trips !== null) {
       const time = Number.isFinite(body.feed_timestamp) ? body.feed_timestamp : Date.now() / 1000;
       state.stopTrips = { stopId: id, keys: new Set(keys), feed: { time, last: lastTimedStops(body.trips) } };
@@ -162,10 +162,12 @@ export async function refreshArrivals() {
   } catch (error) {
     console.error(error);
     if (state.stopId !== id) return;
-    // An old time is a wrong one, so the times go rather than stay.
-    state.stopArrivals = null;
-    state.stopTrips = null;
-    setTimesFailed("stop", true);
+    // The last times stay a while, aging; then they are wrong ones, so they go.
+    if (!staysShown(state.stopArrivals?.received)) {
+      state.stopArrivals = null;
+      state.stopTrips = null;
+      setTimesFailed("stop", true);
+    }
   }
   loadStopRoutes();
   showStopLive();

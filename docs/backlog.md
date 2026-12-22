@@ -25,13 +25,6 @@ phldetours.fyi's files, on `/bus/vehicles`, or on the font
 with `page.allowErrors()`; and a missing WebGL2 by a map stand-in
 (`tests/browser/map.mjs`) that throws when made.
 
-4. **Data stays for 2 minutes after a failed request,** visibly aging,
-   rather than clearing at once: vehicles (`web/app/live.js`) and each
-   panel's times (`refreshArrivals` and its like). Then it clears, with
-   the notice, as today. This changes the "Old data isn't kept" rule in
-   [data.md](data.md) and the matching paragraph in
-   [architecture.md](architecture.md); the Worker still never answers
-   with an older feed.
 5. **A message without WebGL2.** `createMap` (`web/app/map.js`) throws,
    which stops `main.js` and leaves the page blank.
 6. **Near you redraws only on a change.** `showNearbyLive`

@@ -21,7 +21,7 @@ import { measure } from "../ui/draw.js";
 import { showNearby } from "../ui/nearby.js";
 import { WIDE } from "../ui/sheet.js";
 import { showCentred } from "./controls.js";
-import { loadArrivals } from "./data.js";
+import { loadArrivals, staysShown } from "./data.js";
 import { WIDE_ZOOM_OUT, centreOn, fitPadding, map, moveToFrame, theme } from "./map.js";
 import { setTimesFailed } from "./notices.js";
 import { fileDetours, fileDirections, loadRouteFiles } from "./routefiles.js";
@@ -154,14 +154,16 @@ export async function refreshNearbyArrivals() {
     const body = await loadArrivals(nearbyStopsLoaded().map((s) => s.stop_id));
     // A new fix may have listed other stops meanwhile.
     if (nearbyIds() !== ids) return;
-    state.nearbyArrivals = { ids, feed_timestamp: body.feed_timestamp, arrivals: body.arrivals };
+    state.nearbyArrivals = { ids, received: Date.now() / 1000, feed_timestamp: body.feed_timestamp, arrivals: body.arrivals };
     setTimesFailed("nearby", false);
   } catch (error) {
     console.error(error);
     if (nearbyIds() !== ids) return;
-    // An old time is a wrong one, so the times go rather than stay.
-    state.nearbyArrivals = null;
-    setTimesFailed("nearby", true);
+    // The last times, if they are this list's, stay a while; then they are wrong ones, so they go.
+    if (state.nearbyArrivals?.ids !== ids || !staysShown(state.nearbyArrivals.received)) {
+      state.nearbyArrivals = null;
+      setTimesFailed("nearby", true);
+    }
   }
   showNearbyLive();
 }

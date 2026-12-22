@@ -146,10 +146,11 @@ snapshots (`node ingest/snapshot.js`) when something looks wrong.
 - **Nothing is guessed.** A field that is missing or can't be read
   becomes `null`, and the vehicle, stop or detour is shown as unknown or
   left off. A wrong map is worse than an incomplete one.
-- **Old data isn't kept.** Data that can't be fetched is cleared, with a
-  notice, rather than left on screen: an old position or time reads as a
-  current one. The Worker likewise never answers with an older feed in
-  place of a failed fetch.
+- **Old data isn't kept.** When a request for live data fails, the last
+  answer stays for 2 minutes from when it came, its age counting on and
+  its vehicles fading; then it is cleared, with a notice, since an old
+  position or time reads as a current one. The Worker keeps nothing: it
+  never answers with an older feed in place of a failed fetch.
 - **Times are counted against the clock** every second, from the feed's
   absolute times, so a countdown is never a poll behind.
 - **Philadelphia time** decides when a detour's daily hours apply,

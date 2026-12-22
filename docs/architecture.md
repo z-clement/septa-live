@@ -124,7 +124,7 @@ Anything only one module needs stays private to that module. Route files
 
 `null` means "not loaded yet" or "couldn't be loaded", and a panel says
 which. Two exceptions: the vehicles are an empty list until the first
-poll and after a failed one, and the stops' failure has its own flag
+poll and once they are cleared as old, and the stops' failure has its own flag
 (`stopsFailed`).
 
 ### Drawing
@@ -169,8 +169,10 @@ site.
 ### Failures
 
 Each source fails on its own, with its own notice under the map: routes,
-vehicles, and live times. Data that can't be fetched is cleared, not
-kept, since an old position or time would read as a current one. A file
+vehicles, and live times. When the Worker can't be reached, its last
+answer stays until it is 2 minutes old (`staysShown` in `app/data.js`),
+so one failed poll blanks nothing; then it is cleared and the notice
+shows ([data.md](data.md), "Rules the page follows"). A file
 from phldetours.fyi under a schema other than 12 is refused outright
 (`lib/status.js`).
 
