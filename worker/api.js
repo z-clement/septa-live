@@ -4,6 +4,11 @@
 
 /** The most stops one arrivals request may name. */
 export const MAX_STOPS = 20;
+/** The most routes one arrivals request may name: over three times what any one stop has. */
+export const MAX_ROUTES = 40;
+
+/** Stop statuses whose time is a visit. */
+const VISITED = new Set(["SCHEDULED", "UNSCHEDULED"]);
 
 /**
  * Work out what a request asks for.
@@ -12,8 +17,9 @@ export const MAX_STOPS = 20;
  * @param {URL} url the request URL.
  * @returns One of
  *   `{kind: "vehicles", feed: "vehicles"}`,
- *   `{kind: "arrivals", feed: "trips", stopIds: string[]}` (distinct, in
- *   the request's order),
+ *   `{kind: "arrivals", feed: "trips", stopIds: string[], routeIds?:
+ *   string[]}` (each distinct, in the request's order; `routeIds` only
+ *   when the request names routes),
  *   `{kind: "trip", feed: "trips", tripId: string}`,
  *   `{kind: "route", feed: "trips", routeId: string}`,
  *   `{kind: "vehicle-trips", feed: "trips", vehicleId: string}`, or
@@ -23,7 +29,7 @@ export function parseRequest(method, url) {
   if (method !== "GET" && method !== "HEAD") return { status: 405, error: `method ${method} is not allowed` };
   const path = url.pathname;
   if (path === "/bus/vehicles") return { kind: "vehicles", feed: "vehicles" };
-  if (path === "/bus/arrivals") return parseArrivals(url.searchParams.get("stops"));
+  if (path === "/bus/arrivals") return parseArrivals(url.searchParams.get("stops"), url.searchParams.get("routes"));
   const trip = /^\/bus\/trips\/([^/]+)$/.exec(path);
   if (trip) return withId(trip[1], "trip", (tripId) => ({ kind: "trip", feed: "trips", tripId }));
   const route = /^\/bus\/routes\/([^/]+)$/.exec(path);
@@ -42,14 +48,19 @@ function withId(segment, what, make) {
   }
 }
 
-function parseArrivals(stops) {
+function parseArrivals(stops, routes) {
   if (stops === null || stops === "") return { status: 400, error: "stops is required: ?stops=<id>,<id>" };
-  const ids = stops.split(",");
-  if (ids.includes("")) return { status: 400, error: "stops has an empty stop id" };
-  const stopIds = [...new Set(ids)];
+  const stopIds = distinctIds(stops);
+  if (stopIds.includes("")) return { status: 400, error: "stops has an empty stop id" };
   if (stopIds.length > MAX_STOPS) return { status: 400, error: `stops names more than ${MAX_STOPS} stops` };
-  return { kind: "arrivals", feed: "trips", stopIds };
+  if (routes === null) return { kind: "arrivals", feed: "trips", stopIds };
+  const routeIds = distinctIds(routes);
+  if (routeIds.includes("")) return { status: 400, error: "routes has an empty route id" };
+  if (routeIds.length > MAX_ROUTES) return { status: 400, error: `routes names more than ${MAX_ROUTES} routes` };
+  return { kind: "arrivals", feed: "trips", stopIds, routeIds };
 }
+
+const distinctIds = (list) => [...new Set(list.split(","))];
 
 /**
  * Build the response to a parsed request from its decoded feed.
@@ -64,6 +75,8 @@ function parseArrivals(stops) {
  *     trip to a requested stop (a trip that loops back visits twice),
  *     sorted by `arrival ?? departure`; visits with neither (such as
  *     skipped stops) come last, since their place in the order is unknown.
+ *     With `routeIds`, also `trips`: every trip update of those routes in
+ *     the feed's order, each as tripReach() gives it.
  *   - trip: `{feed_timestamp, trip}`, or status 404 with `{feed_timestamp,
  *     error}` when the feed has no update for that trip.
  *   - route: `{feed_timestamp, trips}`, every trip update of the route in
@@ -78,8 +91,14 @@ export function buildBody(request, feed) {
   switch (request.kind) {
     case "vehicles":
       return { status: 200, body: { feed_timestamp, vehicles: feed.vehicles } };
-    case "arrivals":
-      return { status: 200, body: { feed_timestamp, arrivals: arrivalsAt(feed.trips, request.stopIds) } };
+    case "arrivals": {
+      const body = { feed_timestamp, arrivals: arrivalsAt(feed.trips, request.stopIds) };
+      if (request.routeIds !== undefined) {
+        const wanted = new Set(request.routeIds);
+        body.trips = feed.trips.filter((t) => wanted.has(t.route_id)).map(tripReach);
+      }
+      return { status: 200, body };
+    }
     case "trip": {
       const trip = feed.trips.find((t) => t.trip_id === request.tripId);
       if (!trip) return { status: 404, body: { feed_timestamp, error: `no trip update for trip ${request.tripId}` } };
@@ -92,6 +111,27 @@ export function buildBody(request, feed) {
     default:
       throw new Error(`unknown request kind: ${request.kind}`);
   }
+}
+
+/**
+ * A trip update without its stops, but how far along it the feed gives
+ * times: `last_time` the latest, POSIX seconds, or null for none;
+ * `last_stop_sequence` the furthest stop's, or null for none, or when a
+ * stop with a time has no `stop_sequence`.
+ */
+function tripReach({ route_id, trip_id, schedule_relationship, vehicle_id, stops }) {
+  const timed = stops
+    .filter((s) => VISITED.has(s.schedule_relationship) && (s.arrival ?? s.departure) !== null)
+    .map((s) => ({ time: s.arrival ?? s.departure, sequence: s.stop_sequence }));
+  const placed = timed.length > 0 && timed.every((s) => s.sequence !== null);
+  return {
+    route_id,
+    trip_id,
+    schedule_relationship,
+    vehicle_id,
+    last_time: timed.length === 0 ? null : Math.max(...timed.map((s) => s.time)),
+    last_stop_sequence: placed ? Math.max(...timed.map((s) => s.sequence)) : null,
+  };
 }
 
 function arrivalsAt(trips, stopIds) {

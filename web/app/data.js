@@ -75,15 +75,29 @@ export function loadStops() {
   return stopsLoading;
 }
 
+const idList = (ids) => ids.map(encodeURIComponent).join(",");
+
+async function arrivalsBody(query) {
+  const path = `/bus/arrivals?${query}`;
+  const body = await getJson(`${WORKER}${path}`);
+  if (!Array.isArray(body?.arrivals)) throw new Error(`${path} has no arrival list`);
+  return body;
+}
+
 /** The Worker's arrivals at the stops `ids` names, asked in as many requests as its MAX_STOPS needs; any failed request fails the whole. */
 export async function loadArrivals(ids) {
-  const bodies = await Promise.all(chunked(ids).map(async (chunk) => {
-    const path = `/bus/arrivals?stops=${chunk.map(encodeURIComponent).join(",")}`;
-    const body = await getJson(`${WORKER}${path}`);
-    if (!Array.isArray(body?.arrivals)) throw new Error(`${path} has no arrival list`);
-    return body;
-  }));
-  return joinArrivals(bodies);
+  return joinArrivals(await Promise.all(chunked(ids).map((chunk) => arrivalsBody(`stops=${idList(chunk)}`))));
+}
+
+/**
+ * The Worker's arrivals at the stop `id`, and the trips of the routes
+ * `routeIds`: `{feed_timestamp, arrivals, trips}`, `trips` null when no
+ * route is named or the body has none.
+ */
+export async function loadStopArrivals(id, routeIds) {
+  const routes = routeIds.length === 0 ? "" : `&routes=${idList(routeIds)}`;
+  const body = await arrivalsBody(`stops=${idList([id])}${routes}`);
+  return { ...body, trips: Array.isArray(body.trips) ? body.trips : null };
 }
 
 /** Every vehicle in the Worker's feed, and the feed's time: `{vehicles, feedTime}`, `feedTime` POSIX seconds or null. */

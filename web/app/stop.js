@@ -7,7 +7,7 @@ import { stopFrame, stopVehicleIds } from "../lib/stopmap.js";
 import { ageLabel } from "../lib/times.js";
 import { lastTimedStops } from "../lib/timetable.js";
 import { showStopPanel } from "../ui/stop.js";
-import { loadArrivals, loadRouteTrips, loadStops } from "./data.js";
+import { loadStopArrivals, loadStops } from "./data.js";
 import { fitPanels, map, moveToFrame } from "./map.js";
 import { address } from "./navigation.js";
 import { setTimesFailed, timesFailedFor } from "./notices.js";
@@ -51,28 +51,6 @@ function stopTimetables(keys, now) {
   const fetched = state.stopTrips?.stopId === state.stopId ? state.stopTrips : null;
   const ready = keys.filter((key) => NO_LIVE_DATA.has(key) || fetched?.keys.has(key));
   return { timetables: loadedTimetables(ready, now), feed: fetched?.feed ?? null };
-}
-
-/** Fetch the open stop's routes' trips from the Worker, for the timetable's times; then draw the panel. */
-async function refreshStopTrips() {
-  const id = state.stopId;
-  const all = stopKeys();
-  if (all === null) return;
-  const keys = all.filter((key) => !NO_LIVE_DATA.has(key));
-  const routeIds = keys.map((key) => state.routes.find((r) => r.key === key)?.route_id).filter((routeId) => typeof routeId === "string");
-  try {
-    const bodies = await Promise.all(routeIds.map(loadRouteTrips));
-    if (state.stopId !== id) return;
-    // The oldest body's time, since a trip missing from any of them is judged by it.
-    const made = bodies.map((body) => body.feed_timestamp).filter((time) => Number.isFinite(time));
-    const time = made.length > 0 ? Math.min(...made) : Date.now() / 1000;
-    state.stopTrips = { stopId: id, keys: new Set(keys), feed: { time, last: lastTimedStops(bodies.flatMap((body) => body.trips)) } };
-  } catch (error) {
-    console.error(error);
-    if (state.stopId !== id) return;
-    state.stopTrips = null;
-  }
-  showStopLive();
 }
 
 /** Show the stop panel (showStopPanel's `view`) in a sheet fitted to it, and the map in the rest. */
@@ -160,26 +138,36 @@ function showStopMap(rows, settled) {
   if (state.vehicleId === null && !state.stopFramed && settled && state.vehiclesPolled && stopPosition() !== null) frameStop(rows);
 }
 
-/** Fetch the open stop's arrivals from the Worker, then load any route they add and draw the panel. */
+/**
+ * Fetch the open stop's arrivals from the Worker, with its routes' trips
+ * once the routes are known, then load any route they add and draw the
+ * panel. An added route's trips come with the next fetch.
+ */
 export async function refreshArrivals() {
   if (state.stopId === null) return;
   const id = state.stopId;
+  const keys = (stopKeys() ?? []).filter((key) => !NO_LIVE_DATA.has(key));
+  const routeIds = keys.map((key) => state.routes.find((r) => r.key === key)?.route_id).filter((routeId) => typeof routeId === "string");
   try {
-    const body = await loadArrivals([id]);
+    const body = await loadStopArrivals(id, routeIds);
     // The rider may have closed the panel or opened another stop meanwhile.
     if (state.stopId !== id) return;
     state.stopArrivals = { stopId: id, feed_timestamp: body.feed_timestamp, arrivals: body.arrivals };
+    if (body.trips !== null) {
+      const time = Number.isFinite(body.feed_timestamp) ? body.feed_timestamp : Date.now() / 1000;
+      state.stopTrips = { stopId: id, keys: new Set(keys), feed: { time, last: lastTimedStops(body.trips) } };
+    }
     setTimesFailed("stop", false);
   } catch (error) {
     console.error(error);
     if (state.stopId !== id) return;
     // An old time is a wrong one, so the times go rather than stay.
     state.stopArrivals = null;
+    state.stopTrips = null;
     setTimesFailed("stop", true);
   }
   loadStopRoutes();
   showStopLive();
-  refreshStopTrips();
 }
 
 /** Open the stop named in the address, or close the panel: load what it needs and draw it. */
@@ -205,8 +193,9 @@ export function showStop() {
   state.viewBeforeStop ??= { center: map.getCenter(), zoom: map.getZoom() };
   showStopLive();
   redraw();
-  refreshArrivals();
   const id = state.stopId;
+  const routesKnown = stopKeys() !== null;
+  refreshArrivals();
   loadStops().then(
     (loaded) => {
       state.stops = loaded;
@@ -220,7 +209,8 @@ export function showStop() {
       }
       loadStopRoutes();
       showStopLive();
-      refreshStopTrips();
+      // The first fetch couldn't name the routes, so it brought no trips.
+      if (!routesKnown && stopKeys() !== null) refreshArrivals();
     },
     (error) => {
       console.error(error);

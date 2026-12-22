@@ -23,7 +23,7 @@ covers deploying your own.
 | Status | When |
 |---|---|
 | 200 | The body was built from the feed. |
-| 400 | The request is malformed: a missing or empty `stops`, an empty id in it (`stops=1,,2`), too many stops, an id that isn't valid percent-encoding. |
+| 400 | The request is malformed: a missing or empty `stops`, an empty id in `stops` or `routes` (`stops=1,,2`), too many of either, an id in a path that isn't valid percent-encoding. |
 | 404 | No such path, or `/bus/trips/<trip_id>` names a trip the feed has no update for. |
 | 405 | A method other than `GET` or `HEAD` (with `allow: GET, HEAD`). |
 | 502 | SEPTA didn't serve the feed, or it didn't decode. |
@@ -56,10 +56,11 @@ Every vehicle in the vehicle positions feed.
   is about `stop_id`.
 - `bearing` is often null.
 
-### `GET /bus/arrivals?stops=<stop_id>,<stop_id>`
+### `GET /bus/arrivals?stops=<stop_id>,<stop_id>[&routes=<route_id>,<route_id>]`
 
 Each visit of a trip to one of the named stops (at most 20; repeats are
-dropped), soonest first.
+dropped), soonest first; and, when `routes` is given, those routes'
+trips.
 
 ```json
 {
@@ -84,6 +85,31 @@ dropped), soonest first.
   skipped stops) come last, in the feed's order.
 - `vehicle_id` may name a placeholder (`block_<n>_schedBasedVehicle`) for
   a trip not yet started.
+
+With `routes` (at most 40; repeats are dropped) the body also has
+`trips`: every trip update of those routes in the feed's order, whether
+or not it visits the stops, without its own stops but with how far along
+it the feed gives times. A route with none adds none. `routes` left out
+leaves `trips` out.
+
+```json
+{
+  "feed_timestamp": 1797096590,
+  "arrivals": [],
+  "trips": [
+    {
+      "route_id": "53", "trip_id": "1234567", "schedule_relationship": "SCHEDULED",
+      "vehicle_id": "8571", "last_time": 1797098430, "last_stop_sequence": 58
+    }
+  ]
+}
+```
+
+- `last_time` is the latest time the feed gives at one of the trip's
+  stops, and null when it gives none: a cancelled trip, or one listed
+  only by the stops it skips.
+- `last_stop_sequence` is the furthest stop with a time. It is null when
+  `last_time` is, or when a stop with a time has no `stop_sequence`.
 
 ### `GET /bus/trips/<trip_id>`
 

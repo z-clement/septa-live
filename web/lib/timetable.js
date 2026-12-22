@@ -1,7 +1,7 @@
 // Scheduled times from phldetours.fyi's timetable files, where the live
 // feed gives none (docs/design.md, "Live times").
 
-import { isRunning, visitTime } from "./times.js";
+import { isRunning } from "./times.js";
 
 /** How far ahead, in seconds, a scheduled time is shown. */
 export const LOOKAHEAD = 8 * 60 * 60;
@@ -141,7 +141,7 @@ export function joinsFeed(files, visits) {
 /**
  * How far along each trip the live feed gives times, for timetableTimes().
  *
- * @param trips the Worker's `/bus/routes/<route_id>` trips, of any routes.
+ * @param trips `/bus/arrivals`'s `trips`, of any routes.
  * @returns a Map from `trip_id` to the `stop_sequence` of the last stop the
  *   feed gives a time, live or a placeholder's; null for a trip that doesn't
  *   run, or whose times can't be placed along it. A running trip with no
@@ -151,14 +151,9 @@ export function joinsFeed(files, visits) {
 export function lastTimedStops(trips) {
   const last = new Map();
   for (const trip of trips) {
-    if (!isRunning(trip)) {
-      last.set(trip.trip_id, null);
-      continue;
-    }
-    const timed = (Array.isArray(trip.stops) ? trip.stops : []).filter((s) => visitTime(s?.schedule_relationship, s?.arrival, s?.departure) !== null);
-    if (timed.length === 0) continue;
-    const placed = timed.every((s) => Number.isInteger(s.stop_sequence));
-    last.set(trip.trip_id, placed ? Math.max(...timed.map((s) => s.stop_sequence)) : null);
+    const running = isRunning(trip);
+    if (running && trip.last_time === null) continue;
+    last.set(trip.trip_id, running && Number.isInteger(trip.last_stop_sequence) ? trip.last_stop_sequence : null);
   }
   return last;
 }

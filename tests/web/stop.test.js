@@ -472,7 +472,7 @@ const ttArrivalsAt = (stopId) => buildBody({ kind: "arrivals", stopIds: [stopId]
 const timetableOf = (key) => [readTimetable(json(`detours-timetable-${key}/${TT_RUN}.json`), "2026-12-16", "v202611220")];
 const TIMETABLES = new Map([["bus-53", timetableOf("bus-53")], ["bus-L1", timetableOf("bus-L1")]]);
 /** The 53's trips as the feed has them, cancelled ones too. */
-const TRIPS_53 = buildBody({ kind: "route", routeId: "53" }, ttFeed).body.trips;
+const TRIPS_53 = buildBody({ kind: "arrivals", stopIds: ["16398"], routeIds: ["53"] }, ttFeed).body.trips;
 const TT_FEED = { time: TT_NOW, last: lastTimedStops(TRIPS_53) };
 // The L1's route file isn't among the fixtures: its eastbound trips start at 69th St (20845); westbound ones end at another stop id.
 const L1_DIRECTIONS = [
@@ -577,7 +577,7 @@ test("a trip the feed cancels gets no timetable time, though a cancelled trip ha
   assert.ok(ttArrivalsAt("16398").every((a) => a.trip_id !== "974499"));
   assert.deepEqual(row53("16398", 0), ["5:18/3790", "5:51/3800", "sched 6:09/974501"]);
   // Were it running, timed only at its first stop, its 5:29 would fill the gap.
-  const running = { ...cancelled, schedule_relationship: "SCHEDULED", stops: [{ stop_sequence: 1, arrival: TT_NOW, departure: null, schedule_relationship: "SCHEDULED" }] };
+  const running = { ...cancelled, schedule_relationship: "SCHEDULED", last_time: TT_NOW, last_stop_sequence: 1 };
   const feed = { time: TT_NOW, last: lastTimedStops(TRIPS_53.map((t) => (t === cancelled ? running : t))) };
   assert.deepEqual(row53("16398", 0, { feed }), ["5:18/3790", "sched 5:29/974499", "5:51/3800"]);
 });

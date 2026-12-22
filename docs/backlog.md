@@ -25,17 +25,14 @@ them from the repo's root.
    (`web/lib/timetable.js`) if the recording disagrees. Then put the
    finding in [data.md](data.md), whose "only so far ahead" gives no
    figure.
-2. **One request for a stop's trips.** `/bus/arrivals` takes
-   `&routes=<route_id>,<route_id>` and adds `trips`: each of those
-   routes' trips without its stops (`trip_id`, `route_id`,
-   `schedule_relationship`, `vehicle_id`, and the `stop_sequence` of the
-   last stop with a time, which `lastTimedStops` works out from the
-   stops). It replaces
-   `refreshStopTrips`'s request per route on each poll (14 requests a
-   poll at Frankford Transit Center). It only adds to the body, so the
-   page now live keeps working. **The user pastes the Worker's bundle in
-   before the page that needs it goes live** ([operating.md](operating.md)):
-   say so when it is ready. Update [api.md](api.md).
+2. **Paste the Worker's bundle in before the next push** (the user's to
+   do; [operating.md](operating.md)). The stop panel asks
+   `/bus/arrivals` for its routes' trips with `&routes=`, which the
+   deployed Worker ignores until then: a stop would show no timetable
+   times but the metro's. The page now live keeps working with the new
+   Worker. Check: `curl -s
+   "https://septa-live.zclement.workers.dev/bus/arrivals?stops=21260&routes=53"`
+   has `trips`.
 3. **Detours refresh.** phldetours.fyi publishes every 15 minutes; the
    page reads its files once (`loadDetours` in `web/main.js`;
    `checkedStatus` in `web/app/data.js`; `web/app/routefiles.js` holds

@@ -27,6 +27,8 @@ const FILE53 = readTimetable(TT53, DATE, VERSION);
 const FILEL1 = readTimetable(TTL1, DATE, VERSION);
 
 const arrivalsAt = (stopId) => buildBody({ kind: "arrivals", stopIds: [stopId] }, tripFeed).body.arrivals;
+/** A route's trips as `/bus/arrivals` gives them. */
+const tripsOf = (routeId) => buildBody({ kind: "arrivals", stopIds: ["21260"], routeIds: [routeId] }, tripFeed).body.trips;
 /** Erie Av & Broad St: eastbound 53 and 56 visits. */
 const ERIE = arrivalsAt("21260");
 const visits53 = ERIE.filter((a) => a.route_id === "53");
@@ -107,7 +109,7 @@ test("a timetable that disagrees with one visit in three is refused", () => {
 });
 
 /** The 53's trips in the feed, cancelled ones too. */
-const TRIPS53 = buildBody({ kind: "route", routeId: "53" }, tripFeed).body.trips;
+const TRIPS53 = tripsOf("53");
 const LAST53 = lastTimedStops(TRIPS53);
 
 test("the feed times each of the 53's trips as far as a stop, and a cancelled one nowhere", () => {
@@ -129,26 +131,25 @@ test("the feed times each of the 53's trips as far as a stop, and a cancelled on
 });
 
 test("on route 47, detoured, the feed lists the day's later trips by their skipped stops alone, which say nothing of when they run", () => {
-  const trips = buildBody({ kind: "route", routeId: "47" }, tripFeed).body.trips;
-  const last = lastTimedStops(trips);
-  const skipsOnly = trips.filter((t) => t.schedule_relationship === "SCHEDULED" && t.stops.every((s) => s.schedule_relationship === "SKIPPED"));
+  const listed = tripFeed.trips.filter((t) => t.route_id === "47");
+  const last = lastTimedStops(tripsOf("47"));
+  const skipsOnly = listed.filter((t) => t.schedule_relationship === "SCHEDULED" && t.stops.every((s) => s.schedule_relationship === "SKIPPED"));
   assert.ok(skipsOnly.length > 0);
   assert.deepEqual(skipsOnly.filter((t) => last.has(t.trip_id)), []);
-  assert.equal(last.size, trips.length - skipsOnly.length);
+  assert.equal(last.size, listed.length - skipsOnly.length);
 });
 
-test("a trip's last timed stop is its furthest, not the last listed; one whose times have no order is unknown, and one with none isn't there", () => {
-  const stop = (stop_sequence, arrival, schedule_relationship = "SCHEDULED") => ({ stop_sequence, stop_id: "21260", arrival, departure: null, schedule_relationship });
-  const trip = (trip_id, stops, schedule_relationship = "SCHEDULED") => ({ trip_id, schedule_relationship, stops });
+test("a trip that doesn't run, or whose times can't be placed along it, is unknown; a running one with no times isn't there", () => {
+  const trip = (trip_id, last_time, last_stop_sequence, schedule_relationship = "SCHEDULED") => ({ trip_id, last_time, last_stop_sequence, schedule_relationship });
   const last = lastTimedStops([
-    trip("1", [stop(7, NOW + 60), stop(5, NOW)]),
-    trip("2", [stop(5, NOW), stop(6, null, "SKIPPED"), stop(7, null)]),
-    trip("3", [stop(5, null)]),
-    trip("4", [stop(5, NOW), stop(null, NOW + 60)]),
-    trip("5", [stop(5, NOW)], "CANCELED"),
-    trip("6", null),
+    trip("1", NOW, 7),
+    trip("2", NOW, null),
+    trip("3", null, null),
+    trip("4", NOW, 5, "CANCELED"),
+    trip("5", null, null, "CANCELED"),
+    trip("6", null, null, null),
   ]);
-  assert.deepEqual([...last], [["1", 7], ["2", 5], ["4", null], ["5", null]]);
+  assert.deepEqual([...last], [["1", 7], ["2", null], ["4", null], ["5", null], ["6", null]]);
 });
 
 /** timetableTimes() at Erie & Broad eastbound on the 53, as "trip clock". */

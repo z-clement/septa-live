@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-import { MAX_STOPS, buildBody, parseRequest } from "../../worker/api.js";
+import { MAX_ROUTES, MAX_STOPS, buildBody, parseRequest } from "../../worker/api.js";
 import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.js";
 
 // Fetched together, so the two feeds join.
@@ -19,6 +19,12 @@ test("parseRequest names the feed each path needs", () => {
     kind: "arrivals",
     feed: "trips",
     stopIds: ["5909", "23431"],
+  });
+  assert.deepEqual(parse("/bus/arrivals?stops=5909&routes=95,D1_BUS,95"), {
+    kind: "arrivals",
+    feed: "trips",
+    stopIds: ["5909"],
+    routeIds: ["95", "D1_BUS"],
   });
   assert.deepEqual(parse("/bus/trips/869397"), { kind: "trip", feed: "trips", tripId: "869397" });
   assert.deepEqual(parse("/bus/trips/a%2Fb"), { kind: "trip", feed: "trips", tripId: "a/b" });
@@ -47,6 +53,22 @@ test("parseRequest refuses what it can't serve", () => {
   assert.deepEqual(parse("/bus/arrivals?stops="), required);
   assert.deepEqual(parse("/bus/arrivals?stops=5909,,23431"), { status: 400, error: "stops has an empty stop id" });
   assert.deepEqual(parse("/bus/arrivals?stops=5909,"), { status: 400, error: "stops has an empty stop id" });
+  assert.deepEqual(parse("/bus/arrivals?routes=95"), required);
+  assert.deepEqual(parse("/bus/arrivals?stops=5909&routes="), { status: 400, error: "routes has an empty route id" });
+  assert.deepEqual(parse("/bus/arrivals?stops=5909&routes=95,,97"), { status: 400, error: "routes has an empty route id" });
+});
+
+test("parseRequest caps the routes per request, counting distinct ids, well over what any stop has", async () => {
+  const ids = Array.from({ length: MAX_ROUTES }, (_, i) => String(i + 1));
+  assert.equal(parse(`/bus/arrivals?stops=5909&routes=${[...ids, ids[0]].join(",")}`).routeIds.length, MAX_ROUTES);
+  assert.deepEqual(parse(`/bus/arrivals?stops=5909&routes=${[...ids, "999"].join(",")}`), {
+    status: 400,
+    error: `routes names more than ${MAX_ROUTES} routes`,
+  });
+  const stops = JSON.parse(await readFile(new URL("../fixtures/detours-stops/20261214T143904Z.geojson", import.meta.url), "utf8")).features;
+  const most = Math.max(...stops.filter((f) => f.properties.feed === "bus").map((f) => (f.properties.routes ?? "").split(",").length));
+  assert.equal(most, 12);
+  assert.ok(most * 3 < MAX_ROUTES);
 });
 
 test("parseRequest caps the stops per request, counting distinct ids", () => {
@@ -98,6 +120,58 @@ test("arrivals for a stop no trip visits are empty", () => {
   const { status, body } = buildBody(parse("/bus/arrivals?stops=no-such-stop"), trips);
   assert.equal(status, 200);
   assert.deepEqual(body, { feed_timestamp: 1797110990, arrivals: [] });
+});
+
+test("arrivals asked with routes add those routes' trips, each with how far along it has times", () => {
+  const { status, body } = buildBody(parse("/bus/arrivals?stops=5909&routes=G1"), trips);
+  assert.equal(status, 200);
+  assert.deepEqual(body.arrivals, buildBody(parse("/bus/arrivals?stops=5909"), trips).body.arrivals);
+  const reach = (trip_id, vehicle_id, last_stop_sequence, last_time) => ({
+    route_id: "G1",
+    trip_id,
+    schedule_relationship: vehicle_id === null ? "CANCELED" : "SCHEDULED",
+    vehicle_id,
+    last_time,
+    last_stop_sequence,
+  });
+  assert.deepEqual(body.trips, [
+    reach("967429", "2326", 57, 1797111693),
+    reach("967507", "3007", 55, 1797111363),
+    reach("967404", "3398", 46, 1797111723),
+    reach("967480", "3024", 44, 1797112532),
+    reach("967430", "2337", 57, 1797112881),
+    reach("967508", "9084", 49, 1797113662),
+    reach("967405", "3025", 46, 1797113417),
+    reach("967481", "3050", 44, 1797113097),
+    reach("967431", null, null, null),
+    reach("967509", "2326", 30, 1797113627),
+    reach("967406", "3024", 16, 1797113656),
+    reach("967482", "3398", 13, 1797113631),
+    reach("967432", "3007", 11, 1797113644),
+    reach("967511", null, null, null),
+    reach("967436", null, null, null),
+  ]);
+  // Several routes come in the feed's order, not the request's, and a route with no trips adds none.
+  const both = buildBody(parse("/bus/arrivals?stops=5909&routes=L1,G1,47"), trips).body.trips;
+  assert.deepEqual(both.map((t) => t.trip_id), trips.trips.filter((t) => t.route_id === "47" || t.route_id === "G1").map((t) => t.trip_id));
+});
+
+test("how far along a trip has times is its furthest stop's and its latest time, not the last listed's", () => {
+  const stop = (stop_sequence, arrival, departure = null, schedule_relationship = "SCHEDULED") => ({ stop_sequence, stop_id: "A", arrival, departure, schedule_relationship });
+  const reachOf = (...stops) => {
+    const feed = { header: { timestamp: null }, trips: [{ ...trip("t1", "SCHEDULED"), stops }] };
+    const [{ last_time, last_stop_sequence }] = buildBody(parse("/bus/arrivals?stops=A&routes=21"), feed).body.trips;
+    return [last_time, last_stop_sequence];
+  };
+  assert.deepEqual(reachOf(stop(7, 1797111300), stop(5, 1797111200)), [1797111300, 7]);
+  assert.deepEqual(reachOf(stop(5, 1797111200), stop(6, null, 1797111260), stop(7, null)), [1797111260, 6]);
+  // Only a visit's time counts.
+  assert.deepEqual(reachOf(stop(5, 1797111200), stop(6, 1797111260, null, "SKIPPED"), stop(7, 1797111300, null, "NO_DATA")), [1797111200, 5]);
+  assert.deepEqual(reachOf(stop(5, 1797111200, null, "UNSCHEDULED")), [1797111200, 5]);
+  // A stop with a time but no place in the trip leaves the furthest unknown.
+  assert.deepEqual(reachOf(stop(5, 1797111200), stop(null, 1797111260)), [1797111260, null]);
+  assert.deepEqual(reachOf(stop(5, null, null, "SKIPPED")), [null, null]);
+  assert.deepEqual(reachOf(), [null, null]);
 });
 
 /** A decoded trip update with one visit per [stop_id, arrival, departure]. */

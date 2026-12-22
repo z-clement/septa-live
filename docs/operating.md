@@ -3,7 +3,8 @@
 Curbside has two deployed parts: the **Worker**, on Cloudflare, and the
 **page**, on GitHub Pages. They are deployed separately. The page calls
 the Worker cross-origin, so either can be redeployed without the other,
-as long as the Worker's API ([api.md](api.md)) doesn't change.
+as long as the Worker's API ([api.md](api.md)) doesn't change. When the
+API gains something the page uses, deploy the Worker first.
 
 ## The Worker
 
