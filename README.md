@@ -73,11 +73,11 @@ phldetours.fyi/data ────────────────────
 
 ## Running it locally
 
-You need Node.js 20 or later for the tests, and any static file server
+You need Node.js 22 or later for the tests, and any static file server
 for the page; there is nothing to install.
 
     npm run serve    # serves web/ at http://localhost:8765/ (with Python 3)
-    npm test         # runs every test
+    npm test         # runs every test that needs no browser
 
 A local page uses the deployed Worker and phldetours.fyi's live data.
 

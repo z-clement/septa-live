@@ -33,42 +33,37 @@ from a route: only those of routes that stop there.
 
 ### Step 2: make it reliable
 
-1. **A browser test,** first, so the fixes below are seen to fail and
-   then pass. `tools/audit/clicks.mjs` is the starting point: a server
-   over the fixtures, headless Firefox driven over WebDriver BiDi with
-   Node's own `WebSocket`, and a stand-in for the map library (headless
-   Firefox has no WebGL2 in the sandbox). No dependency. Name it so
-   `node --test` doesn't collect it (`tests/browser/smoke.mjs`), with its
-   own npm script and CI job. Cover opening a stop, a route, a vehicle,
-   search and Near you with no error logged. CI is on Node 20, past its
-   end of life, which has `WebSocket` only behind
-   `--experimental-websocket`: move it to a supported LTS.
-2. **Lost clicks.** `showStopPanel` (`web/ui/stop.js`) and
+Give each fix a case in the browser test ([development.md](development.md)),
+seen to fail before the fix and pass after it.
+
+1. **Lost clicks.** `showStopPanel` (`web/ui/stop.js`) and
    `showPlacePanel` (`web/ui/place.js`) rebuild the whole panel every
    second, since the age line is in the key they compare: 12 of 100
    mouse presses of 120 ms on a row were lost, and none with the rebuilds
    blocked (`tools/audit/control.mjs`). `web/ui/vehicle.js` leaves `age`
    out of its key and writes it with `setText`: do the same. Correct the
    doc comment in `ui/stop.js` on when it touches the page, and the one
-   in `ui/sheet.js` ("Near you's, every second"). Touch is untested.
-3. **Failed loads retry.** A failed first load is kept for the life of
+   in `ui/sheet.js` ("Near you's, every second"). The browser test loses
+   the click with `page.click(selector, () => page.advance(1000))`. Touch
+   is untested.
+2. **Failed loads retry.** A failed first load is kept for the life of
    the page: `checkedStatus` and `loadStops` (`web/app/data.js`),
    `routefiles.js`, `timetables.js`, and `loadRoutes` and `loadDetours`
    in `web/main.js`. Forget the failure and try again on a later poll,
    waiting longer each time, and clear the notice once it loads.
-4. **Vehicles start without the font.** At the end of `web/main.js`,
+3. **Vehicles start without the font.** At the end of `web/main.js`,
    `poll` starts only if `document.fonts.load(CAPSULE_FONT)` resolves; if
    it fails there are no vehicles and no notice.
-5. **Data stays for 2 minutes after a failed request,** visibly aging,
+4. **Data stays for 2 minutes after a failed request,** visibly aging,
    rather than clearing at once: vehicles (`web/app/live.js`) and each
    panel's times (`refreshArrivals` and its like). Then it clears, with
    the notice, as today. This changes the "Old data isn't kept" rule in
    [data.md](data.md) and the matching paragraph in
    [architecture.md](architecture.md); the Worker still never answers
    with an older feed.
-6. **A message without WebGL2.** `createMap` (`web/app/map.js`) throws,
+5. **A message without WebGL2.** `createMap` (`web/app/map.js`) throws,
    which stops `main.js` and leaves the page blank.
-7. **Near you redraws only on a change.** `showNearbyLive`
+6. **Near you redraws only on a change.** `showNearbyLive`
    (`web/app/nearby.js`) calls `setData` on the plates every second
    though nothing has changed.
 

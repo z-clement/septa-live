@@ -2,8 +2,9 @@
 
 ## What you need
 
-- **Node.js 20 or later**, for the tests and the Worker's bundle. The
-  project has no npm dependencies: there is nothing to install.
+- **Node.js 22 or later**, for the tests and the Worker's bundle; CI runs
+  Node.js 26. The project has no npm dependencies: there is nothing to
+  install.
 - **Any static file server** for the page. The examples use Python's.
 - **A browser.** The page targets current Chrome, Firefox and Safari,
   on phones and desktops.
@@ -62,6 +63,24 @@ network.
   Philadelphia.
 - **Check that a new test can fail:** break the code it covers, see the
   test fail, and put the code back.
+
+### The browser test
+
+    npm run test:browser     # node tests/browser/smoke.mjs
+
+It opens the page in headless Firefox (`firefox` on the PATH, or the one
+the `FIREFOX` environment variable names) over the fixtures, and fails
+when a view doesn't show what it should, when the page logs an error or
+leaves one uncaught, or when it asks for anything the test doesn't serve.
+Nothing reaches the network. The map is a stand-in that draws nothing
+(`tests/browser/map.mjs`), so the map itself is still checked by eye.
+
+Each case is one of `CASES` in `tests/browser/smoke.mjs`. The page's
+clock stands at the moment the live fixtures were saved until a case
+calls `page.advance(ms)`, which runs the page's timers as they come due;
+`page.setHidden(hidden)` hides its tab or shows it again.
+`server.fail(path)` and `server.answer(path, body)` change what a path
+gives, and `page.allowErrors(pattern)` accepts the errors that follow.
 
 ### Saving new fixtures
 

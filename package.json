@@ -10,10 +10,11 @@
   },
   "homepage": "https://live.phldetours.fyi/",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "test": "node --test",
+    "test:browser": "node tests/browser/smoke.mjs",
     "bundle": "node worker/bundle.js",
     "serve": "python3 -m http.server 8765 -d web"
   }

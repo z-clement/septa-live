@@ -1,5 +1,5 @@
-# Runs the tests on every pull request; pages.yml tests each push to main
-# before it deploys.
+# Runs the tests and the browser test on every pull request; pages.yml runs
+# the tests on each push to main before it deploys.
 name: Tests
 
 on:
@@ -15,5 +15,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 26
       - run: node --test
+
+  # Firefox is part of the runner's image.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm run test:browser

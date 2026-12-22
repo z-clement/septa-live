@@ -192,8 +192,10 @@ One page, three layouts, by width (`css/layouts.css`, and `WIDE` in
   module's imports resolve, every module is reached from `main.js` and
   every linked file exists; the manifest and icons.
 - `tests/ingest/`: the snapshot tool.
+- `tests/browser/`: the page itself in headless Firefox, over the same
+  snapshots; run apart from the others, with `npm run test:browser`.
 
-The map and the panels themselves are checked by eye
+The map, and how the panels look, are checked by eye
 ([development.md](development.md)).
 
 ## Decisions

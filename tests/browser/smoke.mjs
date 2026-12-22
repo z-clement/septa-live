@@ -1,0 +1,186 @@
+// The browser test: the page in headless Firefox, over the fixtures, a case
+// for each view and for what changes one (docs/development.md, "The browser
+// test"). Each case passes when the page shows what it should, no error is
+// logged or left uncaught, and nothing is asked for that the test doesn't
+// serve. Run: npm run test:browser
+
+import assert from "node:assert/strict";
+import { MARKS_SOURCE } from "../../web/lib/detours.js";
+import { ROUTE_SOURCE } from "../../web/lib/route.js";
+import { VEHICLES_SOURCE } from "../../web/lib/capsule.js";
+import { startFirefox } from "./firefox.mjs";
+import { createPage } from "./page.mjs";
+import { startServer } from "./server.mjs";
+
+/** How long the whole run may take, in ms. */
+const LIMIT_MS = 120_000;
+/** A time as the page writes one, without its unit. */
+const TIME = /^(Due|Now|\d+|\d+:\d\d)$/;
+/** 11th St & Girard Av, as `[lon, lat]`: every route near it has a fixture. */
+const GIRARD_11TH = [-75.1541, 39.9707];
+const MINUTE = 60_000;
+
+/** The cases by what they cover. Each is given the page (createPage()) and the server (startServer()), both as new. */
+const CASES = {
+  async "the opening page"(page) {
+    await page.open("/");
+    await page.waitForText(".nearby-offer-title", "Routes near you");
+    await page.waitForText("#routes h3", "Trolley");
+    await page.waitForText("#routes .badge", "56");
+    await page.waitForFeatures(VEHICLES_SOURCE);
+    await page.waitForFeatures(MARKS_SOURCE);
+  },
+
+  async "a stop"(page, server) {
+    await page.open("/?stop=21260");
+    await page.waitForText("#stop-panel .panel-name", "Erie Av & Broad St");
+    const next = await page.waitForText("#stop-panel .row-next .time-value", /^\d+$/);
+    await page.settled();
+    assert.deepEqual(await page.texts("#stop-panel .panel-row .badge"), ["56", "53"]);
+    assert.deepEqual(await page.texts("#stop-panel .panel-row .row-title"), ["Torresdale-Cottman", "Richmond-Westmoreland"]);
+    // Of the detours on the whole map, only the 56's: the 53 has none.
+    const { features } = await server.fixture("/data/starts.geojson");
+    const starts = features.filter((start) => start.properties.key === "bus-56").map((start) => start.geometry);
+    assert.deepEqual((await page.features(MARKS_SOURCE)).map((mark) => mark.geometry), starts);
+    // A second on, before anything is fetched again, only the page's own redraw can have moved the age.
+    const [age] = await page.texts("#stop-panel .panel-age");
+    await page.advance(1000);
+    assert.deepEqual(await page.texts("#stop-panel .panel-age"), [age.replace(/\d+/, (seconds) => Number(seconds) + 1)]);
+    await page.advance(MINUTE - 1000);
+    assert.equal((await page.texts("#stop-panel .row-next .time-value"))[0], String(Number(next) - 1));
+  },
+
+  async "a route"(page) {
+    await page.open("/");
+    await page.click('#routes [data-route="bus-56"]');
+    await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
+    await page.waitForText("#route-detours .detour-notice", /^Westbound detour via Harbison and Church/);
+    await page.waitForFeatures(ROUTE_SOURCE);
+    await page.click('#direction [data-direction="0"]');
+    await page.waitForText("#direction .stop-time .time-value", TIME);
+    const stops = await page.texts("#direction .stop-name");
+    assert.equal(stops.length, 80);
+    assert.equal(stops[0], "Torresdale Av & Cottman Av Loop");
+  },
+
+  async "a vehicle"(page) {
+    await page.open("/?stop=21260");
+    await page.click("#stop-panel .row-next[data-vehicle]");
+    await page.waitForText("#vehicle-panel .vehicle-title", "To Torresdale-Cottman");
+    await page.waitForText("#vehicle-panel .panel-age", /^Bus 7350 · Position \d+ (s|min) old$/);
+    await page.waitForText("#vehicle-panel .trip-pin .stop-name", "Erie Av & Broad St");
+    await page.waitForText("#vehicle-panel .trip-stops .time-value", TIME);
+  },
+
+  async "search"(page) {
+    await page.open("/");
+    await page.click("#search-open");
+    await page.type("germantown erie");
+    await page.waitForText("#search-results .search-count", /^1 place\b/);
+    assert.deepEqual(await page.texts("#search-results .search-place-name"), ["Germantown Av & Erie Av"]);
+    await page.click("#search-results .search-place");
+    await page.waitForText("#place-panel .panel-name", "Germantown Av & Erie Av");
+    await page.waitForText("#place-panel .panel-row .time-value", TIME);
+    await page.settled();
+    const routes = new Set(await page.texts("#place-panel .panel-row .badge"));
+    assert.deepEqual([...routes].sort(), ["23", "53", "56"]);
+  },
+
+  async "Near you"(page) {
+    await page.open("/", { location: GIRARD_11TH });
+    await page.click("#nearby .nearby-offer");
+    await page.waitForText("#nearby .nearby-line .time-value", TIME);
+    await page.settled();
+    assert.deepEqual(await page.texts("#nearby .nearby-route .badge"), ["23", "G1", "47"]);
+    assert.deepEqual(await page.texts('#nearby [data-route="bus-G1"] .nearby-destination'), ["63rd-Girard", "Richmond-Westmoreland"]);
+  },
+
+  async "detours published again"(page, server) {
+    const marks = async () => (await page.features(MARKS_SOURCE)).length;
+    const notices = () => page.texts("#route-detours .detour-notice");
+    await page.open("/");
+    await page.click('#routes [data-route="bus-56"]');
+    await page.waitForText("#route-detours .detour-notice", /^Westbound detour/);
+    await page.settled();
+    const before = await notices();
+    assert.deepEqual([before.length, await marks()], [2, 1]);
+
+    // Published while the tab is hidden, but one file can't be read: the old detours stay, with their age.
+    await publishWithout(server, "bus-56");
+    server.fail("/data/starts.geojson");
+    page.allowErrors(/HTTP 503/);
+    await page.setHidden(true);
+    await page.advance(60 * MINUTE);
+    await page.setHidden(false);
+    assert.deepEqual([await notices(), await marks()], [before, 1]);
+    assert.deepEqual(await page.texts("#notice"), ["Detours were last updated 1 hour ago."]);
+
+    // The next check reads them all.
+    await publishWithout(server, "bus-56");
+    await page.advance(15 * MINUTE);
+    assert.deepEqual([await notices(), await marks()], [[], 0]);
+    assert.deepEqual(await page.texts("#notice"), []);
+  },
+
+  async "a stop's detour, published as over"(page, server) {
+    await page.open("/?stop=16102");
+    await page.waitForText("#stop-panel .detour-notice-title", "23 doesn't stop here");
+    await publishWithout(server, "bus-23");
+    await page.setHidden(true);
+    await page.setHidden(false);
+    assert.deepEqual(await page.texts("#stop-panel .detour-notice-title"), []);
+    assert.deepEqual(await page.features(MARKS_SOURCE), []);
+  },
+};
+
+/** Have phldetours.fyi publish again, an hour after the fixtures' status, with the route `key`'s detours over. */
+async function publishWithout(server, key) {
+  const [status, starts, route] = await Promise.all(["status.json", "starts.geojson", `routes/${key}.json`].map((name) => server.fixture(`/data/${name}`)));
+  server.answer("/data/status.json", { ...status, generated_at: "2026-12-16T23:11:31Z" });
+  server.answer("/data/starts.geojson", { ...starts, features: starts.features.filter((start) => start.properties.key !== key) });
+  server.answer(`/data/routes/${key}.json`, { ...route, detours: [] });
+}
+
+/** Run one case, and return what went wrong in it, as a list of messages. */
+async function problemsIn(run, page, server) {
+  const problems = [];
+  try {
+    await run(page, server);
+    await page.settled();
+  } catch (error) {
+    problems.push(error.message);
+  }
+  problems.push(...new Set(page.errors), ...server.unexpected.map((path) => `the page asked for ${path}, which the test doesn't serve`));
+  await page.reset();
+  server.reset();
+  return problems;
+}
+
+// Exiting closes Firefox and removes its profile (startFirefox()), however the run ends.
+process.once("SIGINT", () => process.exit(130));
+process.once("SIGTERM", () => process.exit(143));
+let running = "Firefox's start";
+setTimeout(() => {
+  console.error(`FAIL ${running}: the run took over ${LIMIT_MS / 1000} s`);
+  process.exit(1);
+}, LIMIT_MS).unref();
+
+try {
+  const server = await startServer();
+  const page = await createPage(await startFirefox(server.port), server);
+  for (const [name, run] of Object.entries(CASES)) {
+    running = name;
+    const start = performance.now();
+    const problems = await problemsIn(run, page, server);
+    if (problems.length === 0) {
+      console.log(`ok   ${name} (${((performance.now() - start) / 1000).toFixed(1)} s)`);
+    } else {
+      process.exitCode = 1;
+      for (const problem of problems) console.error(`FAIL ${name}: ${problem}`);
+    }
+  }
+} catch (error) {
+  process.exitCode = 1;
+  console.error(`FAIL ${running}: ${error.message}`);
+}
+process.exit();
