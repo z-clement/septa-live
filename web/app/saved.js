@@ -9,6 +9,7 @@ import { showSavedPlates } from "../ui/saved.js";
 import { WIDE } from "../ui/sheet.js";
 import { loadArrivals, staysShown } from "./data.js";
 import { fitPanels } from "./map.js";
+import { loadNearbyRoutes, nearbyShownState, onNearbyList, refreshNearbyArrivals, showNearbyLive } from "./nearby.js";
 import { setTimesFailed } from "./notices.js";
 import { focusRoute, showFocusStar } from "./route.js";
 import { fileDetours, fileDirections, loadRouteFiles, onRouteFile } from "./routefiles.js";
@@ -76,17 +77,18 @@ function stopNow({ id, name }, positioned, now) {
 /** Draw the saved stops' and routes' plates from what is loaded, counted against the clock now, in a sheet fitted to them. */
 export function showSavedLive() {
   const stops = savedStops();
-  const routes = state.saved?.routes ?? [];
-  if (stops.length === 0 && routes.length === 0) {
+  const { badges, gone } = savedRoutes(state.saved?.routes ?? [], state.routes);
+  // Near you lists them itself, with their times.
+  const listed = nearbyShownState() && state.routes !== null;
+  if (stops.length === 0 && gone.length === 0 && (listed || badges.length === 0)) {
     showSavedPlates(null);
   } else {
     const positioned = new Set(state.vehicles.filter((v) => positionOf(v) !== null).map((v) => v.vehicle_id));
     const now = new Date();
-    const { badges, gone } = savedRoutes(routes, state.routes);
     showSavedPlates({
       stops: shownStops().map((stop) => stopNow(stop, positioned, now)),
       fold: stops.length > FOLDED_STOPS ? { open: isUnfolded(), count: stops.length - FOLDED_STOPS } : null,
-      routes: badges,
+      routes: listed ? [] : badges,
       gone,
     });
   }
@@ -129,12 +131,15 @@ function readSaved() {
   }
 }
 
-/** Draw every view that shows what is saved, and load what the plates need. */
+/** Draw every view that shows what is saved, and load what those on the opening sheet need. */
 export function showSaved() {
   showStopLive();
   showFocusStar();
+  showNearbyLive();
   showSavedLive();
   loadSavedStops();
+  loadNearbyRoutes();
+  refreshNearbyArrivals();
 }
 
 /** Save an entry (withToggled()'s), or take it out if it is saved. One that can't be stored isn't shown as saved. */
@@ -180,4 +185,5 @@ export function setUpSaved() {
     showSavedLive();
   });
   onRouteFile(showSavedLive);
+  onNearbyList(showSavedLive);
 }

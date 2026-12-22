@@ -126,13 +126,15 @@ function nearbyOffer(first) {
 }
 
 /**
- * Show the Near you section: the offer, a note, or the routes near the
- * rider. The same view as the one shown changes nothing.
+ * Show the Near you section: the offer, a note, or the saved routes and
+ * then the rest near the rider. The same view as the one shown changes
+ * nothing.
  *
- * @param view `{state, items, open}`: `state` "offer" (the button that
- *   asks for the location), "list", or a key of NEARBY_NOTES; an
- *   "unavailable" note keeps the offer, to try again. `items` for "list"
- *   as nearbyItems()'s; `open` the key of the opened route, or null.
+ * @param view `{state, saved, items, open}`: `state` "offer" (the button
+ *   that asks for the location), "list", or a key of NEARBY_NOTES; an
+ *   "unavailable" note keeps the offer, to try again. `saved` and `items`
+ *   as nearbyItems()'s, `saved` for "list" and "none", `items` for
+ *   "list"; `open` the key of the opened route, or null.
  */
 export function showNearby(view) {
   const section = document.getElementById("nearby");
@@ -144,16 +146,20 @@ export function showNearby(view) {
   section.dataset.open = view.open ?? "";
   const kept = focusWithin(section);
   section.replaceChildren();
-  if (view.state !== "offer") section.append(element("h2", "section-label", "Near you"));
+  const listOf = (items) => {
+    const list = element("ul", "nearby-list");
+    list.append(...items.map((item) => nearbyRoute(item, item.key === view.open)));
+    return list;
+  };
+  if (view.saved.length > 0) section.append(element("h2", "section-label", "Saved routes"), listOf(view.saved));
+  // With every route near the rider saved, there is nothing left to say under "Near you".
+  const allSaved = view.state === "list" && view.items.length === 0 && view.saved.length > 0;
+  if (view.state !== "offer" && !allSaved) section.append(element("h2", "section-label", "Near you"));
   if (view.state in NEARBY_NOTES) section.append(element("p", "direction-empty", NEARBY_NOTES[view.state]));
   if (view.state === "offer" || view.state === "unavailable") section.append(nearbyOffer(view.state === "offer"));
-  if (view.state === "list") {
-    const list = element("ul", "nearby-list");
-    list.append(...view.items.map((item) => nearbyRoute(item, item.key === view.open)));
-    section.append(list);
-    // A route opened near the sheet's foot grows out of sight, so it is brought into view, once.
-    if (opened) list.querySelector(".nearby-route.open")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }
+  if (view.items.length > 0) section.append(listOf(view.items));
+  // A route opened near the sheet's foot grows out of sight, so it is brought into view, once.
+  if (opened) section.querySelector(".nearby-route.open")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   refocus(section, kept);
 }
 

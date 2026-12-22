@@ -24,6 +24,9 @@ const GIRARD_11TH = [-75.1541, 39.9707];
 /** Where the map marks route 56's eastbound detour, and route 16's closed stop at Broad & Erie. */
 const ROUTE_56_DETOUR = [-75.0837792, 40.0085064];
 const BROAD_ERIE_CLOSURE = [-75.1512698, 40.0092562];
+/** On the river, over 400 m from any stop; and across it, over 3 km from any. */
+const OFF_PORT_RICHMOND = [-75.092, 39.976];
+const CHERRY_HILL = [-75.0246, 39.9268];
 /** A stop and a route as they are saved. */
 const ERIE = { id: "21260", name: "Erie Av & Broad St" };
 const R56 = { id: "bus-56", name: "56" };
@@ -434,6 +437,55 @@ const CASES = {
     assert.equal(plates.some((plate) => plate.properties.faded), false);
     await page.click('#nearby [data-route="bus-G1"] .nearby-toggle');
     assert.equal((await page.features(NEARBY_PLATES_SOURCE)).some((plate) => plate.properties.faded), true);
+  },
+
+  async "saved routes, in Near you"(page, server) {
+    page.allowErrors(/HTTP 404|no location given/);
+    const [R47, R23, G1, R16] = [["bus-47", "47"], ["bus-23", "23"], ["bus-G1", "G1"], ["bus-16", "16"]].map(([id, name]) => ({ id, name }));
+    const shown = async () => ({ labels: await page.texts("#nearby .section-label"), routes: await page.texts("#nearby .nearby-route .badge"), plate: await page.texts("#saved .saved-routes .badge") });
+    await page.open("/", { location: GIRARD_11TH });
+    await save(page, [], [R56, R47]);
+    assert.deepEqual(await shown(), { labels: [], routes: [], plate: ["56", "47"] });
+    await page.click("#nearby .nearby-offer");
+    await page.waitForText('#nearby [data-route="bus-56"] .time-value', TIME);
+    await page.settled();
+    // They come first in the order saved, the 56 though it is miles off, and leave their plate.
+    assert.deepEqual(await shown(), { labels: ["SAVED ROUTES", "NEAR YOU"], routes: ["56", "47", "23", "G1"], plate: [] });
+    assert.deepEqual(await page.texts('#nearby [data-route="bus-56"] .nearby-distance'), ["2.7 mi", "2.6 mi"]);
+    await save(page, [], [R56, R47, R23, G1]);
+    assert.deepEqual(await shown(), { labels: ["SAVED ROUTES"], routes: ["56", "47", "23", "G1"], plate: [] });
+    await save(page, []);
+    assert.deepEqual(await shown(), { labels: ["NEAR YOU"], routes: ["23", "G1", "47"], plate: [] });
+    // One just saved has its times without waiting for the next poll, whether or not its file was loaded before.
+    for (const route of [R16, R56]) {
+      await save(page, [], [route]);
+      await page.waitForText(`#nearby [data-route="${route.id}"] .time-value`, TIME);
+    }
+    // Once the location can't be had, the list goes and the plate is back.
+    await page.evaluate(() => {
+      navigator.geolocation.getCurrentPosition = (_, onError) => onError(Object.assign(new Error("no location given"), { code: 2, PERMISSION_DENIED: 1 }));
+      document.querySelector('[aria-label="Show my location"]').click();
+    });
+    assert.deepEqual(await shown(), { labels: ["NEAR YOU"], routes: [], plate: ["56"] });
+
+    // With no stop within a walk, the map frames the nearest routes' stops, and a saved route doesn't pull it out.
+    server.fail("/data/routes/bus-73.json", 404);
+    const views = [];
+    for (const routes of [[], [R16]]) {
+      await page.open("/", { location: OFF_PORT_RICHMOND });
+      await save(page, [], routes);
+      await page.click("#nearby .nearby-offer");
+      await page.waitForText('#nearby [data-route="bus-G1"] .time-value', TIME);
+      await page.settled();
+      assert.deepEqual((await shown()).routes, [...routes.map((r) => r.name), "73", "G1", "53"]);
+      views.push(await page.evaluate(() => [window.standInMap.getZoom(), window.standInMap.getCenter()]));
+    }
+    assert.deepEqual(views[1], views[0]);
+
+    await page.open("/", { location: CHERRY_HILL });
+    await page.click("#nearby .nearby-offer");
+    await page.waitForText('#nearby [data-route="bus-16"] .time-value', TIME);
+    assert.deepEqual([await shown(), await page.texts("#nearby .direction-empty")], [{ labels: ["SAVED ROUTES", "NEAR YOU"], routes: ["16"], plate: [] }, ["No routes near you."]]);
   },
 
   async "a stop and a route, saved on the device"(page, server) {

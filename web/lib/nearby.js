@@ -53,6 +53,20 @@ export function nearbyRoutes(entries, position) {
 }
 
 /**
+ * The routes Near you lists: the saved ones in the order saved, however
+ * far from the rider, then the rest of those near.
+ *
+ * @param listed nearbyRoutes()'s.
+ * @param saved savedFrom()'s `routes`; one `routes.json` doesn't list once is left out.
+ * @param routes phldetours.fyi's `routes.json`, or null until it is loaded: none is saved until then.
+ * @returns `[{key}]`, each once.
+ */
+export function savedFirst(listed, saved, routes) {
+  const known = new Set(listedOnce(routes ?? []).map((r) => r.key));
+  return [...new Set([...saved.map((s) => s.id).filter((id) => known.has(id)), ...listed.map((r) => r.key)])].map((key) => ({ key }));
+}
+
+/**
  * Each of a route's directions with its stop nearest the rider, even past
  * NEAR_METRES, as a one-way pair or a loop's end can put it; but not one
  * more than FAR_DIRECTION_METRES farther than the route's nearest, such as
@@ -102,7 +116,7 @@ export const framedStops = (stops) => (stops.some((s) => s.metres <= NEAR_METRES
  * Near you's route items, closed: each route's badge and a line per
  * direction.
  *
- * @param listed nearbyRoutes()'s.
+ * @param listed savedFirst()'s.
  * @param position the rider's `[lon, lat]`.
  * @param routes phldetours.fyi's `routes.json`.
  * @param directions a Map from route key to routeDirections()'s, or null

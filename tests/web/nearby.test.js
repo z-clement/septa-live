@@ -21,12 +21,14 @@ import {
   plateSize,
   riderCollection,
   riderLayers,
+  savedFirst,
   spreadPlates,
 } from "../../web/lib/nearby.js";
 import { THEMES } from "../../web/lib/theme.js";
 import { stopEntries } from "../../web/lib/stop.js";
 
 const fixture = (path) => new URL(`../fixtures/${path}`, import.meta.url);
+const ROUTES = JSON.parse(readFileSync(fixture("detours-routes/20261214T143904Z.json"), "utf8"));
 const ENTRIES = stopEntries(JSON.parse(readFileSync(fixture("detours-stops/20261214T143904Z.geojson"), "utf8")));
 
 const ERIE_AND_BROAD = [-75.151, 40.0095];
@@ -143,6 +145,16 @@ test("nearbyRoutes falls back to the nearest 3 routes when none is within 400 m,
     { key: "bus-7", metres: 1729.0 },
   ]);
   assert.deepEqual(nearbyRoutes(ENTRIES, [-74.006, 40.7128]), []);
+});
+
+test("savedFirst puts the saved routes first in the order saved, each route once, and leaves out one routes.json doesn't list once", () => {
+  const near = [{ key: "bus-23", metres: 11.5 }, { key: "bus-53", metres: 40.8 }, { key: "bus-B1", metres: 32.4 }];
+  const saved = ["bus-888", "bus-G1", "bus-53", "bus-47"].map((id) => ({ id, name: null }));
+  const keys = (routes) => savedFirst(near, saved, routes).map((r) => r.key);
+  assert.deepEqual(savedFirst(near, saved, ROUTES), ["bus-G1", "bus-53", "bus-47", "bus-23", "bus-B1"].map((key) => ({ key })));
+  assert.deepEqual(keys([...ROUTES, ROUTES.find((r) => r.key === "bus-47")]), ["bus-G1", "bus-53", "bus-23", "bus-B1"]);
+  assert.deepEqual(keys(null), ["bus-23", "bus-53", "bus-B1"]);
+  assert.deepEqual(savedFirst([], [], ROUTES), []);
 });
 
 test("nearbyRoutes takes each route's nearest stop, skips stops with no position, and breaks ties by key", () => {

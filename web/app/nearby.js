@@ -14,8 +14,10 @@ import {
   nearbyRoutes,
   parsePlateId,
   plateSize,
+  savedFirst,
   spreadPlates,
 } from "../lib/nearby.js";
+import { isSaved } from "../lib/saved.js";
 import { STREET_ZOOM } from "../lib/stopmap.js";
 import { measure } from "../ui/draw.js";
 import { showNearby } from "../ui/nearby.js";
@@ -38,8 +40,15 @@ let fixWaiting = null;
 /** The closest a framing of the rider and their stops comes. */
 const NEARBY_MAX_ZOOM = 17;
 
-/** The routes near the rider, nearbyRoutes()'s, once fixed; else empty. */
-export const nearbyListed = () => state.nearby?.listed ?? [];
+/** What to call when the list of routes comes or goes (onNearbyList()), and whether it was there when last drawn. */
+const listeners = [];
+let listShown = false;
+
+/** Have `run` called each time Near you starts to list routes, or stops. */
+export const onNearbyList = (run) => listeners.push(run);
+
+/** The routes Near you lists, savedFirst()'s, once fixed; else empty. */
+export const nearbyListed = () => (state.nearby?.listed == null ? [] : savedFirst(state.nearby.listed, state.saved?.routes ?? [], state.routes));
 
 /** Open a route in Near you, or fold it when it is the one open. */
 export function toggleNearby(key) {
@@ -173,7 +182,7 @@ function nearbyItemsNow() {
   if (state.nearby?.position == null || state.nearby.listed == null || state.routes === null) return [];
   const known = state.nearbyArrivals !== null && state.nearbyArrivals.ids === nearbyIds();
   return nearbyItems({
-    listed: state.nearby.listed,
+    listed: nearbyListed(),
     position: state.nearby.position,
     routes: state.routes,
     directions: fileDirections,
@@ -224,27 +233,30 @@ export function setUpNearbyMap() {
 
 /** Draw the Near you section from what is loaded, counted against the clock now, and frame the map on a new fix. */
 export function showNearbyLive() {
-  if (state.nearby === null) {
-    showNearby({ state: "offer", items: [], open: null });
-    return;
-  }
+  showNearbyNow();
+  if (listShown === nearbyShownState()) return;
+  listShown = !listShown;
+  for (const run of listeners) run();
+}
+
+function showNearbyNow() {
   // A new fix keeps showing the last one's routes until it settles.
   if (!nearbyShownState()) {
-    showNearby({ state: state.nearby.state, items: [], open: null });
+    showNearby({ state: state.nearby === null ? "offer" : state.nearby.state, saved: [], items: [], open: null });
     return;
   }
-  if (state.nearby.listed.length === 0) {
-    showNearby({ state: "none", items: [], open: null });
-    return;
-  }
-  // A new fix that no longer lists the opened route folds it.
-  if (state.nearbyOpen !== null && !state.nearby.listed.some((r) => r.key === state.nearbyOpen)) state.nearbyOpen = null;
-  showNearby({ state: "list", items: nearbyItemsNow(), open: state.nearbyOpen });
+  // A new fix, or a star, that leaves the opened route out folds it.
+  if (state.nearbyOpen !== null && !nearbyListed().some((r) => r.key === state.nearbyOpen)) state.nearbyOpen = null;
+  const items = nearbyItemsNow();
+  const saved = items.filter((item) => isSaved(state.saved, "routes", item.key));
+  const none = state.nearby.listed.length === 0;
+  showNearby({ state: none ? "none" : "list", saved, items: items.filter((item) => !saved.includes(item)), open: state.nearbyOpen });
   refreshPlates();
-  // Framed once the routes' files say where their stops are.
-  if (nearbyShown() && state.detourId === null && !state.nearbyFramed && nearbyFilesSettled()) {
+  // Framed once the routes' files say where their stops are, and on the ones near the rider only: a saved route can be across the city.
+  if (!none && nearbyShown() && state.detourId === null && !state.nearbyFramed && nearbyFilesSettled()) {
     state.nearbyFramed = true;
-    moveToFrame(nearbyFrame(state.nearby.position, framedStops(nearbyStopsLoaded()), { streetZoom: STREET_ZOOM, maxZoom: NEARBY_MAX_ZOOM }), PLATE_ROOM);
+    const near = nearbyItemStops(state.nearby.listed, fileDirections, state.nearby.position);
+    moveToFrame(nearbyFrame(state.nearby.position, framedStops(near), { streetZoom: STREET_ZOOM, maxZoom: NEARBY_MAX_ZOOM }), PLATE_ROOM);
   }
 }
 

@@ -19,6 +19,16 @@
   list-style: none;
 }
 
+/* Under the saved stops' plates, a label starts a new group. */
+#saved:not([hidden]) + #nearby > .section-label:first-child {
+  margin-top: 14px;
+}
+
+/* The saved routes' list, then the rest. */
+#nearby .nearby-list + .section-label {
+  margin-top: 18px;
+}
+
 /* A route near the rider: its badge, then a line per direction. */
 .nearby-route {
   position: relative;

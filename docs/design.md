@@ -140,9 +140,10 @@ data belong to Curbside alone. Each app keeps its own name and logo.
 
 The routes near the rider, each once, its directions folded in.
 
-- **Saved routes come first** (not yet built), then the routes near the rider. A saved
-  route far from the rider is still listed, with its nearest stops'
-  distances, so the rider sees what the walk would be.
+- **Saved routes come first,** under their own label, in the order saved,
+  then the rest of the routes near the rider. A saved route far from the
+  rider is still listed, with its nearest stops' distances, so the rider
+  sees what the walk would be, but the map doesn't move out to frame it.
 - **The location is asked for only when the rider taps the offer** in
   the overview's sheet, since a prompt nobody asked for is often
   refused, and the browser keeps the refusal. Once allowed, later visits
