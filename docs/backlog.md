@@ -12,7 +12,12 @@ listed here, delete each item as it is committed, and stop at the end of
 the step.** Step 4 starts with questions and rough sketches for the user.
 `tools/audit/` and `tools/feed-record/` (gitignored, on the user's
 machine) hold the scripts, live snapshot and screenshots named below; run
-them from the repo's root.
+them from the repo's root. `tools/checks/` holds quicker ways to check a
+change, each explained at its top: `checks.mjs` (every test, in about 15
+seconds), `mutate.mjs` (break the code, see a test fail), `shoot.mjs`
+(screenshots of the panels), `real.sh` (screenshots of the real map,
+outside the sandbox only), `repeat.mjs` and `slow.mjs` (find a browser
+case that fails now and then).
 
 ### Left of step 1: show the right information
 
@@ -37,19 +42,59 @@ goes first; take item 1 in whichever session is open once it can be done.
 
 ### Step 4: saved stops and routes
 
+Nothing of it is built, and the page stores nothing yet. **Start with the
+questions below and a rough sketch** (the last board is
+`tools/design-sketches/board19.mjs`, drawn by `render-board19.sh`), then
+build the items in order.
+
 1. **A star on a stop and on a route,** kept in `localStorage`, on the
-   device only; the page still works when storage is refused.
-   [design.md](design.md) designs saved routes (Near you, the network
-   overview, a route's view, search); saved stops are new.
+   device only; the page still works when storage is refused, which
+   throws on some browsers' first touch of `localStorage`.
+   - [design.md](design.md) designs saved routes ("A route's view" puts
+     the star on the plate at the map's top); saved stops are new.
+   - The route's plate is `#route-field` (`web/index.html`), filled by
+     `showRoute` (`web/ui/routes.js`). The stop's sign is made in
+     `showStopPanel` (`web/ui/stop.js`), between the chevron and the ×.
+   - What is saved and how it is read back is a pure module in `web/lib/`;
+     the storage itself is touched in `web/app/` only. Keys: a route's is
+     its `routes.json` key (`bus-21`), a stop's its `stop_id`.
+   - The browser test's cases share one origin, so what one saves the next
+     would find: `page.reset` (`tests/browser/page.mjs`) needs to clear it.
 2. **Saved ones come first** on the opening sheet, in Near you, and in
    search before anything is typed.
+   - The opening sheet is `#overview` (`web/index.html`), styled by
+     `web/css/plates.css`; Near you's rows are `nearbyItems`
+     (`web/lib/nearby.js`), drawn from `showNearbyLive`
+     (`web/app/nearby.js`); search's untyped list is `searchView`'s
+     `typed: false` (`web/lib/search.js`).
 3. **The README's "Privacy"** says nothing is kept between visits: it
-   becomes "saved only on your device", with how to remove them.
+   becomes "saved only on your device", with how to remove them. If saved
+   stops show live times on the opening sheet, the page asks the Worker
+   for them on every visit, and "Privacy" says that too.
+4. **The docs that say "not yet built":** the top of design.md and its
+   four mentions of saved routes, and a section for saved stops.
+
+Questions for the user first:
+
+- **What a saved stop shows** on the opening sheet: its name and routes,
+  or its next times too.
+- **Where the stop's star goes,** since the panel's head already holds a
+  chevron, the sign and a ×.
+- **Whether a saved route remembers its direction.**
+- **The order:** as saved, or nearest first once there is a location.
+- **How the list grows:** design.md has every plate of the opening sheet
+  show at its resting height on a phone, and saved ones push "Detours now"
+  down.
+- **One that SEPTA's data no longer has** (a renumbered stop, a dropped
+  route): kept and said to be gone, or left off. It can't be matched to
+  another on a guess.
 
 ### Step 5: the map and the finish
 
 1. **Tappable stops** at street zoom, from `stops.geojson`; today only
-   vehicles, the rider's ring and Near you's plates can be tapped.
+   vehicles, the rider's ring, Near you's plates and detours' marks can be
+   tapped. Their order is in `web/app/controls.js`, and `tapped`
+   (`web/lib/tap.js`) picks among what is near.
 2. **Search order without a location:** `matchPlaces` (`web/lib/search.js`)
    sorts by name, so "broad" lists 12 routes, then a stop 21 miles away.
 3. **A link keeps its map position with a route open:** `showFocus`
@@ -66,8 +111,8 @@ goes first; take item 1 in whichever session is open once it can be done.
 7. **Scheduled times in Near you,** for the opened route only: a timetable
    file is up to 172 KB gzipped, and City Hall has 30 routes.
 
-**Alongside, in any step:** 12 of the 18 modules in `web/app/` are in one
-import cycle around a state object of 53 fields (`tools/audit/graph.mjs`).
+**Alongside, in any step:** 15 of the 22 modules in `web/app/` are in one
+import cycle around a state object of 61 fields (`tools/audit/graph.mjs`).
 Untangle each as it is touched, not as a task of its own.
 
 ## The timetable
@@ -103,6 +148,9 @@ Still to build with the timetable:
 Each of these is built, but hasn't been seen in a real browser in every
 state. Worth a look when working nearby.
 
+- **Taps on detours' marks, by finger:** a diamond and a striped square,
+  zoomed out and at street scale, and where vehicles crowd them (Broad &
+  Erie). Seen with a mouse only.
 - **Detours zoomed out:** a route, a stop or a vehicle opened at the
   zoom it frames to shows its detours' magenta paths and the route's
   dashed skipped stretch; the overview still draws them only at street
@@ -149,6 +197,11 @@ added again.
 
 ## Known issues
 
+- **The browser case "a route's line, from a file that loads on a later
+  try" can fail,** though rarely: once in a full run (route G1 opened in
+  Near you: "0 lines without its file, 0 with it"), never in over 100
+  repeats. The row may move as the list redraws, between the test's aim
+  and its click. It can stop a deploy; running it again passes.
 - **A press is lost when a time's label changes under it:** a panel is
   rebuilt whole when any of its times moves on a minute, so a row held at
   that moment never hears the click. Touch is untested.
