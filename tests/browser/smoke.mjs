@@ -38,16 +38,24 @@ const CASES = {
     await page.settled();
     assert.deepEqual(await page.texts("#stop-panel .panel-row .badge"), ["56", "53"]);
     assert.deepEqual(await page.texts("#stop-panel .panel-row .row-title"), ["Torresdale-Cottman", "Richmond-Westmoreland"]);
+    // The 6:05 is the timetable's, for a bus the feed doesn't time this far on.
+    assert.deepEqual(await page.texts("#stop-panel .row-later"), ["9 15 26 37 min", "29 min 6:05 sched."]);
     // Of the detours on the whole map, only the 56's: the 53 has none.
-    const { features } = await server.fixture("/data/starts.geojson");
-    const starts = features.filter((start) => start.properties.key === "bus-56").map((start) => start.geometry);
-    assert.deepEqual((await page.features(MARKS_SOURCE)).map((mark) => mark.geometry), starts);
+    assert.deepEqual(await marked(page, server), ["bus-56"]);
     // A second on, before anything is fetched again, only the page's own redraw can have moved the age.
     const [age] = await page.texts("#stop-panel .panel-age");
     await page.advance(1000);
     assert.deepEqual(await page.texts("#stop-panel .panel-age"), [age.replace(/\d+/, (seconds) => Number(seconds) + 1)]);
     await page.advance(MINUTE - 1000);
     assert.equal((await page.texts("#stop-panel .row-next .time-value"))[0], String(Number(next) - 1));
+  },
+
+  async "a stop, with routes.json the last to load"(page, server) {
+    const release = server.hold("/data/routes.json");
+    await page.open("/?stop=21260");
+    await page.waitForText("#stop-panel .panel-name", "Erie Av & Broad St");
+    release();
+    await page.waitForText("#stop-panel .row-later", "29 min 6:05 sched.");
   },
 
   async "a route"(page) {
@@ -72,7 +80,7 @@ const CASES = {
     await page.waitForText("#vehicle-panel .trip-stops .time-value", TIME);
   },
 
-  async "search"(page) {
+  async "search"(page, server) {
     await page.open("/");
     await page.click("#search-open");
     await page.type("germantown erie");
@@ -84,6 +92,7 @@ const CASES = {
     await page.settled();
     const routes = new Set(await page.texts("#place-panel .panel-row .badge"));
     assert.deepEqual([...routes].sort(), ["23", "53", "56"]);
+    assert.deepEqual(await marked(page, server), ["bus-23", "bus-56"]);
   },
 
   async "Near you"(page) {
@@ -125,18 +134,34 @@ const CASES = {
   async "a stop's detour, published as over"(page, server) {
     await page.open("/?stop=16102");
     await page.waitForText("#stop-panel .detour-notice-title", "23 doesn't stop here");
+    const checked = async () => {
+      await page.setHidden(true);
+      await page.setHidden(false);
+      return page.texts("#stop-panel .detour-notice-title");
+    };
+    // The route's own file can't be read: what it gave before stays.
     await publishWithout(server, "bus-23");
-    await page.setHidden(true);
-    await page.setHidden(false);
-    assert.deepEqual(await page.texts("#stop-panel .detour-notice-title"), []);
-    assert.deepEqual(await page.features(MARKS_SOURCE), []);
+    server.fail("/data/routes/bus-23.json");
+    page.allowErrors(/HTTP 503/);
+    assert.deepEqual(await checked(), ["23 doesn't stop here"]);
+    await publishWithout(server, "bus-23", "2026-12-16T23:26:31Z");
+    assert.deepEqual(await checked(), []);
+    assert.deepEqual(await marked(page, server), []);
   },
 };
 
-/** Have phldetours.fyi publish again, an hour after the fixtures' status, with the route `key`'s detours over. */
-async function publishWithout(server, key) {
+/** The routes whose detours the map marks, each once, by where phldetours.fyi's fixture has them. */
+async function marked(page, server) {
+  const { features } = await server.fixture("/data/starts.geojson");
+  const routeAt = new Map(features.map((start) => [JSON.stringify(start.geometry), start.properties.key]));
+  const marks = await page.features(MARKS_SOURCE);
+  return [...new Set(marks.map((mark) => routeAt.get(JSON.stringify(mark.geometry))))].sort();
+}
+
+/** Have phldetours.fyi publish again, by default an hour after the fixtures' status, with the route `key`'s detours over. */
+async function publishWithout(server, key, generatedAt = "2026-12-16T23:11:31Z") {
   const [status, starts, route] = await Promise.all(["status.json", "starts.geojson", `routes/${key}.json`].map((name) => server.fixture(`/data/${name}`)));
-  server.answer("/data/status.json", { ...status, generated_at: "2026-12-16T23:11:31Z" });
+  server.answer("/data/status.json", { ...status, generated_at: generatedAt });
   server.answer("/data/starts.geojson", { ...starts, features: starts.features.filter((start) => start.properties.key !== key) });
   server.answer(`/data/routes/${key}.json`, { ...route, detours: [] });
 }
@@ -157,8 +182,7 @@ async function problemsIn(run, page, server) {
 }
 
 // Exiting closes Firefox and removes its profile (startFirefox()), however the run ends.
-process.once("SIGINT", () => process.exit(130));
-process.once("SIGTERM", () => process.exit(143));
+for (const [signal, code] of [["SIGHUP", 129], ["SIGINT", 130], ["SIGTERM", 143]]) process.once(signal, () => process.exit(code));
 let running = "Firefox's start";
 setTimeout(() => {
   console.error(`FAIL ${running}: the run took over ${LIMIT_MS / 1000} s`);

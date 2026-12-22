@@ -80,7 +80,9 @@ clock stands at the moment the live fixtures were saved until a case
 calls `page.advance(ms)`, which runs the page's timers as they come due;
 `page.setHidden(hidden)` hides its tab or shows it again.
 `server.fail(path)` and `server.answer(path, body)` change what a path
-gives, and `page.allowErrors(pattern)` accepts the errors that follow.
+gives, and `page.allowErrors(pattern)` accepts the errors that follow;
+`server.hold(path)` keeps its answer back, for files that arrive in
+another order.
 
 ### Saving new fixtures
 

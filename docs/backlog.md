@@ -50,7 +50,12 @@ seen to fail before the fix and pass after it.
    the page: `checkedStatus` and `loadStops` (`web/app/data.js`),
    `routefiles.js`, `timetables.js`, and `loadRoutes` and `loadDetours`
    in `web/main.js`. Forget the failure and try again on a later poll,
-   waiting longer each time, and clear the notice once it loads.
+   waiting longer each time, and clear the notice once it loads. A route
+   file that fails when it is read again (`loadRouteFiles`,
+   `rereadRoute`) needs the same: until phldetours.fyi next publishes,
+   its panels keep the old detours beside a map with the new ones, and
+   nothing says so. `showVehicleLive` calls `loadRouteFiles` every
+   second, so forgetting the failure alone would ask that often.
 3. **Vehicles start without the font.** At the end of `web/main.js`,
    `poll` starts only if `document.fonts.load(CAPSULE_FONT)` resolves; if
    it fails there are no vehicles and no notice.

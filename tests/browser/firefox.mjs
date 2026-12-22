@@ -13,10 +13,12 @@ const COMMAND_MS = 30_000;
 /**
  * The profile's preferences. Every address but this machine's goes to the
  * test's server as a proxy, which refuses it, so neither the page nor
- * Firefox itself reaches the network.
+ * Firefox itself reaches the network. Firefox's own requests would go
+ * around a proxy that refuses them, were they allowed to.
  */
 const preferences = (proxyPort) => ({
   "network.proxy.type": 1,
+  "network.proxy.allow_bypass": false,
   "network.proxy.http": "127.0.0.1",
   "network.proxy.http_port": proxyPort,
   "network.proxy.ssl": "127.0.0.1",

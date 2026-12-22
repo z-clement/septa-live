@@ -66,14 +66,15 @@ async function configAt(origin) {
  * A path is an address's path alone, without its query: `/data/routes.json`
  * for phldetours.fyi, `/bus/vehicles` for the Worker, and any file of web/.
  *
- * @returns `{origin, port, unexpected, fixture, fail, answer, restore, reset, close}`:
+ * @returns `{origin, port, unexpected, fixture, fail, answer, restore, hold, reset, close}`:
  *   `unexpected` lists the requests nothing here answers;
  *   `fixture(path)` resolves to one of phldetours.fyi's files as saved,
  *   parsed, for a test to change and answer() with;
  *   `fail(path, status)` makes a path fail (HTTP 503 by default);
  *   `answer(path, body, status)` gives it another body (a string, bytes, or
- *   an object sent as JSON); `restore(path)` undoes either, and `reset()`
- *   undoes them all and empties `unexpected`.
+ *   an object sent as JSON); `restore(path)` undoes either; `hold(path)`
+ *   keeps a path's answers back until the function it returns is called;
+ *   `reset()` undoes them all and empties `unexpected`.
  */
 export async function startServer() {
   const feeds = {
@@ -81,6 +82,7 @@ export async function startServer() {
     trips: decodeTripUpdates(new Uint8Array(await readFile(new URL(`trip-updates/${LIVE}.pb`, FIXTURES)))),
   };
   const changed = new Map();
+  const held = new Map();
   const unexpected = [];
   let origin;
 
@@ -89,6 +91,7 @@ export async function startServer() {
   /** A path's `{status, body}`, or null when nothing answers it. */
   async function reply(url) {
     const path = decodeURIComponent(url.pathname);
+    await held.get(path);
     if (changed.has(path)) return changed.get(path);
     if (path.startsWith("/bus/")) {
       const response = await handle(new Request(url), async (name) => feeds[name]);
@@ -150,8 +153,14 @@ export async function startServer() {
     restore(path) {
       changed.delete(path);
     },
+    hold(path) {
+      const { promise, resolve } = Promise.withResolvers();
+      held.set(path, promise);
+      return resolve;
+    },
     reset() {
       changed.clear();
+      held.clear();
       unexpected.length = 0;
     },
     close() {
