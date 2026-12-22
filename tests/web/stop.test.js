@@ -11,7 +11,7 @@ import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.j
 
 // Imported after TZ is set: times.js makes its clock format on load.
 const { NO_LIVE_DATA, routeNote, rowDisplay, stopEntries, stopParam, stopNotices, stopRouteKeys, stopRows, withStop } = await import("../../web/lib/stop.js");
-const { readTimetable } = await import("../../web/lib/timetable.js");
+const { ROW_TIMES, lastTimedStops, readTimetable } = await import("../../web/lib/timetable.js");
 const { clockTime } = await import("../../web/lib/times.js");
 
 const fixture = (path) => new URL(`../fixtures/${path}`, import.meta.url);
@@ -164,12 +164,28 @@ test("Erie Av & Germantown Av: a time already past stays, and a vehicle with no 
 });
 
 test("Germantown Av & Erie Av: a placeholder vehicle's time is scheduled, after the live ones, with no dot", () => {
-  assert.deepEqual(rowsAt("31613"), [
-    ["bus-23", 0, "Southbound", "11th-Market", "times", ["1500/3323*", "1804/3778*", "2643/3808*", "sched 5275/block_3171_schedBasedVehicle"]],
+  const arrivals = arrivalsAt("31613").filter((a) => a.vehicle_id !== "3808");
+  assert.deepEqual(rowsAt("31613", { arrivals }), [
+    ["bus-23", 0, "Southbound", "11th-Market", "times", ["1500/3323*", "1804/3778*", "sched 5275/block_3171_schedBasedVehicle"]],
   ]);
   // Once its time has passed, nothing says the trip is late, so it is dropped.
-  const rows = rowsOf("31613", arrivalsAt("31613"), new Date((NOW + 5276) * 1000));
-  assert.deepEqual(rows[0].times.map((t) => t.vehicle_id), ["3323", "3778", "3808"]);
+  const rows = rowsOf("31613", arrivals, new Date((NOW + 5276) * 1000));
+  assert.deepEqual(rows[0].times.map((t) => t.vehicle_id), ["3323", "3778"]);
+});
+
+test("a row shows every live time, and scheduled ones after the last only up to three in all", () => {
+  assert.equal(ROW_TIMES, 3);
+  // The feed has a scheduled time at 5275 too, after three live ones.
+  assert.deepEqual(rowsAt("31613"), [["bus-23", 0, "Southbound", "11th-Market", "times", ["1500/3323*", "1804/3778*", "2643/3808*"]]]);
+  const row = (...times) =>
+    rowsOf("21260", times.map(([ahead, scheduled]) => arrival("53", 1, { arrival: NOW + ahead, vehicle_id: scheduled ? "block_1_schedBasedVehicle" : "3336" })))
+      .find((r) => r.key === "bus-53" && r.direction_id === 1)
+      .times.map((t) => t.at - NOW);
+  const [live, sched] = [false, true];
+  assert.deepEqual(row([400, live], [300, live], [200, live], [100, live]), [100, 200, 300, 400]);
+  assert.deepEqual(row([100, sched], [200, sched], [300, sched], [400, live], [500, sched]), [100, 200, 300, 400]);
+  assert.deepEqual(row([100, live], [200, sched], [300, sched], [400, sched]), [100, 200, 300]);
+  assert.deepEqual(row([100, sched], [200, sched], [300, sched], [400, sched]), [100, 200, 300]);
 });
 
 test("Aramingo Av & Venango St: route 25's scheduled trip comes before its live bus, and the row keeps its place among the live rows", () => {
@@ -455,8 +471,9 @@ const TT_NOW = ttFeed.header.timestamp;
 const ttArrivalsAt = (stopId) => buildBody({ kind: "arrivals", stopIds: [stopId] }, ttFeed).body.arrivals;
 const timetableOf = (key) => [readTimetable(json(`detours-timetable-${key}/${TT_RUN}.json`), "2026-12-16", "v202611220")];
 const TIMETABLES = new Map([["bus-53", timetableOf("bus-53")], ["bus-L1", timetableOf("bus-L1")]]);
-/** The feed's trips that don't run, on every route: 138 cancelled. */
-const NOT_RUNNING = new Set(ttFeed.trips.filter((t) => t.schedule_relationship !== "SCHEDULED").map((t) => t.trip_id));
+/** The 53's trips as the feed has them, cancelled ones too. */
+const TRIPS_53 = buildBody({ kind: "route", routeId: "53" }, ttFeed).body.trips;
+const TT_FEED = { time: TT_NOW, last: lastTimedStops(TRIPS_53) };
 // The L1's route file isn't among the fixtures: its eastbound trips start at 69th St (20845); westbound ones end at another stop id.
 const L1_DIRECTIONS = [
   { direction_id: 0, name: "Westbound", destination: "69th St Transit Center", compass: "W", stops: [{ stop_id: "20846" }] },
@@ -464,14 +481,14 @@ const L1_DIRECTIONS = [
 ];
 
 /** The rows at a stop with the timetables, at the timetables' moment, as rowsAt() gives them with clock times. */
-function timetableRowsAt(stopId, { arrivals = ttArrivalsAt(stopId), timetables = TIMETABLES, now = TT_NOW } = {}) {
+function timetableRowsAt(stopId, { arrivals = ttArrivalsAt(stopId), timetables = TIMETABLES, feed = TT_FEED, now = TT_NOW } = {}) {
   const keys = stopRouteKeys({ stopId, entry: ENTRIES.get(stopId), arrivals, routes: ROUTES });
   return rowsWith({
     stopId,
     keys,
     arrivals,
     timetables,
-    notRunning: NOT_RUNNING,
+    feed,
     directions: new Map([...DIRECTIONS, ["bus-L1", L1_DIRECTIONS]]),
     positioned: new Set(),
     now: new Date(now * 1000),
@@ -495,9 +512,28 @@ test("stop 16398: past the feed's last time the 53's timetable fills the row to 
   assert.deepEqual(timetableRowsAt("16398", { timetables: new Map() }), [["bus-53", 0, "times", ["5:18/3790", "5:51/3800"]], ...QUIET_16398]);
 });
 
-test("Erie & Broad: rows the feed already gives three times get none from the timetable", () => {
-  assert.deepEqual(timetableRowsAt("21260"), timetableRowsAt("21260", { timetables: new Map() }));
-  assert.deepEqual(timetableRowsAt("21260").map((r) => r[3].length), [5, 3]);
+/** The 53's row at a stop, by direction, as timetableRowsAt() gives its times. */
+const row53 = (stopId, directionId, args) => timetableRowsAt(stopId, args).find((r) => r[0] === "bus-53" && r[1] === directionId)?.[3];
+
+test("a running trip the feed doesn't time as far as the stop fills the gap it leaves, rather than a later scheduled one", () => {
+  // Clarissa St & Wayne Av: the feed times trip 974643 up to the stop before, due there a minute late.
+  assert.deepEqual(row53("28551", 1, { timetables: new Map() }), ["5:19/8615", "5:39/3241", "sched 6:20/block_3445_schedBasedVehicle"]);
+  assert.deepEqual(row53("28551", 1), ["5:19/8615", "5:39/3241", "sched 5:59/974643"]);
+  // Erie Av & Broad St: ten stops further on.
+  assert.deepEqual(row53("21260", 1, { timetables: new Map() }), ["5:25/8615", "5:45/3241", "sched 6:26/block_3445_schedBasedVehicle"]);
+  assert.deepEqual(row53("21260", 1), ["5:25/8615", "5:45/3241", "sched 6:05/974643"]);
+});
+
+test("a time the feed gives hours ahead hides none of the trips before it, however many", () => {
+  const far = (vehicle_id) => ({ ...ttArrivalsAt("16398")[0], trip_id: "974507", vehicle_id, stop_sequence: null, arrival: TT_NOW + 7200, departure: null });
+  const at = (vehicle_id) => row53("16398", 0, { arrivals: [...ttArrivalsAt("16398"), far(vehicle_id)] });
+  assert.deepEqual(at("block_1_schedBasedVehicle"), ["5:18/3790", "5:51/3800", "sched 6:09/974501"]);
+  assert.deepEqual(at("3999"), ["5:18/3790", "5:51/3800", "sched 6:09/974501", "sched 6:29/974502", "sched 6:49/974504", "7:15/3999"]);
+});
+
+test("until the routes' trips are known, a route in the feed gets no timetable times, and one in neither feed does", () => {
+  assert.deepEqual(row53("16398", 0, { feed: null }), ["5:18/3790", "5:51/3800"]);
+  assert.deepEqual(timetableRowsAt("20845", { feed: null }), timetableRowsAt("20845"));
 });
 
 test("a timetable that disagrees with the feed's visits adds nothing", () => {
@@ -506,30 +542,18 @@ test("a timetable that disagrees with the feed's visits adds nothing", () => {
   assert.deepEqual(timetableRowsAt("16398", { arrivals: moved }), [["bus-53", 0, "times", ["5:18/3790", "5:51/3800"]], ...QUIET_16398]);
 });
 
-test("the feed's reach is the stop's, over every route: a trip within it the feed doesn't mention may not run", () => {
-  // Another route's visit at 7:15 pm puts the 53's 6:09 within the feed's reach.
-  const far = { ...ttArrivalsAt("21260").find((a) => a.route_id === "56"), stop_id: "16398", arrival: TT_NOW + 7200, departure: null };
-  const rows = timetableRowsAt("16398", { arrivals: [...ttArrivalsAt("16398"), far] });
-  assert.deepEqual(rows[0], ["bus-53", 0, "times", ["5:18/3790", "5:51/3800", "sched 7:19/974505"]]);
-});
-
 test("a row with no direction takes no timetable times, even from trips whose direction can't be read", () => {
-  const file = new Map([["1", { direction_id: null, stop_times: [["16398", 30, TT_NOW + 600, TT_NOW + 600, 0, 0, 1]] }]]);
+  const file = new Map([["1", { direction_id: null, stop_times: [["16398", 30, TT_NOW + 3600, TT_NOW + 3600, 0, 0, 1]] }]]);
   const rows = rowsWith({
     stopId: "16398",
     keys: ["bus-53"],
     arrivals: [],
     directions: new Map([["bus-53", null]]),
     timetables: new Map([["bus-53", [file]]]),
+    feed: TT_FEED,
     now: new Date(TT_NOW * 1000),
   });
   assert.deepEqual(rows.map((r) => [r.direction_id, r.times]), [[null, []]]);
-});
-
-test("a line in neither live feed takes its times from now, whatever other routes' reach", () => {
-  const far = { ...ttArrivalsAt("21260").find((a) => a.route_id === "56"), stop_id: "20845", arrival: TT_NOW + 7200, departure: null };
-  const rows = timetableRowsAt("20845", { arrivals: [far] });
-  assert.deepEqual(rows.find((r) => r[0] === "bus-L1"), ["bus-L1", 1, "times", ["sched 5:16/980193", "sched 5:22/980194", "sched 5:28/980195"]]);
 });
 
 test("a stop every visit skips gets no timetable times", () => {
@@ -540,21 +564,22 @@ test("a stop every visit skips gets no timetable times", () => {
 test("a stop a detour bypasses gets no timetable times", () => {
   const westbound = DIRECTIONS.get("bus-53").find((d) => d.direction_id === 0);
   const detours = new Map([["bus-53", [{ ...DETOURS.get("bus-47")[0], route: "bus-53", direction_id: 0, shape_ids: westbound.shape_ids ?? [], bypassed_stops: ["16398"] }]]]);
-  const [row] = rowsWith({ stopId: "16398", keys: ["bus-53"], arrivals: [], timetables: TIMETABLES, detours, now: new Date(TT_NOW * 1000) });
+  const [row] = rowsWith({ stopId: "16398", keys: ["bus-53"], arrivals: [], timetables: TIMETABLES, feed: TT_FEED, detours, now: new Date(TT_NOW * 1000) });
   assert.deepEqual([row.state, row.times, row.detours.length], ["not-served", [], 1]);
-  // Without the detour the same row has the timetable's three: with no feed times at the stop, from now.
-  const [open] = rowsWith({ stopId: "16398", keys: ["bus-53"], arrivals: [], timetables: TIMETABLES, notRunning: NOT_RUNNING, now: new Date(TT_NOW * 1000) });
-  assert.deepEqual(open.times.map((t) => `${clockTime(t.at)}/${t.trip_id}`), ["5:49/974500", "6:09/974501", "6:29/974502"]);
+  // Without the detour the same row has the timetable's three: trips the feed times only as far as earlier stops, then one it doesn't list.
+  const [open] = rowsWith({ stopId: "16398", keys: ["bus-53"], arrivals: [], timetables: TIMETABLES, feed: TT_FEED, now: new Date(TT_NOW * 1000) });
+  assert.deepEqual(open.times.map((t) => `${clockTime(t.at)}/${t.trip_id}`), ["6:09/974501", "6:29/974502", "6:49/974504"]);
 });
 
 test("a trip the feed cancels gets no timetable time, though a cancelled trip has no visits at the stop", () => {
-  assert.ok(NOT_RUNNING.has("974499"));
+  const cancelled = TRIPS_53.find((t) => t.trip_id === "974499");
+  assert.equal(cancelled.schedule_relationship, "CANCELED");
   assert.ok(ttArrivalsAt("16398").every((a) => a.trip_id !== "974499"));
-  const at = (notRunning) =>
-    rowsWith({ stopId: "16398", keys: ["bus-53"], arrivals: [], timetables: TIMETABLES, notRunning, now: new Date(TT_NOW * 1000) })[0]
-      .times.map((t) => `${clockTime(t.at)}/${t.trip_id}`);
-  assert.deepEqual(at(new Set()), ["5:29/974499", "5:49/974500", "6:09/974501"]);
-  assert.deepEqual(at(NOT_RUNNING), ["5:49/974500", "6:09/974501", "6:29/974502"]);
+  assert.deepEqual(row53("16398", 0), ["5:18/3790", "5:51/3800", "sched 6:09/974501"]);
+  // Were it running, timed only at its first stop, its 5:29 would fill the gap.
+  const running = { ...cancelled, schedule_relationship: "SCHEDULED", stops: [{ stop_sequence: 1, arrival: TT_NOW, departure: null, schedule_relationship: "SCHEDULED" }] };
+  const feed = { time: TT_NOW, last: lastTimedStops(TRIPS_53.map((t) => (t === cancelled ? running : t))) };
+  assert.deepEqual(row53("16398", 0, { feed }), ["5:18/3790", "sched 5:29/974499", "5:51/3800"]);
 });
 
 test("69th St Transit Center: the L1, in neither live feed, gets its scheduled times from now", () => {

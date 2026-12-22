@@ -477,14 +477,20 @@ What the page shows without the rider's location.
   panel adds only a time or two to the sign, which shows live times
   only.
   Times read as in Live times.
-- **Timetable times past the feed's reach:** a row with fewer than three
-  times takes the next from the timetable, up to three in all and up to
-  8 hours ahead, each marked as scheduled. They start after the last
-  time the feed gives at the stop for any route, since a trip the feed
-  leaves out within its reach may not run; a line in neither feed takes
-  them from now. So at night a row shows the night's last trips or the
-  morning's first, and the metro's rows have times. A row the feed
-  skips the stop on, or a detour bypasses it on, takes none.
+- **Timetable times where the feed gives none:** a row takes a trip's
+  time from the timetable, up to 8 hours ahead and marked as scheduled,
+  when the trip is running but the feed doesn't time it as far as this
+  stop, or when it starts 45 minutes or more from now and the feed gives
+  it no times yet. A trip due sooner with no times may not run, and one
+  timed past this stop but not at it may not stop here, so neither is
+  shown; a line in neither feed takes every trip from now. So at night a
+  row shows the night's last trips or the morning's first, and the
+  metro's rows have times. A row the feed skips the stop on, or a detour
+  bypasses it on, takes none.
+- **A row's length:** every live time, then the soonest scheduled ones up
+  to three in all. No trip known to be coming is left out between two
+  times shown, and one the feed lists hours early doesn't make a row
+  long.
 - **A time whose vehicle is on the map has a dot** in the route's
   colour: tapping it follows that vehicle. A time whose vehicle has no
   position, or that is scheduled, has no dot, and tapping it does
@@ -680,8 +686,8 @@ view and the vehicle panel.
   has no dot and doesn't tick, and once it has passed it is dropped,
   since no vehicle says the trip is late. The stop panel, Near you and
   a route's view show them; signs and the vehicle panel
-  don't. Past the feed's reach only the stop panel has times, from the
-  timetable, read the same way.
+  don't. Where the feed gives none, only the stop panel has times from
+  the timetable, read the same way.
 - **Cancelled trips aren't shown yet** (see [backlog.md](backlog.md)).
 
 ## Words

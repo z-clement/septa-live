@@ -23,8 +23,8 @@ Curbside is not made by or affiliated with SEPTA. The repository is
   stop's next time, its vehicles placed between the stops, and the
   detours in effect.
 - **A stop:** every route and direction serving it, with live times,
-  scheduled times past the live feed's reach (the metro's too), and any
-  detour or closure that affects it.
+  scheduled times where the live feed gives none (the metro's too), and
+  any detour or closure that affects it.
 - **A vehicle:** follow it on the map, with its trip's stops still ahead
   and the times it will reach them.
 - **Search** by route number or name, or by street.

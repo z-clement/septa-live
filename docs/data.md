@@ -122,7 +122,10 @@ snapshots (`node ingest/snapshot.js`) when something looks wrong.
   is clear what they mean ([backlog.md](backlog.md)), except that a
   cancelled trip's timetable time isn't shown.
 - **Skipped stops:** the trip updates feed marks a detour's stops
-  `SKIPPED`, plus, on route 47, the corner where the detour rejoins.
+  `SKIPPED`, plus, on route 47, the corner where the detour rejoins. On a
+  detoured route it lists the whole day's trips this way, hours ahead,
+  by their skipped stops alone, with no times and no vehicle: such a trip
+  counts as one the feed gives no times, not as one that is running.
 - **The feeds lag each other:** trip updates can lag positions by up to
   two minutes, so a vehicle may already have passed its trip's first
   listed stop. A vehicle whose position names a stop starts its trip

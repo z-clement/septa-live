@@ -8,7 +8,7 @@ import { buildBody } from "../../worker/api.js";
 import { decodeTripUpdates } from "../../worker/gtfsrt.js";
 
 // Imported after TZ is set: times.js makes its clock format on load.
-const { LOOKAHEAD, ROW_TIMES, feedReach, joinsFeed, readTimetable, serviceStart, stopsBefore, timesPastFeed, timetableDates } = await import(
+const { FEED_LEAD, LOOKAHEAD, joinsFeed, lastTimedStops, readTimetable, serviceStart, stopsBefore, timetableDates, timetableTimes } = await import(
   "../../web/lib/timetable.js"
 );
 const { clockTime } = await import("../../web/lib/times.js");
@@ -106,57 +106,127 @@ test("a timetable that disagrees with one visit in three is refused", () => {
   assert.equal(joinsFeed([FILE53], []), true);
 });
 
-test("the feed reaches 6:26 pm at Erie & Broad, its 53 placeholder's time", () => {
-  const reach = feedReach(ERIE);
-  assert.equal(clockTime(reach), "6:26");
-  assert.equal(reach, Math.max(...ERIE.map((a) => a.arrival ?? a.departure)));
-  assert.equal(feedReach([]), null);
-  assert.equal(feedReach([{ status: "SKIPPED", arrival: null, departure: null }]), null);
+/** The 53's trips in the feed, cancelled ones too. */
+const TRIPS53 = buildBody({ kind: "route", routeId: "53" }, tripFeed).body.trips;
+const LAST53 = lastTimedStops(TRIPS53);
+
+test("the feed times each of the 53's trips as far as a stop, and a cancelled one nowhere", () => {
+  assert.deepEqual([...LAST53], [
+    ["974638", 74],
+    ["974497", 75],
+    ["974639", 74],
+    ["974498", 75],
+    ["974640", 74],
+    ["974499", null],
+    ["974641", 74],
+    ["974500", 51],
+    ["974642", 58],
+    ["974501", 23],
+    ["974643", 25],
+    ["974502", 2],
+    ["974644", 74],
+  ]);
 });
 
-/** timesPastFeed() at Erie & Broad eastbound on the 53, as "trip clock". */
-const pastFeed = (args) =>
-  timesPastFeed({
+test("on route 47, detoured, the feed lists the day's later trips by their skipped stops alone, which say nothing of when they run", () => {
+  const trips = buildBody({ kind: "route", routeId: "47" }, tripFeed).body.trips;
+  const last = lastTimedStops(trips);
+  const skipsOnly = trips.filter((t) => t.schedule_relationship === "SCHEDULED" && t.stops.every((s) => s.schedule_relationship === "SKIPPED"));
+  assert.ok(skipsOnly.length > 0);
+  assert.deepEqual(skipsOnly.filter((t) => last.has(t.trip_id)), []);
+  assert.equal(last.size, trips.length - skipsOnly.length);
+});
+
+test("a trip's last timed stop is its furthest, not the last listed; one whose times have no order is unknown, and one with none isn't there", () => {
+  const stop = (stop_sequence, arrival, schedule_relationship = "SCHEDULED") => ({ stop_sequence, stop_id: "21260", arrival, departure: null, schedule_relationship });
+  const trip = (trip_id, stops, schedule_relationship = "SCHEDULED") => ({ trip_id, schedule_relationship, stops });
+  const last = lastTimedStops([
+    trip("1", [stop(7, NOW + 60), stop(5, NOW)]),
+    trip("2", [stop(5, NOW), stop(6, null, "SKIPPED"), stop(7, null)]),
+    trip("3", [stop(5, null)]),
+    trip("4", [stop(5, NOW), stop(null, NOW + 60)]),
+    trip("5", [stop(5, NOW)], "CANCELED"),
+    trip("6", null),
+  ]);
+  assert.deepEqual([...last], [["1", 7], ["2", 5], ["4", null], ["5", null]]);
+});
+
+/** timetableTimes() at Erie & Broad eastbound on the 53, as "trip clock". */
+const added = (args) =>
+  timetableTimes({
     files: [FILE53],
     stopId: "21260",
     directionId: 1,
-    after: feedReach(ERIE),
     now: NOW,
-    have: 0,
-    tripIds: new Set(ERIE.map((a) => a.trip_id)),
+    atStop: new Set(ERIE.map((a) => a.trip_id)),
+    feed: { time: NOW, last: LAST53 },
     ...args,
   }).map((t) => `${t.trip_id} ${clockTime(t.at)}`);
+/** From the first trip the feed doesn't list, which starts at 6:24. */
+const EVENING = ["974645 6:45", "974647 7:15", "974648 7:45", "974649 8:15", "974651 8:45", "974652 9:45", "974653 10:46", "974654 11:45", "974655 12:45"];
 
-test("past the feed's reach the row gets the 53's scheduled trips, leaving out the 6:05 the feed doesn't mention", () => {
-  assert.deepEqual(pastFeed(), ["974645 6:45", "974647 7:15", "974648 7:45"]);
-  // From now, not the feed's reach, the 6:05 the feed leaves out would show: it may not run.
-  assert.deepEqual(pastFeed({ after: NOW }), ["974643 6:05", "974645 6:45", "974647 7:15"]);
+test("the timetable gives the 6:05 of a running trip the feed times only as far as an earlier stop, and the trips after the feed's", () => {
+  assert.deepEqual(added(), ["974643 6:05", ...EVENING]);
 });
 
-test("scheduled times only fill a row up to its share", () => {
-  assert.equal(ROW_TIMES, 3);
-  assert.deepEqual(pastFeed({ have: 2 }), ["974645 6:45"]);
-  assert.deepEqual(pastFeed({ have: 3 }), []);
-  assert.deepEqual(pastFeed({ have: 5 }), []);
+test("a trip the feed times past the stop, but not at it, gets no scheduled time", () => {
+  // Erie Av & Broad St is its stop 36.
+  const at = (sequence) => added({ feed: { time: NOW, last: new Map([...LAST53, ["974643", sequence]]) } });
+  assert.deepEqual(at(35), ["974643 6:05", ...EVENING]);
+  assert.deepEqual(at(36), EVENING);
+  assert.deepEqual(at(74), EVENING);
+  assert.deepEqual(at(null), EVENING);
+});
+
+test("a trip the feed gives no times counts only when it starts 45 minutes or more after the feed was made", () => {
+  assert.equal(FEED_LEAD, 45 * 60);
+  const start = TT53.find((t) => t.trip_id === "974645").stop_times[0][3];
+  assert.equal(clockTime(start), "6:24");
+  const made = (time) => added({ feed: { time, last: LAST53 } });
+  assert.deepEqual(made(start - FEED_LEAD), ["974643 6:05", ...EVENING]);
+  assert.deepEqual(made(start - FEED_LEAD + 1), ["974643 6:05", ...EVENING.slice(1)]);
+  // The 6:05 starts in 28 minutes: were it not in the feed, it might not run.
+  assert.deepEqual(added({ feed: { time: NOW, last: new Map([...LAST53].filter(([id]) => id !== "974643")) } }), EVENING);
+});
+
+test("an unlisted trip's start is its lowest stop_sequence's time, and one that can't be read leaves it out", () => {
+  const start = NOW + FEED_LEAD;
+  const at = NOW + 2 * FEED_LEAD;
+  const row = (id, sequence, arrival, departure = arrival) => [id, sequence, arrival, departure, 0, 0, 1];
+  const times = (...rows) => {
+    const file = new Map([["1", { direction_id: 1, stop_times: rows }]]);
+    return timetableTimes({ files: [file], stopId: "21260", directionId: 1, now: NOW, atStop: new Set(), feed: { time: NOW, last: new Map() } }).map((t) => t.at);
+  };
+  assert.deepEqual(times(row("21260", 36, at), row("1", 1, start)), [at]);
+  assert.deepEqual(times(row("21260", 36, at), row("1", 1, start - 60)), []);
+  // A departure is the start, though the vehicle arrives sooner; an arrival stands in for a missing one.
+  assert.deepEqual(times(row("1", 1, start - 60, start), row("21260", 36, at)), [at]);
+  assert.deepEqual(times(row("1", 1, start, null), row("21260", 36, at)), [at]);
+  assert.deepEqual(times(row("1", 1, null), row("21260", 36, at)), []);
+  assert.deepEqual(times(null, row("21260", 36, at)), []);
+  assert.deepEqual(times(row("1", null, start), row("21260", 36, at)), []);
+});
+
+test("a route the feed doesn't carry has every trip from now", () => {
+  assert.deepEqual(added({ feed: null, atStop: new Set() }), ["974641 5:25", "974642 5:45", "974643 6:05", "974644 6:25", ...EVENING]);
 });
 
 test("the other direction, another stop, or a time past 8 hours gives none", () => {
-  assert.deepEqual(pastFeed({ directionId: 0 }), []);
-  assert.deepEqual(pastFeed({ stopId: "140" }), []);
+  assert.deepEqual(added({ directionId: 0 }), []);
+  assert.deepEqual(added({ stopId: "140" }), []);
   // The day's last eastbound trip passes Erie & Broad at 1:45 am, the next day by the clock.
   const late = Date.parse("2026-12-17T01:30:00-05:00") / 1000;
-  assert.deepEqual(pastFeed({ now: late, after: late }), ["974656 1:45"]);
-  assert.deepEqual(pastFeed({ now: late + 900, after: late + 900 }), []);
+  assert.deepEqual(added({ now: late }), ["974656 1:45"]);
+  assert.deepEqual(added({ now: late + 900 }), []);
   // At 4 pm, eight hours reach 11:45 pm's trip, the last before midnight, but not 12:46 am's.
   const four = Date.parse("2026-12-16T16:00:00-05:00") / 1000;
-  const evening = timesPastFeed({ files: [FILE53], stopId: "21260", directionId: 1, after: Date.parse("2026-12-16T23:00:00-05:00") / 1000, now: four, have: 0, tripIds: new Set() });
-  assert.deepEqual(evening.map((t) => clockTime(t.at)), ["11:45"]);
+  assert.equal(added({ now: four }).at(-1), "974654 11:45");
   assert.equal(LOOKAHEAD, 8 * 3600);
 });
 
 test("a trip the feed has at the stop keeps the feed's word, even when skipped there", () => {
   const skipping = new Set([...ERIE.map((a) => a.trip_id), "974643", "974645"]);
-  assert.deepEqual(pastFeed({ after: NOW, tripIds: skipping }), ["974647 7:15", "974648 7:45", "974649 8:15"]);
+  assert.deepEqual(added({ atStop: skipping }), EVENING.slice(1));
 });
 
 test("a visit with no pickup, an unknown one, or no time is left out; a departure stands in for a missing arrival", () => {
@@ -169,7 +239,7 @@ test("a visit with no pickup, an unknown one, or no time is left out; a departur
     ["5", { direction_id: 1, stop_times: [["21260", 36, at + 240, at + 240, 3, 1, 1]] }],
     ["6", { direction_id: 1, stop_times: [["21260", 36, at + 300], null] }],
   ]);
-  const got = timesPastFeed({ files: [file], stopId: "21260", directionId: 1, after: NOW, now: NOW, have: 0, tripIds: new Set() });
+  const got = timetableTimes({ files: [file], stopId: "21260", directionId: 1, now: NOW, atStop: new Set(), feed: null });
   assert.deepEqual(got, [
     { at: at + 180, trip_id: "4" },
     { at: at + 240, trip_id: "5" },

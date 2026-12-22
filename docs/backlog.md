@@ -19,52 +19,28 @@ them from the repo's root.
 1. **Read the feed's recording:** `node tools/feed-record/read.mjs`
    reports on what `record.mjs` has saved so far (ten routes every 5
    minutes for a day; `record.log` says when it is done). It answers two
-   questions: whether the feed lists a trip from about 45 minutes before
-   its start at every hour, and whether a trip it doesn't list by then
-   ever runs. The next item can be built first and checked against it.
-   Then put the finding in [data.md](data.md), whose "only so far ahead"
-   gives no figure.
-2. **Fill the stop panel's gaps.** A row can leave out a trip between the
-   times it shows: 466 of 1,409 rows on ten routes in one weekday-morning
-   snapshot, 211 of them leaving out a trip already running with a real
-   vehicle. One G1 stop showed 6, 22 and 201 minutes and left out a trip
-   scheduled in 61. The feed's times end about 45 minutes ahead, but
-   `feedReach` (`web/lib/timetable.js`) takes its reach at a stop to be
-   the latest time it gives there, and one trip listed early sets that
-   hours ahead; `timesPastFeed` then adds nothing before it. In
-   `stopRows` (`web/lib/stop.js`), add the timetable's time, marked
-   "sched.", for:
-   - a running trip whose last live time is before its scheduled time at
-     this stop;
-   - a trip the feed doesn't list that starts 45 minutes or more from
-     now.
-
-   Still left out: a trip due to start within 45 minutes, or already
-   started, that the feed doesn't list, since it may not be running; one
-   listed with no times; one with live times past this stop but none at
-   it. `ROW_TIMES` then limits only the times after the row's last live
-   one, so a gap is always filled. `refreshNotRunning`
-   (`web/app/stop.js`) already fetches each route's trips, and has to
-   keep their last times and starts as well as the cancelled ones. Test
-   on route 53's `20261216T221628Z` fixtures: Clarissa & Wayne shows
-   5:19, 5:39 and 6:20 sched. and should gain 5:59. Checks:
-   `node tools/audit/holes.mjs` (fixtures; 65 left out before the fix)
-   and `node tools/audit/rule.mjs 2026-12-22 v202612200 3 17 21 23 47 52
-   53 56 66 G1` (the live snapshot).
-3. **One request for a stop's trips.** `/bus/arrivals` takes
+   questions: whether the feed gives a trip times from about 45 minutes
+   before its start at every hour, and whether a trip with none by then
+   ever runs. The stop panel's rule rests on both: correct `FEED_LEAD`
+   (`web/lib/timetable.js`) if the recording disagrees. Then put the
+   finding in [data.md](data.md), whose "only so far ahead" gives no
+   figure.
+2. **One request for a stop's trips.** `/bus/arrivals` takes
    `&routes=<route_id>,<route_id>` and adds `trips`: each of those
    routes' trips without its stops (`trip_id`, `route_id`,
-   `schedule_relationship`, `vehicle_id`, its last time). It replaces
-   `refreshNotRunning`'s request per route on each poll (14 requests a
+   `schedule_relationship`, `vehicle_id`, and the `stop_sequence` of the
+   last stop with a time, which `lastTimedStops` works out from the
+   stops). It replaces
+   `refreshStopTrips`'s request per route on each poll (14 requests a
    poll at Frankford Transit Center). It only adds to the body, so the
    page now live keeps working. **The user pastes the Worker's bundle in
    before the page that needs it goes live** ([operating.md](operating.md)):
    say so when it is ready. Update [api.md](api.md).
-4. **A stop's map draws only its own routes' detours.** `detourKey`
+3. **A stop's map draws only its own routes' detours.** `detourKey`
    (`web/app/style.js`) is null with a stop open and no route, so every
    route's detours are drawn (magenta lines at Erie & Broad for routes
    that don't stop there). Check a place's map for the same.
-5. **Detours refresh.** phldetours.fyi publishes every 15 minutes; the
+4. **Detours refresh.** phldetours.fyi publishes every 15 minutes; the
    page reads its files once (`loadDetours` in `web/main.js`;
    `checkedStatus` in `web/app/data.js`; `web/app/routefiles.js` holds
    each route's detours). Every 15 minutes while shown, and when a hidden

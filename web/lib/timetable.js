@@ -1,13 +1,19 @@
-// Scheduled times from phldetours.fyi's timetable files, for the stretch
-// past the live feed's reach (docs/design.md, "Live times").
+// Scheduled times from phldetours.fyi's timetable files, where the live
+// feed gives none (docs/design.md, "Live times").
 
-import { visitTime } from "./times.js";
+import { isRunning, visitTime } from "./times.js";
 
 /** How far ahead, in seconds, a scheduled time is shown. */
 export const LOOKAHEAD = 8 * 60 * 60;
 
-/** A stop panel row's times, at most, once scheduled ones are added: they fill a row, never lengthen it. */
+/** A stop panel row's times, at most, unless more than this are live: scheduled ones fill a row, never lengthen it. */
 export const ROW_TIMES = 3;
+
+/**
+ * How long before its start, in seconds, the live feed gives times for a
+ * trip that runs: one with none by then may not run.
+ */
+export const FEED_LEAD = 45 * 60;
 
 /**
  * The least share of the live feed's scheduled visits a route's timetable
@@ -133,19 +139,28 @@ export function joinsFeed(files, visits) {
 }
 
 /**
- * The furthest time the live feed gives at a stop, POSIX seconds, or null
- * when it gives none.
+ * How far along each trip the live feed gives times, for timetableTimes().
  *
- * @param arrivals `/bus/arrivals`'s for the stop, of every route: how far
- *   the feed reaches doesn't depend on the route.
+ * @param trips the Worker's `/bus/routes/<route_id>` trips, of any routes.
+ * @returns a Map from `trip_id` to the `stop_sequence` of the last stop the
+ *   feed gives a time, live or a placeholder's; null for a trip that doesn't
+ *   run, or whose times can't be placed along it. A running trip with no
+ *   times isn't in it: on a route with a detour the feed lists the whole
+ *   day's trips by the stops they skip, which doesn't say when they run.
  */
-export function feedReach(arrivals) {
-  let reach = null;
-  for (const a of Array.isArray(arrivals) ? arrivals : []) {
-    const at = visitTime(a?.status, a?.arrival, a?.departure);
-    if (at !== null && (reach === null || at > reach)) reach = at;
+export function lastTimedStops(trips) {
+  const last = new Map();
+  for (const trip of trips) {
+    if (!isRunning(trip)) {
+      last.set(trip.trip_id, null);
+      continue;
+    }
+    const timed = (Array.isArray(trip.stops) ? trip.stops : []).filter((s) => visitTime(s?.schedule_relationship, s?.arrival, s?.departure) !== null);
+    if (timed.length === 0) continue;
+    const placed = timed.every((s) => Number.isInteger(s.stop_sequence));
+    last.set(trip.trip_id, placed ? Math.max(...timed.map((s) => s.stop_sequence)) : null);
   }
-  return reach;
+  return last;
 }
 
 /**
@@ -195,36 +210,50 @@ export function stopsBefore({ files, trip, before, stopId }) {
   return found;
 }
 
+/** When a timetable trip leaves its first stop, POSIX seconds; null when a row can't be read or the first has no time. */
+function tripStart(stopTimes) {
+  if (stopTimes.length === 0 || !stopTimes.every((row) => isRow(row) && Number.isInteger(row[1]))) return null;
+  const first = stopTimes.reduce((a, b) => (b[1] < a[1] ? b : a));
+  return Number.isFinite(first[3]) ? first[3] : Number.isFinite(first[2]) ? first[2] : null;
+}
+
 /**
- * The scheduled times a stop panel row adds past the live feed's reach.
+ * The scheduled times the timetable has for a stop panel row where the live
+ * feed gives none.
  *
  * @param files readTimetable()'s for the row's route, one per date read.
  * @param stopId and `directionId` the row's.
- * @param after the moment the times start after: the later of now and
- *   feedReach(), since a trip the feed leaves out within its reach may not
- *   run.
  * @param now POSIX seconds.
- * @param have the row's live and scheduled times from the feed.
- * @param tripIds the trips the feed has a visit of at the stop: theirs
- *   come from the feed, even untimed or skipped.
- * @returns `[{at, trip_id}]`, soonest first, at most ROW_TIMES - `have`:
- *   each visit's arrival, else departure, later than `after` and within
- *   LOOKAHEAD of `now`. A visit with no pickup (`pickup_type` 1), or one
- *   unknown or with no time, is left out.
+ * @param atStop the trips the feed has a visit of at the stop: theirs come
+ *   from the feed, even untimed or skipped.
+ * @param feed `{time, last}`: when the feed's trips were made, POSIX
+ *   seconds, and lastTimedStops() of the route's; or null for a route the
+ *   feed doesn't carry, every trip of which is taken to run.
+ * @returns `[{at, trip_id}]`, soonest first: each visit's arrival, else
+ *   departure, later than `now` and within LOOKAHEAD of it. With a feed,
+ *   only a visit past the last stop the feed times on its trip, or one of a
+ *   trip the feed gives no times that starts FEED_LEAD or more after
+ *   `feed.time`. A visit with no pickup (`pickup_type` 1), or one unknown
+ *   or with no time, is left out.
  */
-export function timesPastFeed({ files, stopId, directionId, after, now, have, tripIds }) {
-  const room = ROW_TIMES - have;
-  if (room <= 0) return [];
+export function timetableTimes({ files, stopId, directionId, now, atStop, feed }) {
+  const comes = (tripId, trip, row) => {
+    if (feed === null) return true;
+    const last = feed.last.get(tripId);
+    if (last !== undefined) return last !== null && row[1] > last;
+    const start = tripStart(trip.stop_times);
+    return start !== null && start >= feed.time + FEED_LEAD;
+  };
   const times = [];
   for (const file of files) {
     for (const [tripId, trip] of file) {
-      if (trip.direction_id !== directionId || tripIds.has(tripId)) continue;
+      if (trip.direction_id !== directionId || atStop.has(tripId)) continue;
       for (const row of trip.stop_times) {
         if (!isRow(row) || row[0] !== stopId || !PICKUP.has(row[4])) continue;
         const at = Number.isFinite(row[2]) ? row[2] : Number.isFinite(row[3]) ? row[3] : null;
-        if (at !== null && at > after && at <= now + LOOKAHEAD) times.push({ at, trip_id: tripId });
+        if (at !== null && at > now && at <= now + LOOKAHEAD && comes(tripId, trip, row)) times.push({ at, trip_id: tripId });
       }
     }
   }
-  return times.sort((a, b) => a.at - b.at || (a.trip_id < b.trip_id ? -1 : 1)).slice(0, room);
+  return times.sort((a, b) => a.at - b.at || (a.trip_id < b.trip_id ? -1 : 1));
 }

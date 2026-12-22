@@ -4,7 +4,8 @@ import { positionOf } from "../lib/directions.js";
 import { withDirection, withRoute } from "../lib/route.js";
 import { NO_LIVE_DATA, rowDisplay, stopNotices, stopRouteKeys, stopRows, withStop } from "../lib/stop.js";
 import { stopFrame, stopVehicleIds } from "../lib/stopmap.js";
-import { ageLabel, isRunning } from "../lib/times.js";
+import { ageLabel } from "../lib/times.js";
+import { lastTimedStops } from "../lib/timetable.js";
 import { showStopPanel } from "../ui/stop.js";
 import { loadArrivals, loadRouteTrips, loadStops } from "./data.js";
 import { fitPanels, map, moveToFrame } from "./map.js";
@@ -43,17 +44,17 @@ export function loadStopRoutes() {
 }
 
 /**
- * stopRows()'s `timetables` and `notRunning` at the open stop: a route in
- * the live feed gets its timetable once its trips that don't run are known.
+ * stopRows()'s `timetables` and `feed` at the open stop: a route in the
+ * live feed gets its timetable once its trips are known.
  */
 function stopTimetables(keys, now) {
-  const fetched = state.stopNotRunning?.stopId === state.stopId ? state.stopNotRunning : null;
+  const fetched = state.stopTrips?.stopId === state.stopId ? state.stopTrips : null;
   const ready = keys.filter((key) => NO_LIVE_DATA.has(key) || fetched?.keys.has(key));
-  return { timetables: loadedTimetables(ready, now), notRunning: fetched?.trips ?? new Set() };
+  return { timetables: loadedTimetables(ready, now), feed: fetched?.feed ?? null };
 }
 
-/** Fetch the open stop's routes' trips from the Worker, for those that don't run; then draw the panel. */
-async function refreshNotRunning() {
+/** Fetch the open stop's routes' trips from the Worker, for the timetable's times; then draw the panel. */
+async function refreshStopTrips() {
   const id = state.stopId;
   const all = stopKeys();
   if (all === null) return;
@@ -62,12 +63,14 @@ async function refreshNotRunning() {
   try {
     const bodies = await Promise.all(routeIds.map(loadRouteTrips));
     if (state.stopId !== id) return;
-    const trips = new Set(bodies.flatMap((body) => body.trips.filter((t) => !isRunning(t)).map((t) => t.trip_id)));
-    state.stopNotRunning = { stopId: id, keys: new Set(keys), trips };
+    // The oldest body's time, since a trip missing from any of them is judged by it.
+    const made = bodies.map((body) => body.feed_timestamp).filter((time) => Number.isFinite(time));
+    const time = made.length > 0 ? Math.min(...made) : Date.now() / 1000;
+    state.stopTrips = { stopId: id, keys: new Set(keys), feed: { time, last: lastTimedStops(bodies.flatMap((body) => body.trips)) } };
   } catch (error) {
     console.error(error);
     if (state.stopId !== id) return;
-    state.stopNotRunning = null;
+    state.stopTrips = null;
   }
   showStopLive();
 }
@@ -105,8 +108,8 @@ export function showStopLive() {
   const known = state.stopArrivals !== null && state.stopArrivals.stopId === state.stopId;
   const now = Date.now() / 1000;
   const positioned = new Set(state.vehicles.filter((v) => positionOf(v) !== null).map((v) => v.vehicle_id));
-  // The feed's reach is unknown without its arrivals, so no timetable time can be placed past it.
-  const { timetables, notRunning } = known ? stopTimetables(keys, now) : { timetables: new Map(), notRunning: new Set() };
+  // Without the arrivals, which trips the feed has at the stop isn't known, so no timetable time can be told from theirs.
+  const { timetables, feed } = known ? stopTimetables(keys, now) : { timetables: new Map(), feed: null };
   // Redrawn every second, so a detour starting or ending shows within one.
   const rows = stopRows({
     stopId: state.stopId,
@@ -117,7 +120,7 @@ export function showStopLive() {
     detours: fileDetours,
     arrivals: known ? state.stopArrivals.arrivals : [],
     timetables,
-    notRunning,
+    feed,
     positioned,
     now: new Date(now * 1000),
   });
@@ -176,14 +179,14 @@ export async function refreshArrivals() {
   }
   loadStopRoutes();
   showStopLive();
-  refreshNotRunning();
+  refreshStopTrips();
 }
 
 /** Open the stop named in the address, or close the panel: load what it needs and draw it. */
 export function showStop() {
   state.stopNoticesOpen = new Set();
   state.stopArrivals = null;
-  state.stopNotRunning = null;
+  state.stopTrips = null;
   state.stopVehicles = null;
   state.stopFramed = false;
   state.stopLineRows = null;
@@ -217,7 +220,7 @@ export function showStop() {
       }
       loadStopRoutes();
       showStopLive();
-      refreshNotRunning();
+      refreshStopTrips();
     },
     (error) => {
       console.error(error);

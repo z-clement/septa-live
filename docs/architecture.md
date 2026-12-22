@@ -209,9 +209,10 @@ The map and the panels themselves are checked by eye
 - **The timetable fills in, never overrides:** the live feed's times come
   first, including its trips not yet started ("sched."). phldetours.fyi's
   timetable files, one per route and service date, add scheduled times
-  only past the feed's reach at a stop, only on the stop panel, and only
+  only for visits the feed gives no time (`timetableTimes` in
+  `lib/timetable.js`), only on the stop panel, and only
   for a route whose timetable agrees with the feed's visits (`stop_id` at
-  each `stop_sequence`) and whose cancelled trips are known. The release
+  each `stop_sequence`) and whose trips in the feed are known. The release
   per date is phldetours.fyi's choice, named in `status.json`; a file
   from another release is refused. The contract stays at
   `schema_version` 12, so data from before the timetables has no
