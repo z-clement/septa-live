@@ -72,6 +72,8 @@ export async function createPage(firefox, server) {
      * @param location the rider's `[lon, lat]`, given when the page asks; null has the page told there is none.
      */
     async open(path, { location = null } = {}) {
+      // Leaving a page cancels its requests, which it would log as errors.
+      await page.settled();
       for (const script of preloads) await firefox.send("script.removePreloadScript", { script });
       preloads = [];
       for (const [install, value] of [[installClock, SAVED_AT], [installLocation, location]]) {
