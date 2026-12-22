@@ -17,7 +17,7 @@ import { followVehicle, showVehicleLive, shownOpen } from "./vehicle.js";
 /** When the vehicles last came from the Worker, POSIX seconds; null before they have. */
 let received = null;
 
-/** The direction on view's times and vehicles,and the panels', after their data changes or a second passes. */
+/** The direction on view's times and vehicles, and the panels', after their data changes or a second passes. */
 export function showLive() {
   showTimes();
   showVehiclesOnDiagram();

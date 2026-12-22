@@ -17,7 +17,7 @@ import { fitPadding, fitPanels, map, moveToFrame, reducedMotion, theme } from ".
 import { address } from "./navigation.js";
 import { setTimesFailed } from "./notices.js";
 import { badgeOf } from "./route.js";
-import { fileDetours, fileDirections, fileLines, loadRouteFiles } from "./routefiles.js";
+import { fileDetours, fileDirections, fileLines, loadRouteFiles, routeFilesVersion } from "./routefiles.js";
 import { state } from "./state.js";
 import { showStop, showStopLive, stopPosition } from "./stop.js";
 import { needStops } from "./stops.js";
@@ -219,7 +219,7 @@ export function toggleEarlier() {
  * changes, else only the lines' data is replaced.
  */
 function showVehicleMap() {
-  const from = [state.vehicles, state.keptOpen, state.vehicleTrips, state.routes, fileLines.size, state.stopId];
+  const from = [state.vehicles, state.keptOpen, state.vehicleTrips, state.routes, routeFilesVersion(), state.stopId];
   if (state.vehicleDrawnFrom !== null && from.every((x, i) => x === state.vehicleDrawnFrom[i])) return;
   state.vehicleDrawnFrom = from;
   const vehicle = shownOpen();

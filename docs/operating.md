@@ -33,9 +33,10 @@ so a bundle built from a passing tree is safe to paste.
 In the dashboard's **Logs**, look for:
 
 - 502s: SEPTA's feed was down or didn't decode. They pass on their own;
-  meanwhile the page says "Live vehicles are unavailable right now" (the
-  vehicle positions feed) or "Live times are unavailable right now" (the
-  trip updates feed).
+  meanwhile the page keeps its last answer until it is 2 minutes old,
+  then says "Live vehicles are unavailable right now" (the vehicle
+  positions feed) or "Live times are unavailable right now" (the trip
+  updates feed).
 - 500s: a bug. The log holds the stack trace.
 - "different request context" warnings or hung requests: a feed fetch
   shared between requests outlived the one that started it. Each shared

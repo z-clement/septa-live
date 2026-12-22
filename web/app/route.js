@@ -32,8 +32,10 @@ export function focusRoute() {
 /**
  * Show the route named in the address, or the overview: the route's field,
  * its lines and directions once loaded, and the map fitted to it.
+ *
+ * @param fit false to leave the map where it is.
  */
-export function showFocus() {
+export function showFocus(fit = true) {
   state.routeTrips = null;
   state.routeNoticesOpen = new Set();
   setTimesFailed("route", false);
@@ -46,7 +48,7 @@ export function showFocus() {
   const bounds = routeBounds(route.entry);
   // Under an open stop, the route's view is where closing the stop returns to.
   if (bounds !== null && state.stopId !== null) state.viewBeforeStop = map.cameraForBounds(bounds, { padding: fitPadding() }) ?? state.viewBeforeStop;
-  else if (bounds !== null) map.fitBounds(bounds, { padding: fitPadding() });
+  else if (bounds !== null && fit) map.fitBounds(bounds, { padding: fitPadding() });
   refreshTimes();
   hurryRouteFiles();
   loadFocusFile();

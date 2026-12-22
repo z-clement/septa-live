@@ -85,7 +85,8 @@ function loadFirstRoutes() {
         state.direction = null;
         history.replaceState(null, "", address(withRoute(location.search, null)));
       }
-      showFocus();
+      // On a later try the rider may have moved the map meanwhile, and it stays where they put it.
+      showFocus(!state.movedByHand);
       showSearch();
       loadStopRoutes();
       loadPlaceRoutes();

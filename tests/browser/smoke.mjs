@@ -9,6 +9,8 @@ import { MARKS_SOURCE } from "../../web/lib/detours.js";
 import { NEARBY_PLATES_SOURCE } from "../../web/lib/nearby.js";
 import { ROUTE_SOURCE } from "../../web/lib/route.js";
 import { VEHICLES_SOURCE } from "../../web/lib/capsule.js";
+import { STOP_LINES_SOURCE } from "../../web/lib/stopmap.js";
+import { VEHICLE_LINES_SOURCE } from "../../web/lib/vehiclemap.js";
 import { startFirefox } from "./firefox.mjs";
 import { createPage } from "./page.mjs";
 import { startServer } from "./server.mjs";
@@ -252,6 +254,101 @@ const CASES = {
       await page.waitForText(...loaded);
       assert.deepEqual(await page.texts("#notice"), []);
     }
+  },
+
+  async "a route opened again after its file failed"(page, server) {
+    page.allowErrors(/HTTP 503/);
+    server.fail("/data/routes/bus-56.json");
+    await page.open("/");
+    await page.click('#routes [data-route="bus-56"]');
+    await page.waitForText("#notice", "This route's line is unavailable right now.");
+    server.restore("/data/routes/bus-56.json");
+    await page.click("#route-clear");
+    // The rider has asked, so it isn't kept waiting.
+    await page.click('#routes [data-route="bus-56"]');
+    await page.waitForText("#route-detours .detour-notice", /^Westbound detour/);
+  },
+
+  async "a route's line, from a file that loads on a later try"(page, server) {
+    page.allowErrors(/HTTP 503/);
+    const openG1 = async () => {
+      await page.click("#nearby .nearby-offer");
+      await page.click('#nearby [data-route="bus-G1"] .nearby-toggle');
+    };
+    // Followed from 7 seconds in, so its file comes between two polls of the vehicles.
+    const follow = async () => {
+      await page.advance(7 * SECOND);
+      await page.evaluate(() => {
+        history.pushState(null, "", "?vehicle=7350");
+        dispatchEvent(new PopStateEvent("popstate"));
+      });
+      await page.waitForText("#vehicle-panel .vehicle-title", "Direction unavailable right now");
+    };
+    for (const [path, start, key, source] of [
+      ["/?stop=21260", null, "bus-56", STOP_LINES_SOURCE],
+      ["/?place=21260", null, "bus-56", STOP_LINES_SOURCE],
+      ["/", openG1, "bus-G1", STOP_LINES_SOURCE],
+      ["/", follow, "bus-56", VEHICLE_LINES_SOURCE],
+    ]) {
+      server.fail(`/data/routes/${key}.json`);
+      await page.open(path, { location: GIRARD_11TH });
+      await start?.();
+      await page.settled();
+      const without = (await page.features(source)).length;
+      server.restore(`/data/routes/${key}.json`);
+      await page.advance(30 * SECOND);
+      const lines = (await page.features(source)).length;
+      assert.ok(lines > without, `${path} ${key}: ${without} lines without its file, ${lines} with it`);
+    }
+  },
+
+  async "a later try leaves the rider's place alone"(page, server) {
+    page.allowErrors(/HTTP 503/);
+    const nearYou = () => page.click("#nearby .nearby-offer");
+    const moved = [-75.2, 39.95];
+    for (const [path, start, file, loaded] of [
+      ["/?stop=21260", null, "/data/stops.geojson", ["#stop-panel .panel-name", "Erie Av & Broad St"]],
+      ["/?place=21260", null, "/data/stops.geojson", ["#place-panel .panel-name", "Erie Av & Broad St"]],
+      ["/?route=bus-56", null, "/data/routes.json", ["#route-name", "23rd-Venango to Torresdale-Cottman"]],
+      ["/", nearYou, "/data/stops.geojson", ["#nearby .nearby-line .time-value", TIME]],
+    ]) {
+      server.fail(file);
+      await page.open(path, { location: GIRARD_11TH });
+      await start?.();
+      await page.settled();
+      await page.evaluate((to) => window.standInMap.moveByHand(to), moved);
+      server.restore(file);
+      await page.advance(30 * SECOND);
+      await page.waitForText(...loaded);
+      assert.deepEqual(await page.evaluate(() => window.standInMap.getCenter()), { lng: moved[0], lat: moved[1] }, path);
+    }
+
+    // The sheet too: a route's file that comes under an open vehicle doesn't scroll the vehicle's stops.
+    server.fail("/data/routes/bus-56.json");
+    await page.open("/?route=bus-56&vehicle=7350");
+    await page.waitForText("#vehicle-panel .trip-stops .time-value", TIME);
+    await page.settled();
+    const scrolled = () => page.evaluate(() => document.getElementById("sheet-body").scrollTop);
+    await page.evaluate(() => (document.getElementById("sheet-body").scrollTop = 200));
+    assert.equal(await scrolled(), 200);
+    server.restore("/data/routes/bus-56.json");
+    await page.advance(30 * SECOND);
+    await page.waitForText("#vehicle-panel .vehicle-title", "To Torresdale-Cottman");
+    assert.equal(await scrolled(), 200);
+  },
+
+  async "a route dropped while Near you lists it"(page, server) {
+    page.allowErrors(/HTTP 404/);
+    await page.open("/", { location: GIRARD_11TH });
+    await page.click("#nearby .nearby-offer");
+    await page.waitForText("#nearby .nearby-line .time-value", TIME);
+    await page.settled();
+    await publishWithout(server, "bus-G1");
+    server.answer("/data/routes.json", (await server.fixture("/data/routes.json")).filter((route) => route.key !== "bus-G1"));
+    server.fail("/data/routes/bus-G1.json", 404);
+    await page.setHidden(true);
+    await page.setHidden(false);
+    assert.deepEqual(await page.texts("#notice"), []);
   },
 
   async "stops that load on a later try"(page, server) {

@@ -14,6 +14,7 @@ class StandInMap {
     this.center = { lng: center[0], lat: center[1] };
     this.zoom = zoom;
     this.padding = { top: 0, right: 0, bottom: 0, left: 0 };
+    this.listeners = [];
     this.images = new Set();
     /** How often each source's data has been replaced, by id. */
     this.replaced = new Map();
@@ -21,6 +22,12 @@ class StandInMap {
     this.keyboard = { disableRotation() {} };
     this.setStyle(style);
     window.standInMap = this;
+  }
+
+  /** Move the centre to `[lon, lat]` as a rider's hand does: the only event a test can have the page hear. */
+  moveByHand([lng, lat]) {
+    for (const { type, run } of this.listeners) if (type === "movestart") run({ originalEvent: {} });
+    this.center = { lng, lat };
   }
 
   setStyle(style) {
@@ -78,7 +85,7 @@ class StandInMap {
   addImage(id) { this.images.add(id); }
   isMoving() { return false; }
   queryRenderedFeatures() { return []; }
-  on() {}
+  on(type, run) { this.listeners.push({ type, run }); }
   panBy() {}
   resize() {}
   setLayoutProperty() {}

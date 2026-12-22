@@ -18,6 +18,10 @@ export const fileDirections = new Map();
 export const fileDetours = new Map();
 /** The settled route files' lines (routeLines) by key, for stopLines: null when the file can't be read. */
 export const fileLines = new Map();
+/** How many times the three above have changed. */
+let changes = 0;
+/** A number that differs once any route's file has given something new, for work done only when it has. */
+export const routeFilesVersion = () => changes;
 /** The keys whose file couldn't be read again, so what it gave before may be out of date. */
 const unread = new Set();
 
@@ -57,21 +61,25 @@ export function loadRouteFiles(keys) {
 function settle(key, loading, loaded) {
   // Forgotten while it loaded, so it may be older than what is held.
   if (files.latest(key) !== loading && fileDirections.has(key)) return;
-  const had = (fileDirections.get(key) ?? null) !== null;
-  if (loaded === null && had) unread.add(key);
+  const first = !fileDirections.has(key);
+  const had = !first && fileDirections.get(key) !== null;
+  // A route that is no longer published has no file, nor any detours to be out of date.
+  if (loaded === null && had && state.routes?.some((r) => r.key === key)) unread.add(key);
   else unread.delete(key);
   setNotice(DETOURS_MAY_BE_OLD, unread.size > 0);
-  if (loaded === null && fileDirections.has(key)) return;
+  if (loaded === null && !first) return;
   fileDirections.set(key, loaded?.directions ?? null);
   fileLines.set(key, loaded?.lines ?? null);
   if (loaded !== null) fileDetours.set(key, loaded.routeDetours);
+  changes++;
   showFocusFile();
   showStopLive();
   showPlaceLive();
   showVehicleLive();
   showNearbyLive();
-  // The line of the route opened in Near you is part of the map's style.
-  if (key === state.nearbyOpen) redraw();
+  // The lines a stop, a place or Near you's open route shows are part of the map's style. A stop's and a place's first ones wait for every file, and draw themselves.
+  const drawn = [...(state.stopLineRows ?? []), ...(state.placeLineRows ?? [])].some((row) => row.key === key);
+  if (key === state.nearbyOpen || (drawn && !first)) redraw();
   // Near you waits for every file before its first times, and a file that comes late adds stops; else times come with each poll.
   if (!had && nearbyListed().some((r) => r.key === key)) refreshNearbyArrivals();
 }

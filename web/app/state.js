@@ -27,6 +27,9 @@ export const state = {
   /** Whether CAPSULE_FONT has loaded, or failed to: capsules and plates are measured in it, so none is drawn before. */
   fontReady: false,
 
+  /** Whether the rider has moved the map since the page opened. */
+  movedByHand: false,
+
   // The route on view.
 
   /** The key of the route on view, from the address; null for the overview. */
@@ -84,7 +87,7 @@ export const state = {
   placePushed: false,
   /** The Worker's last arrivals at the place's stops (`{ids, received, feed_timestamp, arrivals}`); null until they come, or once they are cleared as old (staysShown). */
   placeArrivals: null,
-  /** Whether the map has been framed on the open place. */
+  /** Whether the map has been framed on the open place, or the rider moved it first: either way it isn't framed again. */
   placeFramed: false,
   /** Whether the place panel holds its stops, so the sheet can be fitted to it. */
   placeFits: false,

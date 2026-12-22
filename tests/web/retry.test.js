@@ -94,14 +94,18 @@ test("a load that fails for want of another file waits as long as that one, and 
   assert.deepEqual(failures, ["HTTP 503"]);
 });
 
-test("hurry() ends the waits, not the doubling", async () => {
+test("hurry() ends the waits and their doubling, so a rider's tries don't put off the next", async () => {
   const { kept, clock, queue, load } = harness();
-  queue.push(new Error("HTTP 503"), new Error("HTTP 503"));
+  queue.push(new Error("HTTP 503"), new Error("HTTP 503"), new Error("HTTP 503"), "stops");
   await outcome(kept.ask("stops.geojson", load));
-  kept.hurry();
-  await outcome(kept.ask("stops.geojson", load));
-  clock.now += 30 * SECOND;
+  for (let i = 0; i < 2; i++) {
+    kept.hurry();
+    assert.deepEqual(await outcome(kept.ask("stops.geojson", load)), { error: "HTTP 503" });
+  }
+  clock.now += 30 * SECOND - 1;
   assert.equal(kept.ask("stops.geojson", load), null);
+  clock.now += 1;
+  assert.deepEqual(await outcome(kept.ask("stops.geojson", load)), { value: "stops" });
 });
 
 test("a value set is held, and forget() has everything loaded again", async () => {

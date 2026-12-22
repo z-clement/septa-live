@@ -6,6 +6,7 @@ import { NEARBY_PLATES_LAYER, RIDER_CASING, RIDER_RADIUS, RIDER_RING, centredOn 
 import { setSearchOpen } from "../ui/search.js";
 import { centreOn, map } from "./map.js";
 import { locate, nearbyShown } from "./nearby.js";
+import { placeOnTop } from "./place.js";
 import { searchBack } from "./search.js";
 import { state } from "./state.js";
 import { openStop } from "./stop.js";
@@ -22,10 +23,12 @@ let followControl;
 
 /** Listen for the rider's moves and taps on the map, and add the locate and follow buttons. */
 export function setUpMapControls() {
-  // A map the rider has moved stays where they put it: the stop's framing would undo their move.
+  // A map the rider has moved stays where they put it: a framing would undo their move.
   map.on("movestart", (e) => {
     if (e.originalEvent === undefined) return;
+    state.movedByHand = true;
     state.centreOnFix = false;
+    if (placeOnTop()) state.placeFramed = true;
     if (state.stopId !== null) state.stopFramed = true;
     if (state.vehicleId !== null) state.vehicleFramed = true;
     if (nearbyShown()) state.nearbyFramed = true;

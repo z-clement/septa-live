@@ -1,6 +1,8 @@
 // The notices under the map: one for each kind of data that can't be fetched.
 
-const ROUTE_DATA_UNAVAILABLE ="Route data is unavailable right now.";
+import { setText } from "../ui/dom.js";
+
+const ROUTE_DATA_UNAVAILABLE = "Route data is unavailable right now.";
 export const ROUTE_LINE_UNAVAILABLE = "This route's line is unavailable right now.";
 export const DETOURS_MAY_BE_OLD = "Some detours may be out of date.";
 export const VEHICLES_UNAVAILABLE = "Live vehicles are unavailable right now.";
@@ -12,7 +14,8 @@ export function setNotice(text, shown) {
   if (shown) notices.add(text);
   else notices.delete(text);
   const notice = document.getElementById("notice");
-  notice.textContent = [...notices].join("\n");
+  // Written only when it differs, since a screen reader may say it again each time.
+  setText(notice, [...notices].join("\n"));
   notice.hidden = notices.size === 0;
 }
 

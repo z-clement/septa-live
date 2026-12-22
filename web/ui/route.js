@@ -229,8 +229,8 @@ export function showDirections(view) {
   } else {
     section.append(directionSwitch(directions, onView), stopsHead(), stopDiagram(onView.stops));
   }
-  // A new list opens at its head, not where the last one was scrolled to.
-  document.getElementById("sheet-body").scrollTop = 0;
+  // A new list opens at its head, not where the last one was scrolled to; under an open panel, the scroll is the panel's.
+  if (section.checkVisibility()) document.getElementById("sheet-body").scrollTop = 0;
 }
 
 /**

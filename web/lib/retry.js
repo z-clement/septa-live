@@ -66,9 +66,13 @@ export function createKept({ now, onFailure }) {
       held.set(name, { loading: Promise.resolve(value), failures: 0, retryAt: null });
     },
 
-    /** End every wait, so what failed is tried the next time it is asked for: for a rider who has just asked. */
+    /** End every wait and its doubling, so what failed is tried the next time it is asked for: for a rider who has just asked. */
     hurry() {
-      for (const entry of held.values()) if (entry.retryAt !== null) entry.retryAt = now();
+      for (const entry of held.values()) {
+        if (entry.retryAt === null) continue;
+        entry.retryAt = now();
+        entry.failures = 0;
+      }
     },
 
     /** Forget everything, so each is loaded the next time it is asked for. */

@@ -180,7 +180,9 @@ A file from phldetours.fyi that fails to load is tried again on the first
 15-second poll 30 seconds or more later, then after a wait that doubles
 with each failure, up to 15 minutes (`createKept` in `lib/retry.js`). A
 file that failed only because `status.json` did waits as long as that
-one. The notice goes once the file is in.
+one, and a rider who opens what needs the file, or taps "Try again", ends
+the wait. The notice goes once the file is in. `network.geojson` is the
+exception: MapLibre fetches it, and it isn't tried again.
 
 In a browser without WebGL2 MapLibre can't draw, and nothing on the page
 works without its map, so a message takes the whole page's place
