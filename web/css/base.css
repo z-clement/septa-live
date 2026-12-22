@@ -94,6 +94,18 @@ body {
   font-weight: 500;
 }
 
+/* In place of the page, in a browser that can't draw the map. */
+.no-map {
+  box-sizing: border-box;
+  display: grid;
+  place-content: center;
+  height: 100%;
+  max-width: 36em;
+  margin: 0 auto;
+  padding: 24px;
+  line-height: 1.4;
+}
+
 #map {
   position: absolute;
   inset: 0 0 var(--sheet-rest) 0;

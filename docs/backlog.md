@@ -25,8 +25,6 @@ phldetours.fyi's files, on `/bus/vehicles`, or on the font
 with `page.allowErrors()`; and a missing WebGL2 by a map stand-in
 (`tests/browser/map.mjs`) that throws when made.
 
-5. **A message without WebGL2.** `createMap` (`web/app/map.js`) throws,
-   which stops `main.js` and leaves the page blank.
 6. **Near you redraws only on a change.** `showNearbyLive`
    (`web/app/nearby.js`) calls `setData` on the plates every second
    though nothing has changed.

@@ -182,6 +182,10 @@ with each failure, up to 15 minutes (`createKept` in `lib/retry.js`). A
 file that failed only because `status.json` did waits as long as that
 one. The notice goes once the file is in.
 
+In a browser without WebGL2 MapLibre can't draw, and nothing on the page
+works without its map, so a message takes the whole page's place
+(`ui/nomap.js`).
+
 ### Layouts
 
 One page, three layouts, by width (`css/layouts.css`, and `WIDE` in

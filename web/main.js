@@ -6,6 +6,7 @@ import { NEARBY_PLATES_SOURCE } from "./lib/nearby.js";
 import { withRoute } from "./lib/route.js";
 import { routeGroups } from "./lib/routes.js";
 import { setUpNearby } from "./ui/nearby.js";
+import { showNoMap } from "./ui/nomap.js";
 import { setUpPlacePanel } from "./ui/place.js";
 import { setUpDirections, setUpRouteDetours } from "./ui/route.js";
 import { setUpRoutes, showRoutes } from "./ui/routes.js";
@@ -42,7 +43,14 @@ import { retryStops } from "./app/stops.js";
 import { redraw, refreshDetours, refreshVehicles } from "./app/style.js";
 import { openVehicle, pickStop, refreshVehicleTrips, showVehicle, showVehicleLive, toggleEarlier, toggleVehicleNotice, vehicleBack } from "./app/vehicle.js";
 
-createMap();
+try {
+  createMap();
+} catch (error) {
+  // MapLibre's name for a browser without WebGL2.
+  if (error.name === "GPUInitializationError") showNoMap();
+  // Nothing after this works without the map, so the page's start ends here.
+  throw error;
+}
 setUpMapControls();
 setUpNearbyMap();
 

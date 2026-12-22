@@ -34,6 +34,15 @@ const CASES = {
     await page.waitForFeatures(MARKS_SOURCE);
   },
 
+  async "a browser without WebGL2"(page, server) {
+    const refused = `Object.assign(new Error("WebGL2 is required"), { name: "GPUInitializationError" })`;
+    server.answer("/vendor/maplibre-gl-6.22.0/maplibre-gl.mjs", `export class Map { constructor() { throw ${refused}; } }`);
+    page.allowErrors(/WebGL2 is required/);
+    await page.open("/");
+    await page.waitForText("body", "The map can't be drawn: this browser has WebGL2 turned off or doesn't support it.");
+    assert.deepEqual(await page.texts("button, section"), []);
+  },
+
   async "vehicles without the marks' font"(page, server) {
     server.fail("/vendor/barlow-condensed-5.3.1/barlow-condensed-latin-700-normal.woff2");
     page.allowErrors(/font|NetworkError|network error/i);
