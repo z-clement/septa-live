@@ -27,6 +27,12 @@ export const routeFilesVersion = () => changes;
 /** The keys whose file couldn't be read again, so what it gave before may be out of date. */
 const unread = new Set();
 
+/** What to call when a file settles (onRouteFile()). */
+const listeners = [];
+
+/** Have `run` called each time a route's file gives something new, or first can't be read. */
+export const onRouteFile = (run) => listeners.push(run);
+
 /**
  * Have each route's file read again the next time it is asked for; until
  * that settles, what it gave stays. One that had failed is read again now,
@@ -81,6 +87,7 @@ function settle(key, loading, loaded) {
   showNearbyLive();
   showDetourListFile(key);
   showDetourPlaceLive();
+  for (const run of listeners) run();
   // The lines a stop, a place or Near you's open route shows are part of the map's style. A stop's and a place's first ones wait for every file, and draw themselves.
   const drawn = [...(state.stopLineRows ?? []), ...(state.placeLineRows ?? [])].some((row) => row.key === key);
   if (key === state.nearbyOpen || (drawn && !first)) redraw();

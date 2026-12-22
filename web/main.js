@@ -11,6 +11,7 @@ import { showNoMap } from "./ui/nomap.js";
 import { setUpPlacePanel } from "./ui/place.js";
 import { setUpDirections, setUpRouteDetours } from "./ui/route.js";
 import { setUpRoutes, showRoutes } from "./ui/routes.js";
+import { setUpSavedPlates } from "./ui/saved.js";
 import { setSearchOpen, setUpSearch } from "./ui/search.js";
 import { setUpSheet } from "./ui/sheet.js";
 import { setUpStopPanel } from "./ui/stop.js";
@@ -39,7 +40,7 @@ import { loadPlaceRoutes, placeBack, refreshPlaceArrivals, showPlaceLive, showPl
 import { checkPublished, showDetoursAge } from "./app/published.js";
 import { focusRoute, openDirection, openRoute, refreshTimes, showDiagramDetours, showFocus, showNoticeOnDiagram, showRouteNotices, showVehiclesOnDiagram, toggleRouteNotice } from "./app/route.js";
 import { retryRouteFiles } from "./app/routefiles.js";
-import { setUpSaved, toggleFocusRoute, toggleOpenStop } from "./app/saved.js";
+import { loadSavedRoutes, refreshSavedArrivals, removeSaved, setUpSaved, showSaved, showSavedLive, toggleFocusRoute, toggleOpenStop, toggleSavedFold } from "./app/saved.js";
 import { loadPlaces, openSearch, pickPlace, pickResult, searchBack, showSearch } from "./app/search.js";
 import { state } from "./app/state.js";
 import { loadStopRoutes, openStop, openStopRow, refreshArrivals, showStop, showStopLive, stopBack, stopKeys, toggleStopNotice } from "./app/stop.js";
@@ -68,6 +69,7 @@ setUpStopPanel({ onClose: closeToOverview, onStopBack: () => closeKeepingFocus(s
 setUpPlacePanel({ onClose: closeToOverview, onPlaceBack: () => closeKeepingFocus(placeBack), onNearbyFollow: openNearbyFollow, onStop: openStop });
 setUpVehiclePanel({ onClose: closeToOverview, onVehicleBack: () => closeKeepingFocus(vehicleBack), onStopPick: pickStop, onEarlier: toggleEarlier, onNotice: toggleVehicleNotice });
 setUpNearby({ onNearby: locate, onNearbyFollow: openNearbyFollow, onStop: openStop, onNearbyOpen: toggleNearby });
+setUpSavedPlates({ onStop: openStop, onRoute: openRoute, onFold: toggleSavedFold, onRemove: removeSaved });
 
 setUpSearch({
   onOpen: openSearch,
@@ -99,12 +101,14 @@ function loadFirstRoutes() {
       loadStopRoutes();
       loadPlaceRoutes();
       loadNearbyRoutes();
+      loadSavedRoutes();
       // The stop's arrivals were asked for before its routes could be named, so they came without their trips.
       if (stopKeys() !== null) refreshArrivals();
       showStopLive();
       showPlaceLive();
       showVehicleLive();
       showNearbyLive();
+      showSavedLive();
       showDetourListView();
       showDetourPlaceLive();
     },
@@ -144,8 +148,10 @@ everyWhileShown(() => {
   refreshArrivals();
   refreshPlaceArrivals();
   refreshNearbyArrivals();
+  refreshSavedArrivals();
   refreshVehicleTrips();
 }, POLL_MS);
+showSaved();
 showStop();
 showPlaceView();
 showVehicle();
@@ -175,6 +181,7 @@ everyWhileShown(showDetoursAge, DETOUR_CHECK_MS);
 showDetoursAge();
 // Every second, so the data's age, each countdown and an old position are never a step behind the clock.
 everyWhileShown(showLive, 1000);
+everyWhileShown(showSavedLive, 1000);
 
 poll();
 everyWhileShown(poll, POLL_MS);

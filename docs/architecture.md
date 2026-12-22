@@ -64,7 +64,7 @@ Each feature has a module of the same name in each layer:
 | Detours now | `detourlist.js` | `detourlist.js` | `detourlist.js` |
 | a detour's place | `detourplace.js` | `detourplace.js` | `detourplace.js` |
 | search | `search.js` | `search.js` | `search.js` |
-| what is saved | `saved.js` | `saved.js` | `star.js` |
+| what is saved | `saved.js` | `saved.js` | `saved.js`, `star.js` |
 
 - **`lib/`** modules are pure functions of their arguments: phldetours.fyi's
   files, the Worker's bodies, a time. They return plain data (rows, labels,
@@ -110,6 +110,10 @@ The rest of `app/` serves every feature:
 
 `main.js` calls each module's setup in order, wires each `ui/` panel's
 callbacks to `app/`, and starts the loads and the timers.
+
+Only `main.js` imports `app/saved.js`, which hears of what has loaded
+through `stops.js`'s `onStops()` and `routefiles.js`'s `onRouteFile()`.
+The other views are called by those two directly.
 
 ### State
 

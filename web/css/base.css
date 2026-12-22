@@ -55,9 +55,10 @@
   --field-edge: inset 0 0 0 1px var(--field-stroke), inset 0 0 0 3.5px var(--field), inset 0 0 0 4.5px var(--field-stroke);
   /* Dark mode edges the badges, so a near-black one doesn't sink into the sheet. */
   --badge-edge: transparent;
-  /* The sheet's heights on a phone (a peek, resting, nearly full), and the panel's width on a wide screen. */
+  /* The sheet's heights on a phone (a peek, resting, which fitSheet() in ui/sheet.js fits to a panel, and nearly full), and the panel's width on a wide screen. */
   --sheet-peek: 104px;
-  --sheet-rest: 40dvh;
+  --sheet-usual: 40dvh;
+  --sheet-rest: var(--sheet-usual);
   --sheet-full: 88dvh;
   --panel: clamp(360px, 30vw, 440px);
 }

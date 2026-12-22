@@ -39,7 +39,7 @@ export const setRouteDataFailed = routeData.set;
 
 const times = sharedNotice(TIMES_UNAVAILABLE);
 
-/** Note whether `source`'s live times failed: "route" (a route's trips), "stop" (a stop's arrivals), "place" (a place's stops'), "nearby" (the stops near the rider's), "vehicle" (a vehicle's trips). */
+/** Note whether `source`'s live times failed: "route" (a route's trips), "stop" (a stop's arrivals), "place" (a place's stops'), "nearby" (the stops near the rider's), "saved" (the saved stops'), "vehicle" (a vehicle's trips). */
 export const setTimesFailed = times.set;
 
 /** Whether `source`'s times last failed to fetch. */

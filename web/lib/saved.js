@@ -1,5 +1,8 @@
-// The stops and routes the rider has saved, as the browser stores them
-// (docs/design.md, "Saved stops and routes").
+// The stops and routes the rider has saved: as the browser stores them, and
+// what their plates say (docs/design.md, "Saved stops and routes").
+
+import { listedOnce, routeBadge } from "./routes.js";
+import { rowDisplay } from "./stop.js";
 
 /** The `localStorage` key they are stored under. */
 export const SAVED_KEY = "saved";
@@ -50,4 +53,70 @@ export const isSaved = (saved, kind, id) => (saved === null ? null : saved[kind]
  */
 export function withToggled(saved, kind, { id, name }) {
   return { ...saved, [kind]: isSaved(saved, kind, id) ? saved[kind].filter((entry) => entry.id !== id) : [...saved[kind], { id, name }] };
+}
+
+/** How many saved stops show before the rest fold behind a row. */
+export const FOLDED_STOPS = 2;
+/** How many routes a stop's plate has room to give a time each. */
+const PLATE_ROUTES = 2;
+/** How many badges it has room for beside one reason they share. */
+const PLATE_ALIKE = 4;
+
+/**
+ * What a saved stop's plate says of its times: each route once, with the
+ * next time it has there. A route that doesn't serve the stop now comes
+ * first, since the rider may be on the way to it; then the soonest.
+ *
+ * @param rows stopRows()'s at the stop.
+ * @param now POSIX seconds.
+ * @param timesKnown whether the stop's arrivals have come, as rowDisplay() takes it.
+ * @returns `{way, chips, more}`: `way` the direction every row runs, or
+ *   null when they differ or one isn't known; `chips` as `[{badges, time,
+ *   reason, detour}]`, `badges` routeBadge()'s, `time` `{value, unit, dot,
+ *   scheduled}` or null, `reason` why there is none or null, and `detour`
+ *   whether one skips the stop; one badge each, unless no route has a
+ *   time and all say the same, which is then said once; `more` how many
+ *   routes there wasn't room for.
+ */
+export function savedStopTimes(rows, now, timesKnown) {
+  const byRoute = new Map();
+  for (const row of rows) if (!byRoute.has(row.key)) byRoute.set(row.key, row);
+  const unserved = (row) => row.state === "not-served";
+  const routes = [...byRoute.values()];
+  const chips = [...routes.filter(unserved), ...routes.filter((row) => !unserved(row))].map((row) => {
+    const { next, reason } = rowDisplay(row, now, timesKnown);
+    return {
+      badges: [row.badge],
+      time: next === null ? null : { value: next.value, unit: next.unit, dot: next.follow !== null, scheduled: next.scheduled },
+      // A line in neither live feed can have times in its timetable, which the stop's panel reads.
+      reason: reason === null ? null : unserved(row) ? "Not served" : "No live time",
+      detour: row.detours.length > 0,
+    };
+  });
+  const [first] = chips;
+  const alike = chips.length > 1 && chips.every((c) => c.time === null && c.reason === first.reason && c.detour === first.detour);
+  const shown = alike ? [{ ...first, badges: chips.slice(0, PLATE_ALIKE).flatMap((c) => c.badges) }] : chips.slice(0, PLATE_ROUTES);
+  const ways = new Set(rows.map((row) => row.name));
+  return {
+    way: ways.size === 1 ? [...ways][0] : null,
+    chips: shown,
+    more: chips.length - shown.flatMap((c) => c.badges).length,
+  };
+}
+
+/**
+ * The saved routes as badges, and those routes.json no longer lists.
+ *
+ * @param saved savedFrom()'s `routes`.
+ * @param routes phldetours.fyi's `routes.json`, or null until it is loaded:
+ *   the badges then have the saved names and no colours, and none is gone.
+ * @returns `{badges, gone}`: routeBadge()'s, and savedFrom()'s entries. One
+ *   listed twice, or with no label, is in neither: it can't be shown, but
+ *   it isn't gone.
+ */
+export function savedRoutes(saved, routes) {
+  if (routes === null) return { badges: saved.map(({ id, name }) => ({ key: id, label: name ?? "?", color: null, text_color: null, faded: false })), gone: [] };
+  const listed = new Map(listedOnce(routes).map((r) => [r.key, routeBadge(r)]));
+  const keys = new Set(routes.map((r) => r.key));
+  return { badges: saved.map(({ id }) => listed.get(id) ?? null).filter((badge) => badge !== null), gone: saved.filter(({ id }) => !keys.has(id)) };
 }

@@ -43,14 +43,16 @@ shown as unknown rather than guessed.
 Curbside has no accounts, cookies or analytics. The only thing it keeps
 between visits is what you save.
 
-- **Your saved stops and routes** are saved only on your device, in this
-  browser. To remove one, tap its star again; to remove them all, clear
-  this site's data in the browser's settings.
+- **Your saved stops and routes** are kept only on your device, in this
+  browser. The list is sent nowhere, but the page asks the Worker for the
+  next times at the saved stops it shows, each time you open it and while
+  it is open. To remove one, tap its star again; to remove them all,
+  clear this site's data in the browser's settings.
 - **Your location,** when you allow it, stays in your browser. The stops
   near you are worked out there, and the location itself is sent
   nowhere.
 - **The page's requests still say roughly where you are:** it asks the
-  Worker, on Cloudflare, for times at the stops near you, and
+  Worker, on Cloudflare, for times at the stops near you or saved, and
   OpenFreeMap for the map's tiles around you. Each request, like any on
   the web, carries your IP address. GitHub Pages serves the page, and
   phldetours.fyi its routes and stops. SEPTA sees none of these: the

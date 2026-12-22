@@ -135,12 +135,14 @@ export function moveToFrame(frame, margin = 0, motion = {}) {
   map.fitBounds(frame.bounds, { padding, maxZoom: frame.maxZoom - out, ...motion });
 }
 
-/** Fit the sheet to the panel on top, once it holds its rows or a note, and give the map the rest. */
+/** Fit the sheet to the panel on top, once it holds its rows or a note, or to the overview when it shows what is saved, and give the map the rest. */
 export function fitPanels() {
+  const saved = state.saved !== null && state.saved.stops.length + state.saved.routes.length > 0;
   const id = state.detourId !== null ? (state.detourFits ? "detour-panel" : null)
     : state.vehicleId !== null ? (state.vehicleFits ? "vehicle-panel" : null)
     : state.stopId !== null ? (state.stopFits ? "stop-panel" : null)
-    : state.placeIds !== null && state.placeFits ? "place-panel" : null;
+    : state.placeIds !== null ? (state.placeFits ? "place-panel" : null)
+    : state.focus === null && !state.detourListOpen && saved ? "overview" : null;
   if (!fitSheet(id)) return;
   map.resize();
   clearOfSheet();

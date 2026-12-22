@@ -9,6 +9,12 @@ import { state } from "./state.js";
 import { refreshArrivals, showListedStop, showStopLive, stopKeys } from "./stop.js";
 import { showVehicleLive } from "./vehicle.js";
 
+/** What to call once the stops are in, or can't be read (onStops()). */
+const listeners = [];
+
+/** Have `run` called once the stops are in, and when they first can't be read. */
+export const onStops = (run) => listeners.push(run);
+
 /** Load the stops for a view the rider has opened, unless they are in or under way: at once, even if they have just failed. */
 export function needStops() {
   if (state.stops !== null) return;
@@ -34,6 +40,7 @@ function askForStops() {
       showVehicleLive();
       showPlaces();
       showFix();
+      for (const run of listeners) run();
     },
     () => {
       fixFailed();
@@ -44,6 +51,7 @@ function askForStops() {
       showPlaceLive();
       showVehicleLive();
       showPlaces();
+      for (const run of listeners) run();
     },
   );
 }

@@ -1,5 +1,6 @@
-/* The star that saves a stop or a route: outlined until it is saved, then filled. */
+/* What is saved: the star that saves a stop or a route, and their plates on the opening sheet. */
 
+/* Outlined until it is saved, then filled. */
 .star {
   display: block;
   width: 22px;
@@ -42,4 +43,158 @@
 
 #route-star[aria-pressed="true"] {
   color: var(--accent-text);
+}
+
+/* Plates like the opening sheet's others, at its head. */
+#saved {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#saved[hidden] {
+  display: none;
+}
+
+/* A star on a square of the accent, keyed as Routes near you's mark is. */
+.saved-mark {
+  border-radius: 6px;
+  background: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 3px color-mix(in srgb, var(--on-accent) 85%, var(--accent));
+}
+
+.saved-mark .star {
+  width: 18px;
+  height: 18px;
+  margin: 5px;
+  fill: var(--on-accent);
+  stroke: var(--on-accent);
+}
+
+.saved-stop .plate-title,
+.saved-gone .plate-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Each route's badge and next time, on one line. */
+.saved-times {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 20px;
+  margin-top: 2px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.saved-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.saved-chip .badge {
+  box-sizing: border-box;
+  min-width: 27px;
+  height: 20px;
+  margin-right: 5px;
+  padding: 0 6px;
+  border-radius: 4.5px;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.saved-chip .badge::after {
+  inset: 2px;
+  border-radius: 3px;
+}
+
+.saved-chip .detour-diamond {
+  margin: 0 6px 0 2px;
+}
+
+.saved-chip .time-dot {
+  width: 5.5px;
+  height: 5.5px;
+  margin-right: 3px;
+}
+
+.saved-chip .time-value {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.saved-chip .time-value.scheduled {
+  color: var(--secondary);
+  font-weight: 500;
+}
+
+.saved-chip .time-unit {
+  margin-left: 3px;
+}
+
+/* The rest of the saved stops, folded: a line between plates, its words under theirs. */
+.saved-fold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  padding: 0 16px 0 50px;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: 600 14px/1.2 "Barlow", system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.saved-fold[aria-expanded="false"] .plate-chevron {
+  rotate: 135deg;
+}
+
+.saved-fold[aria-expanded="true"] .plate-chevron {
+  rotate: -45deg;
+}
+
+.saved-routes,
+.saved-gone {
+  display: flex;
+  gap: 10px;
+  padding: 10px 16px 10px 12px;
+}
+
+.saved-routes .plate-mark {
+  margin-top: 1px;
+}
+
+/* One SEPTA's data no longer has: greyed, as it can't be opened. */
+.saved-gone {
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 60px;
+}
+
+.saved-gone .saved-mark {
+  --accent: var(--no-trip);
+}
+
+.saved-gone .plate-title {
+  display: block;
+  color: var(--secondary);
+}
+
+.saved-remove {
+  flex: none;
+  height: 44px;
+  margin: -8px -8px -8px 0;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: 600 14px/1.2 "Barlow", system-ui, sans-serif;
+  cursor: pointer;
 }

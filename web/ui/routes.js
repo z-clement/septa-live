@@ -40,7 +40,8 @@ export function columnBadge(badge) {
   return plate;
 }
 
-function badgeButton(route) {
+/** A routeBadge() as a button that names its route's key. */
+export function badgeButton(route) {
   const button = document.createElement("button");
   button.type = "button";
   button.dataset.route = route.key;

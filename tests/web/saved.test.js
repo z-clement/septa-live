@@ -1,7 +1,53 @@
+process.env.TZ = "Asia/Tokyo";
+
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { isSaved, savedFrom, savedText, withToggled } from "../../web/lib/saved.js";
+import { routeDirections } from "../../web/lib/directions.js";
+import { buildBody } from "../../worker/api.js";
+import { decodeTripUpdates } from "../../worker/gtfsrt.js";
+
+// Imported after TZ is set: times.js makes its clock format on load.
+const { isSaved, savedFrom, savedRoutes, savedStopTimes, savedText, withToggled } = await import("../../web/lib/saved.js");
+const { stopEntries, stopRouteKeys, stopRows } = await import("../../web/lib/stop.js");
+
+const fixture = (path) => new URL(`../fixtures/${path}`, import.meta.url);
+const json = (path) => JSON.parse(readFileSync(fixture(path), "utf8"));
+const RUN = "20261214T143904Z";
+const FEED = decodeTripUpdates(new Uint8Array(readFileSync(fixture("trip-updates/20261212T213011Z.pb"))));
+const NOW = FEED.header.timestamp;
+const ROUTES = json(`detours-routes/${RUN}.json`);
+const ENTRIES = stopEntries(json(`detours-stops/${RUN}.geojson`));
+const FILES = new Map([
+  ...["bus-53", "bus-56", "bus-B1", "bus-B2", "bus-B3"].map((key) => [key, json(`detours-route-${key}/${RUN}.json`)]),
+  ["bus-47", json("detours-route-bus-47/20261214T041848Z.json")],
+]);
+
+/** The stop panel's rows at a fixture stop. */
+function rowsAt(stopId, arrivals = buildBody({ kind: "arrivals", feed: "trips", stopIds: [stopId] }, FEED).body.arrivals) {
+  const entry = ENTRIES.get(stopId);
+  return stopRows({
+    stopId,
+    position: entry.position,
+    keys: stopRouteKeys({ stopId, entry, arrivals, routes: ROUTES }),
+    routes: ROUTES,
+    directions: new Map([...FILES].map(([key, file]) => [key, routeDirections(file)])),
+    detours: new Map([...FILES].map(([key, file]) => [key, file.detours])),
+    arrivals,
+    // The 56's buses are on the map; the 53's aren't.
+    positioned: new Set(arrivals.filter((a) => a.route_id === "56").map((a) => a.vehicle_id)),
+    now: new Date(NOW * 1000),
+  });
+}
+
+/** savedStopTimes(), each badge as its label. */
+function plate(rows, timesKnown = true) {
+  const { way, chips, more } = savedStopTimes(rows, NOW, timesKnown);
+  return { way, chips: chips.map(({ badges, ...chip }) => ({ badges: badges.map((b) => b.label), ...chip })), more };
+}
+
+const live = (label, value, dot) => ({ badges: [label], time: { value, unit: "min", dot, scheduled: false }, reason: null, detour: false });
 
 const [ERIE, MARKET, STATION] = [
   { id: "21260", name: "Erie Av & Broad St" },
@@ -45,4 +91,59 @@ test("a star adds after the others of its kind, or takes out, and leaves the res
   assert.deepEqual(withToggled(SAVED, "routes", R23), { stops: [ERIE, MARKET, STATION], routes: [R47, G1, R23] });
   assert.deepEqual(withToggled(SAVED, "routes", R47), { stops: [ERIE, MARKET, STATION], routes: [G1] });
   assert.deepEqual(SAVED, { stops: [ERIE, MARKET, STATION], routes: [R47, G1] });
+});
+
+test("a stop's plate gives each route's next time, soonest first, and the way they all run", () => {
+  assert.deepEqual(plate(rowsAt("21260")), { way: "Eastbound", chips: [live("56", "4", true), live("53", "21", false)], more: 0 });
+});
+
+test("a scheduled time is marked on the plate", () => {
+  const [row] = rowsAt("21260");
+  const scheduled = { ...row, times: [{ at: NOW + 600, trip_id: "1", vehicle_id: null, dot: false, scheduled: true }] };
+  assert.deepEqual(plate([scheduled]).chips, [{ badges: ["56"], time: { value: "4:39", unit: "sched.", dot: false, scheduled: true }, reason: null, detour: false }]);
+});
+
+test("a route a detour takes past the stop comes before the soonest, and the rest are counted", () => {
+  const skipped = { badges: ["47"], time: null, reason: "Not served", detour: true };
+  assert.deepEqual(plate(rowsAt("16260")), { way: "Southbound", chips: [skipped], more: 0 });
+  // Its rows run another way than the other stop's, so no one way is given.
+  assert.deepEqual(plate([...rowsAt("21260"), ...rowsAt("16260")]), { way: null, chips: [skipped, live("56", "4", true)], more: 1 });
+});
+
+test("routes with one reason between them give it once", () => {
+  const chip = { badges: ["B1", "B2", "B3"], time: null, reason: "No live time", detour: false };
+  assert.deepEqual(plate(rowsAt("140")), { way: "Southbound", chips: [chip], more: 0 });
+  const more = [...rowsAt("140"), ...rowsAt("21260", [])];
+  assert.deepEqual(plate(more), { way: null, chips: [{ ...chip, badges: ["B1", "B2", "B3", "53"] }], more: 1 });
+  // One a detour affects here says so, on its own.
+  const [b1, b2] = rowsAt("140");
+  const detoured = { ...b2, detours: rowsAt("16260").find((row) => row.state === "not-served").detours };
+  const alone = (label, detour) => ({ ...chip, badges: [label], detour });
+  assert.deepEqual(plate([b1, detoured]), { way: "Southbound", chips: [alone("B1", false), alone("B2", true)], more: 0 });
+});
+
+test("until the times are known, a plate claims nothing about them", () => {
+  assert.deepEqual(plate(rowsAt("21260", []), false), { way: "Eastbound", chips: [{ badges: ["53", "56"], time: null, reason: null, detour: false }], more: 0 });
+});
+
+test("a route that stops there both ways has one time, its soonest, and no one way", () => {
+  const [row] = rowsAt("21260");
+  const back = { ...row, direction_id: 0, name: "Westbound", times: row.times.slice(1) };
+  assert.deepEqual(plate([row, back]), { way: null, chips: [live("56", "4", true)], more: 0 });
+  // A direction whose name isn't known may run another way.
+  assert.equal(plate([row, { ...row, key: "bus-61", name: null }]).way, null);
+  assert.deepEqual(plate([]), { way: null, chips: [], more: 0 });
+});
+
+test("saved routes are badges in the order saved, and one routes.json doesn't list is gone", () => {
+  const badge = (key, label, color, text_color) => ({ key, label, color, text_color, faded: false });
+  const gone = { id: "bus-888", name: "888" };
+  assert.deepEqual(savedRoutes([G1, gone, R47], ROUTES), { badges: [badge("bus-G1", "G1", "#FFD700", "#1A1818"), badge("bus-47", "47", "#EF3340", "#FFFFFF")], gone: [gone] });
+  // Listed twice, it can't be told which is the rider's, but it isn't gone.
+  assert.deepEqual(savedRoutes([R47], [...ROUTES, ROUTES.find((r) => r.key === "bus-47")]), { badges: [], gone: [] });
+});
+
+test("until routes.json is loaded, saved routes have their saved names, no colours, and none is gone", () => {
+  const plain = (key, label) => ({ key, label, color: null, text_color: null, faded: false });
+  assert.deepEqual(savedRoutes([R47, { id: "bus-88", name: null }], null), { badges: [plain("bus-47", "47"), plain("bus-88", "?")], gone: [] });
 });

@@ -4,6 +4,7 @@
 import { detourEntries, detourRows, unmatchedRows, withDetourList } from "../lib/detourlist.js";
 import { newDataAge } from "../lib/status.js";
 import { showDetourList, showDetoursPlate } from "../ui/detourlist.js";
+import { fitPanels } from "./map.js";
 import { address } from "./navigation.js";
 import { fileDetours, fileDirections, hurryRouteFiles, loadRouteFiles } from "./routefiles.js";
 import { state } from "./state.js";
@@ -66,6 +67,7 @@ export function loadDetourListRoutes() {
 /** Open or close the list, as the address now says. */
 export function showDetourListView() {
   showDetourListLive();
+  fitPanels();
   loadDetourListRoutes();
 }
 

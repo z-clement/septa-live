@@ -14,7 +14,7 @@ import { scrollToStop, showDetours, showDiagramVehicles, showDirections, showRou
 import { showRoute, showRouteStar } from "../ui/routes.js";
 import { loadRouteTrips, staysShown } from "./data.js";
 import { showLive } from "./live.js";
-import { fitPadding, map, theme } from "./map.js";
+import { fitPadding, fitPanels, map, theme } from "./map.js";
 import { address } from "./navigation.js";
 import { ROUTE_LINE_UNAVAILABLE, setNotice, setTimesFailed } from "./notices.js";
 import { dropPlace } from "./place.js";
@@ -45,6 +45,8 @@ export function showFocus(fit = true) {
   showRoute(route === null ? null : { ...route.badge, name: route.entry.long_name ?? null, note: routeNote(route.entry.key, route.badge.faded) });
   showFocusStar();
   showDirection();
+  // Before the map is fitted to the route: the overview may have had the sheet higher.
+  fitPanels();
   redraw();
   if (route === null) return;
   const bounds = routeBounds(route.entry);

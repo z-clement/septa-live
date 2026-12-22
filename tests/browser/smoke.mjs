@@ -24,6 +24,9 @@ const GIRARD_11TH = [-75.1541, 39.9707];
 /** Where the map marks route 56's eastbound detour, and route 16's closed stop at Broad & Erie. */
 const ROUTE_56_DETOUR = [-75.0837792, 40.0085064];
 const BROAD_ERIE_CLOSURE = [-75.1512698, 40.0092562];
+/** A stop and a route as they are saved. */
+const ERIE = { id: "21260", name: "Erie Av & Broad St" };
+const R56 = { id: "bus-56", name: "56" };
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const ROUTE_DATA_UNAVAILABLE = "Route data is unavailable right now.";
@@ -437,7 +440,6 @@ const CASES = {
     const pressed = (star) => page.evaluate((star) => document.querySelector(star).getAttribute("aria-pressed"), star);
     const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem("saved")));
     const [stopStar, routeStar] = ["#stop-panel .star-button", "#route-star"];
-    const [ERIE, R56] = [{ id: "21260", name: "Erie Av & Broad St" }, { id: "bus-56", name: "56" }];
     // Until the stops are in, the address may name one that doesn't exist.
     const release = server.hold("/data/stops.geojson");
     await page.open("/?stop=21260");
@@ -472,6 +474,66 @@ const CASES = {
     assert.equal(await pressed(routeStar), "false");
   },
 
+  async "what is saved, on the opening sheet"(page, server) {
+    const mapHeight = () => page.evaluate(() => document.getElementById("map").clientHeight);
+    const titles = () => page.texts("#saved .plate-title");
+    const chips = () => page.texts("#saved .saved-chip");
+    const [VENANGO, GONE] = [{ id: "16260", name: "6th St & Venango St" }, { id: "99999", name: "Market St & 9th St" }];
+    await page.open("/");
+    assert.deepEqual([await page.texts("#saved"), await mapHeight()], [[], 506]);
+    await save(page, [ERIE, VENANGO, GONE], [R56, { id: "bus-888", name: "888" }]);
+
+    // On the next visit the plates are there before SEPTA's data is, by the names they were saved under.
+    await page.settled();
+    const release = server.hold("/data/stops.geojson");
+    await page.open("/");
+    await page.waitForText("#saved .plate-title", "Route 888");
+    assert.deepEqual([await titles(), await chips()], [["Erie Av & Broad St", "6th St & Venango St", "Route 888"], []]);
+    release();
+    await page.waitForText("#saved .saved-chip", "56 2 min");
+    await page.settled();
+    // A detour takes the 47 past its stop.
+    assert.deepEqual([await chips(), await page.texts("#saved .plate-count")], [["56 2 min", "53 8 min", "47 Not served"], ["Eastbound", "Southbound"]]);
+    assert.equal(await page.evaluate(() => document.querySelectorAll('#saved [data-stop="16260"] .detour-diamond').length), 1);
+    // The sheet rests higher for them, up to half the screen.
+    assert.equal(await mapHeight(), 422);
+    await page.advance(MINUTE);
+    assert.equal((await chips())[0], "56 1 min");
+
+    // The rest unfold, and one SEPTA's data doesn't have can only be taken out.
+    assert.deepEqual(await page.texts(".saved-fold"), ["1 more saved stop"]);
+    await page.click(".saved-fold");
+    await page.waitForText("#saved .saved-gone", "Market St & 9th St No longer in SEPTA's data Remove");
+    assert.deepEqual(await page.texts(".saved-fold"), ["Show fewer"]);
+    await page.click('.saved-remove[data-id="99999"]');
+    await page.click('.saved-remove[data-id="bus-888"]');
+    assert.deepEqual([await titles(), await page.texts(".saved-fold")], [["Erie Av & Broad St", "6th St & Venango St"], []]);
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("saved"))), { stops: [ERIE, VENANGO], routes: [R56] });
+
+    await page.click('#saved [data-stop="21260"]');
+    await page.waitForText("#stop-panel .panel-name", "Erie Av & Broad St");
+    assert.deepEqual(await titles(), []);
+    await page.click("#stop-panel .panel-back");
+    await page.click('#saved [data-route="bus-56"]');
+    await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
+    assert.deepEqual([await titles(), await mapHeight()], [[], 506]);
+    // Its star takes it off the sheet.
+    await page.click("#route-star");
+    await page.click("#route-clear");
+    await page.waitForText("#saved .plate-title", "Erie Av & Broad St");
+    // With less to show it rests lower, at the height of what it holds.
+    const leftToScroll = await page.evaluate(async () => {
+      await Promise.all(document.getElementById("sheet").getAnimations().map((slide) => slide.finished));
+      const body = document.getElementById("sheet-body");
+      return body.scrollHeight - body.clientHeight;
+    });
+    assert.deepEqual([await page.texts("#saved .saved-routes"), await mapHeight(), leftToScroll], [[], 463, 0]);
+    // It never rests lower than it does with nothing saved.
+    await save(page, [ERIE], [{ id: "bus-888", name: "888" }]);
+    await page.click('.saved-remove[data-id="bus-888"]');
+    assert.deepEqual([await titles(), await mapHeight()], [["Erie Av & Broad St"], 506]);
+  },
+
   async "a browser that refuses storage"(page) {
     await page.open("/?route=bus-56&stop=21260", { storage: false });
     await page.waitForText("#stop-panel .row-next .time-value", TIME);
@@ -489,6 +551,7 @@ const CASES = {
       ["/?route=bus-56&dir=0", null, "/bus/routes/56", "#direction .stop-time .time-value"],
       ["/?vehicle=7350", null, "/bus/vehicles/7350/trips", "#vehicle-panel .trip-stops .time-value"],
       ["/", nearYou, "/bus/arrivals", "#nearby .nearby-line .time-value"],
+      ["/", () => save(page, [ERIE]), "/bus/arrivals", "#saved .time-value"],
     ]) {
       const shown = async () => {
         const [values, vehicles, notices] = [await page.texts(times), await page.features(VEHICLES_SOURCE), await page.texts("#notice")];
@@ -692,6 +755,7 @@ const CASES = {
       ["/?place=21260", null, ["#place-panel .direction-empty", "This place's stops are unavailable right now."], later, ["#place-panel .panel-name", "Erie Av & Broad St"]],
       ["/", search, ["#search-results .search-empty", "Stops can't be searched right now."], later, ["#search-results .search-place-name", "Germantown Av & Erie Av"]],
       ["/", nearYou, ["#nearby .direction-empty", "Your location is unavailable right now."], later, ["#nearby .nearby-line .time-value", TIME]],
+      ["/", () => save(page, [ERIE]), ["#saved .saved-note", "Unavailable right now"], later, ["#saved .time-value", TIME]],
       // A rider who tries again isn't kept waiting.
       ["/", nearYou, ["#nearby .direction-empty", "Your location is unavailable right now."], nearYou, ["#nearby .nearby-line .time-value", TIME]],
     ]) {
@@ -757,6 +821,14 @@ const CASES = {
 async function pickRoute(page, key) {
   await page.click("#routes .plate-button");
   await page.click(`#routes [data-route="${key}"]`);
+}
+
+/** Save stops and routes (savedFrom()'s lists) as another tab would, which the page takes up at once. */
+async function save(page, stops, routes = []) {
+  await page.evaluate((saved) => {
+    localStorage.setItem("saved", JSON.stringify(saved));
+    dispatchEvent(new StorageEvent("storage", { key: "saved" }));
+  }, { stops, routes });
 }
 
 /** The routes whose detours the map marks, each once, by where phldetours.fyi's fixture has them. */

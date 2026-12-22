@@ -254,7 +254,7 @@ export function setUpSheet({ onMapArea }) {
 /**
  * Fit the sheet's resting height to an open panel on a phone, never
  * taller than half the screen, or return it to its usual height. The map
- * keeps the rest.
+ * keeps the rest. The overview never rests lower than usual.
  *
  * @param panelId the id of the panel to fit, once it holds its rows (or
  *   a note in their place); else null for the usual height, so the sheet
@@ -274,7 +274,8 @@ export function fitSheet(panelId) {
       parseFloat(paddingTop) +
       document.getElementById(panelId).offsetHeight +
       parseFloat(paddingBottom);
-    root.style.setProperty("--sheet-rest", `${Math.min(Math.ceil(content), Math.floor(innerHeight / 2))}px`);
+    const fitted = `${Math.min(Math.ceil(content), Math.floor(innerHeight / 2))}px`;
+    root.style.setProperty("--sheet-rest", panelId === "overview" ? `max(var(--sheet-usual), ${fitted})` : fitted);
   }
   return root.style.getPropertyValue("--sheet-rest") !== before;
 }
