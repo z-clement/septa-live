@@ -445,6 +445,24 @@ function metresApart([lon1, lat1], [lon2, lat2]) {
 }
 
 /**
+ * The routes whose detours the map draws.
+ *
+ * @param vehicleKey the open vehicle's route key once its trip is drawn, else null.
+ * @param rows stopRows()'s rows for the open stop or place once they are ready, else null.
+ * @param focus the key of the route on view, or null.
+ * @returns a Set of route keys: the vehicle's, else the rows', else the
+ *   route on view's; or null for every route.
+ */
+export function detourRoutes(vehicleKey, rows, focus) {
+  if (vehicleKey !== null) return new Set([vehicleKey]);
+  if (rows !== null) return new Set(rows.map((row) => row.key));
+  return focus === null ? null : new Set([focus]);
+}
+
+/** The features of `starts.geojson` or `paths.geojson` that are of the routes `keys` (detourRoutes()'s). */
+export const ofRoutes = (features, keys) => (keys === null ? features : features.filter((f) => keys.has(f.properties?.key)));
+
+/**
  * The detour and closure marks to draw at `now`, one per kind and place.
  *
  * Marks in effect (see `inEffect`) of one kind join when within

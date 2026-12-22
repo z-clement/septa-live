@@ -3,7 +3,7 @@
 
 import { baseStyle, insertBelowLabels } from "../lib/basemap.js";
 import { VEHICLES_SOURCE, vehicleCollection, vehicleLayers } from "../lib/capsule.js";
-import { MARKS_SOURCE, PATHS_SOURCE, markCollection, markLayers, pathCollection, pathLayers, skippedPieces } from "../lib/detours.js";
+import { MARKS_SOURCE, PATHS_SOURCE, detourRoutes, markCollection, markLayers, ofRoutes, pathCollection, pathLayers, skippedPieces } from "../lib/detours.js";
 import { directionOnView } from "../lib/directions.js";
 import { glideCollection, glideProgress, moved } from "../lib/glide.js";
 import { NEARBY_PLATES_SOURCE, RIDER_SOURCE, nearbyPlateLayers, riderCollection, riderLayers } from "../lib/nearby.js";
@@ -32,14 +32,14 @@ let vehiclesShown = null;
 /** The glide running, or null; a newer one starts from where an older one has got to. */
 let glide = null;
 
-/** The route whose detours the map draws: the open vehicle's once its trip is drawn, else the route on view, or null for all. */
-const detourKey = () => state.vehicleDrawn?.key ?? state.focus;
-
-/** Only the features of detourKey()'s route, when there is one. */
-function ofFocus(features) {
-  const key = detourKey();
-  return key === null ? features : features.filter((f) => f.properties?.key === key);
+/** The rows whose routes the map draws: the open stop's, or the place's when it is on top; null for neither, or until they are ready. */
+function lineRows() {
+  if (state.stopId !== null) return state.stopLineRows;
+  return placeOnTop() ? state.placeLineRows : null;
 }
+
+/** Only the features of the routes whose detours the map draws (detourRoutes). */
+const shownDetours = (features) => ofRoutes(features, detourRoutes(state.vehicleDrawn?.key ?? null, lineRows(), state.focus));
 
 /**
  * The vehicles to draw, joined to their routes: with a vehicle open, it
@@ -76,8 +76,8 @@ function vehicleData(t) {
   return vehicleCollection(shownVehicles(), t, measure, Date.now() / 1000, directionShown(), state.vehicleId);
 }
 
-export const markData = () => markCollection(ofFocus(state.detours.starts), new Date());
-export const pathData = () => pathCollection(ofFocus(state.detours.paths), new Date());
+export const markData = () => markCollection(shownDetours(state.detours.starts), new Date());
+export const pathData = () => pathCollection(shownDetours(state.detours.paths), new Date());
 
 export function styleFor(t) {
   const sources = {};
@@ -87,7 +87,8 @@ export function styleFor(t) {
   const placeLeads = placeOnTop() && state.placeLineRows !== null;
   const nearbyLeads = nearbyShown() && state.nearbyOpen !== null && fileLines.get(state.nearbyOpen) != null;
   // A route, a stop or a vehicle's route has a handful of vehicles and detours, so they show at every zoom.
-  const streetZoom = state.focus === null && state.stopId === null && state.vehicleId === null ? VEHICLE_ZOOM : 0;
+  // Until a stop's rows are ready its routes aren't known, and every route's detours are drawn as in the overview.
+  const streetZoom = state.focus === null && !stopLeads && state.vehicleId === null ? VEHICLE_ZOOM : 0;
   if (state.routes !== null) {
     Object.assign(sources, networkSource(`${DETOURS_DATA}/network.geojson`));
     const faint = vehicleBadge !== null || stopLeads || placeLeads || nearbyLeads ? { except: null, web: true } : state.focus !== null ? { except: state.focus, web: false } : null;

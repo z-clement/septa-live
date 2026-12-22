@@ -36,11 +36,7 @@ them from the repo's root.
    page now live keeps working. **The user pastes the Worker's bundle in
    before the page that needs it goes live** ([operating.md](operating.md)):
    say so when it is ready. Update [api.md](api.md).
-3. **A stop's map draws only its own routes' detours.** `detourKey`
-   (`web/app/style.js`) is null with a stop open and no route, so every
-   route's detours are drawn (magenta lines at Erie & Broad for routes
-   that don't stop there). Check a place's map for the same.
-4. **Detours refresh.** phldetours.fyi publishes every 15 minutes; the
+3. **Detours refresh.** phldetours.fyi publishes every 15 minutes; the
    page reads its files once (`loadDetours` in `web/main.js`;
    `checkedStatus` in `web/app/data.js`; `web/app/routefiles.js` holds
    each route's detours). Every 15 minutes while shown, and when a hidden
@@ -51,7 +47,9 @@ them from the repo's root.
    a page left open past a day lacks today.
 
 By eye, once these are in: a route 53 stop with one or two live times
-(`16398`), a metro station (69th St, `20845`), and any stop late at night.
+(`16398`), a metro station (69th St, `20845`), any stop late at night, and
+the detours on the map at Erie & Broad (`21260`), from the overview and
+from a route: only those of routes that stop there.
 
 ### Step 2: make it reliable
 

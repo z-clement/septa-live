@@ -15,11 +15,13 @@ import {
   SKIP_MATCH_METRES,
   detourInEffect,
   detourNotices,
+  detourRoutes,
   diagramSpans,
   inEffect,
   markCollection,
   markLayers,
   noticeWords,
+  ofRoutes,
   parseMarkId,
   pathCollection,
   pathLayers,
@@ -335,6 +337,24 @@ test("on a Sunday night the real paths of weekday-only detours, and of those not
     type: "FeatureCollection",
     features: expected.map(({ geometry }) => ({ type: "Feature", geometry, properties: {} })),
   });
+});
+
+test("the map draws the detours of the vehicle's route, else of the stop's routes, else of the route on view, else all", () => {
+  // Germantown Av & Erie Av: routes 23 and 53, 53 both ways.
+  const rows = [{ key: "bus-53", direction_id: 1 }, { key: "bus-23", direction_id: 0 }, { key: "bus-53", direction_id: 0 }];
+  assert.deepEqual(detourRoutes("bus-47", rows, "bus-23"), new Set(["bus-47"]));
+  assert.deepEqual(detourRoutes(null, rows, "bus-47"), new Set(["bus-53", "bus-23"]));
+  // A stop with no routes has no detours, rather than everyone's.
+  assert.deepEqual(detourRoutes(null, [], null), new Set());
+  assert.deepEqual(detourRoutes(null, null, "bus-47"), new Set(["bus-47"]));
+  assert.equal(detourRoutes(null, null, null), null);
+
+  const drawn = (features, keys) => ofRoutes(features, keys).map((f) => f.properties.key);
+  assert.deepEqual(drawn(STARTS, new Set(["bus-53", "bus-23"])), ["bus-23", "bus-23"]);
+  assert.deepEqual(drawn(PATHS, new Set(["bus-53", "bus-23", "bus-47"])).sort(), ["bus-23", "bus-47"]);
+  assert.deepEqual(drawn(STARTS, new Set()), []);
+  assert.equal(ofRoutes(STARTS, null), STARTS);
+  assert.deepEqual(ofRoutes([{ type: "Feature", geometry: null, properties: null }], new Set(["bus-23"])), []);
 });
 
 test("a path not in effect, of a closure, or without a readable line is left off", () => {

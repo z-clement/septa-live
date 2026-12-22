@@ -226,6 +226,9 @@ The routes near the rider, each once, its directions folded in.
 - **Detours in effect are marked:** a magenta diamond where a detour
   starts (a square turned like a warning sign, since it is a place) and
   a magenta-striped square for a closed stop.
+- **An open panel's map marks only its own routes' detours:** the route
+  on view's, the vehicle's route's, or those of every route at the stop or
+  the place.
 - **A detour draws its lines** at street scale in the overview, and at
   every zoom once a route, a stop or a vehicle is open, as the vehicles
   are: its path is a solid
