@@ -149,11 +149,6 @@ added again.
 
 ## Known issues
 
-- **A route's detour notices stay on show under an open stop or vehicle**
-  (`?route=bus-56&stop=21260`): below the stop's times, as if they were
-  about that stop. `web/css/panels.css` hides `#direction` and
-  `#route-note` under `.has-stop`, `.has-place` and `.has-vehicle`, but
-  not `#route-detours`.
 - **A press is lost when a time's label changes under it:** a panel is
   rebuilt whole when any of its times moves on a minute, so a row held at
   that moment never hears the click. Touch is untested.

@@ -103,6 +103,23 @@ const CASES = {
     assert.equal(stops[0], "Torresdale Av & Cottman Av Loop");
   },
 
+  async "a route's detours, under a panel"(page) {
+    const NOTICE = /^Westbound detour via Harbison and Church/;
+    for (const [open, panel, name] of [
+      ["stop=21260", "#stop-panel", "Erie Av & Broad St"],
+      ["place=21260", "#place-panel", /./],
+      ["vehicle=7350", "#vehicle-panel", "To Torresdale-Cottman"],
+    ]) {
+      await page.open(`/?route=bus-56&${open}`);
+      await page.waitForText(`${panel} :is(.panel-name, .place-title, .vehicle-title)`, name);
+      await page.settled();
+      // They are the route's, and may not touch the stop or the trip.
+      assert.deepEqual(await page.texts("#route-detours"), [], open);
+      await page.click(`${panel} .panel-back`);
+      await page.waitForText("#route-detours .detour-notice", NOTICE);
+    }
+  },
+
   async "the detours now"(page) {
     const row = '.detour-row[data-row="bus-56"]';
     await page.open("/");

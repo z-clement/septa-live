@@ -2,15 +2,13 @@
 
 /* The stop panel takes the sheet; the route's view waits under it. */
 #stop-panel[hidden],
-.has-stop #direction,
-.has-stop #route-note {
+.has-stop :is(#direction, #route-note, #route-detours) {
   display: none;
 }
 
 /* A place takes the sheet as a stop does, and waits under a stop or vehicle opened from it. */
 #place-panel[hidden],
-.has-place #direction,
-.has-place #route-note,
+.has-place :is(#direction, #route-note, #route-detours),
 .has-stop #place-panel,
 .has-vehicle #place-panel {
   display: none;
@@ -50,9 +48,7 @@
 
 /* The vehicle panel takes the sheet in turn, over a stop panel it was opened from. */
 #vehicle-panel[hidden],
-.has-vehicle #stop-panel,
-.has-vehicle #direction,
-.has-vehicle #route-note {
+.has-vehicle :is(#stop-panel, #direction, #route-note, #route-detours) {
   display: none;
 }
 
