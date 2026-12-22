@@ -119,6 +119,9 @@ export async function createPage(firefox, server) {
         () => `nothing is drawn on the map from its source "${id}"`,
       ),
 
+    /** Tap the map at `position`, `[lon, lat]`, or `off` it by `[right, down]` pixels. */
+    tapMap: (position, off = [0, 0]) => evaluate((position, off) => window.standInMap.tap(position, off), position, off),
+
     /**
      * Click the first element `selector` matches that shows, with the mouse.
      *

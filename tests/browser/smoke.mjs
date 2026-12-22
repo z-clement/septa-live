@@ -21,6 +21,9 @@ const LIMIT_MS = 120_000;
 const TIME = /^(Due|Now|\d+|\d+:\d\d)$/;
 /** 11th St & Girard Av, as `[lon, lat]`: every route near it has a fixture. */
 const GIRARD_11TH = [-75.1541, 39.9707];
+/** Where the map marks route 56's eastbound detour, and route 16's closed stop at Broad & Erie. */
+const ROUTE_56_DETOUR = [-75.0837792, 40.0085064];
+const BROAD_ERIE_CLOSURE = [-75.1512698, 40.0092562];
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const ROUTE_DATA_UNAVAILABLE = "Route data is unavailable right now.";
@@ -167,6 +170,192 @@ const CASES = {
     await page.waitForText("#detour-list .panel-name", "Detours now");
     await page.click("#detour-list .panel-close");
     await page.waitForText("#detours-now .plate-title", "Detours now");
+  },
+
+  async "a detour's mark, tapped on the map"(page) {
+    const view = () => page.evaluate(() => [window.standInMap.getZoom(), window.standInMap.getCenter()]);
+    const openMarks = async () => (await page.features(MARKS_SOURCE)).filter((mark) => mark.properties.open).length;
+    await page.open("/");
+    await page.waitForFeatures(MARKS_SOURCE);
+    const before = await view();
+    // Beside the mark, as a finger is.
+    await page.tapMap(ROUTE_56_DETOUR, [12, -9]);
+    await page.waitForText("#detour-panel .panel-name", "Torresdale & Church");
+    assert.deepEqual(await page.texts("#detour-panel .panel-facts"), ["1 route detours from here"]);
+    assert.deepEqual(await page.texts("#detour-panel .detour-entry-title"), ["Eastbound detour"]);
+    assert.match((await page.texts("#detour-panel .detour-entry-message"))[0], /^SEPTA: “Mon -Fri 8am/);
+    assert.deepEqual([await page.texts("#overview .plate"), await openMarks()], [[], 1]);
+    assert.notDeepEqual(await view(), before);
+    // The badge opens the route in its place, and Back returns to it, then to the map as it was.
+    await page.click("#detour-panel .detour-row-route");
+    await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
+    assert.deepEqual([await page.texts("#detour-panel"), await openMarks(), await page.evaluate(() => location.search)], [[], 0, "?route=bus-56"]);
+    await page.evaluate(() => history.back());
+    await page.waitForText("#detour-panel .panel-name", "Torresdale & Church");
+    await page.click("#detour-panel .panel-back");
+    await page.waitForText("#detours-now .plate-title", "Detours now");
+    assert.deepEqual([await view(), await openMarks()], [before, 0]);
+  },
+
+  async "a detour's mark, tapped over a stop"(page) {
+    const search = () => page.evaluate(() => location.search);
+    const centre = () => page.evaluate(() => window.standInMap.getCenter());
+    await page.open("/?stop=21260");
+    await page.waitForText("#stop-panel .row-next .time-value", TIME);
+    await page.waitForFeatures(MARKS_SOURCE);
+    await page.tapMap(ROUTE_56_DETOUR);
+    await page.waitForText("#detour-panel .panel-name", "Torresdale & Church");
+    assert.deepEqual([await page.texts("#stop-panel"), await search()], [[], "?stop=21260&detour=0b0b7f39a56ec92a"]);
+    // The map stays the detour's while the stop's times and vehicles change.
+    const framed = await centre();
+    await page.advance(30 * SECOND);
+    assert.deepEqual(await centre(), framed);
+    // Esc closes the panel, and leaves the stop under it open.
+    await page.evaluate(() => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    await page.waitForText("#stop-panel .row-next .time-value", TIME);
+    assert.deepEqual([await page.texts("#detour-panel"), await search()], [[], "?stop=21260"]);
+    // A vehicle tapped on the map takes the panel's place, though it was open under it, and though search is open.
+    for (const [path, back, under, searching] of [
+      ["?stop=21260", "#stop-panel .row-next .time-value", "?stop=21260", false],
+      ["?place=21260", "#place-panel .panel-row .time-value", "?place=21260", false],
+      ["?stop=21260&vehicle=7350", "#vehicle-panel .trip-stops .time-value", "?stop=21260", true],
+    ]) {
+      await page.open(`/${path}&detour=0b0b7f39a56ec92a`);
+      await page.waitForText("#detour-panel .panel-name", "Torresdale & Church");
+      const vehicle = (await page.waitForFeatures(VEHICLES_SOURCE)).find((v) => v.properties.vehicle_id === "7350");
+      // What is under the panel, once loaded, doesn't take the map.
+      await page.settled();
+      assert.deepEqual(await centre(), framed);
+      if (searching) await page.click("#search-open");
+      await page.tapMap(vehicle.geometry.coordinates);
+      await page.waitForText("#vehicle-panel .trip-stops .time-value", TIME);
+      assert.deepEqual([await page.texts("#detour-panel"), await search()], [[], `${under}&vehicle=7350`]);
+      await page.click("#vehicle-panel .panel-back");
+      await page.waitForText("#detour-panel .panel-name", "Torresdale & Church");
+      await page.click("#detour-panel .panel-back");
+      await page.waitForText(back, TIME);
+      assert.equal(await search(), path);
+    }
+  },
+
+  async "a detour, with what is under it the last to load"(page, server) {
+    const centre = () => page.evaluate(() => window.standInMap.getCenter());
+    for (const [path, last] of [
+      ["?stop=21260&vehicle=7350", "/bus/vehicles"],
+      ["?place=21260", "/data/stops.geojson"],
+    ]) {
+      const release = server.hold(last);
+      await page.open(`/${path}&detour=0b0b7f39a56ec92a`);
+      await page.waitForText("#detour-panel .panel-name", "Torresdale & Church");
+      const framed = await centre();
+      release();
+      await page.settled();
+      await page.advance(SECOND);
+      assert.deepEqual(await centre(), framed, path);
+    }
+  },
+
+  async "a closed stop's mark, tapped on the map"(page) {
+    await page.open("/");
+    await page.waitForFeatures(MARKS_SOURCE);
+    await page.tapMap(BROAD_ERIE_CLOSURE);
+    await page.waitForText("#detour-panel .panel-name", "Broad & Erie");
+    assert.deepEqual(await page.texts("#detour-panel .panel-facts"), ["Stop closed on 1 route"]);
+    assert.deepEqual(await page.texts("#detour-panel .detour-entry-under"), ["Broad & Erie, northbound"]);
+    // Another mark's place shows from its top, though this one's was scrolled.
+    const scrolled = (to) => page.evaluate((to) => {
+      const body = document.getElementById("sheet-body");
+      body.style.paddingBottom = "2000px";
+      if (to !== null) body.scrollTop = to;
+      return body.scrollTop;
+    }, to);
+    assert.equal(await scrolled(200), 200);
+    await page.tapMap(ROUTE_56_DETOUR);
+    await page.waitForText("#detour-panel .panel-name", "Torresdale & Church");
+    assert.equal(await scrolled(null), 0);
+    // On its route a bus stands on the mark, and a vehicle draws on top.
+    await page.open("/?route=bus-16");
+    await page.waitForFeatures(MARKS_SOURCE);
+    await page.waitForFeatures(VEHICLES_SOURCE);
+    await page.tapMap(BROAD_ERIE_CLOSURE);
+    await page.waitForText("#vehicle-panel .panel-age", /^Bus 3343 /);
+    assert.deepEqual(await page.texts("#detour-panel"), []);
+    // Closer in, the bus is beside the mark: near the finger, but not under it.
+    await page.open("/?route=bus-16");
+    await page.waitForFeatures(MARKS_SOURCE);
+    await page.waitForFeatures(VEHICLES_SOURCE);
+    await page.evaluate((center) => window.standInMap.easeTo({ center, zoom: 15.5 }), BROAD_ERIE_CLOSURE);
+    await page.tapMap(BROAD_ERIE_CLOSURE);
+    await page.waitForText("#detour-panel .panel-name", "Broad & Erie");
+    assert.deepEqual(await page.texts("#vehicle-panel"), []);
+  },
+
+  async "a detour's mark, tapped over its route"(page) {
+    const search = () => page.evaluate(() => location.search);
+    await page.open("/?route=bus-56");
+    await page.waitForFeatures(MARKS_SOURCE);
+    await page.tapMap(ROUTE_56_DETOUR);
+    await page.waitForText("#detour-panel .panel-name", "Torresdale & Church");
+    assert.deepEqual([await page.texts("#direction"), await search()], [[], "?route=bus-56&detour=0b0b7f39a56ec92a"]);
+    // The badge of the route already under the panel shows it.
+    await page.click("#detour-panel .detour-row-route");
+    await page.waitForText("#direction .direction-text", /./);
+    assert.deepEqual([await page.texts("#detour-panel"), await search()], [[], "?route=bus-56"]);
+  },
+
+  async "a detour's link over another route, then search"(page) {
+    await page.open("/?route=bus-16&detour=0b0b7f39a56ec92a");
+    await page.waitForText("#detour-panel .panel-name", "Torresdale & Church");
+    // Route 16's view draws only its own detours, and the open one.
+    const marks = (await page.waitForFeatures(MARKS_SOURCE)).map(({ properties: { id, open } }) => [id, open]);
+    assert.deepEqual(Object.fromEntries(marks), { "0b0b7f39a56ec92a": true, d50c8f121d60d683: false });
+    await page.click("#search-open");
+    await page.type("germantown erie");
+    await page.click("#search-results .search-place");
+    await page.waitForText("#place-panel .panel-name", "Germantown Av & Erie Av");
+    assert.deepEqual([await page.texts("#detour-panel"), await page.evaluate(() => new URLSearchParams(location.search).has("detour"))], [[], false]);
+  },
+
+  async "a stop's plate, tapped over a detour"(page) {
+    await page.open("/", { location: GIRARD_11TH });
+    await page.click("#nearby .nearby-offer");
+    const [plate] = await page.waitForFeatures(NEARBY_PLATES_SOURCE);
+    await page.tapMap(ROUTE_56_DETOUR);
+    await page.waitForText("#detour-panel .panel-name", "Torresdale & Church");
+    await page.tapMap(plate.geometry.coordinates);
+    await page.waitForText("#stop-panel .row-next .time-value", TIME);
+    assert.deepEqual([await page.texts("#detour-panel"), await page.evaluate(() => location.search)], [[], `?stop=${plate.properties.stop_id}`]);
+    await page.click("#stop-panel .panel-back");
+    await page.waitForText("#detour-panel .panel-name", "Torresdale & Church");
+  },
+
+  async "a detour shown on the map from the list"(page) {
+    await page.open("/?detours=now");
+    await page.click('[data-row="bus-56"] .detour-row-toggle');
+    await page.waitForText('[data-row="bus-56"] .detour-entry-action', "Show on the map");
+    // Only the one the map marks can be shown there.
+    assert.equal((await page.texts('[data-row="bus-56"] .detour-entry-action')).length, 1);
+    await page.click('[data-row="bus-56"] .detour-entry-action');
+    await page.waitForText("#detour-panel .panel-name", "Torresdale & Church");
+    assert.deepEqual(await page.texts("#detour-list"), []);
+    await page.click("#detour-panel .panel-back");
+    await page.waitForText('[data-row="bus-56"] .detour-entry-action', "Show on the map");
+    assert.deepEqual(await page.texts("#detour-panel"), []);
+    // The chevron went back in history, so Forward opens it again.
+    await page.evaluate(() => history.forward());
+    await page.waitForText("#detour-panel .panel-name", "Torresdale & Church");
+  },
+
+  async "a detour's link, once it is over"(page, server) {
+    await page.open("/?detour=0b0b7f39a56ec92a");
+    await page.waitForText("#detour-panel .panel-name", "Torresdale & Church");
+    await publishWithout(server, "bus-56");
+    await page.setHidden(true);
+    await page.setHidden(false);
+    await page.waitForText("#detour-panel .direction-empty", "No detour or closed stop is in effect here right now.");
+    await page.click("#detour-panel .panel-close");
+    await page.waitForText("#detours-now .plate-title", "Detours now");
+    assert.equal(await page.evaluate(() => location.search), "");
   },
 
   async "a vehicle"(page) {

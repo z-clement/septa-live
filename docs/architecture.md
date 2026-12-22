@@ -61,6 +61,7 @@ Each feature has a module of the same name in each layer:
 | the vehicle panel | `vehicle.js`, `vehiclemap.js` | `vehicle.js` | `vehicle.js` |
 | Near you | `nearby.js` | `nearby.js` | `nearby.js` |
 | Detours now | `detourlist.js` | `detourlist.js` | `detourlist.js` |
+| a detour's place | `detourplace.js` | `detourplace.js` | `detourplace.js` |
 | search | `search.js` | `search.js` | `search.js` |
 
 - **`lib/`** modules are pure functions of their arguments: phldetours.fyi's
@@ -78,8 +79,10 @@ Shared pieces have their own modules: `lib/times.js` (how times read),
 feed), `lib/retry.js` (keeping what has loaded, and when to try again what
 failed),
 `lib/capsule.js` (a vehicle's mark, and the feed's age the map's chip
-gives, drawn by `ui/feedage.js`), `lib/detours.js` (which detours are
-in effect, and their notices' words, drawn by `ui/detour.js`), `lib/network.js` and `lib/basemap.js` (the map's style),
+gives, drawn by `ui/feedage.js`), `lib/tap.js` (which mark a tap on the
+map lands on), `lib/detours.js` (which detours are in effect, and their
+notices' words, drawn by `ui/detour.js`), `lib/network.js` and
+`lib/basemap.js` (the map's style),
 `ui/dom.js` (building elements, and keeping the keyboard focus across a
 rebuild), `ui/panel.js` (parts every panel shares), `ui/sheet.js` (the
 sheet's drag and fit).
@@ -111,7 +114,8 @@ callbacks to `app/`, and starts the loads and the timers.
 `app/state.js` holds everything more than one `app/` module reads:
 
 - **What is open**, from the address: the route on view (`focus`) and its
-  direction, the open stop, place and vehicle.
+  direction, the open stop, place, vehicle and detour's mark, and whether
+  the list of detours is open.
 - **What is loaded:** routes.json, the detours, the stops, the vehicles,
   each panel's arrivals or trips, and the rider's location.
 - **Each panel's bookkeeping:** whether its map has been framed, the view
@@ -160,12 +164,12 @@ The page redraws from state, never in increments:
 ### The address and history
 
 Everything open is in the address (`?route=`, `&dir=`, `?stop=`,
-`?vehicle=`, `?place=`, `?detours=now`, and the map's `#zoom/lat/lon`),
-so a view can be reloaded or shared. Opening something pushes a history
-entry, and the browser's Back closes it (`app/navigation.js` handles
-`popstate`). A panel's back chevron goes back in history when this page
-opened it, and otherwise closes it in place, so a shared link's chevron
-never leaves the site.
+`?vehicle=`, `?place=`, `?detours=now`, `?detour=`, and the map's
+`#zoom/lat/lon`), so a view can be reloaded or shared. Opening something
+pushes a history entry, and the browser's Back closes it
+(`app/navigation.js` handles `popstate`). A panel's back chevron goes back
+in history when this page opened it, and otherwise closes it in place, so
+a shared link's chevron never leaves the site.
 
 ### Failures
 

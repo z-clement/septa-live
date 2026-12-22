@@ -183,12 +183,13 @@ function nose({ fill, edge, distance, scale }, ratio) {
 /** Room around a mark for its edge, whose mitred corners reach past the stroke's half width. */
 const MARK_MARGIN = EDGE_WIDTH;
 
-/** A detour's start: a square turned like a warning sign, DIAMOND_SPAN from corner to corner. */
-function diamond({ fill, edge }, ratio) {
-  const size = DIAMOND_SPAN + 2 * MARK_MARGIN;
+/** A detour's start: a square turned like a warning sign, `scale` DIAMOND_SPANs from corner to corner. */
+function diamond({ fill, edge, scale }, ratio) {
+  const span = DIAMOND_SPAN * scale;
+  const size = span + 2 * MARK_MARGIN;
   const ctx = canvas(size, size, ratio);
   const c = size / 2;
-  const r = DIAMOND_SPAN / 2;
+  const r = span / 2;
   ctx.beginPath();
   ctx.moveTo(c, c - r);
   ctx.lineTo(c + r, c);
@@ -207,31 +208,33 @@ function diamond({ fill, edge }, ratio) {
 const STRIPE_PERIOD = 6;
 const CLOSURE_EDGE_WIDTH = 1.2;
 
-/** A closed stop: a square in magenta and ink barricade stripes. */
-function closure({ fill, ink, edge }, ratio) {
-  const size = CLOSURE_SIDE + 2 * MARK_MARGIN;
+/** A closed stop: a square in magenta and ink barricade stripes, `scale` CLOSURE_SIDEs a side. */
+function closure({ fill, ink, edge, scale }, ratio) {
+  const side = CLOSURE_SIDE * scale;
+  const period = STRIPE_PERIOD * scale;
+  const size = side + 2 * MARK_MARGIN;
   const ctx = canvas(size, size, ratio);
   const x = MARK_MARGIN;
   ctx.fillStyle = fill;
-  ctx.fillRect(x, x, CLOSURE_SIDE, CLOSURE_SIDE);
+  ctx.fillRect(x, x, side, side);
   ctx.save();
   ctx.beginPath();
-  ctx.rect(x, x, CLOSURE_SIDE, CLOSURE_SIDE);
+  ctx.rect(x, x, side, side);
   ctx.clip();
   ctx.strokeStyle = ink;
-  ctx.lineWidth = STRIPE_PERIOD / 2;
-  // Stripes at 45 degrees, half ink, half magenta: STRIPE_PERIOD apart across
+  ctx.lineWidth = period / 2;
+  // Stripes at 45 degrees, half ink, half magenta: a period apart across
   // the stripes is that times √2 along an edge.
-  for (let d = -CLOSURE_SIDE; d < 2 * CLOSURE_SIDE; d += STRIPE_PERIOD * Math.SQRT2) {
+  for (let d = -side; d < 2 * side; d += period * Math.SQRT2) {
     ctx.beginPath();
     ctx.moveTo(x + d, x);
-    ctx.lineTo(x + d - CLOSURE_SIDE, x + CLOSURE_SIDE);
+    ctx.lineTo(x + d - side, x + side);
     ctx.stroke();
   }
   ctx.restore();
   ctx.lineWidth = CLOSURE_EDGE_WIDTH;
   ctx.strokeStyle = edge;
-  ctx.strokeRect(x, x, CLOSURE_SIDE, CLOSURE_SIDE);
+  ctx.strokeRect(x, x, side, side);
   return ctx;
 }
 

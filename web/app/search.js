@@ -9,6 +9,7 @@ import { withStop } from "../lib/stop.js";
 import { withVehicle } from "../lib/vehicle.js";
 import { searchText, setSearchOpen, showSearchResults } from "../ui/search.js";
 import { showDetourListView } from "./detourlist.js";
+import { dropDetour } from "./detourplace.js";
 import { address } from "./navigation.js";
 import { showPlaceView } from "./place.js";
 import { showDirection, showFocus } from "./route.js";
@@ -84,7 +85,8 @@ export function pickResult({ route = null, stop = null, place = null }) {
   state.placeIds = place;
   state.placePushed = place !== null && fromSearch;
   state.detourListOpen = false;
-  const url = address(withDetourList(withPlace(withVehicle(withStop(withDirection(withRoute(location.search, route), null), stop), null), place), false));
+  state.viewBeforeDetour = null;
+  const url = address(withDetourList(withPlace(withVehicle(withStop(withDirection(withRoute(dropDetour(location.search), route), null), stop), null), place), false));
   if (fromSearch) history.replaceState(null, "", url);
   else history.pushState(null, "", url);
   showDetourListView();

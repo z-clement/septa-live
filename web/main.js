@@ -5,6 +5,7 @@ import { CAPSULE_FONT } from "./lib/capsule.js";
 import { withRoute } from "./lib/route.js";
 import { routeGroups } from "./lib/routes.js";
 import { setUpDetourList } from "./ui/detourlist.js";
+import { setUpDetourPanel } from "./ui/detourplace.js";
 import { setUpNearby } from "./ui/nearby.js";
 import { showNoMap } from "./ui/nomap.js";
 import { setUpPlacePanel } from "./ui/place.js";
@@ -18,6 +19,7 @@ import { DETOUR_CHECK_MS, POLL_MS, PUBLISHED_CHECK_MS } from "./app/config.js";
 import { setUpMapControls } from "./app/controls.js";
 import { files, loadDetours, loadRoutes } from "./app/data.js";
 import { detourListBack, openDetourList, showDetourListLive, showDetourListView, toggleDetourEntry, toggleDetourRow } from "./app/detourlist.js";
+import { detourBack, openDetour, openDetourRoute, showDetourPlaceLive, showDetourPlaceView, toggleDetourPlaceEntry } from "./app/detourplace.js";
 import { poll, showLive } from "./app/live.js";
 import { createMap, resizeKeepingTop } from "./app/map.js";
 import { everyWhileShown } from "./app/timers.js";
@@ -57,7 +59,8 @@ setUpNearbyMap();
 
 setUpSheet({ onMapArea: resizeKeepingTop });
 setUpRoutes({ onPick: openRoute, onClear: () => openRoute(null) });
-setUpDetourList({ onOpen: openDetourList, onClose: closeToOverview, onBack: () => closeKeepingFocus(detourListBack), onRoute: openRoute, onRow: toggleDetourRow, onEntry: toggleDetourEntry });
+setUpDetourList({ onOpen: openDetourList, onClose: closeToOverview, onBack: () => closeKeepingFocus(detourListBack), onRoute: openRoute, onRow: toggleDetourRow, onEntry: toggleDetourEntry, onShow: openDetour });
+setUpDetourPanel({ onClose: closeToOverview, onBack: () => closeKeepingFocus(detourBack), onRoute: openDetourRoute, onEntry: toggleDetourPlaceEntry });
 setUpDirections({ onFollow: openVehicle, onDirection: openDirection, onStop: openStop });
 setUpRouteDetours({ onToggle: toggleRouteNotice, onShow: showNoticeOnDiagram });
 setUpStopPanel({ onClose: closeToOverview, onStopBack: () => closeKeepingFocus(stopBack), onNotice: toggleStopNotice, onFollow: openVehicle, onStopRow: openStopRow });
@@ -101,6 +104,7 @@ function loadFirstRoutes() {
       showVehicleLive();
       showNearbyLive();
       showDetourListView();
+      showDetourPlaceLive();
     },
     () => setRouteDataFailed("routes", true),
   );
@@ -118,6 +122,7 @@ function loadFirstDetours() {
       state.detours = loaded;
       redraw();
       showDetourListLive();
+      showDetourPlaceLive();
       everyWhileShown(refreshDetours, DETOUR_CHECK_MS);
     },
     () => setRouteDataFailed("detours", true),
@@ -144,6 +149,7 @@ showPlaceView();
 showVehicle();
 showNearbyLive();
 showDetourListLive();
+showDetourPlaceView();
 // A reload keeps the history entry's state, so search reopens where it was.
 if (history.state?.search === true) {
   setSearchOpen(true);
@@ -156,10 +162,11 @@ navigator.permissions?.query({ name: "geolocation" }).then(
   },
   (error) => console.error(error),
 );
-// A detour starts or ends on the diagram, in the notices and in the list as it does on the map.
+// A detour starts or ends on the diagram, in the notices, in the list and in its own panel as it does on the map.
 everyWhileShown(showDiagramDetours, DETOUR_CHECK_MS);
 everyWhileShown(showRouteNotices, DETOUR_CHECK_MS);
 everyWhileShown(showDetourListLive, DETOUR_CHECK_MS);
+everyWhileShown(showDetourPlaceLive, DETOUR_CHECK_MS);
 // The check before the age, so a page shown again doesn't give the age of data about to be replaced.
 everyWhileShown(checkPublished, PUBLISHED_CHECK_MS);
 everyWhileShown(showDetoursAge, DETOUR_CHECK_MS);

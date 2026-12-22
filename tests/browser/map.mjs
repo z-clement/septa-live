@@ -2,6 +2,9 @@
 // have no WebGL2. It draws nothing, but keeps the camera and each source's
 // data, for the page and for a test to read.
 
+/** How far from its middle a mark is taken to be drawn, in CSS pixels. */
+const MARK_REACH = 6;
+
 class StandInMap {
   constructor({ container, style, center, zoom }) {
     this.box = document.getElementById(container);
@@ -28,6 +31,26 @@ class StandInMap {
   moveByHand([lng, lat]) {
     for (const { type, run } of this.listeners) if (type === "movestart") run({ originalEvent: {} });
     this.center = { lng, lat };
+  }
+
+  /** Tap the map at `[lon, lat]`, `[right, down]` pixels off it. */
+  tap(position, [right, down] = [0, 0]) {
+    const { x, y } = this.project(position);
+    const e = { point: { x: x + right, y: y + down }, originalEvent: {} };
+    for (const { type, run } of this.listeners) if (type === "click") run(e);
+  }
+
+  /** The points of the layers' sources in a box, or within a mark's reach of a point, at the zooms the layers show. */
+  queryRenderedFeatures(where, { layers }) {
+    const [[left, top], [right, bottom]] = Array.isArray(where) ? where : [[where.x - MARK_REACH, where.y - MARK_REACH], [where.x + MARK_REACH, where.y + MARK_REACH]];
+    return layers
+      .map((id) => this.getLayer(id))
+      .filter(({ minzoom = 0 }) => this.zoom >= minzoom)
+      .flatMap(({ source }) => this.data.get(source).features)
+      .filter((feature) => {
+        const { x, y } = this.project(feature.geometry.coordinates);
+        return x >= left && x <= right && y >= top && y <= bottom;
+      });
   }
 
   setStyle(style) {
@@ -84,7 +107,6 @@ class StandInMap {
   hasImage(id) { return this.images.has(id); }
   addImage(id) { this.images.add(id); }
   isMoving() { return false; }
-  queryRenderedFeatures() { return []; }
   on(type, run) { this.listeners.push({ type, run }); }
   panBy() {}
   resize() {}

@@ -9,14 +9,14 @@ section, items are in no particular order.
 Daily riders come first, and detours are what sets Curbside apart. The
 steps are approved in this order, **one session each: take the first one
 listed here, delete each item as it is committed, and stop at the end of
-the step.** Steps 3 and 4 start with questions and rough sketches for the
-user. `tools/audit/` and `tools/feed-record/` (gitignored, on the user's
+the step.** Step 4 starts with questions and rough sketches for the user.
+`tools/audit/` and `tools/feed-record/` (gitignored, on the user's
 machine) hold the scripts, live snapshot and screenshots named below; run
 them from the repo's root.
 
 ### Left of step 1: show the right information
 
-Its code is done. These two wait on the clock and on the user, so step 3
+Its code is done. These two wait on the clock and on the user, so step 4
 goes first; take item 1 in whichever session is open once it can be done.
 
 1. **Read the feed's recording,** complete about 8:30 am on 2026-12-23:
@@ -34,24 +34,6 @@ goes first; take item 1 in whichever session is open once it can be done.
    stop late at night, and the detours on the map at Erie & Broad
    (`21260`), from the overview and from a route: only those of routes
    that stop there.
-
-### Step 3: detours to explore
-
-1. **Tappable diamonds and closed stops.** A tap on one always opens a
-   panel for its place, whatever is open: every detour and closed stop
-   there by route, with its streets, reason, hours and end, and SEPTA's
-   words behind a second tap. Back returns to what was open. An entry of
-   the "Detours now" list with a mark gets "Show on the map", which opens
-   the same panel.
-   - The taps are in `web/app/controls.js`. `markCollection`
-     (`web/lib/detours.js`) joins marks within 30 m and keeps only their
-     `kind`, so each needs its members' `key` and `source_key` too, which
-     find them in the routes' files. `detourEntries`
-     (`web/lib/detourlist.js`) puts them in words, and `detourEntry`
-     (`web/ui/detour.js`) draws one.
-   - The panel is named by SEPTA's name for the place
-     (`location_start`), and its address holds a `source_key`, which is
-     unique across routes.
 
 ### Step 4: saved stops and routes
 
@@ -167,6 +149,11 @@ added again.
 
 ## Known issues
 
+- **A route's detour notices stay on show under an open stop or vehicle**
+  (`?route=bus-56&stop=21260`): below the stop's times, as if they were
+  about that stop. `web/css/panels.css` hides `#direction` and
+  `#route-note` under `.has-stop`, `.has-place` and `.has-vehicle`, but
+  not `#route-detours`.
 - **A press is lost when a time's label changes under it:** a panel is
   rebuilt whole when any of its times moves on a minute, so a row held at
   that moment never hears the click. Touch is untested.

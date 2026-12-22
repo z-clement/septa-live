@@ -242,7 +242,7 @@ export function showNearbyLive() {
   showNearby({ state: "list", items: nearbyItemsNow(), open: state.nearbyOpen });
   refreshPlates();
   // Framed once the routes' files say where their stops are.
-  if (nearbyShown() && !state.nearbyFramed && nearbyFilesSettled()) {
+  if (nearbyShown() && state.detourId === null && !state.nearbyFramed && nearbyFilesSettled()) {
     state.nearbyFramed = true;
     moveToFrame(nearbyFrame(state.nearby.position, framedStops(nearbyStopsLoaded()), { streetZoom: STREET_ZOOM, maxZoom: NEARBY_MAX_ZOOM }), PLATE_ROOM);
   }

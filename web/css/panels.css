@@ -1,4 +1,4 @@
-/* The panels that take the sheet (stop, place, vehicle), with the close and back buttons. */
+/* The panels that take the sheet (stop, place, vehicle, detour), with the close and back buttons. */
 
 /* The stop panel takes the sheet; the route's view waits under it. */
 #stop-panel[hidden],
@@ -56,7 +56,13 @@
   display: none;
 }
 
-:is(#stop-panel, #place-panel, #vehicle-panel, #detour-list) button {
+/* A detour's mark opens its panel over whatever is open. */
+#detour-panel[hidden],
+.has-detour :is(#stop-panel, #place-panel, #vehicle-panel, #direction, #route-note, #route-detours) {
+  display: none;
+}
+
+:is(#stop-panel, #place-panel, #vehicle-panel, #detour-list, #detour-panel) button {
   padding: 0;
   border: 0;
   background: none;
@@ -72,7 +78,7 @@
   gap: 8px;
 }
 
-:is(#stop-panel, #place-panel, #vehicle-panel, #detour-list) .panel-back {
+:is(#stop-panel, #place-panel, #vehicle-panel, #detour-list, #detour-panel) .panel-back {
   flex: none;
   width: 22px;
   height: 44px;
@@ -80,7 +86,7 @@
 }
 
 /* The × back to the overview, at the head's right. */
-:is(#stop-panel, #place-panel, #vehicle-panel, #detour-list) .panel-close {
+:is(#stop-panel, #place-panel, #vehicle-panel, #detour-list, #detour-panel) .panel-close {
   flex: none;
   width: 44px;
   height: 44px;

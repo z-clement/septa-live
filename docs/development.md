@@ -37,7 +37,8 @@ or shared:
 | `?stop=` | the open stop's `stop_id` | `?stop=21260` |
 | `?vehicle=` | the followed vehicle's `vehicle_id` | `?stop=21260&vehicle=3237` |
 | `?place=` | a place's `stop_id`s, from search | `?place=21260,30285` |
-| `?detours=now` | the list of detours in effect, which stays in the address under a route opened from it | `?detours=now&route=bus-47` |
+| `?detours=now` | the list of detours in effect, which stays in the address under what is opened from it | `?detours=now&route=bus-47` |
+| `?detour=` | the open detour's or closed stop's mark, by `source_key` (`.2` after it for a detour's second mark), beside what is open under it | `?route=bus-47&detour=fc49fb2c86c67bb5` |
 | `#zoom/lat/lon` | the map's view (MapLibre's zooms, 512 px tiles) | `#15.2/39.9526/-75.1652` |
 
 Each change is a history entry (`history.pushState`), so Back closes what
@@ -74,7 +75,8 @@ the `FIREFOX` environment variable names) over the fixtures, and fails
 when a view doesn't show what it should, when the page logs an error or
 leaves one uncaught, or when it asks for anything the test doesn't serve.
 Nothing reaches the network. The map is a stand-in that draws nothing
-(`tests/browser/map.mjs`), so the map itself is still checked by eye.
+(`tests/browser/map.mjs`), so the map itself is still checked by eye;
+`page.tapMap(position)` taps it, and finds the marks the page gave it.
 
 Each case is one of `CASES` in `tests/browser/smoke.mjs`. The page's
 clock stands at the moment the live fixtures were saved until a case
@@ -122,6 +124,8 @@ open for errors:
   its stop;
 - Detours now (`?detours=now`): unfold a route and one of its detours,
   open the route by its badge, and close it again;
+- a detour's place: tap a diamond and a striped square, zoomed out and at
+  street scale, and over an open route and stop;
 - search: a route number, a street name, a place with several stops;
 - the keyboard: `/` focuses search, Esc closes what is on top;
 - on a phone, or with touch emulation: drag the sheet to its peek and to

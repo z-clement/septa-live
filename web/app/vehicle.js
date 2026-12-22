@@ -13,6 +13,7 @@ import { joinVehicles } from "../lib/vehicles.js";
 import { showVehiclePanel } from "../ui/vehicle.js";
 import { showFollow } from "./controls.js";
 import { loadVehicleTrips, staysShown } from "./data.js";
+import { dropDetour } from "./detourplace.js";
 import { fitPadding, fitPanels, map, moveToFrame, reducedMotion, theme } from "./map.js";
 import { address } from "./navigation.js";
 import { setTimesFailed } from "./notices.js";
@@ -40,7 +41,8 @@ export function openVehiclePosition() {
 /** Glide the map to the followed vehicle when it nears the edge of the map's clear area (nearEdge), once it has been framed. */
 export function followVehicle() {
   const position = openVehiclePosition();
-  if (position === null || !state.following || !state.vehicleFramed || map.isMoving()) return;
+  // Under an open detour the map is the detour's.
+  if (position === null || !state.following || !state.vehicleFramed || state.detourId !== null || map.isMoving()) return;
   const box = map.getContainer();
   const clear = fitPadding();
   clear.bottom += map.getPadding().bottom;
@@ -68,7 +70,7 @@ export function glideTo(position) {
  * vehicle the feed hasn't listed isn't framed.
  */
 function frameVehicle() {
-  if (state.vehicleId === null || state.vehicleFramed || !state.vehiclesPolled) return;
+  if (state.vehicleId === null || state.vehicleFramed || state.detourId !== null || !state.vehiclesPolled) return;
   if (state.stopId !== null && state.stops === null && !state.stopsFailed) return;
   const vehicle = shownOpen();
   const frame = vehicle === null ? null : vehicleFrame(positionOf(vehicle), followedStop());
@@ -333,15 +335,17 @@ export function showVehicle() {
 }
 
 /**
- * Follow the vehicle `id`: put it in the address beside what is open.
+ * Follow the vehicle `id`: put it in the address beside what is open. A
+ * detour's panel over the page gives way to it.
  *
  * @param replace whether the current history entry becomes the vehicle's, as search's does when the vehicle is picked beside it.
  */
 export function openVehicle(id, replace = false) {
-  if (id === state.vehicleId) return;
+  if (id === state.vehicleId && state.detourId === null) return;
+  const search = dropDetour(location.search);
   state.vehicleId = id;
   state.vehiclePushed = true;
-  history[replace ? "replaceState" : "pushState"](null, "", address(withVehicle(location.search, id)));
+  history[replace ? "replaceState" : "pushState"](null, "", address(withVehicle(search, id)));
   showVehicle();
 }
 

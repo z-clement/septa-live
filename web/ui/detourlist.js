@@ -79,14 +79,19 @@ function listRow({ key, open, entries }, lead, name, text) {
   return row;
 }
 
-function routeRow(view) {
-  const { key, badge, detours, closures, unplaced, open, failed } = view;
+/** A route's badge at the head of its row, a button that opens the route. */
+export function routeLead(key, badge) {
   const lead = element("button", "detour-row-route");
   lead.type = "button";
   lead.dataset.route = key;
   lead.setAttribute("aria-label", `Open route ${badge.label}`);
   lead.append(columnBadge(badge));
-  const row = listRow(view, lead, `Route ${badge.label}`, rowCounts([["detour-diamond", detours, "detour"], ["closure-mark", closures, "closed stop"]], unplaced));
+  return lead;
+}
+
+function routeRow(view) {
+  const { key, badge, detours, closures, unplaced, open, failed } = view;
+  const row = listRow(view, routeLead(key, badge), `Route ${badge.label}`, rowCounts([["detour-diamond", detours, "detour"], ["closure-mark", closures, "closed stop"]], unplaced));
   if (open && failed) row.append(element("p", "detour-row-note", "Couldn't load this route's detours."));
   return row;
 }
@@ -170,8 +175,9 @@ export function showDetourList(view) {
  * @param onRoute called with a route's key when its badge is picked.
  * @param onRow called with a row's key when it is picked.
  * @param onEntry called with a row's key, an entry's key and whether it is unfolded, when the entry is picked.
+ * @param onShow called with an entry's key when its "Show on the map" is picked.
  */
-export function setUpDetourList({ onOpen, onClose, onBack, onRoute, onRow, onEntry }) {
+export function setUpDetourList({ onOpen, onClose, onBack, onRoute, onRow, onEntry, onShow }) {
   document.getElementById("detours-now").addEventListener("click", (e) => {
     if (e.target.closest(".plate-button") !== null) onOpen();
   });
@@ -183,7 +189,9 @@ export function setUpDetourList({ onOpen, onClose, onBack, onRoute, onRow, onEnt
     if (route !== null) return onRoute(route.dataset.route);
     const row = e.target.closest(".detour-row")?.dataset.row;
     if (e.target.closest(".detour-row-toggle") !== null) return onRow(row);
-    const entry = e.target.closest(".detour-entry-head");
+    const action = e.target.closest("[data-entry-action]");
+    if (action !== null) return onShow(action.dataset.entryAction);
+    const entry = e.target.closest(".detour-entry-head[data-entry]");
     if (entry !== null) onEntry(row, entry.dataset.entry, entry.getAttribute("aria-expanded") === "true");
   });
 

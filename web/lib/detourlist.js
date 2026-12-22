@@ -20,7 +20,8 @@ export function withDetourList(search, open) {
   return text === "" ? "" : `?${text}`;
 }
 
-const byLabel = new Intl.Collator("en", { numeric: true }).compare;
+/** Compare two routes' labels: numbers in order, then letters. */
+export const labelOrder = new Intl.Collator("en", { numeric: true }).compare;
 
 /**
  * The `source_key`s of the marks in effect, by route and kind. A closed
@@ -63,7 +64,7 @@ export function detourRows(routes, starts, now) {
       return { key: badge.key, badge, detours, closures, unplaced: Math.max(0, running - detours - closures) };
     })
     .filter((row) => row.detours + row.closures + row.unplaced > 0)
-    .sort((a, b) => byLabel(a.badge.label, b.badge.label));
+    .sort((a, b) => labelOrder(a.badge.label, b.badge.label));
 }
 
 const joined = (words, by) => {
@@ -132,5 +133,5 @@ export function unmatchedRows(unmatched, now) {
     const entries = detourEntries([{ ...detour, direction_id }], directions, [], null, now);
     if (entries.length > 0) rows.set(name, [...(rows.get(name) ?? []), ...entries]);
   }
-  return [...rows].map(([name, entries]) => ({ name, entries })).sort((a, b) => byLabel(a.name, b.name));
+  return [...rows].map(([name, entries]) => ({ name, entries })).sort((a, b) => labelOrder(a.name, b.name));
 }

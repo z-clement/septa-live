@@ -3,6 +3,7 @@
 // can't assign another's bindings; what one module alone uses stays in it.
 
 import { detourListParam } from "../lib/detourlist.js";
+import { detourParam } from "../lib/detourplace.js";
 import { placeParam } from "../lib/place.js";
 import { directionParam, routeParam } from "../lib/route.js";
 import { stopParam } from "../lib/stop.js";
@@ -150,6 +151,19 @@ export const state = {
   detourListOpen: detourListParam(location.search),
   /** Whether this page put the open list in the address, so its chevron can go back. */
   detourListPushed: false,
+
+  // A detour's or closed stop's mark, opened over everything else.
+
+  /** The open mark's id (markPlaces()'s), from the address; null when none is open. */
+  detourId: detourParam(location.search),
+  /** Whether this page put the open mark in the address, so its chevron can go back. */
+  detourPushed: false,
+  /** Whether the map has been framed on the open mark's place, or the rider moved it first: either way it isn't framed again. */
+  detourFramed: false,
+  /** Whether the mark's panel holds its rows or a note, so the sheet can fit it. */
+  detourFits: false,
+  /** The map's view when the mark was opened (`{center, zoom}`), to return to when it closes. */
+  viewBeforeDetour: null,
 
   // Search.
 

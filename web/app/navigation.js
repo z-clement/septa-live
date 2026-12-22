@@ -2,6 +2,7 @@
 // overview.
 
 import { detourListParam, withDetourList } from "../lib/detourlist.js";
+import { detourParam } from "../lib/detourplace.js";
 import { placeParam, withPlace } from "../lib/place.js";
 import { directionParam, routeParam, withRoute } from "../lib/route.js";
 import { stopParam, withStop } from "../lib/stop.js";
@@ -9,6 +10,7 @@ import { vehicleParam, withVehicle } from "../lib/vehicle.js";
 import { focusSearch, setSearchOpen } from "../ui/search.js";
 import { HOME } from "./config.js";
 import { detourListBack, showDetourListView } from "./detourlist.js";
+import { detourBack, dropDetour, showDetourPlaceView } from "./detourplace.js";
 import { map } from "./map.js";
 import { nearbyShownState, showNearbyLive } from "./nearby.js";
 import { placeBack, showPlaceView } from "./place.js";
@@ -40,8 +42,9 @@ export function closeToOverview() {
   // The views to return to are those panels', not the overview's.
   state.viewBeforeVehicle = null;
   state.viewBeforeStop = null;
+  state.viewBeforeDetour = null;
   state.detourListOpen = false;
-  history.pushState(null, "", address(withDetourList(withPlace(withVehicle(withStop(withRoute(location.search, null), null), null), null), false)));
+  history.pushState(null, "", address(dropDetour(withDetourList(withPlace(withVehicle(withStop(withRoute(location.search, null), null), null), null), false))));
   showDetourListView();
   if (hadVehicle) showVehicle();
   if (hadStop) showStop();
@@ -69,6 +72,7 @@ function focusLeftOnTop() {
 /** Close search, else the top panel, as its back chevron does, else the route on view, else the list of detours; returns whether the close waits for popstate. */
 function closeTop() {
   if (!document.getElementById("search").hidden) return searchBack();
+  if (state.detourId !== null) return detourBack();
   if (state.vehicleId !== null) return vehicleBack();
   if (state.stopId !== null) return stopBack();
   if (state.placeIds !== null) return placeBack();
@@ -154,6 +158,14 @@ export function setUpNavigation() {
       state.direction = id;
       showDirection();
       redraw();
+    }
+    // Last, since it is over all of them and the map is its own.
+    const detour = detourParam(location.search);
+    if (detour !== state.detourId) {
+      state.detourId = detour;
+      // History may hold no entry before this one, so the chevron closes the panel in place.
+      state.detourPushed = false;
+      showDetourPlaceView();
     }
   });
 }

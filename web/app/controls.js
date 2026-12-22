@@ -1,9 +1,12 @@
-// The rider's hand on the map: taps that open a vehicle or a stop, moves that
-// stop framing or following, and the locate and follow buttons.
+// The rider's hand on the map: taps that open a vehicle, a stop or a detour,
+// moves that stop framing or following, and the locate and follow buttons.
 
-import { CAPSULES_LAYER, TAP_SIZE, tappedVehicle } from "../lib/capsule.js";
+import { CAPSULES_LAYER } from "../lib/capsule.js";
+import { MARKS_LAYER } from "../lib/detours.js";
 import { NEARBY_PLATES_LAYER, RIDER_CASING, RIDER_RADIUS, RIDER_RING, centredOn } from "../lib/nearby.js";
+import { TAP_SIZE, tapped } from "../lib/tap.js";
 import { setSearchOpen } from "../ui/search.js";
+import { openDetour, openDetourPlace } from "./detourplace.js";
 import { centreOn, map } from "./map.js";
 import { locate, nearbyShown } from "./nearby.js";
 import { placeOnTop } from "./place.js";
@@ -31,6 +34,7 @@ export function setUpMapControls() {
     if (placeOnTop()) state.placeFramed = true;
     if (state.stopId !== null) state.stopFramed = true;
     if (state.vehicleId !== null) state.vehicleFramed = true;
+    if (state.detourId !== null) state.detourFramed = true;
     if (nearbyShown()) state.nearbyFramed = true;
   });
 
@@ -42,39 +46,36 @@ export function setUpMapControls() {
   });
 
   // What a tap picks, where marks crowd a corner: what is drawn under the
-  // finger, top first (a vehicle, the rider's ring, a stop's plate), then
-  // the nearest vehicle.
+  // finger, top first (a vehicle, the rider's ring, a stop's plate, a
+  // detour's mark), then the nearest vehicle, then the nearest detour's mark.
   map.on("click", (e) => {
-    const project = (lonLat) => map.project(lonLat);
-    const capsules = map.getLayer(CAPSULES_LAYER) === undefined ? null : { layers: [CAPSULES_LAYER] };
-    const under = capsules === null ? [] : map.queryRenderedFeatures(e.point, capsules);
-    const vehicle = tappedVehicle(under, [], e.point, project);
-    if (vehicle !== null) {
-      openFromMap(openVehicle, vehicle, vehicle === state.vehicleId);
-      return;
-    }
+    const drawn = (layer, where) => (map.getLayer(layer) === undefined ? [] : map.queryRenderedFeatures(where, { layers: [layer] }));
+    const under = (layer, property) => tapped(property, drawn(layer, e.point), [], e.point, (lonLat) => map.project(lonLat));
+    const near = (layer, property) => tapped(property, [], drawn(layer, tapBox(e.point, TAP_SIZE / 2)), e.point, (lonLat) => map.project(lonLat));
+    // Under a detour's panel, what is open isn't what is on top.
+    const pickVehicle = (id) => openFromMap(openVehicle, id, id === state.vehicleId && state.detourId === null);
+    const pickDetour = (id) => openFromMap(openDetour, id, openDetourPlace()?.marks.some((m) => m.id === id) ?? false);
+
+    const vehicle = under(CAPSULES_LAYER, "vehicle_id");
+    if (vehicle !== null) return pickVehicle(vehicle);
     // A tap on the rider's ring takes a new fix.
-    const rider = state.nearby?.position == null ? null : project(state.nearby.position);
-    if (rider !== null && Math.hypot(e.point.x - rider.x, e.point.y - rider.y) <= RIDER_TAP) {
-      locate();
-      return;
-    }
-    // Nearer stops' plates draw on top, and the first feature found is the top one.
-    const plate = map.getLayer(NEARBY_PLATES_LAYER) === undefined ? undefined : map.queryRenderedFeatures(e.point, { layers: [NEARBY_PLATES_LAYER] })[0];
-    if (plate !== undefined) {
-      const id = plate.properties.stop_id;
-      openFromMap(openStop, id, id === state.stopId);
-      return;
-    }
-    if (capsules === null) return;
-    const id = tappedVehicle([], map.queryRenderedFeatures(tapBox(e.point, TAP_SIZE / 2), capsules), e.point, project);
-    if (id !== null) openFromMap(openVehicle, id, id === state.vehicleId);
+    const rider = state.nearby?.position == null ? null : map.project(state.nearby.position);
+    if (rider !== null && Math.hypot(e.point.x - rider.x, e.point.y - rider.y) <= RIDER_TAP) return locate();
+    // Nearer stops' plates draw on top.
+    const stop = under(NEARBY_PLATES_LAYER, "stop_id");
+    if (stop !== null) return openFromMap(openStop, stop, stop === state.stopId && state.detourId === null);
+    const detour = under(MARKS_LAYER, "id");
+    if (detour !== null) return pickDetour(detour);
+    const nearVehicle = near(CAPSULES_LAYER, "vehicle_id");
+    if (nearVehicle !== null) return pickVehicle(nearVehicle);
+    const nearDetour = near(MARKS_LAYER, "id");
+    if (nearDetour !== null) pickDetour(nearDetour);
   });
 
-  // A pointer over what a click opens: a vehicle, the rider's ring or a stop's plate.
+  // A pointer over what a click opens: a vehicle, the rider's ring, a stop's plate or a detour's mark.
   map.on("mousemove", (e) => {
     const rider = state.nearby?.position == null ? null : map.project(state.nearby.position);
-    const layers = [CAPSULES_LAYER, NEARBY_PLATES_LAYER].filter((id) => map.getLayer(id) !== undefined);
+    const layers = [CAPSULES_LAYER, NEARBY_PLATES_LAYER, MARKS_LAYER].filter((id) => map.getLayer(id) !== undefined);
     const over =
       (rider !== null && Math.hypot(e.point.x - rider.x, e.point.y - rider.y) <= RIDER_TAP) ||
       (layers.length > 0 && map.queryRenderedFeatures(e.point, { layers }).length > 0);
@@ -120,7 +121,7 @@ const tapBox = ({ x, y }, half) => [
  * (a wide screen), the pick closes search as a result picked in it does;
  * a click that picks nothing leaves it open.
  *
- * @param open openVehicle or openStop.
+ * @param open openVehicle, openStop or openDetour.
  * @param isOpen whether `id` is already open under search, so closing search is all there is to do.
  */
 function openFromMap(open, id, isOpen) {

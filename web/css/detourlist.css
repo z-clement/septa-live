@@ -1,4 +1,4 @@
-/* Detours now: the plate's mark and key, and the list by route. */
+/* Detours now: the plate's mark and key, and the list by route; and the panel of one place's. */
 
 /* The plate's mark: the map's diamond, large. */
 .detours-mark {
@@ -39,11 +39,16 @@
   background: var(--detour);
 }
 
-/* The key on the list's sign: the diamond on a stop's key. */
+/* The key on a sign: the map's mark on a stop's key. */
 .panel-key.detours::after {
   inset: 8px;
   rotate: 45deg;
   background: var(--detour);
+}
+
+.panel-key.closure::after {
+  inset: 7px;
+  background: repeating-linear-gradient(-45deg, var(--detour) 0 1.8px, var(--closure-ink) 1.8px 3.6px);
 }
 
 .detour-rows,
@@ -73,7 +78,7 @@
 }
 
 /* The badge alone opens the route; it takes the row's height to a tap. */
-#detour-list .detour-row-route {
+:is(#detour-list, #detour-panel) .detour-row-route {
   flex: none;
   padding: 9px 0;
 }
@@ -152,8 +157,30 @@
   font-size: 14px;
 }
 
+/* At one place, a route's entries are beside its badge, from the first line. */
+.detour-row.beside {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.detour-row.beside::before {
+  display: none;
+}
+
+.detour-row.beside > :is(.detour-entries, .detour-row-note) {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 0 10px;
+}
+
+.detour-row.beside + .detour-row.beside > :is(.detour-entries, .detour-row-note) {
+  border-top: 1px solid var(--hairline);
+}
+
 /* A detour or a closed stop: its mark, what it is, and when it ends. */
-#detour-list .detour-entry-head {
+:is(#detour-list, #detour-panel) .detour-entry-head {
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -194,12 +221,28 @@
   color: var(--secondary);
 }
 
-.detour-entry-off {
+/* At an entry's foot, whether the map has it: a way there, or that it doesn't. */
+.detour-entry-off,
+#detour-list .detour-entry-action {
+  display: block;
+  margin: -5px 0 0 18px;
+  padding: 0 0 7px;
+  font-size: 14px;
   font-weight: 600;
+  line-height: 18px;
+}
+
+#detour-list .detour-entry-action {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.detour-entry-action::after {
+  content: " ›";
 }
 
 .detour-entry-message {
-  margin: 0 22px 8px 18px;
+  margin: 0 22px 10px 18px;
   color: var(--secondary);
   font-size: 14px;
   line-height: 19px;

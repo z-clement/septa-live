@@ -499,42 +499,62 @@ export function detourRoutes(vehicleKey, rows, focus) {
 export const ofRoutes = (features, keys) => (keys === null ? features : features.filter((f) => keys.has(f.properties?.key)));
 
 /**
- * The detour and closure marks to draw at `now`, one per kind and place.
+ * The detour and closure marks in effect at `now` (see `inEffect`), joined
+ * into places: marks join when within SAME_PLACE_METRES of another of the
+ * place.
  *
- * Marks in effect (see `inEffect`) of one kind join when within
- * SAME_PLACE_METRES of another mark of the group. A group is drawn at its
- * first mark's point, a place phldetours.fyi placed, rather than at an
+ * @param features `starts.geojson`'s features.
+ * @param {Date} now
+ * @param sameKind whether only marks of one kind join, as the map draws them.
+ * @returns each place as its marks, `[{id, key, source_key, kind, point}]`,
+ *   in the order of each place's first. `id` names one mark: its
+ *   `source_key`, with ".2" after it for a detour's second; or null without
+ *   one. A mark of another kind, or without a readable point, is left off.
+ */
+export function markPlaces(features, now, sameKind) {
+  const counted = new Map();
+  const places = [];
+  for (const { geometry, properties } of features) {
+    const { key, kind } = properties;
+    const source_key = text(properties.source_key);
+    const nth = (counted.get(source_key) ?? 0) + 1;
+    counted.set(source_key, nth);
+    const point = pointOf(geometry);
+    if (point === null || !KINDS.has(kind) || !inEffect(properties, now)) continue;
+    const id = source_key === null || nth === 1 ? source_key : `${source_key}.${nth}`;
+    const near = places.filter((marks) => marks.some((m) => (!sameKind || m.kind === kind) && metresApart(m.point, point) < SAME_PLACE_METRES));
+    const mark = { id, key, source_key, kind, point };
+    if (near.length === 0) {
+      places.push([mark]);
+      continue;
+    }
+    // A mark near two places joins them, into the earlier one.
+    const [first, ...rest] = near;
+    first.push(mark, ...rest.flat());
+    for (const marks of rest) places.splice(places.indexOf(marks), 1);
+  }
+  return places;
+}
+
+/**
+ * The marks to draw at `now`, one per kind and place. A place is drawn at
+ * its first mark's point, one phldetours.fyi placed, rather than at an
  * average no one did.
  *
  * @param features `starts.geojson`'s features.
  * @param {Date} now
- * @returns a FeatureCollection of Points with `properties: {kind}`, in the
- *   order of each group's first mark. A mark of another kind, or without
- *   a readable point, is left off.
+ * @param open the `id`s (markPlaces()'s) of the marks at the open place.
+ * @returns a FeatureCollection of Points with `properties: {kind, id,
+ *   open}`, in the order of markPlaces(): `id` one of its marks', or null
+ *   when none has one; `open` whether it is at the open place.
  */
-export function markCollection(features, now) {
-  const groups = [];
-  for (const { geometry, properties } of features) {
-    const point = pointOf(geometry);
-    if (point === null || !KINDS.has(properties.kind) || !inEffect(properties, now)) continue;
-    const near = groups.filter(
-      (g) => g.kind === properties.kind && g.points.some((p) => metresApart(p, point) < SAME_PLACE_METRES),
-    );
-    if (near.length === 0) {
-      groups.push({ kind: properties.kind, points: [point] });
-      continue;
-    }
-    // A mark near two groups joins them, into the earlier one.
-    const [first, ...rest] = near;
-    first.points.push(point, ...rest.flatMap((g) => g.points));
-    for (const g of rest) groups.splice(groups.indexOf(g), 1);
-  }
+export function markCollection(features, now, open = new Set()) {
   return {
     type: "FeatureCollection",
-    features: groups.map(({ kind, points }) => ({
+    features: markPlaces(features, now, true).map((marks) => ({
       type: "Feature",
-      geometry: { type: "Point", coordinates: points[0] },
-      properties: { kind },
+      geometry: { type: "Point", coordinates: marks[0].point },
+      properties: { kind: marks[0].kind, id: marks.find((m) => m.id !== null)?.id ?? null, open: marks.some((m) => open.has(m.id)) },
     })),
   };
 }
@@ -544,11 +564,12 @@ export function markCollection(features, now) {
  *
  * @param features `paths.geojson`'s features.
  * @param {Date} now
+ * @param open the `source_key`s of the detours at the open place.
  * @returns a FeatureCollection of the LineStrings of detours in effect (see
- *   `inEffect`), with no properties, in their order. A path whose line has
- *   fewer than two points, or a point out of range, is left off.
+ *   `inEffect`), with `properties: {open}`, in their order. A path whose
+ *   line has fewer than two points, or a point out of range, is left off.
  */
-export function pathCollection(features, now) {
+export function pathCollection(features, now, open = new Set()) {
   const kept = features.filter(
     ({ geometry, properties }) =>
       geometry?.type === "LineString" &&
@@ -560,11 +581,14 @@ export function pathCollection(features, now) {
   );
   return {
     type: "FeatureCollection",
-    features: kept.map(({ geometry }) => ({ type: "Feature", geometry, properties: {} })),
+    features: kept.map(({ geometry, properties }) => ({ type: "Feature", geometry, properties: { open: open.has(properties.source_key) } })),
   };
 }
 
 const SEP = "|";
+
+/** What ends the image id of an open place's mark, drawn OPEN_SCALE as large. */
+const LARGE = "large";
 
 /** The image id of a detour's diamond: its fill and edge colours. */
 const diamondId = ({ fill, edge }) => ["diamond", fill, edge].join(SEP);
@@ -572,16 +596,22 @@ const diamondId = ({ fill, edge }) => ["diamond", fill, edge].join(SEP);
 /** The image id of a closed stop's square: its fill, stripe ink and edge colours. */
 const closureId = ({ fill, ink, edge }) => ["closure", fill, ink, edge].join(SEP);
 
+const largeId = (id) => [id, LARGE].join(SEP);
+
 /**
  * Read a mark's image id back.
  *
- * @returns `{kind: "diamond", fill, edge}`, `{kind: "closure", fill, ink,
- *   edge}`, or null for any other id.
+ * @returns `{kind: "diamond", fill, edge, scale}`, `{kind: "closure", fill,
+ *   ink, edge, scale}` (`scale` how many times its usual size it is), or
+ *   null for any other id.
  */
 export function parseMarkId(id) {
   const [kind, ...parts] = id.split(SEP);
-  if (kind === "diamond" && parts.length === 2) return { kind, fill: parts[0], edge: parts[1] };
-  if (kind === "closure" && parts.length === 3) return { kind, fill: parts[0], ink: parts[1], edge: parts[2] };
+  const large = parts.at(-1) === LARGE;
+  if (large) parts.pop();
+  const scale = large ? OPEN_SCALE : 1;
+  if (kind === "diamond" && parts.length === 2) return { kind, fill: parts[0], edge: parts[1], scale };
+  if (kind === "closure" && parts.length === 3) return { kind, fill: parts[0], ink: parts[1], edge: parts[2], scale };
   return null;
 }
 
@@ -590,43 +620,55 @@ export const DIAMOND_SPAN = 12;
 export const CLOSURE_SIDE = 11;
 /** The marks' scale at the city view, zoom 11 and out: an 8 px diamond. */
 const CITY_SCALE = 8 / DIAMOND_SPAN;
+/** How many times its street-scale size the open place's mark is, at every zoom. */
+export const OPEN_SCALE = 1.75;
 
 export const MARKS_SOURCE = "detour-marks";
+export const MARKS_LAYER = "detour-marks";
 export const PATHS_SOURCE = "detour-paths";
 
 /** A value interpolated linearly by zoom between `[zoom, value]` stops. */
 const byZoom = (stops) => ["interpolate", ["linear"], ["zoom"], ...stops.flat()];
 
 /**
- * The detour paths' layers: a land casing, then the magenta line over it.
+ * The detour paths' layers: a land casing, then the magenta line over it;
+ * then the same for the open place's, which show at every zoom.
  *
- * @param minzoom the zoom below which paths are left off.
+ * @param minzoom the zoom below which the others are left off.
  */
 export function pathLayers(t, minzoom) {
-  const line = { type: "line", source: PATHS_SOURCE, minzoom, layout: { "line-cap": "round", "line-join": "round" } };
+  const line = { type: "line", source: PATHS_SOURCE, layout: { "line-cap": "round", "line-join": "round" } };
+  const casing = { "line-color": t.land, "line-width": byZoom([[13.5, 5], [18, 7]]) };
+  const path = { "line-color": DETOUR, "line-width": byZoom([[13.5, 3], [18, 5]]) };
+  const open = ["get", "open"];
   return [
-    { ...line, id: "detour-path-casings", paint: { "line-color": t.land, "line-width": byZoom([[13.5, 5], [18, 7]]) } },
-    { ...line, id: "detour-paths", paint: { "line-color": DETOUR, "line-width": byZoom([[13.5, 3], [18, 5]]) } },
+    { ...line, id: "detour-path-casings", minzoom, paint: casing },
+    { ...line, id: "detour-paths", minzoom, paint: path },
+    { ...line, id: "open-detour-path-casings", filter: open, paint: casing },
+    { ...line, id: "open-detour-paths", filter: open, paint: path },
   ];
 }
 
 /**
  * The marks' layer: a magenta diamond per detour place, a striped square
- * per closure place. Every mark is drawn, and names that would cover one
- * are left out: the marks are data, the names only orientation.
+ * per closure place, large and on top for the open place. Every mark is
+ * drawn, and names that would cover one are left out: the marks are data,
+ * the names only orientation.
  */
 export function markLayers(t) {
   // Edged like the land in light mode, in cream in dark, as the capsules are.
   const diamond = diamondId({ fill: DETOUR, edge: t.dark ? t.mapKeyStroke : t.land });
   const closure = closureId({ fill: DETOUR, ink: t.closureInk, edge: t.dark ? t.mapKeyStroke : t.closureInk });
+  const byKind = (forDetour, forClosure) => ["match", ["get", "kind"], "detour", forDetour, forClosure];
   return [
     {
-      id: "detour-marks",
+      id: MARKS_LAYER,
       type: "symbol",
       source: MARKS_SOURCE,
       layout: {
-        "icon-image": ["match", ["get", "kind"], "detour", diamond, closure],
-        "icon-size": byZoom([[11, CITY_SCALE], [15, 1]]),
+        "icon-image": ["case", ["get", "open"], byKind(largeId(diamond), largeId(closure)), byKind(diamond, closure)],
+        "icon-size": byZoom([[11, ["case", ["get", "open"], 1, CITY_SCALE]], [15, 1]]),
+        "symbol-sort-key": ["case", ["get", "open"], 1, 0],
         "icon-allow-overlap": true,
         "icon-ignore-placement": false,
         "icon-rotation-alignment": "viewport",

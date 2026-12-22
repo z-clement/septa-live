@@ -6,10 +6,10 @@
   gap: 8px;
 }
 
-/* The list of detours takes the overview's place in the sheet, and a route, stop, place or vehicle takes either's. */
+/* The list of detours takes the overview's place in the sheet, and a route, stop, place, vehicle or detour takes either's. */
 .has-detour-list #overview,
 #detour-list[hidden],
-:is(.has-route, .has-stop, .has-place, .has-vehicle) :is(#overview, #detour-list) {
+:is(.has-route, .has-stop, .has-place, .has-vehicle, .has-detour) :is(#overview, #detour-list) {
   display: none;
 }
 

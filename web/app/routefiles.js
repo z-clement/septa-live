@@ -2,6 +2,7 @@
 
 import { keptFiles, loadRoute } from "./data.js";
 import { showDetourListFile } from "./detourlist.js";
+import { showDetourPlaceLive } from "./detourplace.js";
 import { nearbyListed, refreshNearbyArrivals, showNearbyLive } from "./nearby.js";
 import { DETOURS_MAY_BE_OLD, setNotice } from "./notices.js";
 import { showPlaceLive } from "./place.js";
@@ -79,6 +80,7 @@ function settle(key, loading, loaded) {
   showVehicleLive();
   showNearbyLive();
   showDetourListFile(key);
+  showDetourPlaceLive();
   // The lines a stop, a place or Near you's open route shows are part of the map's style. A stop's and a place's first ones wait for every file, and draw themselves.
   const drawn = [...(state.stopLineRows ?? []), ...(state.placeLineRows ?? [])].some((row) => row.key === key);
   if (key === state.nearbyOpen || (drawn && !first)) redraw();

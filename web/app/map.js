@@ -137,7 +137,8 @@ export function moveToFrame(frame, margin = 0, motion = {}) {
 
 /** Fit the sheet to the panel on top, once it holds its rows or a note, and give the map the rest. */
 export function fitPanels() {
-  const id = state.vehicleId !== null ? (state.vehicleFits ? "vehicle-panel" : null)
+  const id = state.detourId !== null ? (state.detourFits ? "detour-panel" : null)
+    : state.vehicleId !== null ? (state.vehicleFits ? "vehicle-panel" : null)
     : state.stopId !== null ? (state.stopFits ? "stop-panel" : null)
     : state.placeIds !== null && state.placeFits ? "place-panel" : null;
   if (!fitSheet(id)) return;

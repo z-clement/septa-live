@@ -228,10 +228,10 @@ The routes near the rider, each once, its directions folded in.
   a magenta-striped square for a closed stop.
 - **An open panel's map marks only its own routes' detours:** the route
   on view's, the vehicle's route's, or those of every route at the stop or
-  the place.
+  the place. An open detour's place is marked whatever is open under it.
 - **A detour draws its lines** at street scale in the overview, and at
-  every zoom once a route, a stop or a vehicle is open, as the vehicles
-  are: its path is a solid
+  every zoom once a route, a stop, a vehicle or its own place is open, as
+  the vehicles are: its path is a solid
   magenta line, where the vehicles go; on a route's view, the stretch it
   skips stays in the line's own colour, faded and dashed, under the rest
   of the route, so a street the route still runs on stays solid. A
@@ -291,8 +291,8 @@ What the page shows without the rider's location.
   neutral colour, and a skipped stretch shares its street with routes
   that still run there, so fading it would say the street lost service.
 - **Marks at one place draw once:** one diamond for the detours and one
-  striped square for the closures there, since which routes they affect
-  is for a route's view and the stop panel.
+  striped square for the closures there. A tap on either says which
+  routes they affect (see A detour's place).
 - **Detour marks sit under the vehicles,** above the lines.
 - **The sheet:** saved routes first (not yet built; with no distance,
   since there is no location), then a plate for each thing to open.
@@ -335,16 +335,45 @@ The detours and closed stops in effect across the network, by route.
 - **Unfolded, a row lists each of its detours and closed stops,** those on
   the map first: its mark; "Southbound detour" and its streets, or
   "Closed stop" and SEPTA's name for the place with the direction
-  ("Broad & Erie, northbound"); its reason, hours and end; and "Not on
-  the map" when it isn't. A tap on one unfolds SEPTA's words. A row's only
-  one has them unfolded already.
+  ("Broad & Erie, northbound"); its reason, hours and end; and at its foot
+  "Show on the map", which opens its place, or "Not on the map". A tap on
+  one unfolds SEPTA's words. A row's only one has them unfolded already.
 - **Names SEPTA's schedules don't have** (SEPTA posts detours for "G" and
   "J") are a group at the end, "Not in SEPTA's schedules", in plain text:
   a badge would say they are routes the page knows, and matching one to a
   route would be a guess.
-- **What opens from the list opens over it:** closing a route returns to
-  the list as it was, with the same rows unfolded at the same place. A
-  panel's ×, or a pick in search, closes the list too.
+- **What opens from the list opens over it:** closing a route or a
+  detour's place returns to the list as it was, with the same rows
+  unfolded at the same place. A panel's ×, or a pick in search, closes the
+  list too.
+
+## A detour's place
+
+What a tap on a diamond or a striped square opens: every detour that
+starts at that place and every stop closed there, by route.
+
+- **It opens over everything,** whatever is open: a route, a stop, a
+  vehicle or the list. The chevron and Back return to that, with the map
+  as it was; the × closes it all. A vehicle or a stop's plate tapped on
+  the map takes the panel's place, and closing that returns to it.
+- **Its sign** holds the tapped mark and SEPTA's name for the place ("5th
+  St & Market"), or "Detour" or "Closed stop", paler, when there is none.
+  The line under it counts the routes: "2 routes detour from here · Stop
+  closed on 1 route".
+- **One list in number order:** each route's badge, which opens the route,
+  beside its detours and closed stops there, worded as in Detours now.
+  SEPTA's words are behind a tap; the first has them unfolded, which shows
+  that the others have them too.
+- **The open mark is drawn large,** at every zoom and over the other
+  marks, with its detours' streets. A ring around it would read as the
+  rider, the map's one circle. The map frames the mark with the whole of
+  those streets, or a closed stop alone at street scale.
+- **Where marks crowd,** a tap takes what is under the finger, the top one
+  first: a vehicle, the rider's ring, a stop's plate, a detour's mark.
+  With none under it, it takes the nearest vehicle within a finger's
+  width, then the nearest detour's mark.
+- **Once nothing there is in effect,** such as from an old link, it says
+  so: "No detour or closed stop is in effect here right now."
 
 ## A route's view
 

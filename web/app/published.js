@@ -6,6 +6,7 @@ import { oldDataNotice } from "../lib/status.js";
 import { showRoutes } from "../ui/routes.js";
 import { holdStatus, loadDetours, loadRoutes, loadStatus, newerStatus } from "./data.js";
 import { showDetourListView } from "./detourlist.js";
+import { showDetourPlaceLive } from "./detourplace.js";
 import { loadNearbyRoutes } from "./nearby.js";
 import { setNotice } from "./notices.js";
 import { loadPlaceRoutes } from "./place.js";
@@ -79,5 +80,6 @@ function showPublished(detours, routes) {
   loadPlaceRoutes();
   loadNearbyRoutes();
   showDetourListView();
+  showDetourPlaceLive();
   showVehicleLive();
 }

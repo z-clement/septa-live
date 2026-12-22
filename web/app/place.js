@@ -96,7 +96,7 @@ export function showPlaceLive() {
     state.placeLineRows = lineRows.length === 0 ? null : lineRows;
     redraw();
   }
-  if (placeOnTop() && !state.placeFramed) {
+  if (placeOnTop() && state.detourId === null && !state.placeFramed) {
     const frame = placeFrame(signs);
     if (frame !== null) {
       state.placeFramed = true;

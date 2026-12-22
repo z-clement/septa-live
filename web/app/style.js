@@ -3,6 +3,7 @@
 
 import { baseStyle, insertBelowLabels } from "../lib/basemap.js";
 import { VEHICLES_SOURCE, vehicleCollection, vehicleLayers } from "../lib/capsule.js";
+import { sourceKeys } from "../lib/detourplace.js";
 import { MARKS_SOURCE, PATHS_SOURCE, detourRoutes, markCollection, markLayers, ofRoutes, pathCollection, pathLayers, skippedPieces } from "../lib/detours.js";
 import { directionOnView } from "../lib/directions.js";
 import { glideCollection, glideProgress, moved } from "../lib/glide.js";
@@ -15,6 +16,7 @@ import { VEHICLE_LINES_SOURCE, WAY_STOPS_SOURCE, vehicleLineLayers, wayStopLayer
 import { joinVehicles } from "../lib/vehicles.js";
 import { measure } from "../ui/draw.js";
 import { DETOURS_DATA } from "./config.js";
+import { openDetourPlace } from "./detourplace.js";
 import { VEHICLE_ZOOM, map, reducedMotion, theme } from "./map.js";
 import { nearbyShown, plateData } from "./nearby.js";
 import { placeOnTop, placeSignsNow } from "./place.js";
@@ -38,8 +40,11 @@ function lineRows() {
   return placeOnTop() ? state.placeLineRows : null;
 }
 
-/** Only the features of the routes whose detours the map draws (detourRoutes). */
-const shownDetours = (features) => ofRoutes(features, detourRoutes(state.vehicleDrawn?.key ?? null, lineRows(), state.focus));
+/** Only the features of the routes whose detours the map draws (detourRoutes), and those at the open mark's place, whose `source_key`s are `open`. */
+function shownDetours(features, open) {
+  const shown = new Set(ofRoutes(features, detourRoutes(state.vehicleDrawn?.key ?? null, lineRows(), state.focus)));
+  return features.filter((f) => shown.has(f) || open.has(f.properties?.source_key));
+}
 
 /**
  * The vehicles to draw, joined to their routes: with a vehicle open, it
@@ -76,8 +81,15 @@ function vehicleData(t) {
   return vehicleCollection(shownVehicles(), t, measure, Date.now() / 1000, directionShown(), state.vehicleId);
 }
 
-const markData = () => markCollection(shownDetours(state.detours.starts), new Date());
-const pathData = () => pathCollection(shownDetours(state.detours.paths), new Date());
+function markData() {
+  const marks = openDetourPlace()?.marks ?? [];
+  return markCollection(shownDetours(state.detours.starts, sourceKeys(marks)), new Date(), new Set(marks.map((m) => m.id)));
+}
+
+function pathData() {
+  const open = sourceKeys(openDetourPlace()?.marks ?? []);
+  return pathCollection(shownDetours(state.detours.paths, open), new Date(), open);
+}
 
 /** Draw the detours in effect now, without restyling the map. */
 export function refreshDetours() {

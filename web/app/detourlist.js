@@ -16,7 +16,7 @@ const entriesOpen = new Map();
 const unmatchedKey = (name) => `unmatched ${name}`;
 
 /** A row's entries as they are folded: a row's only one starts unfolded, and the rest folded. */
-const withFolds = (row, entries) => entries.map((entry) => ({ ...entry, open: entriesOpen.get(`${row} ${entry.key}`) ?? entries.length === 1 }));
+const withFolds = (row, entries) => entries.map((entry) => ({ ...entry, action: "Show on the map", open: entriesOpen.get(`${row} ${entry.key}`) ?? entries.length === 1 }));
 
 /** A route's row, with its entries once its file is in. */
 function routeRow(row, now) {

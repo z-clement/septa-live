@@ -58,12 +58,14 @@ const timesWhole = (words) => words.replace(/(\d) (?=[ap]m\b)/g, "$1\u00a0");
 /**
  * A detour or a closed stop in a list of them: its mark, what it is, and
  * its reason, hours and end; unfolded, SEPTA's message too. One with no
- * message doesn't fold.
+ * message doesn't fold. One the map can't place says so at its foot.
  *
- * @param view detourEntries()'s, whose `key` tells entries apart in their list.
+ * @param view detourEntries()'s, whose `key` tells entries apart in their
+ *   list, with `action`: a button's words for the foot of one on the map,
+ *   or null.
  * @param open whether it is unfolded.
  */
-export function detourEntry({ key, kind, title, under, about, message, onMap }, open) {
+export function detourEntry({ key, kind, title, under, about, message, onMap, action }, open) {
   const entry = element("li", open ? "detour-entry open" : "detour-entry");
   const folds = message !== null;
   const head = element(folds ? "button" : "div", folds ? "detour-entry-head" : "detour-entry-head plain");
@@ -73,17 +75,25 @@ export function detourEntry({ key, kind, title, under, about, message, onMap }, 
   text.append(element("span", "detour-entry-title", title));
   if (under !== null) text.append(element("span", "detour-entry-under", timesWhole(under)));
   if (about !== null) text.append(element("span", "detour-entry-about", timesWhole(about)));
-  if (!onMap) text.append(element("span", "detour-entry-off", "Not on the map"));
   head.append(mark, text);
   entry.append(head);
-  if (!folds) return entry;
-  head.type = "button";
-  head.dataset.entry = key;
-  head.setAttribute("aria-expanded", String(open));
-  const chevron = element("span", "fold-chevron");
-  chevron.setAttribute("aria-hidden", "true");
-  head.append(chevron);
-  if (open) entry.append(element("p", "detour-entry-message", `SEPTA: “${message}”`));
+  if (folds) {
+    head.type = "button";
+    head.dataset.entry = key;
+    head.setAttribute("aria-expanded", String(open));
+    const chevron = element("span", "fold-chevron");
+    chevron.setAttribute("aria-hidden", "true");
+    head.append(chevron);
+    if (open) entry.append(element("p", "detour-entry-message", `SEPTA: “${message}”`));
+  }
+  if (!onMap) {
+    entry.append(element("p", "detour-entry-off", "Not on the map"));
+  } else if (action !== null) {
+    const button = element("button", "detour-entry-action", action);
+    button.type = "button";
+    button.dataset.entryAction = key;
+    entry.append(button);
+  }
   return entry;
 }
 

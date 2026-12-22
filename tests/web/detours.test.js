@@ -20,6 +20,7 @@ import {
   inEffect,
   markCollection,
   markLayers,
+  markPlaces,
   noticeWords,
   ofRoutes,
   parseMarkId,
@@ -186,7 +187,8 @@ function drawn(collection) {
   return collection.features.map((f) => {
     assert.equal(f.type, "Feature");
     assert.equal(f.geometry.type, "Point");
-    assert.deepEqual(Object.keys(f.properties), ["kind"]);
+    assert.deepEqual(Object.keys(f.properties), ["kind", "id", "open"]);
+    assert.equal(f.properties.open, false);
     return `${f.properties.kind} ${f.geometry.coordinates.join(" ")}`;
   });
 }
@@ -291,6 +293,28 @@ test("a mark between two places joins them, at the earlier place's first point",
   ]);
   // A chain joins mark by mark, though its ends are 51 m apart.
   assert.deepEqual(drawn(markCollection([west, middle, east], MONDAY_NOON)), ["detour -75.16 40"]);
+  // The joined place has every mark of both.
+  const points = markPlaces([west, east, middle], MONDAY_NOON, true).map((marks) => marks.map((m) => m.point[0]).sort());
+  assert.deepEqual(points, [[-75.1594, -75.1597, -75.16]]);
+});
+
+test("a mark is named by its detour, and a detour's second mark apart from its first", () => {
+  const source = (source_key) => ({ source_key });
+  const starts = [
+    mark("detour", [-75.2, 39.95], source("a")),
+    mark("detour", [-75.16, 40], source(null)),
+    mark("detour", [-75.1601, 40], source("b")), // 9 m from the last
+    mark("detour", [-75.1948, 39.95], source("a")), // 444 m from the first
+    mark("stop_closure", [-75.2, 39.95], source("c")),
+    mark("detour", [-75.1, 39.9], source(" ")),
+  ];
+  const named = (open) => markCollection(starts, MONDAY_NOON, open).features.map((f) => [f.properties.id, f.properties.open]);
+  assert.deepEqual(named(), [["a", false], ["b", false], ["a.2", false], ["c", false], [null, false]]);
+  assert.deepEqual(named(new Set(["b", "c"])), [["a", false], ["b", true], ["a.2", false], ["c", true], [null, false]]);
+  // The map joins marks of one kind; a place has both.
+  const ids = (sameKind) => markPlaces(starts, MONDAY_NOON, sameKind).map((marks) => marks.map((m) => m.id));
+  assert.deepEqual(ids(true), [["a"], [null, "b"], ["a.2"], ["c"], [null]]);
+  assert.deepEqual(ids(false), [["a", "c"], [null, "b"], ["a.2"], [null]]);
 });
 
 test("a mark not in effect, of another kind, or without a readable point is left off", () => {
@@ -335,7 +359,7 @@ test("on a Sunday night the real paths of weekday-only detours, and of those not
   assert.equal(expected.length, 24);
   assert.deepEqual(pathCollection(PATHS, new Date("2026-12-14T03:41:12Z")), {
     type: "FeatureCollection",
-    features: expected.map(({ geometry }) => ({ type: "Feature", geometry, properties: {} })),
+    features: expected.map(({ geometry }) => ({ type: "Feature", geometry, properties: { open: false } })),
   });
 });
 
@@ -375,32 +399,34 @@ test("a path not in effect, of a closure, or without a readable line is left off
     path(line([[-75.16, 40], [-181, 40]])),
     path(line([[-75.16, 40], "-75.159,40.001"])),
   ];
-  const kept = path(good);
-  assert.deepEqual(pathCollection([...cases, kept], MONDAY_NOON), {
+  const [kept, opened] = [path(good, { source_key: "a" }), path(good, { source_key: "b" })];
+  assert.deepEqual(pathCollection([...cases, kept, opened], MONDAY_NOON, new Set(["b"])), {
     type: "FeatureCollection",
-    features: [{ type: "Feature", geometry: good, properties: {} }],
+    features: [
+      { type: "Feature", geometry: good, properties: { open: false } },
+      { type: "Feature", geometry: good, properties: { open: true } },
+    ],
   });
 });
 
-test("paths draw from the given zoom, magenta over a land casing", () => {
+test("paths draw from the given zoom, magenta over a land casing, and the open place's at every zoom", () => {
   const t = THEMES.light;
   const layout = { "line-cap": "round", "line-join": "round" };
   const byZoom = (...stops) => ["interpolate", ["linear"], ["zoom"], ...stops.flat()];
+  const casing = { "line-color": "#F3EEE3", "line-width": byZoom([13.5, 5], [18, 7]) };
+  const path = { "line-color": "#D500F9", "line-width": byZoom([13.5, 3], [18, 5]) };
+  const line = { type: "line", source: PATHS_SOURCE, layout };
   assert.deepEqual(pathLayers(t, 13.5), [
-    {
-      id: "detour-path-casings", type: "line", source: PATHS_SOURCE, minzoom: 13.5, layout,
-      paint: { "line-color": "#F3EEE3", "line-width": byZoom([13.5, 5], [18, 7]) },
-    },
-    {
-      id: "detour-paths", type: "line", source: PATHS_SOURCE, minzoom: 13.5, layout,
-      paint: { "line-color": "#D500F9", "line-width": byZoom([13.5, 3], [18, 5]) },
-    },
+    { ...line, id: "detour-path-casings", minzoom: 13.5, paint: casing },
+    { ...line, id: "detour-paths", minzoom: 13.5, paint: path },
+    { ...line, id: "open-detour-path-casings", filter: ["get", "open"], paint: casing },
+    { ...line, id: "open-detour-paths", filter: ["get", "open"], paint: path },
   ]);
   assert.equal(pathLayers(THEMES.dark, 14)[0].paint["line-color"], THEMES.dark.land);
   assert.equal(pathLayers(THEMES.dark, 14)[1].minzoom, 14);
 });
 
-test("marks draw a diamond per detour and stripes per closure, growing from 8 px to street scale, over the names", () => {
+test("marks draw a diamond per detour and stripes per closure, growing from 8 px to street scale, over the names; the open place's are large", () => {
   assert.equal(DETOUR, "#D500F9");
   assert.deepEqual([DIAMOND_SPAN, CLOSURE_SIDE], [12, 11]);
   assert.deepEqual(markLayers(THEMES.light), [
@@ -409,8 +435,13 @@ test("marks draw a diamond per detour and stripes per closure, growing from 8 px
       type: "symbol",
       source: MARKS_SOURCE,
       layout: {
-        "icon-image": ["match", ["get", "kind"], "detour", "diamond|#D500F9|#F3EEE3", "closure|#D500F9|#201E1C|#201E1C"],
-        "icon-size": ["interpolate", ["linear"], ["zoom"], 11, 8 / 12, 15, 1],
+        "icon-image": [
+          "case", ["get", "open"],
+          ["match", ["get", "kind"], "detour", "diamond|#D500F9|#F3EEE3|large", "closure|#D500F9|#201E1C|#201E1C|large"],
+          ["match", ["get", "kind"], "detour", "diamond|#D500F9|#F3EEE3", "closure|#D500F9|#201E1C|#201E1C"],
+        ],
+        "icon-size": ["interpolate", ["linear"], ["zoom"], 11, ["case", ["get", "open"], 1, 8 / 12], 15, 1],
+        "symbol-sort-key": ["case", ["get", "open"], 1, 0],
         "icon-allow-overlap": true,
         "icon-ignore-placement": false,
         "icon-rotation-alignment": "viewport",
@@ -422,7 +453,9 @@ test("marks draw a diamond per detour and stripes per closure, growing from 8 px
 test("in dark mode the marks are edged in cream, the closure's stripes still in ink", () => {
   const [layer] = markLayers(THEMES.dark);
   assert.deepEqual(layer.layout["icon-image"], [
-    "match", ["get", "kind"], "detour", "diamond|#D500F9|#E9E3D8", "closure|#D500F9|#11100E|#E9E3D8",
+    "case", ["get", "open"],
+    ["match", ["get", "kind"], "detour", "diamond|#D500F9|#E9E3D8|large", "closure|#D500F9|#11100E|#E9E3D8|large"],
+    ["match", ["get", "kind"], "detour", "diamond|#D500F9|#E9E3D8", "closure|#D500F9|#11100E|#E9E3D8"],
   ]);
   const { "icon-image": _, ...rest } = layer.layout;
   const { "icon-image": __, ...light } = markLayers(THEMES.light)[0].layout;
@@ -430,13 +463,18 @@ test("in dark mode the marks are edged in cream, the closure's stripes still in 
 });
 
 test("mark image ids read back, and any other id is not a mark", () => {
-  const [, , , diamond, closure] = markLayers(THEMES.light)[0].layout["icon-image"];
-  assert.deepEqual(parseMarkId(diamond), { kind: "diamond", fill: "#D500F9", edge: "#F3EEE3" });
-  assert.deepEqual(parseMarkId(closure), { kind: "closure", fill: "#D500F9", ink: "#201E1C", edge: "#201E1C" });
-  const [, , , darkDiamond, darkClosure] = markLayers(THEMES.dark)[0].layout["icon-image"];
-  assert.deepEqual(parseMarkId(darkDiamond), { kind: "diamond", fill: "#D500F9", edge: "#E9E3D8" });
-  assert.deepEqual(parseMarkId(darkClosure), { kind: "closure", fill: "#D500F9", ink: "#11100E", edge: "#E9E3D8" });
-  for (const id of ["diamond|#D500F9", "diamond|a|b|c", "closure|a|b", "closure|a|b|c|d", "capsule|47|a|b|c", "nose|a|b|9", ""]) {
+  const ids = (t) => markLayers(t)[0].layout["icon-image"].slice(2).flatMap((byKind) => byKind.slice(3));
+  assert.deepEqual(ids(THEMES.light).map(parseMarkId), [
+    { kind: "diamond", fill: "#D500F9", edge: "#F3EEE3", scale: 1.75 },
+    { kind: "closure", fill: "#D500F9", ink: "#201E1C", edge: "#201E1C", scale: 1.75 },
+    { kind: "diamond", fill: "#D500F9", edge: "#F3EEE3", scale: 1 },
+    { kind: "closure", fill: "#D500F9", ink: "#201E1C", edge: "#201E1C", scale: 1 },
+  ]);
+  assert.deepEqual(ids(THEMES.dark).map(parseMarkId).slice(2), [
+    { kind: "diamond", fill: "#D500F9", edge: "#E9E3D8", scale: 1 },
+    { kind: "closure", fill: "#D500F9", ink: "#11100E", edge: "#E9E3D8", scale: 1 },
+  ]);
+  for (const id of ["diamond|#D500F9", "diamond|a|large", "diamond|a|b|c", "closure|a|b", "closure|a|b|large", "closure|a|b|c|d", "capsule|47|a|b|c", "nose|a|b|9", ""]) {
     assert.equal(parseMarkId(id), null, id);
   }
 });

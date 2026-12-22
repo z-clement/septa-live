@@ -8,6 +8,7 @@ import { ageLabel } from "../lib/times.js";
 import { lastTimedStops } from "../lib/timetable.js";
 import { showStopPanel } from "../ui/stop.js";
 import { loadStopArrivals, staysShown } from "./data.js";
+import { dropDetour } from "./detourplace.js";
 import { fitPanels, map, moveToFrame } from "./map.js";
 import { address } from "./navigation.js";
 import { setTimesFailed, timesFailedFor } from "./notices.js";
@@ -135,8 +136,8 @@ function showStopMap(rows, settled) {
     state.stopVehicles = ids;
     refreshVehicles();
   }
-  // Under an open vehicle the map is the vehicle's.
-  if (state.vehicleId === null && !state.stopFramed && settled && state.vehiclesPolled && stopPosition() !== null) frameStop(rows);
+  // Under an open vehicle or detour the map is that one's.
+  if (state.vehicleId === null && state.detourId === null && !state.stopFramed && settled && state.vehiclesPolled && stopPosition() !== null) frameStop(rows);
 }
 
 /**
@@ -224,15 +225,17 @@ function closeStopInPlace() {
 }
 
 /**
- * Open the stop `id` from a route's diagram: put it in the address beside the route.
+ * Open the stop `id` from a route's diagram: put it in the address beside
+ * the route. A detour's panel over the page gives way to it.
  *
  * @param replace whether the current history entry becomes the stop's, as search's does when the stop is picked beside it.
  */
 export function openStop(id, replace = false) {
-  if (id === state.stopId) return;
+  if (id === state.stopId && state.detourId === null) return;
+  const search = dropDetour(location.search);
   state.stopId = id;
   state.stopPushed = true;
-  history[replace ? "replaceState" : "pushState"](null, "", address(withStop(location.search, id)));
+  history[replace ? "replaceState" : "pushState"](null, "", address(withStop(search, id)));
   showStop();
 }
 
