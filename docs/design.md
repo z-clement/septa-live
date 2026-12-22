@@ -280,6 +280,10 @@ What the page shows without the rider's location.
 - **Only detours in effect now are marked:** their dates and daily hours
   cover this moment on the device's clock. One whose timing can't be read
   is left off.
+- **Old detours say so:** once phldetours.fyi's data is more than an hour
+  old, a notice under the map says "Detours were last updated 3 hours
+  ago", in whole hours, then days. Newer than that, nothing is said: it
+  publishes every 15 minutes.
 - **Each detour is its mark** until the map is zoomed in; its magenta
   path appears at street scale, with the vehicles. A detour with no path
   is its mark alone.

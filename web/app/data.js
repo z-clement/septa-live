@@ -9,22 +9,39 @@ import { stopEntries } from "../lib/stop.js";
 import { readTimetable } from "../lib/timetable.js";
 import { DETOURS_DATA, WORKER } from "./config.js";
 
-async function getJson(url) {
-  const response = await fetch(url);
+async function getJson(url, options) {
+  const response = await fetch(url, options);
   if (!response.ok) throw new Error(`HTTP ${response.status} from ${url}`);
   return response.json();
 }
 
+/** One of phldetours.fyi's files, never the browser's copy unchecked: that can be from before the status just read. */
+const getPublished = (name) => getJson(`${DETOURS_DATA}/${name}`, { cache: "no-cache" });
+
+async function fetchStatus() {
+  const status = await getPublished("status.json");
+  checkStatus(status);
+  return status;
+}
+
 /** phldetours.fyi's status, fetched and checked once: no other file of it is read under another schema. */
 let statusChecked = null;
-const checkedStatus = () =>
-  (statusChecked ??= getJson(`${DETOURS_DATA}/status.json`).then((status) => {
-    checkStatus(status);
-    return status;
-  }));
+const checkedStatus = () => (statusChecked ??= fetchStatus());
 
-/** phldetours.fyi's checked `status.json`. */
+/** phldetours.fyi's checked `status.json`, as last held. */
 export const loadStatus = checkedStatus;
+
+/** phldetours.fyi's `status.json` fetched again, when it was made at another time than the one held; else null. */
+export async function newerStatus() {
+  const held = await checkedStatus();
+  const status = await fetchStatus();
+  return status.generated_at === held.generated_at ? null : status;
+}
+
+/** Hold newerStatus()'s, once the files that go with it are read. */
+export function holdStatus(status) {
+  statusChecked = Promise.resolve(status);
+}
 
 /**
  * The route `key`'s timetable for a service date (readTimetable). A route
@@ -42,13 +59,13 @@ export async function loadTimetable(key, date, version) {
 /** routes.json's list of routes. */
 export async function loadRoutes() {
   await checkedStatus();
-  const list = await getJson(`${DETOURS_DATA}/routes.json`);
+  const list = await getPublished("routes.json");
   if (!Array.isArray(list)) throw new Error("routes.json is not a list");
   return list;
 }
 
 async function features(name) {
-  const collection = await getJson(`${DETOURS_DATA}/${name}`);
+  const collection = await getPublished(name);
   if (!Array.isArray(collection?.features)) throw new Error(`${name} has no feature list`);
   return collection.features;
 }
@@ -63,7 +80,7 @@ export async function loadDetours() {
 /** The route `key`'s file, as `{lines, directions, routeDetours}` (routeLines, routeDirections, and its `detours` unchecked). */
 export async function loadRoute(key) {
   await checkedStatus();
-  const detail = await getJson(`${DETOURS_DATA}/routes/${encodeURIComponent(key)}.json`);
+  const detail = await getPublished(`routes/${encodeURIComponent(key)}.json`);
   checkRouteDetail(detail, key);
   return { lines: routeLines(detail), directions: routeDirections(detail), routeDetours: detail.detours };
 }

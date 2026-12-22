@@ -1,8 +1,10 @@
+process.env.TZ = "Asia/Tokyo";
+
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { SCHEMA_VERSION, SchemaError, checkStatus } from "../../web/lib/status.js";
+import { SCHEMA_VERSION, SchemaError, checkStatus, oldDataNotice } from "../../web/lib/status.js";
 
 const STATUS = JSON.parse(
   readFileSync(new URL("../fixtures/detours-status/20261213T144844Z.json", import.meta.url), "utf8"),
@@ -36,6 +38,31 @@ test("a version that isn't the number itself is refused", () => {
     name: "SchemaError",
     message: "status.json has schema_version undefined, not 12",
   });
+});
+
+test("data over an hour old says its age in whole hours, then days, rounded down", () => {
+  const MINUTE = 60 * 1000;
+  const HOUR = 60 * MINUTE;
+  const at = (ms) => oldDataNotice(STATUS.generated_at, Date.parse(STATUS.generated_at) + ms);
+  assert.equal(at(0), null);
+  assert.equal(at(15 * MINUTE), null);
+  assert.equal(at(HOUR), null);
+  assert.equal(at(HOUR + 1), "Detours were last updated 1 hour ago.");
+  assert.equal(at(2 * HOUR - 1), "Detours were last updated 1 hour ago.");
+  assert.equal(at(2 * HOUR), "Detours were last updated 2 hours ago.");
+  assert.equal(at(24 * HOUR - 1), "Detours were last updated 23 hours ago.");
+  assert.equal(at(24 * HOUR), "Detours were last updated 1 day ago.");
+  assert.equal(at(50 * HOUR), "Detours were last updated 2 days ago.");
+  // A clock behind the data's.
+  assert.equal(at(-3 * HOUR), null);
+});
+
+test("an age that can't be read isn't guessed, even from a time with no offset", () => {
+  const now = Date.parse("2026-12-22T18:00:00Z");
+  assert.equal(oldDataNotice("2026-12-22T08:16:26-05:00", now), "Detours were last updated 4 hours ago.");
+  for (const generatedAt of ["2026-12-22T08:16:26", "2026-12-22", "yesterday", "", null, undefined, 1797945386]) {
+    assert.equal(oldDataNotice(generatedAt, now), null, String(generatedAt));
+  }
 });
 
 test("a status that isn't an object is refused", () => {

@@ -10,6 +10,27 @@ export class SchemaError extends Error {
   }
 }
 
+const HOUR_MS = 60 * 60 * 1000;
+/** `generated_at` with its offset, without which its moment would be a guess. */
+const MOMENT = /^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d{2}:\d{2})$/;
+
+/**
+ * What the page says of data phldetours.fyi made more than an hour ago,
+ * four times as long as it takes to publish again.
+ *
+ * @param generatedAt `status.json`'s `generated_at`.
+ * @param {number} now ms since the epoch.
+ * @returns the notice, its age rounded down to hours, then days; or null
+ *   for newer data, or data whose age can't be read.
+ */
+export function oldDataNotice(generatedAt, now) {
+  const age = typeof generatedAt === "string" && MOMENT.test(generatedAt) ? now - Date.parse(generatedAt) : NaN;
+  if (!(age > HOUR_MS)) return null;
+  const hours = Math.floor(age / HOUR_MS);
+  const [count, unit] = hours < 24 ? [hours, "hour"] : [Math.floor(hours / 24), "day"];
+  return `Detours were last updated ${count} ${unit}${count === 1 ? "" : "s"} ago.`;
+}
+
 /**
  * Check that phldetours.fyi publishes the contract septa-live reads.
  *

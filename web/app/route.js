@@ -67,6 +67,31 @@ export function showFocus() {
   );
 }
 
+/** Read the route on view's file again, once it has been read: its detours change where they are, and a read that fails leaves them. */
+export async function rereadRoute() {
+  if (focusRoute() === null || state.directions === null) return;
+  const key = state.focus;
+  let loaded;
+  try {
+    loaded = await loadRoute(key);
+  } catch (error) {
+    console.error(error);
+    return;
+  }
+  // The rider may have moved on to another route meanwhile.
+  if (state.focus !== key || state.directions === null) return;
+  const same = JSON.stringify(loaded.directions) === JSON.stringify(state.directions);
+  ({ lines: state.lines, directions: state.directions, routeDetours: state.routeDetours } = loaded);
+  if (same) {
+    // Listing the stops again would scroll the sheet to its head.
+    showRouteNotices();
+    showDiagramDetours();
+  } else {
+    showDirection();
+  }
+  redraw();
+}
+
 /** The notices of the detours in effect now on the route on view, once its file is loaded. */
 function routeNotices() {
   return focusRoute() === null || state.directions === null ? [] : detourNotices(state.routeDetours, state.directions, new Date());

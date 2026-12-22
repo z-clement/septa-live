@@ -76,8 +76,14 @@ function vehicleData(t) {
   return vehicleCollection(shownVehicles(), t, measure, Date.now() / 1000, directionShown(), state.vehicleId);
 }
 
-export const markData = () => markCollection(shownDetours(state.detours.starts), new Date());
-export const pathData = () => pathCollection(shownDetours(state.detours.paths), new Date());
+const markData = () => markCollection(shownDetours(state.detours.starts), new Date());
+const pathData = () => pathCollection(shownDetours(state.detours.paths), new Date());
+
+/** Draw the detours in effect now, without restyling the map. */
+export function refreshDetours() {
+  map.getSource(MARKS_SOURCE)?.setData(markData());
+  map.getSource(PATHS_SOURCE)?.setData(pathData());
+}
 
 export function styleFor(t) {
   const sources = {};

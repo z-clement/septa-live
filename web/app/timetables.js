@@ -3,14 +3,15 @@
 import { timetableDates } from "../lib/timetable.js";
 import { loadStatus, loadTimetable } from "./data.js";
 
-/** Settled files by `<key> <date>`: readTimetable()'s, or null when the file can't be read. */
+/** Settled files by fileId(): readTimetable()'s, or null when the file can't be read. */
 const files = new Map();
-/** Files being loaded, by `<key> <date>`. */
+/** Files being loaded, by fileId(). */
 const loading = new Set();
 /** `status.json`'s `timetables`, once loaded; null until then. */
 let published = null;
 
-const fileId = (key, date) => `${key} ${date}`;
+/** A date's file is another one once phldetours.fyi publishes it from another release. */
+const fileId = (key, { date, version }) => `${key} ${date} ${version}`;
 
 /**
  * Load the files the routes `keys` need now (timetableDates) that aren't
@@ -22,7 +23,7 @@ export function loadTimetables(keys, onLoad) {
       published = status.timetables ?? null;
       for (const { date, version } of timetableDates(published, Date.now() / 1000)) {
         for (const key of keys) {
-          const id = fileId(key, date);
+          const id = fileId(key, { date, version });
           if (files.has(id) || loading.has(id)) continue;
           loading.add(id);
           loadTimetable(key, date, version)
@@ -52,7 +53,7 @@ export function loadedTimetables(keys, now) {
   const dates = timetableDates(published, now);
   if (dates.length === 0) return loaded;
   for (const key of keys) {
-    const list = dates.map(({ date }) => files.get(fileId(key, date)));
+    const list = dates.map((dated) => files.get(fileId(key, dated)));
     if (list.every((file) => file instanceof Map)) loaded.set(key, list);
   }
   return loaded;

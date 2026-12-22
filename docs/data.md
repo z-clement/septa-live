@@ -41,7 +41,7 @@ contract is defined by the phldetours.fyi project
 
 | File | What Curbside uses |
 |---|---|
-| `status.json` | `schema_version`, read first. Any version but 12 is refused (`web/lib/status.js`): no other file is read under a schema this code wasn't written for. |
+| `status.json` | `generated_at`, which tells the page whether to read the rest again; and `schema_version`, read first. Any version but 12 is refused (`web/lib/status.js`): no other file is read under a schema this code wasn't written for. |
 | `routes.json` | every route: `key`, `feed`, `route_id`, `short_name`, `long_name`, `mode`, `color`, `text_color`, `bounds`. |
 | `network.geojson` | every route's lines, for the overview. |
 | `starts.geojson`, `paths.geojson` | each detour's or stop closure's start, and each detour's path, with its dates and daily hours. |

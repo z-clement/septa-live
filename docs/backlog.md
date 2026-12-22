@@ -25,25 +25,8 @@ them from the repo's root.
    (`web/lib/timetable.js`) if the recording disagrees. Then put the
    finding in [data.md](data.md), whose "only so far ahead" gives no
    figure.
-2. **Paste the Worker's bundle in before the next push** (the user's to
-   do; [operating.md](operating.md)). The stop panel asks
-   `/bus/arrivals` for its routes' trips with `&routes=`, which the
-   deployed Worker ignores until then: a stop would show no timetable
-   times but the metro's. The page now live keeps working with the new
-   Worker. Check: `curl -s
-   "https://septa-live.zclement.workers.dev/bus/arrivals?stops=21260&routes=53"`
-   has `trips`.
-3. **Detours refresh.** phldetours.fyi publishes every 15 minutes; the
-   page reads its files once (`loadDetours` in `web/main.js`;
-   `checkedStatus` in `web/app/data.js`; `web/app/routefiles.js` holds
-   each route's detours). Every 15 minutes while shown, and when a hidden
-   tab returns, fetch `status.json`, and when its `generated_at` has
-   changed, reload the starts, the paths, `routes.json` and the route
-   files in use. Say how old the detours are once `generated_at` is over
-   an hour old. The same reread gives `timetables.js` its new dates, which
-   a page left open past a day lacks today.
 
-By eye, once these are in: a route 53 stop with one or two live times
+By eye: a route 53 stop with one or two live times
 (`16398`), a metro station (69th St, `20845`), any stop late at night, and
 the detours on the map at Erie & Broad (`21260`), from the overview and
 from a route: only those of routes that stop there.

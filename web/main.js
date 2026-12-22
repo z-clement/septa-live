@@ -2,7 +2,6 @@
 // the actions in app/, phldetours.fyi's data loaded, and the vehicles polled.
 
 import { CAPSULE_FONT } from "./lib/capsule.js";
-import { MARKS_SOURCE, PATHS_SOURCE } from "./lib/detours.js";
 import { NEARBY_PLATES_SOURCE } from "./lib/nearby.js";
 import { withRoute } from "./lib/route.js";
 import { routeGroups } from "./lib/routes.js";
@@ -14,7 +13,7 @@ import { setSearchOpen, setUpSearch } from "./ui/search.js";
 import { setUpSheet } from "./ui/sheet.js";
 import { setUpStopPanel } from "./ui/stop.js";
 import { setUpVehiclePanel } from "./ui/vehicle.js";
-import { DETOUR_CHECK_MS, POLL_MS } from "./app/config.js";
+import { DETOUR_CHECK_MS, POLL_MS, PUBLISHED_CHECK_MS } from "./app/config.js";
 import { setUpMapControls } from "./app/controls.js";
 import { loadDetours, loadRoutes } from "./app/data.js";
 import { poll, showLive } from "./app/live.js";
@@ -33,11 +32,12 @@ import {
 } from "./app/nearby.js";
 import { ROUTE_DATA_UNAVAILABLE, setNotice } from "./app/notices.js";
 import { loadPlaceRoutes, placeBack, refreshPlaceArrivals, showPlaceLive, showPlaceView } from "./app/place.js";
+import { checkPublished, showDetoursAge } from "./app/published.js";
 import { focusRoute, openDirection, openRoute, refreshTimes, showDiagramDetours, showFocus, showNoticeOnDiagram, showRouteNotices, toggleRouteNotice } from "./app/route.js";
 import { loadPlaces, openSearch, pickPlace, pickResult, searchBack, showSearch } from "./app/search.js";
 import { state } from "./app/state.js";
 import { loadStopRoutes, openStop, openStopRow, refreshArrivals, showStop, showStopLive, stopBack, toggleStopNotice } from "./app/stop.js";
-import { markData, pathData, redraw } from "./app/style.js";
+import { redraw, refreshDetours } from "./app/style.js";
 import { openVehicle, pickStop, refreshVehicleTrips, showVehicle, showVehicleLive, toggleEarlier, toggleVehicleNotice, vehicleBack } from "./app/vehicle.js";
 
 createMap();
@@ -95,10 +95,7 @@ loadDetours().then(
   (loaded) => {
     state.detours = loaded;
     redraw();
-    everyWhileShown(() => {
-      map.getSource(MARKS_SOURCE)?.setData(markData());
-      map.getSource(PATHS_SOURCE)?.setData(pathData());
-    }, DETOUR_CHECK_MS);
+    everyWhileShown(refreshDetours, DETOUR_CHECK_MS);
   },
   (error) => {
     console.error(error);
@@ -132,6 +129,10 @@ navigator.permissions?.query({ name: "geolocation" }).then(
 // A detour starts or ends on the diagram and in the notices as it does on the map.
 everyWhileShown(showDiagramDetours, DETOUR_CHECK_MS);
 everyWhileShown(showRouteNotices, DETOUR_CHECK_MS);
+// The check before the age, so a page shown again doesn't give the age of data about to be replaced.
+everyWhileShown(checkPublished, PUBLISHED_CHECK_MS);
+everyWhileShown(showDetoursAge, DETOUR_CHECK_MS);
+showDetoursAge();
 // Every second, so the data's age, each countdown and an old position are never a step behind the clock.
 everyWhileShown(showLive, 1000);
 
