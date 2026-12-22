@@ -31,8 +31,8 @@ import { needStops } from "./stops.js";
 import { redraw } from "./style.js";
 import { openVehicle } from "./vehicle.js";
 
-/** The plates' sides last drawn (spreadPlates()'s), to tell when a zoom changes them; null before any. */
-let plateSides = null;
+/** The plates the map was last given, as JSON; null before any. */
+let platesGiven = null;
 /** A fix taken before the stops were in (`{position, accuracy}`), or null. */
 let fixWaiting = null;
 /** The closest a framing of the rider and their stops comes. */
@@ -185,8 +185,24 @@ function nearbyItemsNow() {
   });
 }
 
-/** The map's plates for the routes near the rider, while the overview shows them and the plates' font has loaded; else none. */
+/** The map's plates for the routes near the rider, while the overview shows them and the plates' font is ready; else none. The caller gives them to the map. */
 export function plateData(t) {
+  const data = platesNow(t);
+  platesGiven = JSON.stringify(data);
+  return data;
+}
+
+/** Give the map the plates as they are now, when they aren't the ones it has: it draws them anew each time it is given any. */
+export function refreshPlates() {
+  const source = map.getSource(NEARBY_PLATES_SOURCE);
+  if (source === undefined) return;
+  const before = platesGiven;
+  const data = plateData(theme());
+  if (platesGiven !== before) source.setData(data);
+}
+
+/** plateData()'s plates, each on the side of its stop where it keeps clear of the others at the map's zoom. */
+function platesNow(t) {
   if (!nearbyShown() || !state.fontReady) return { type: "FeatureCollection", features: [] };
   const [items, listed] = [nearbyItemsNow(), nearbyStopsLoaded()];
   const plain = nearbyPlates(t, items, listed, state.nearby.position, state.nearbyOpen);
@@ -197,19 +213,13 @@ export function plateData(t) {
       const { badges, more } = parsePlateId(properties.image);
       return { stop_id: properties.stop_id, point: map.project(geometry.coordinates), size: plateSize(badges.map((b) => b.label), more, measure) };
     });
-  plateSides = spreadPlates(plates, map.project(state.nearby.position));
-  return nearbyPlates(t, items, listed, state.nearby.position, state.nearbyOpen, plateSides);
+  const sides = spreadPlates(plates, map.project(state.nearby.position));
+  return nearbyPlates(t, items, listed, state.nearby.position, state.nearbyOpen, sides);
 }
 
-/** Redraw Near you's plates when a zoom changes which side of its stop one sits on. */
+/** Refresh Near you's plates after a zoom: it changes how close they sit on the screen, so which side of its stop each is on. */
 export function setUpNearbyMap() {
-  // A zoom changes how close plates sit on the screen, so it can change their sides.
-  map.on("zoomend", () => {
-    if (!nearbyShown() || plateSides === null) return;
-    const before = JSON.stringify([...plateSides]);
-    const data = plateData(theme());
-    if (JSON.stringify([...plateSides]) !== before) map.getSource(NEARBY_PLATES_SOURCE)?.setData(data);
-  });
+  map.on("zoomend", refreshPlates);
 }
 
 /** Draw the Near you section from what is loaded, counted against the clock now, and frame the map on a new fix. */
@@ -230,7 +240,7 @@ export function showNearbyLive() {
   // A new fix that no longer lists the opened route folds it.
   if (state.nearbyOpen !== null && !state.nearby.listed.some((r) => r.key === state.nearbyOpen)) state.nearbyOpen = null;
   showNearby({ state: "list", items: nearbyItemsNow(), open: state.nearbyOpen });
-  map.getSource(NEARBY_PLATES_SOURCE)?.setData(plateData(theme()));
+  refreshPlates();
   // Framed once the routes' files say where their stops are.
   if (nearbyShown() && !state.nearbyFramed && nearbyFilesSettled()) {
     state.nearbyFramed = true;

@@ -15,6 +15,8 @@ class StandInMap {
     this.zoom = zoom;
     this.padding = { top: 0, right: 0, bottom: 0, left: 0 };
     this.images = new Set();
+    /** How often each source's data has been replaced, by id. */
+    this.replaced = new Map();
     this.touchZoomRotate = { disableRotation() {} };
     this.keyboard = { disableRotation() {} };
     this.setStyle(style);
@@ -27,7 +29,12 @@ class StandInMap {
   }
 
   getSource(id) {
-    return this.data.has(id) ? { setData: (data) => this.data.set(id, data) } : undefined;
+    if (!this.data.has(id)) return undefined;
+    const setData = (data) => {
+      this.data.set(id, data);
+      this.replaced.set(id, (this.replaced.get(id) ?? 0) + 1);
+    };
+    return { setData };
   }
 
   getLayer(id) {

@@ -2,7 +2,6 @@
 // the actions in app/, phldetours.fyi's data loaded, and the vehicles polled.
 
 import { CAPSULE_FONT } from "./lib/capsule.js";
-import { NEARBY_PLATES_SOURCE } from "./lib/nearby.js";
 import { withRoute } from "./lib/route.js";
 import { routeGroups } from "./lib/routes.js";
 import { setUpNearby } from "./ui/nearby.js";
@@ -18,15 +17,15 @@ import { DETOUR_CHECK_MS, POLL_MS, PUBLISHED_CHECK_MS } from "./app/config.js";
 import { setUpMapControls } from "./app/controls.js";
 import { files, loadDetours, loadRoutes } from "./app/data.js";
 import { poll, showLive } from "./app/live.js";
-import { createMap, map, resizeKeepingTop, theme } from "./app/map.js";
+import { createMap, resizeKeepingTop } from "./app/map.js";
 import { everyWhileShown } from "./app/timers.js";
 import { address, closeKeepingFocus, closeToOverview, setUpNavigation } from "./app/navigation.js";
 import {
   loadNearbyRoutes,
   locate,
   openNearbyFollow,
-  plateData,
   refreshNearbyArrivals,
+  refreshPlates,
   setUpNearbyMap,
   showNearbyLive,
   toggleNearby,
@@ -169,7 +168,7 @@ document.fonts
   .catch((error) => console.error(error))
   .then(() => {
     state.fontReady = true;
-    map.getSource(NEARBY_PLATES_SOURCE)?.setData(plateData(theme()));
+    refreshPlates();
     refreshVehicles();
     showVehiclesOnDiagram();
     showVehicleLive();

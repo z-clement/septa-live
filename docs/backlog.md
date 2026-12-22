@@ -14,24 +14,9 @@ user. `tools/audit/` and `tools/feed-record/` (gitignored, on the user's
 machine) hold the scripts, live snapshot and screenshots named below; run
 them from the repo's root.
 
-### Step 2: make it reliable
-
-Take them in order. Give each fix a case in the browser test
-(`tests/browser/smoke.mjs`; [development.md](development.md) says how a
-case drives the page), seen to fail before the fix and pass after it. The
-test can already bring about each failure: `server.fail()` on one of
-phldetours.fyi's files, on `/bus/vehicles`, or on the font
-(`/vendor/barlow-condensed-5.3.1/barlow-condensed-latin-700-normal.woff2`),
-with `page.allowErrors()`; and a missing WebGL2 by a map stand-in
-(`tests/browser/map.mjs`) that throws when made.
-
-6. **Near you redraws only on a change.** `showNearbyLive`
-   (`web/app/nearby.js`) calls `setData` on the plates every second
-   though nothing has changed.
-
 ### Left of step 1: show the right information
 
-Its code is done. These two wait on the clock and on the user, so step 2
+Its code is done. These two wait on the clock and on the user, so step 3
 goes first; take item 1 in whichever session is open once it can be done.
 
 1. **Read the feed's recording,** complete about 8:30 am on 2026-12-23:
@@ -138,6 +123,10 @@ state. Worth a look when working nearby.
   zoom it frames to shows its detours' magenta paths and the route's
   dashed skipped stretch; the overview still draws them only at street
   scale.
+- **Failed requests, on the real map** (block the Worker, then
+  `phldetours.fyi`, in DevTools' network panel): the vehicles and times
+  fade and then clear at 2 minutes, and what failed comes back by itself
+  once unblocked, without moving a map the rider has moved.
 - **Detour notices:** in the wide layout; several on one route or stop;
   one with no streets ("Southbound is on detour" over its hours); a
   place's panel naming a detour under its row.

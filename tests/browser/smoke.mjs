@@ -140,6 +140,14 @@ const CASES = {
     await page.settled();
     assert.deepEqual(await page.texts("#nearby .nearby-route .badge"), ["23", "G1", "47"]);
     assert.deepEqual(await page.texts('#nearby [data-route="bus-G1"] .nearby-destination'), ["63rd-Girard", "Richmond-Westmoreland"]);
+    // The map's plates are left alone while they stay as they are, and follow the route that is opened.
+    const replaced = () => page.evaluate((id) => window.standInMap.replaced.get(id) ?? 0, NEARBY_PLATES_SOURCE);
+    const [plates, times] = [await page.waitForFeatures(NEARBY_PLATES_SOURCE), await replaced()];
+    await page.advance(5 * SECOND);
+    assert.equal(await replaced(), times);
+    assert.equal(plates.some((plate) => plate.properties.faded), false);
+    await page.click('#nearby [data-route="bus-G1"] .nearby-toggle');
+    assert.equal((await page.features(NEARBY_PLATES_SOURCE)).some((plate) => plate.properties.faded), true);
   },
 
   async "live data that stops coming, then comes again"(page, server) {
