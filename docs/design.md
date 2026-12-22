@@ -7,10 +7,6 @@ page follows them, or changes them here first. Open work is in
 Curbside is a focused web page and phone web app that shows riders the
 current state of SEPTA's bus network.
 
-**Not yet built:** saved routes. They are designed below (Near you, the
-network overview, a route's view, search) so the rest leaves room for
-them; until they are built, those screens start with what follows them.
-
 ## Shared with phldetours.fyi
 
 phldetours.fyi takes on this design language too: it is ported there by
@@ -187,8 +183,8 @@ The routes near the rider, each once, its directions folded in.
   sides are chosen again as the map zooms. Vehicles pass over plates and
   never move them, so a plate doesn't hop as a bus goes by.
 - **Stop names are in mixed case**, which reads faster than capitals.
-  Section labels (Saved, Near you) are small spaced capitals in the
-  accent.
+  Section labels (Saved routes, Near you) are small spaced capitals in
+  the accent.
 - **A route's badge is a rounded square** in the route's colour: it
   names a route, so it never takes a vehicle's shape.
 - **Destinations are cut with an ellipsis** on a closed item, to keep it
@@ -295,12 +291,12 @@ What the page shows without the rider's location.
   striped square for the closures there. A tap on either says which
   routes they affect (see A detour's place).
 - **Detour marks sit under the vehicles,** above the lines.
-- **The sheet:** saved routes first (not yet built; with no distance,
-  since there is no location), then a plate for each thing to open.
+- **The sheet:** what is saved first (see Saved stops and routes), then a
+  plate for each thing to open.
   - **The plates are one kind,** so the sheet reads as one list: enamel,
     edged as the search button is, with a mark, a name, a line under it
-    and a chevron, 8 px apart. All of them show at the sheet's resting
-    height on a phone.
+    and a chevron, 8 px apart. With nothing saved, all of them show at
+    the sheet's resting height on a phone.
   - **"Routes near you",** marked with the locate button's crosshair on
     the accent, "Asks for your location" under it ("Try again", with
     nothing under it, when the location was unavailable). Once there is a
@@ -318,6 +314,42 @@ What the page shows without the rider's location.
     detour mark: this list is for picking a route, and "Detours now" says
     which have one. A route with no shapes (a shuttle standing in for a
     rail line) has a faded badge, and still opens.
+
+## Saved stops and routes
+
+- **A star saves a stop or a route,** on the device only: an outline
+  that fills once it is saved, and takes it out on another tap. A stop's
+  is white, at the end of its sign; a route's, on the plate that names
+  it, is grey, then the accent once saved. Where the browser refuses to
+  store anything, no star shows.
+- **Saved ones come first** on the overview's sheet, in Near you and in
+  search before anything is typed, stops before routes, each in the
+  order saved. The order never follows the location, so a plate stays
+  where the rider knows it.
+- **A saved stop is a plate** on the overview's sheet, marked with a
+  star on the accent. It holds the stop's name, the way its routes run
+  when they all run one way (which tells the two sides of a street
+  apart), and the next time of its two soonest routes, then "+2" for the
+  rest. It opens the stop's panel.
+  - **A route a detour takes past the stop comes before the soonest,**
+    with the magenta diamond and "Not served", since the rider may be on
+    the way to it.
+  - **Routes with no time between them share one reason:** up to four
+    badges, then "No live time".
+- **Two saved stops show;** the rest fold behind a row, "3 more saved
+  stops", so "Detours now" stays in view. On a wide screen they start
+  unfolded.
+- **The saved routes share one plate** of badges, each opening its
+  route's view, with neither a direction nor a time: a route has no one
+  stop to give a time at until there is a location. Near you then lists
+  them with their times, and the plate goes.
+- **The sheet rests as high as the overview needs** when anything is
+  saved, up to half the screen, and never lower than usual.
+- **One SEPTA's data no longer has stays,** by the name it was saved
+  under, in grey: "No longer in SEPTA's data", with "Remove". It is never
+  matched to another stop or route, which would be a guess.
+- **Before SEPTA's data is in,** the plates show the saved names, and
+  the routes' badges have no colour.
 
 ## Detours now
 
@@ -380,11 +412,10 @@ starts at that place and every stop closed there, by route.
 
 - **The way in** is search (see Search) or a badge in the overview's
   routes list. A plate at the map's top then holds the route on view
-  (its badge and name, cut with an ellipsis), with a star that adds the
-  route to Saved or takes it out (not yet built), and a button that
-  clears it; it ends
-  short of the search button, which keeps its corner. The route is in
-  the address, so a link opens it and Back closes it.
+  (its badge and name, cut with an ellipsis), with a star that saves the
+  route or takes it out, and a button that clears it; it ends short of
+  the search button, which keeps its corner. The route is in the address,
+  so a link opens it and Back closes it.
 - **Opening a route fits the map to it;** clearing it leaves the map
   where it is.
 - **The map draws the whole route:** both directions' lines, since they
@@ -531,8 +562,8 @@ starts at that place and every stop closed there, by route.
   the screen. The map keeps the rest.
 - **Its head is the stop's sign:** the key it had in search, else a
   stop's square on the accent (Near you and a route's diagram have no
-  letters), and the name, on the solid plate ("Shape"). The key is
-  inverted on it: the accent on white.
+  letters), the name, and the star that saves the stop, on the solid
+  plate ("Shape"). The key is inverted on it: the accent on white.
 - **Under the sign:** the distance and the age of the live data
   ("Updated 8 s ago"). The age is left out when no route at the stop
   has live data, since it would say nothing about them. Wheelchair

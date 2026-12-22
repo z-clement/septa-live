@@ -9,19 +9,19 @@ section, items are in no particular order.
 Daily riders come first, and detours are what sets Curbside apart. The
 steps are approved in this order, **one session each: take the first one
 listed here, delete each item as it is committed, and stop at the end of
-the step.** Step 4 starts with questions and rough sketches for the user.
-`tools/audit/` and `tools/feed-record/` (gitignored, on the user's
-machine) hold the scripts, live snapshot and screenshots named below; run
-them from the repo's root. `tools/checks/` holds quicker ways to check a
-change, each explained at its top: `checks.mjs` (every test, in about 15
-seconds), `mutate.mjs` (break the code, see a test fail), `shoot.mjs`
-(screenshots of the panels), `real.sh` (screenshots of the real map,
-outside the sandbox only), `repeat.mjs` and `slow.mjs` (find a browser
-case that fails now and then).
+the step.** `tools/audit/` and `tools/feed-record/` (gitignored, on the
+user's machine) hold the scripts, live snapshot and screenshots named
+below; run them from the repo's root. `tools/checks/` holds quicker ways
+to check a change, each explained at its top: `checks.mjs` (every test,
+in about 15 seconds), `case.mjs` (only the browser cases named),
+`mutate.mjs` (break the code, see a test fail), `shoot.mjs` (screenshots
+of the panels), `real.sh` (screenshots of the real map, outside the
+sandbox only), `repeat.mjs` and `slow.mjs` (find a browser case that
+fails now and then).
 
 ### Left of step 1: show the right information
 
-Its code is done. These two wait on the clock and on the user, so step 4
+Its code is done. These two wait on the clock and on the user, so step 5
 goes first; take item 1 in whichever session is open once it can be done.
 
 1. **Read the feed's recording,** complete about 8:30 am on 2026-12-23:
@@ -39,55 +39,6 @@ goes first; take item 1 in whichever session is open once it can be done.
    stop late at night, and the detours on the map at Erie & Broad
    (`21260`), from the overview and from a route: only those of routes
    that stop there.
-
-### Step 4: saved stops and routes
-
-Nothing of it is built, and the page stores nothing yet. **Start with the
-questions below and a rough sketch** (the last board is
-`tools/design-sketches/board19.mjs`, drawn by `render-board19.sh`), then
-build the items in order.
-
-1. **A star on a stop and on a route,** kept in `localStorage`, on the
-   device only; the page still works when storage is refused, which
-   throws on some browsers' first touch of `localStorage`.
-   - [design.md](design.md) designs saved routes ("A route's view" puts
-     the star on the plate at the map's top); saved stops are new.
-   - The route's plate is `#route-field` (`web/index.html`), filled by
-     `showRoute` (`web/ui/routes.js`). The stop's sign is made in
-     `showStopPanel` (`web/ui/stop.js`), between the chevron and the ×.
-   - What is saved and how it is read back is a pure module in `web/lib/`;
-     the storage itself is touched in `web/app/` only. Keys: a route's is
-     its `routes.json` key (`bus-21`), a stop's its `stop_id`.
-   - The browser test's cases share one origin, so what one saves the next
-     would find: `page.reset` (`tests/browser/page.mjs`) needs to clear it.
-2. **Saved ones come first** on the opening sheet, in Near you, and in
-   search before anything is typed.
-   - The opening sheet is `#overview` (`web/index.html`), styled by
-     `web/css/plates.css`; Near you's rows are `nearbyItems`
-     (`web/lib/nearby.js`), drawn from `showNearbyLive`
-     (`web/app/nearby.js`); search's untyped list is `searchView`'s
-     `typed: false` (`web/lib/search.js`).
-3. **The README's "Privacy"** says nothing is kept between visits: it
-   becomes "saved only on your device", with how to remove them. If saved
-   stops show live times on the opening sheet, the page asks the Worker
-   for them on every visit, and "Privacy" says that too.
-4. **The docs that say "not yet built":** the top of design.md and its
-   four mentions of saved routes, and a section for saved stops.
-
-Questions for the user first:
-
-- **What a saved stop shows** on the opening sheet: its name and routes,
-  or its next times too.
-- **Where the stop's star goes,** since the panel's head already holds a
-  chevron, the sign and a ×.
-- **Whether a saved route remembers its direction.**
-- **The order:** as saved, or nearest first once there is a location.
-- **How the list grows:** design.md has every plate of the opening sheet
-  show at its resting height on a phone, and saved ones push "Detours now"
-  down.
-- **One that SEPTA's data no longer has** (a renumbered stop, a dropped
-  route): kept and said to be gone, or left off. It can't be matched to
-  another on a guess.
 
 ### Step 5: the map and the finish
 
@@ -142,12 +93,19 @@ Still to build with the timetable:
 - **The metro's schedule on its route view:** the stop panel shows a
   line in neither live feed (`NO_LIVE_DATA`) its scheduled times, but
   its route view still says "No times" at every stop.
+- **The metro's schedule on a saved stop's plate:** a saved metro station
+  says "No live time" there, though its panel has scheduled times: the
+  plate doesn't read the timetable.
 
 ## Not yet checked by eye
 
 Each of these is built, but hasn't been seen in a real browser in every
 state. Worth a look when working nearby.
 
+- **Saved stops and routes** on a phone and on the real map: the stars
+  under a finger, the plates at the sheet's resting height, and Near
+  you's map with a saved route far from the rider, whose stops have
+  plates outside the frame.
 - **Taps on detours' marks, by finger:** a diamond and a striped square,
   zoomed out and at street scale, and where vehicles crowd them (Broad &
   Erie). Seen with a mouse only.
@@ -227,6 +185,9 @@ added again.
 - **A route's fit, or a panel's frame, moves a few pixels** depending on
   whether the map's attribution has filled in when it is made:
   `fitPadding`'s bottom is the attribution's height at that moment.
+- **Two saved stops of one name** (the two sides of a street) read alike
+  in search until the location is known, which gives each its distance.
+  The overview's plates give their directions.
 - **While a new location fix is taken,** Near you keeps the last list
   with no sign of the wait.
 - **The stop panel's map** draws vehicles on the street's centre, so

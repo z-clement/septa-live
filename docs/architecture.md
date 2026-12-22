@@ -112,8 +112,9 @@ The rest of `app/` serves every feature:
 callbacks to `app/`, and starts the loads and the timers.
 
 Only `main.js` imports `app/saved.js`, which hears of what has loaded
-through `stops.js`'s `onStops()` and `routefiles.js`'s `onRouteFile()`.
-The other views are called by those two directly.
+through `stops.js`'s `onStops()` and `routefiles.js`'s `onRouteFile()`,
+and of Near you's list through `nearby.js`'s `onNearbyList()`. The other
+views are called by those modules directly.
 
 ### State
 
