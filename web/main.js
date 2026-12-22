@@ -33,13 +33,13 @@ import {
 import { setRouteDataFailed } from "./app/notices.js";
 import { loadPlaceRoutes, placeBack, refreshPlaceArrivals, showPlaceLive, showPlaceView } from "./app/place.js";
 import { checkPublished, showDetoursAge } from "./app/published.js";
-import { focusRoute, openDirection, openRoute, refreshTimes, showDiagramDetours, showFocus, showNoticeOnDiagram, showRouteNotices, toggleRouteNotice } from "./app/route.js";
+import { focusRoute, openDirection, openRoute, refreshTimes, showDiagramDetours, showFocus, showNoticeOnDiagram, showRouteNotices, showVehiclesOnDiagram, toggleRouteNotice } from "./app/route.js";
 import { retryRouteFiles } from "./app/routefiles.js";
 import { loadPlaces, openSearch, pickPlace, pickResult, searchBack, showSearch } from "./app/search.js";
 import { state } from "./app/state.js";
 import { loadStopRoutes, openStop, openStopRow, refreshArrivals, showStop, showStopLive, stopBack, stopKeys, toggleStopNotice } from "./app/stop.js";
 import { retryStops } from "./app/stops.js";
-import { redraw, refreshDetours } from "./app/style.js";
+import { redraw, refreshDetours, refreshVehicles } from "./app/style.js";
 import { openVehicle, pickStop, refreshVehicleTrips, showVehicle, showVehicleLive, toggleEarlier, toggleVehicleNotice, vehicleBack } from "./app/vehicle.js";
 
 createMap();
@@ -152,12 +152,17 @@ showDetoursAge();
 // Every second, so the data's age, each countdown and an old position are never a step behind the clock.
 everyWhileShown(showLive, 1000);
 
-document.fonts.load(CAPSULE_FONT).then(
-  () => {
+poll();
+everyWhileShown(poll, POLL_MS);
+
+// The marks are drawn once their font has come, or can't: then they are measured and drawn in the next one it names.
+document.fonts
+  .load(CAPSULE_FONT)
+  .catch((error) => console.error(error))
+  .then(() => {
     state.fontReady = true;
     map.getSource(NEARBY_PLATES_SOURCE)?.setData(plateData(theme()));
-    poll();
-    everyWhileShown(poll, POLL_MS);
-  },
-  (error) => console.error(error),
-);
+    refreshVehicles();
+    showVehiclesOnDiagram();
+    showVehicleLive();
+  });

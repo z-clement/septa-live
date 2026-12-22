@@ -24,7 +24,7 @@ export const state = {
   vehiclesPolled: false,
   /** The vehicles feed's `feed_timestamp` from the last answer; null before one, after a failed poll, or when it gives none. */
   vehiclesFeedTime: null,
-  /** Whether CAPSULE_FONT has loaded: capsules and plates are measured in it, so none is drawn before. */
+  /** Whether CAPSULE_FONT has loaded, or failed to: capsules and plates are measured in it, so none is drawn before. */
   fontReady: false,
 
   // The route on view.

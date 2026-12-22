@@ -6,7 +6,7 @@ import { ageLabel } from "./times.js";
 
 /** The capsule's height, and the font and padding of its number, in CSS pixels. */
 export const CAPSULE_HEIGHT = 17;
-export const CAPSULE_FONT = '700 12px "Barlow Condensed"';
+export const CAPSULE_FONT = '700 12px "Barlow Condensed", system-ui, sans-serif';
 const MIN_WIDTH = 30;
 const PADDING = 16;
 /** How far the nose's base sits inside the rim, and its tip outside it. */

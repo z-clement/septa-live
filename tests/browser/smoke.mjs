@@ -6,6 +6,7 @@
 
 import assert from "node:assert/strict";
 import { MARKS_SOURCE } from "../../web/lib/detours.js";
+import { NEARBY_PLATES_SOURCE } from "../../web/lib/nearby.js";
 import { ROUTE_SOURCE } from "../../web/lib/route.js";
 import { VEHICLES_SOURCE } from "../../web/lib/capsule.js";
 import { startFirefox } from "./firefox.mjs";
@@ -31,6 +32,15 @@ const CASES = {
     await page.waitForText("#routes .badge", "56");
     await page.waitForFeatures(VEHICLES_SOURCE);
     await page.waitForFeatures(MARKS_SOURCE);
+  },
+
+  async "vehicles without the marks' font"(page, server) {
+    server.fail("/vendor/barlow-condensed-5.3.1/barlow-condensed-latin-700-normal.woff2");
+    page.allowErrors(/font|NetworkError|network error/i);
+    await page.open("/", { location: GIRARD_11TH });
+    await page.waitForFeatures(VEHICLES_SOURCE);
+    await page.click("#nearby .nearby-offer");
+    await page.waitForFeatures(NEARBY_PLATES_SOURCE);
   },
 
   async "a stop"(page, server) {

@@ -247,7 +247,7 @@ export function paint(spec, ratio) {
 }
 
 /** A stop key's letter: the capsules' face, sized to the key. */
-const KEY_FONT = '700 16px "Barlow Condensed"';
+const KEY_FONT = '700 16px "Barlow Condensed", system-ui, sans-serif';
 /** The letter's baseline below the key's centre. */
 const KEY_BASELINE = 5.6;
 

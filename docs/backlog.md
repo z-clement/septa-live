@@ -25,9 +25,6 @@ phldetours.fyi's files, on `/bus/vehicles`, or on the font
 with `page.allowErrors()`; and a missing WebGL2 by a map stand-in
 (`tests/browser/map.mjs`) that throws when made.
 
-3. **Vehicles start without the font.** At the end of `web/main.js`,
-   `poll` starts only if `document.fonts.load(CAPSULE_FONT)` resolves; if
-   it fails there are no vehicles and no notice.
 4. **Data stays for 2 minutes after a failed request,** visibly aging,
    rather than clearing at once: vehicles (`web/app/live.js`) and each
    panel's times (`refreshArrivals` and its like). Then it clears, with
