@@ -1,6 +1,13 @@
 // The routes list in the sheet, and the field holding the route on view
 // (docs/design.md, "The network overview", "A route's view").
 
+import { element, focusWithin, refocus } from "./dom.js";
+import { plateButton } from "./plate.js";
+import { WIDE } from "./sheet.js";
+
+/** Whether the rider has unfolded the routes list (true) or folded it (false); null until then, while the screen decides. */
+let unfolded = null;
+
 /** A badge's look: the route's colours, or the stylesheet's neutral grey when they can't be read. */
 export function paintBadge(element, { label, color, text_color, faded }) {
   element.classList.add("badge");
@@ -45,11 +52,29 @@ export function modeGroups(groups, idPrefix) {
   });
 }
 
+/** Fold or unfold the routes list, as the rider left it: until they choose, unfolded only on a wide screen, whose panel has the room. */
+function foldRoutes() {
+  const open = unfolded ?? matchMedia(WIDE).matches;
+  document.getElementById("routes").querySelector(".plate-button")?.setAttribute("aria-expanded", String(open));
+  const list = document.getElementById("routes-list");
+  if (list !== null) list.hidden = !open;
+}
+
 /** Fill the routes list from routeGroups()'s groups, and show it. */
 export function showRoutes(groups) {
   const section = document.getElementById("routes");
-  section.querySelectorAll(".mode").forEach((old) => old.remove());
-  section.append(...modeGroups(groups, "mode"));
+  const count = groups.reduce((sum, group) => sum + group.routes.length, 0);
+  const mark = element("span", "routes-mark");
+  mark.append(element("i"), element("i"), element("i"));
+  const heading = element("h2");
+  heading.append(plateButton({ mark, title: "All routes", under: "Metro, trolley and bus", count: `${count} routes`, open: false }));
+  const list = element("div");
+  list.id = "routes-list";
+  list.append(...modeGroups(groups, "mode"));
+  const kept = focusWithin(section);
+  section.replaceChildren(heading, list);
+  foldRoutes();
+  refocus(section, kept);
   section.hidden = false;
 }
 
@@ -75,15 +100,22 @@ export function showRoute(route) {
 }
 
 /**
- * Make a badge open its route, and the field's button clear it.
+ * Make the routes list fold, a badge open its route, and the field's button clear it.
  *
  * @param onPick called with a route's key when its badge is picked.
  * @param onClear called when the route on view is cleared.
  */
 export function setUpRoutes({ onPick, onClear }) {
-  document.getElementById("routes").addEventListener("click", (e) => {
+  const section = document.getElementById("routes");
+  section.addEventListener("click", (e) => {
     const badge = e.target.closest(".badge");
     if (badge !== null) onPick(badge.dataset.route);
+    if (e.target.closest(".plate-button") === null) return;
+    unfolded = document.getElementById("routes-list").hidden;
+    foldRoutes();
+    // Unfolded near the sheet's foot it grows out of sight, so it is brought into view.
+    if (unfolded) section.scrollIntoView({ block: "nearest", behavior: "smooth" });
   });
+  matchMedia(WIDE).addEventListener("change", foldRoutes);
   document.getElementById("route-clear").addEventListener("click", onClear);
 }

@@ -13,6 +13,11 @@
     background: var(--hover);
     box-shadow: -16px 0 0 var(--hover), 16px 0 0 var(--hover);
   }
+
+  /* A plate is tinted within its edge. */
+  #overview .plate-button:hover {
+    background-image: linear-gradient(var(--hover), var(--hover));
+  }
 }
 
 /*

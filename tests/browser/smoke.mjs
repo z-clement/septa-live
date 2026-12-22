@@ -29,9 +29,15 @@ const ROUTE_DATA_UNAVAILABLE = "Route data is unavailable right now.";
 const CASES = {
   async "the opening page"(page) {
     await page.open("/");
-    await page.waitForText(".nearby-offer-title", "Routes near you");
+    await page.waitForText("#nearby .plate-title", "Routes near you");
+    await page.waitForText("#routes .plate-title", "All routes");
+    // Folded on a phone until the rider unfolds it.
+    assert.deepEqual(await page.texts("#routes .badge"), []);
+    await page.click("#routes .plate-button");
     await page.waitForText("#routes h3", "Trolley");
     await page.waitForText("#routes .badge", "56");
+    await page.click("#routes .plate-button");
+    assert.deepEqual(await page.texts("#routes .badge"), []);
     await page.waitForFeatures(VEHICLES_SOURCE);
     await page.waitForFeatures(MARKS_SOURCE);
   },
@@ -83,7 +89,7 @@ const CASES = {
 
   async "a route"(page) {
     await page.open("/");
-    await page.click('#routes [data-route="bus-56"]');
+    await pickRoute(page, "bus-56");
     await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
     await page.waitForText("#route-detours .detour-notice", /^Westbound detour via Harbison and Church/);
     await page.waitForFeatures(ROUTE_SOURCE);
@@ -215,11 +221,11 @@ const CASES = {
     server.fail("/data/routes.json");
     await page.advance(30 * SECOND);
     assert.notEqual((await page.features(MARKS_SOURCE)).length, 0);
-    assert.deepEqual([await page.texts("#notice"), await page.texts("#routes .badge")], [[ROUTE_DATA_UNAVAILABLE], []]);
+    assert.deepEqual([await page.texts("#notice"), await page.texts("#routes .plate-title")], [[ROUTE_DATA_UNAVAILABLE], []]);
 
     server.restore("/data/routes.json");
     await page.advance(30 * SECOND);
-    await page.waitForText("#routes .badge", "56");
+    await page.waitForText("#routes .plate-title", "All routes");
     assert.deepEqual(await page.texts("#notice"), []);
   },
 
@@ -260,7 +266,7 @@ const CASES = {
     page.allowErrors(/HTTP 503/);
     server.fail("/data/routes/bus-56.json");
     await page.open("/");
-    await page.click('#routes [data-route="bus-56"]');
+    await pickRoute(page, "bus-56");
     await page.waitForText("#notice", "This route's line is unavailable right now.");
     server.restore("/data/routes/bus-56.json");
     await page.click("#route-clear");
@@ -382,7 +388,7 @@ const CASES = {
     const marks = async () => (await page.features(MARKS_SOURCE)).length;
     const notices = () => page.texts("#route-detours .detour-notice");
     await page.open("/");
-    await page.click('#routes [data-route="bus-56"]');
+    await pickRoute(page, "bus-56");
     await page.waitForText("#route-detours .detour-notice", /^Westbound detour/);
     await page.settled();
     const before = await notices();
@@ -424,6 +430,12 @@ const CASES = {
     assert.deepEqual(await marked(page, server), []);
   },
 };
+
+/** Unfold the routes list and pick the route `key`. */
+async function pickRoute(page, key) {
+  await page.click("#routes .plate-button");
+  await page.click(`#routes [data-route="${key}"]`);
+}
 
 /** The routes whose detours the map marks, each once, by where phldetours.fyi's fixture has them. */
 async function marked(page, server) {

@@ -1,78 +1,20 @@
-/* Near you: the routes list and the stops near the rider. */
-
-/* The routes list and the stops near the rider give way to the route on view. */
-.has-route #routes,
-.has-route #nearby,
-#nearby[hidden] {
-  display: none;
-}
+/* Near you: the routes near the rider. */
 
 #nearby {
   margin-bottom: 22px;
 }
 
+/* Its offer is a plate, as far from the next as they are from each other. */
+#nearby:has(.nearby-offer) {
+  margin-bottom: 8px;
+}
+
+.direction-empty + .nearby-offer {
+  margin-top: 10px;
+}
+
 #nearby .section-label {
   margin-top: 4px;
-}
-
-/* The offer to show the routes near the rider: a tinted card in the accent. */
-#nearby .nearby-offer {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 56px;
-  padding: 8px 14px 8px 12px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--tint);
-  color: var(--accent-text);
-  text-align: left;
-  cursor: pointer;
-}
-
-#nearby .nearby-offer:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-
-.nearby-offer svg {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.nearby-offer-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.nearby-offer-title {
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 20px;
-}
-
-.nearby-offer-under {
-  color: var(--secondary);
-  font-size: 13px;
-  line-height: 17px;
-}
-
-.nearby-offer-chevron {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-top: 2px solid currentColor;
-  border-right: 2px solid currentColor;
-  rotate: 45deg;
-  margin-right: 3px;
 }
 
 .nearby-list {

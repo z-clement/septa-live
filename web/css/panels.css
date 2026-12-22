@@ -1,10 +1,8 @@
 /* The panels that take the sheet (stop, place, vehicle), with the close and back buttons. */
 
-/* The stop panel takes the sheet; the route's view and the routes list wait under it. */
+/* The stop panel takes the sheet; the route's view waits under it. */
 #stop-panel[hidden],
 .has-stop #direction,
-.has-stop #nearby,
-.has-stop #routes,
 .has-stop #route-note {
   display: none;
 }
@@ -12,8 +10,6 @@
 /* A place takes the sheet as a stop does, and waits under a stop or vehicle opened from it. */
 #place-panel[hidden],
 .has-place #direction,
-.has-place #nearby,
-.has-place #routes,
 .has-place #route-note,
 .has-stop #place-panel,
 .has-vehicle #place-panel {
@@ -56,8 +52,6 @@
 #vehicle-panel[hidden],
 .has-vehicle #stop-panel,
 .has-vehicle #direction,
-.has-vehicle #nearby,
-.has-vehicle #routes,
 .has-vehicle #route-note {
   display: none;
 }

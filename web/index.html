@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="css/search.css">
   <link rel="stylesheet" href="css/stops.css">
   <link rel="stylesheet" href="css/routefield.css">
+  <link rel="stylesheet" href="css/plates.css">
   <link rel="stylesheet" href="css/nearby.css">
   <link rel="stylesheet" href="css/route.css">
   <link rel="stylesheet" href="css/panels.css">
@@ -63,10 +64,10 @@
       <p id="route-note" hidden></p>
       <section id="route-detours" class="detour-notices" aria-label="Detours" hidden></section>
       <section id="direction" hidden></section>
-      <section id="nearby" aria-label="Near you" hidden></section>
-      <section id="routes" aria-labelledby="routes-label" hidden>
-        <h2 id="routes-label" class="section-label">Routes</h2>
-      </section>
+      <div id="overview">
+        <section id="nearby" aria-label="Near you" hidden></section>
+        <section id="routes" class="plate" aria-label="All routes" hidden></section>
+      </div>
     </div>
   </section>
 </body>

@@ -295,15 +295,23 @@ What the page shows without the rider's location.
   is for a route's view and the stop panel.
 - **Detour marks sit under the vehicles,** above the lines.
 - **The sheet:** saved routes first (not yet built; with no distance,
-  since there is no location), then an offer to show the routes near the rider: a
-  card tinted in the accent, with the locate button's crosshair, "Routes
-  near you", "Asks for your location" under it and a chevron, so it reads
-  as something to tap rather than a heading ("Try again", with nothing
-  under it, when the location was unavailable), then every route as a plain badge, grouped by mode (metro,
-  trolley, trackless trolley, bus) and in number order. The badges carry
-  no detour mark: the list is for picking a route. A route with no
-  shapes (a shuttle standing in for a rail line) has a faded badge, and
-  still opens.
+  since there is no location), then a plate for each thing to open.
+  - **The plates are one kind,** so the sheet reads as one list: enamel,
+    edged as the search button is, with a mark, a name, a line under it
+    and a chevron, 8 px apart. All of them show at the sheet's resting
+    height on a phone.
+  - **"Routes near you",** marked with the locate button's crosshair on
+    the accent, "Asks for your location" under it ("Try again", with
+    nothing under it, when the location was unavailable). Once there is a
+    location, the routes near the rider take its place.
+  - **"All routes",** marked with three small badges, unfolds in place to
+    every route as a plain badge, grouped by mode (metro, trolley,
+    trackless trolley, bus) and in number order. It starts folded on a
+    phone and a tablet, and unfolded on a wide screen, whose panel has
+    the room; it then stays as the rider leaves it. The badges carry no
+    detour mark: the list is for picking a route. A route with no shapes
+    (a shuttle standing in for a rail line) has a faded badge, and still
+    opens.
 
 ## A route's view
 
