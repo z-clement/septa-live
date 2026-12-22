@@ -2,7 +2,7 @@
 // and nowhere else.
 
 import { SAVED_KEY, savedFrom, savedText, withToggled } from "../lib/saved.js";
-import { showFocusStar } from "./route.js";
+import { focusRoute, showFocusStar } from "./route.js";
 import { state } from "./state.js";
 import { showStopLive } from "./stop.js";
 
@@ -21,13 +21,9 @@ function showSaved() {
   showFocusStar();
 }
 
-/**
- * Save `id`, or take it out if it is saved. One that can't be stored isn't shown as saved.
- *
- * @param kind "stops" or "routes".
- */
-export function toggleSaved(kind, id) {
-  const saved = withToggled(state.saved, kind, id);
+/** Save an entry (withToggled()'s), or take it out if it is saved. One that can't be stored isn't shown as saved. */
+function toggleSaved(kind, entry) {
+  const saved = withToggled(state.saved, kind, entry);
   try {
     localStorage.setItem(SAVED_KEY, savedText(saved));
   } catch (error) {
@@ -37,6 +33,12 @@ export function toggleSaved(kind, id) {
   state.saved = saved;
   showSaved();
 }
+
+/** The open stop's star: save it, or take it out. */
+export const toggleOpenStop = () => toggleSaved("stops", { id: state.stopId, name: state.stops.get(state.stopId).name });
+
+/** The star of the route on view: save it, or take it out. */
+export const toggleFocusRoute = () => toggleSaved("routes", { id: state.focus, name: focusRoute().badge.label });
 
 /** Read what is saved, and again whenever another tab changes it. */
 export function setUpSaved() {

@@ -4,12 +4,24 @@
 /** The `localStorage` key they are stored under. */
 export const SAVED_KEY = "saved";
 
-const ids = (value) => (Array.isArray(value) ? [...new Set(value.filter((id) => typeof id === "string" && id !== ""))] : []);
+const named = (name) => (typeof name === "string" && name !== "" ? name : null);
+
+/** A stored list's entries that have an id, each id once. */
+function entries(value) {
+  const byId = new Map();
+  for (const entry of Array.isArray(value) ? value : []) {
+    const id = named(entry?.id);
+    if (id !== null && !byId.has(id)) byId.set(id, { id, name: named(entry.name) });
+  }
+  return [...byId.values()];
+}
 
 /**
- * What the stored text holds: `{stops, routes}`, the `stop_id`s and the
- * route keys, each in the order saved. Nothing stored, or text that can't
- * be read, holds none.
+ * What the stored text holds: `{stops, routes}`, each a list of `{id,
+ * name}` in the order saved. `id` is a `stop_id` or a route key; `name`,
+ * a stop's name or a route's label when it was saved (or null), is for
+ * when SEPTA's data doesn't give one: not loaded yet, or no longer there.
+ * Nothing stored, or text that can't be read, holds none.
  */
 export function savedFrom(text) {
   let stored = null;
@@ -18,7 +30,7 @@ export function savedFrom(text) {
   } catch {
     // Not this page's text, so there is nothing in it to keep.
   }
-  return { stops: ids(stored?.stops), routes: ids(stored?.routes) };
+  return { stops: entries(stored?.stops), routes: entries(stored?.routes) };
 }
 
 /** The text to store for savedFrom()'s `{stops, routes}`. */
@@ -29,13 +41,13 @@ export const savedText = ({ stops, routes }) => JSON.stringify({ stops, routes }
  *
  * @param kind "stops" or "routes".
  */
-export const isSaved = (saved, kind, id) => (saved === null ? null : saved[kind].includes(id));
+export const isSaved = (saved, kind, id) => (saved === null ? null : saved[kind].some((entry) => entry.id === id));
 
 /**
- * `saved` with `id` added after the others of its kind, or taken out if it is there.
+ * `saved` with an entry added after the others of its kind, or taken out if its id is there.
  *
  * @param kind "stops" or "routes".
  */
-export function withToggled(saved, kind, id) {
-  return { ...saved, [kind]: isSaved(saved, kind, id) ? saved[kind].filter((other) => other !== id) : [...saved[kind], id] };
+export function withToggled(saved, kind, { id, name }) {
+  return { ...saved, [kind]: isSaved(saved, kind, id) ? saved[kind].filter((entry) => entry.id !== id) : [...saved[kind], { id, name }] };
 }
