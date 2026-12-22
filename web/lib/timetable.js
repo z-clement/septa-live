@@ -142,18 +142,20 @@ export function joinsFeed(files, visits) {
  * How far along each trip the live feed gives times, for timetableTimes().
  *
  * @param trips `/bus/arrivals`'s `trips`, of any routes.
- * @returns a Map from `trip_id` to the `stop_sequence` of the last stop the
- *   feed gives a time, live or a placeholder's; null for a trip that doesn't
- *   run, or whose times can't be placed along it. A running trip with no
- *   times isn't in it: on a route with a detour the feed lists the whole
- *   day's trips by the stops they skip, which doesn't say when they run.
+ * @returns a Map from `trip_id` to `{sequence, time}`, the `stop_sequence`
+ *   of the last stop the feed gives a time, live or a placeholder's, and the
+ *   latest time it gives, POSIX seconds; null for a trip that doesn't run,
+ *   or whose times can't be placed along it. A running trip with no times
+ *   isn't in it: on a route with a detour the feed lists the whole day's
+ *   trips by the stops they skip, which doesn't say when they run.
  */
 export function lastTimedStops(trips) {
   const last = new Map();
   for (const trip of trips) {
     const running = isRunning(trip);
     if (running && trip.last_time === null) continue;
-    last.set(trip.trip_id, running && Number.isInteger(trip.last_stop_sequence) ? trip.last_stop_sequence : null);
+    const placed = running && Number.isInteger(trip.last_stop_sequence);
+    last.set(trip.trip_id, placed ? { sequence: trip.last_stop_sequence, time: trip.last_time } : null);
   }
   return last;
 }
@@ -226,16 +228,17 @@ function tripStart(stopTimes) {
  *   feed doesn't carry, every trip of which is taken to run.
  * @returns `[{at, trip_id}]`, soonest first: each visit's arrival, else
  *   departure, later than `now` and within LOOKAHEAD of it. With a feed,
- *   only a visit past the last stop the feed times on its trip, or one of a
- *   trip the feed gives no times that starts FEED_LEAD or more after
- *   `feed.time`. A visit with no pickup (`pickup_type` 1), or one unknown
- *   or with no time, is left out.
+ *   only a visit past the last stop the feed times on its trip, and no
+ *   sooner than it is due there (a late trip's scheduled time is one it
+ *   can't keep), or one of a trip the feed gives no times that starts
+ *   FEED_LEAD or more after `feed.time`. A visit with no pickup
+ *   (`pickup_type` 1), or one unknown or with no time, is left out.
  */
 export function timetableTimes({ files, stopId, directionId, now, atStop, feed }) {
-  const comes = (tripId, trip, row) => {
+  const comes = (tripId, trip, row, at) => {
     if (feed === null) return true;
     const last = feed.last.get(tripId);
-    if (last !== undefined) return last !== null && row[1] > last;
+    if (last !== undefined) return last !== null && row[1] > last.sequence && at >= last.time;
     const start = tripStart(trip.stop_times);
     return start !== null && start >= feed.time + FEED_LEAD;
   };
@@ -246,7 +249,7 @@ export function timetableTimes({ files, stopId, directionId, now, atStop, feed }
       for (const row of trip.stop_times) {
         if (!isRow(row) || row[0] !== stopId || !PICKUP.has(row[4])) continue;
         const at = Number.isFinite(row[2]) ? row[2] : Number.isFinite(row[3]) ? row[3] : null;
-        if (at !== null && at > now && at <= now + LOOKAHEAD && comes(tripId, trip, row)) times.push({ at, trip_id: tripId });
+        if (at !== null && at > now && at <= now + LOOKAHEAD && comes(tripId, trip, row, at)) times.push({ at, trip_id: tripId });
       }
     }
   }

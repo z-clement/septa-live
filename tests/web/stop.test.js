@@ -516,12 +516,15 @@ test("stop 16398: past the feed's last time the 53's timetable fills the row to 
 const row53 = (stopId, directionId, args) => timetableRowsAt(stopId, args).find((r) => r[0] === "bus-53" && r[1] === directionId)?.[3];
 
 test("a running trip the feed doesn't time as far as the stop fills the gap it leaves, rather than a later scheduled one", () => {
-  // Clarissa St & Wayne Av: the feed times trip 974643 up to the stop before, due there a minute late.
-  assert.deepEqual(row53("28551", 1, { timetables: new Map() }), ["5:19/8615", "5:39/3241", "sched 6:20/block_3445_schedBasedVehicle"]);
-  assert.deepEqual(row53("28551", 1), ["5:19/8615", "5:39/3241", "sched 5:59/974643"]);
-  // Erie Av & Broad St: ten stops further on.
+  // Erie Av & Broad St: the feed times trip 974643 up to a stop eleven before.
   assert.deepEqual(row53("21260", 1, { timetables: new Map() }), ["5:25/8615", "5:45/3241", "sched 6:26/block_3445_schedBasedVehicle"]);
   assert.deepEqual(row53("21260", 1), ["5:25/8615", "5:45/3241", "sched 6:05/974643"]);
+});
+
+test("a late trip's scheduled time is left out where the feed has it at the stop before later than that", () => {
+  // Clarissa St & Wayne Av: trip 974643 is scheduled at 5:59, and due at the stop before at 6:00.
+  assert.equal(clockTime(TT_FEED.last.get("974643").time), "6:00");
+  assert.deepEqual(row53("28551", 1), ["5:19/8615", "5:39/3241", "sched 6:20/block_3445_schedBasedVehicle"]);
 });
 
 test("a time the feed gives hours ahead hides none of the trips before it, however many", () => {

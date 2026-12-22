@@ -488,16 +488,17 @@ What the page shows without the rider's location.
   time from the timetable, up to 8 hours ahead and marked as scheduled,
   when the trip is running but the feed doesn't time it as far as this
   stop, or when it starts 45 minutes or more from now and the feed gives
-  it no times yet. A trip due sooner with no times may not run, and one
-  timed past this stop but not at it may not stop here, so neither is
-  shown; a line in neither feed takes every trip from now. So at night a
+  it no times yet. A trip due sooner with no times may not run, one
+  timed past this stop but not at it may not stop here, and one running
+  so late that the feed has it at an earlier stop after its scheduled
+  time here can't keep that time, so none of these is shown; a line in
+  neither feed takes every trip from now. So at night a
   row shows the night's last trips or the morning's first, and the
   metro's rows have times. A row the feed skips the stop on, or a detour
   bypasses it on, takes none.
 - **A row's length:** every live time, then the soonest scheduled ones up
-  to three in all. No trip known to be coming is left out between two
-  times shown, and one the feed lists hours early doesn't make a row
-  long.
+  to three in all. No time these rules allow is left out between two
+  shown, and a trip the feed lists hours early doesn't make a row long.
 - **A time whose vehicle is on the map has a dot** in the route's
   colour: tapping it follows that vehicle. A time whose vehicle has no
   position, or that is scheduled, has no dot, and tapping it does

@@ -113,7 +113,7 @@ const TRIPS53 = tripsOf("53");
 const LAST53 = lastTimedStops(TRIPS53);
 
 test("the feed times each of the 53's trips as far as a stop, and a cancelled one nowhere", () => {
-  assert.deepEqual([...LAST53], [
+  assert.deepEqual([...LAST53].map(([id, last]) => [id, last?.sequence ?? null]), [
     ["974638", 74],
     ["974497", 75],
     ["974639", 74],
@@ -128,6 +128,8 @@ test("the feed times each of the 53's trips as far as a stop, and a cancelled on
     ["974502", 2],
     ["974644", 74],
   ]);
+  const { stops } = tripFeed.trips.find((t) => t.trip_id === "974643");
+  assert.equal(LAST53.get("974643").time, stops.find((s) => s.stop_sequence === 25).arrival);
 });
 
 test("on route 47, detoured, the feed lists the day's later trips by their skipped stops alone, which say nothing of when they run", () => {
@@ -149,7 +151,7 @@ test("a trip that doesn't run, or whose times can't be placed along it, is unkno
     trip("5", null, null, "CANCELED"),
     trip("6", null, null, null),
   ]);
-  assert.deepEqual([...last], [["1", 7], ["2", null], ["4", null], ["5", null], ["6", null]]);
+  assert.deepEqual([...last], [["1", { sequence: 7, time: NOW }], ["2", null], ["4", null], ["5", null], ["6", null]]);
 });
 
 /** timetableTimes() at Erie & Broad eastbound on the 53, as "trip clock". */
@@ -172,11 +174,19 @@ test("the timetable gives the 6:05 of a running trip the feed times only as far 
 
 test("a trip the feed times past the stop, but not at it, gets no scheduled time", () => {
   // Erie Av & Broad St is its stop 36.
-  const at = (sequence) => added({ feed: { time: NOW, last: new Map([...LAST53, ["974643", sequence]]) } });
+  const at = (sequence) => added({ feed: { time: NOW, last: new Map([...LAST53, ["974643", { sequence, time: NOW }]]) } });
   assert.deepEqual(at(35), ["974643 6:05", ...EVENING]);
   assert.deepEqual(at(36), EVENING);
   assert.deepEqual(at(74), EVENING);
-  assert.deepEqual(at(null), EVENING);
+  assert.deepEqual(added({ feed: { time: NOW, last: new Map([...LAST53, ["974643", null]]) } }), EVENING);
+});
+
+test("a trip due at an earlier stop after its scheduled time here gets no scheduled time: it can't keep it", () => {
+  const scheduled = TT53.find((t) => t.trip_id === "974643").stop_times.find((row) => row[0] === "21260")[2];
+  assert.equal(clockTime(scheduled), "6:05");
+  const due = (time) => added({ feed: { time: NOW, last: new Map([...LAST53, ["974643", { sequence: 25, time }]]) } });
+  assert.deepEqual(due(scheduled), ["974643 6:05", ...EVENING]);
+  assert.deepEqual(due(scheduled + 1), EVENING);
 });
 
 test("a trip the feed gives no times counts only when it starts 45 minutes or more after the feed was made", () => {
