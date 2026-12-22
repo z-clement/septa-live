@@ -1,9 +1,10 @@
-# Runs the tests and the browser test on every pull request; pages.yml runs
-# the tests on each push to main before it deploys.
+# Runs the tests and the browser test: on every pull request, and for
+# pages.yml, which deploys a push to main only when both pass.
 name: Tests
 
 on:
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
