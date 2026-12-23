@@ -178,7 +178,9 @@ Everything open is in the address (`?route=`, `&dir=`, `?stop=`,
 pushes a history entry, and the browser's Back closes it
 (`app/navigation.js` handles `popstate`). A panel's back chevron goes back
 in history when this page opened it, and otherwise closes it in place, so
-a shared link's chevron never leaves the site.
+a shared link's chevron never leaves the site. A route `routes.json`
+doesn't list, or stops listing while it is open, leaves the address and
+opens nothing (`showFocus` in `app/route.js`).
 
 ### Failures
 

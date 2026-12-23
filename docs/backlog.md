@@ -174,10 +174,6 @@ added again.
 - **`network.geojson` isn't tried again when it fails:** MapLibre fetches
   it, not `web/app/data.js`, so the routes' faint lines, and the notice
   that they are missing, stay as they are until the page is reloaded.
-- **A route on view that `routes.json` drops** when phldetours.fyi
-  publishes throws every second (`showTimes`, `web/app/route.js`), which
-  stops the page's redraw. Closing it, as `loadFirstRoutes`
-  (`web/main.js`) does a key the list doesn't have, fixes it.
 - **A bus that has left can read "Due"** for about 2 minutes while
   requests fail: a time already past reads so (`timeLabel`), as the feed
   lags, and nothing newer comes to take it away.

@@ -2,7 +2,7 @@
 // the actions in app/, phldetours.fyi's data loaded, and the vehicles polled.
 
 import { CAPSULE_FONT } from "./lib/capsule.js";
-import { hasMapView, withRoute } from "./lib/route.js";
+import { hasMapView } from "./lib/route.js";
 import { routeGroups } from "./lib/routes.js";
 import { setUpDetourList } from "./ui/detourlist.js";
 import { setUpDetourPanel } from "./ui/detourplace.js";
@@ -24,7 +24,7 @@ import { detourBack, openDetour, openDetourRoute, showDetourPlaceLive, showDetou
 import { poll, showLive } from "./app/live.js";
 import { createMap, resizeKeepingTop } from "./app/map.js";
 import { everyWhileShown } from "./app/timers.js";
-import { address, closeKeepingFocus, closeToOverview, setUpNavigation } from "./app/navigation.js";
+import { closeKeepingFocus, closeToOverview, setUpNavigation } from "./app/navigation.js";
 import {
   loadNearbyRoutes,
   locate,
@@ -38,7 +38,7 @@ import {
 import { setRouteDataFailed } from "./app/notices.js";
 import { loadPlaceRoutes, placeBack, refreshPlaceArrivals, showPlaceLive, showPlaceView } from "./app/place.js";
 import { checkPublished, showDetoursAge } from "./app/published.js";
-import { focusRoute, openDirection, openRoute, refreshTimes, routeBack, showDiagramDetours, showFocus, showNoticeOnDiagram, showRouteNotices, showVehiclesOnDiagram, toggleRouteNotice } from "./app/route.js";
+import { openDirection, openRoute, refreshTimes, routeBack, showDiagramDetours, showFocus, showNoticeOnDiagram, showRouteNotices, showVehiclesOnDiagram, toggleRouteNotice } from "./app/route.js";
 import { retryRouteFiles } from "./app/routefiles.js";
 import { loadSavedRoutes, refreshSavedArrivals, removeSaved, setUpSaved, showSaved, showSavedLive, toggleFocusRoute, toggleOpenStop, toggleSavedFold } from "./app/saved.js";
 import { loadPlaces, openSearch, pickPlace, pickResult, searchBack, showSearch } from "./app/search.js";
@@ -96,12 +96,6 @@ function loadFirstRoutes() {
       setRouteDataFailed("routes", false);
       state.routes = list;
       showRoutes(routeGroups(list));
-      if (state.focus !== null && focusRoute() === null) {
-        // A key routes.json doesn't list opens nothing, rather than a route that may not exist.
-        state.focus = null;
-        state.direction = null;
-        history.replaceState(null, "", address(withRoute(location.search, null)));
-      }
       // On a later try the rider may have moved the map meanwhile, and it stays where they put it.
       showFocus(!state.movedByHand && state.focus !== routeWithView);
       showSearch();

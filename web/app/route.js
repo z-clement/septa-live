@@ -31,13 +31,29 @@ export function focusRoute() {
   return badge === null ? null : { entry, badge };
 }
 
+/** Whether the route in the address is one routes.json, once loaded, doesn't list. */
+export const focusUnlisted = () => state.focus !== null && state.routes !== null && focusRoute() === null;
+
+/** Take the route out of the address and the state, without a step in history. */
+function dropFocus() {
+  state.focus = null;
+  state.direction = null;
+  state.routeSteps = 0;
+  // The entry before the list of detours is now the closed route's, so the list's chevron closes it in place.
+  state.detourListPushed = false;
+  // The entry's state stays: it says whether search is open.
+  history.replaceState(history.state, "", address(withRoute(location.search, null)));
+}
+
 /**
  * Show the route named in the address, or the overview: the route's head,
- * its lines and directions once loaded, and the map fitted to it.
+ * its lines and directions once loaded, and the map fitted to it. A route
+ * routes.json doesn't list opens nothing, rather than one that may not exist.
  *
  * @param fit false to leave the map where it is.
  */
 export function showFocus(fit = true) {
+  if (focusUnlisted()) dropFocus();
   state.routeTrips = null;
   state.routeNoticesOpen = new Set();
   if (state.cameFrom?.key !== state.focus) state.cameFrom = null;
@@ -260,11 +276,7 @@ export function routeBack() {
     history.go(-state.routeSteps);
     return true;
   }
-  state.focus = null;
-  state.direction = null;
-  // The entry before the list of detours is now the closed route's, so the list's chevron closes it in place.
-  state.detourListPushed = false;
-  history.replaceState(null, "", address(withRoute(location.search, null)));
+  dropFocus();
   showFocus();
   return false;
 }

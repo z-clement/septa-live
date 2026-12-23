@@ -10,7 +10,7 @@ import { showDetourPlaceLive } from "./detourplace.js";
 import { loadNearbyRoutes } from "./nearby.js";
 import { setNotice } from "./notices.js";
 import { loadPlaceRoutes } from "./place.js";
-import { loadFocusFile } from "./route.js";
+import { focusUnlisted, loadFocusFile, showFocus } from "./route.js";
 import { forgetRouteFiles } from "./routefiles.js";
 import { state } from "./state.js";
 import { loadStopRoutes } from "./stop.js";
@@ -69,6 +69,7 @@ function showPublished(detours, routes) {
   const listed = JSON.stringify(groups) === JSON.stringify(routeGroups(state.routes));
   state.detours = detours;
   state.routes = routes;
+  if (focusUnlisted()) showFocus();
   refreshDetours();
   if (!listed) {
     showRoutes(groups);

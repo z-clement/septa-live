@@ -1256,6 +1256,71 @@ const CASES = {
     assert.deepEqual(await page.texts("#notice"), []);
   },
 
+  async "a route dropped while it is open"(page, server) {
+    page.allowErrors(/HTTP 404/);
+    const TIMES = "#direction .stop-time .time-value";
+    /** The address's query, and the name of each view and opener that shows, once the page is still. */
+    const open = async () => {
+      await page.settled();
+      return [await page.evaluate(() => location.search), ...(await page.texts("#sheet-body :is(.panel-name, .opener-title)"))];
+    };
+    const drop = async () => {
+      await page.settled();
+      await publishWithout(server, "bus-56");
+      server.answer("/data/routes.json", (await server.fixture("/data/routes.json")).filter((route) => route.key !== "bus-56"));
+      server.fail("/data/routes/bus-56.json", 404);
+      await page.setHidden(true);
+      await page.setHidden(false);
+      // Each second draws what is open again.
+      await page.advance(2 * SECOND);
+    };
+    await page.open("/");
+    const overview = await open();
+    await page.click("#detours-now .opener");
+    await page.waitForText("#detour-list .panel-name", "Detours now");
+    const list = await open();
+    await page.open("/");
+    await pickRoute(page, "bus-56");
+    await page.click('#direction [data-direction="0"]');
+    await page.waitForText(TIMES, TIME);
+    await drop();
+    assert.deepEqual(await open(), overview);
+    // A link to it opens nothing either.
+    await page.open("/?route=bus-56");
+    assert.deepEqual(await open(), overview);
+
+    // Under search, which a reload still finds open.
+    server.reset();
+    await page.open("/?route=bus-56");
+    await page.waitForText("#route-head .panel-name", "23rd-Venango to Torresdale-Cottman");
+    await page.click("#search-open");
+    await drop();
+    assert.deepEqual(await page.evaluate(() => [location.search, history.state?.search]), ["", true]);
+
+    // Under a stop, which stays; Back finds no route to open.
+    server.reset();
+    await page.open("/?route=bus-56&dir=1");
+    await page.waitForText(TIMES, TIME);
+    await page.click('#direction .stop[data-stop="21260"] .stop-name');
+    await page.waitForText("#stop-panel .panel-name", "Erie Av & Broad St");
+    await drop();
+    assert.equal((await open())[0], "?stop=21260");
+    await page.click("#stop-panel .panel-back");
+    assert.deepEqual(await open(), overview);
+
+    // Over the list of detours, whose chevron then closes it at once.
+    server.reset();
+    await page.open("/");
+    await page.click("#detours-now .opener");
+    await page.waitForText("#detour-list .panel-name", "Detours now");
+    await page.click('.detour-row[data-row="bus-56"] .detour-row-route');
+    await page.waitForText("#route-head .panel-name", "23rd-Venango to Torresdale-Cottman");
+    await drop();
+    assert.deepEqual(await open(), list);
+    await page.click("#detour-list .panel-back");
+    assert.deepEqual(await open(), overview);
+  },
+
   async "stops that load on a later try"(page, server) {
     page.allowErrors(/HTTP 503/);
     const search = async () => {
