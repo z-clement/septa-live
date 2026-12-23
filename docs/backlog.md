@@ -21,19 +21,30 @@ fails now and then).
 
 ### Left of step 1: show the right information
 
-Its code is done. These two wait on the clock and on the user, so step 5
-goes first; take item 1 in whichever session is open once it can be done.
+Its code is done. **Item 1 comes first, then step 5, in the same
+session;** item 2 waits on the user.
 
-1. **Read the feed's recording,** complete about 8:30 am on 2026-12-23:
-   `node tools/feed-record/read.mjs`
-   reports on what `record.mjs` has saved so far (ten routes every 5
-   minutes for a day; `record.log` says when it is done). It answers two
-   questions: whether the feed gives a trip times from about 45 minutes
-   before its start at every hour, and whether a trip with none by then
-   ever runs. The stop panel's rule rests on both: correct `FEED_LEAD`
-   (`web/lib/timetable.js`) if the recording disagrees. Then put the
-   finding in [data.md](data.md), whose "only so far ahead" gives no
-   figure.
+1. **Act on the feed's recording.** It is complete: ten routes read every
+   5 minutes from 8:29 am on 2026-12-22 to 8:25 am the next day, with no
+   gap over 15 minutes. `node tools/feed-record/read.mjs` prints the
+   whole report in a few seconds. The stop panel leaves off a trip that
+   starts within `FEED_LEAD` (45 minutes, `web/lib/timetable.js`) and has
+   no live times, and the report bears on both halves of that rule:
+   - **How far ahead the feed looks:** in every part of the day it lists
+     83 to 94% of the timetable's trips that start within 45 minutes
+     (with times, or as cancelled), and 5 to 43% of those that start in
+     45 to 50. That supports `FEED_LEAD` as it is.
+   - **Whether a trip it doesn't list ever runs:** of 1,894 trips watched
+     through their start, 121 weren't listed by then. A real vehicle ran
+     29 of those 121; the other 92 were never listed. So the rule leaves
+     off some trips that do run.
+
+   Still to do: find what the 29 have in common (`read.mjs` keeps each
+   trip's route and start in `watched`, and counts a trip listed by its
+   skipped stops alone as not listed); ask the user whether the rule
+   stays or such a trip shows as scheduled; put both findings in
+   [data.md](data.md), under "A trip's times stop short of its end",
+   whose "only so far ahead" gives no figure.
 2. **By eye, the user's to do** on the live page: a route 53 stop with one
    or two live times (`16398`), a metro station (69th St, `20845`), any
    stop late at night, and the detours on the map at Erie & Broad
@@ -42,28 +53,66 @@ goes first; take item 1 in whichever session is open once it can be done.
 
 ### Step 5: the map and the finish
 
+Nothing of it is built. **Start with the questions below and a rough
+sketch for item 1** (the last board is `tools/design-sketches/board20.mjs`,
+drawn by `render-board20.sh`). Items 2, 3, 5 and 6 are small and stand
+alone; 1, 4 and 7 change what the map or a panel shows.
+
 1. **Tappable stops** at street zoom, from `stops.geojson`; today only
    vehicles, the rider's ring, Near you's plates and detours' marks can be
-   tapped. Their order is in `web/app/controls.js`, and `tapped`
-   (`web/lib/tap.js`) picks among what is near.
+   tapped, and the overview draws no other stops.
+   - The order of taps is in `setUpMapControls` (`web/app/controls.js`),
+     and `tapped` (`web/lib/tap.js`) picks among what is near. The
+     `mousemove` handler there lists the same layers for the pointer.
+   - The layer goes in `styleFor` (`web/app/style.js`) with the rest.
+     [design.md](design.md) has a stop as a small square, and a closed one
+     as a magenta-striped square, already drawn by `MARKS_LAYER`.
+   - The file is 2.7 MB before compression and the overview doesn't load
+     it: `needStops` (`web/app/stops.js`) asks for it, so call that at the
+     first zoom to street scale, and hear of it with `onStops`.
 2. **Search order without a location:** `matchPlaces` (`web/lib/search.js`)
    sorts by name, so "broad" lists 12 routes, then a stop 21 miles away.
+   Each place already has its distance from City Hall (`metres`), unused
+   in the order.
 3. **A link keeps its map position with a route open:** `showFocus`
-   (`web/app/route.js`) always fits the route, so `#zoom/lat/lon` is lost.
-4. **Clutter on a phone:** the credits cover three lines of the map until
-   the first drag; the age shows on both the map's chip and the stop and
-   route views; vehicles at a diagram's first stop hide the start of its
-   name (route 47 southbound at 5th-Godfrey Loop in the fixtures); Near
-   you's plates and vehicles overlap at Erie & Broad.
+   (`web/app/route.js`) fits the route when `routes.json` comes, so a
+   link's `#zoom/lat/lon` is lost. The call is in `loadFirstRoutes`
+   (`web/main.js`), which already passes `fit` false once the rider has
+   moved the map. The map writes its own hash as it moves (`hash: true`),
+   so read whether the link had one before `createMap`.
+4. **Clutter on a phone:**
+   - The credits (`CREDITS`, `web/app/map.js`) cover three lines of the
+     map until the first drag; design.md says why they show at load.
+   - The age shows on both the map's chip and the stop and route views.
+   - Vehicles at a diagram's first stop hide the start of its name (route
+     47 southbound at 5th-Godfrey Loop in the fixtures).
+   - Near you's plates and vehicles overlap at Erie & Broad.
 5. **A black route's live dot in dark mode** (53, 16) looks hollow, which
-   elsewhere means old data.
+   elsewhere means old data. It is `.time-dot` (`web/css/stop.css`): the
+   route's colour inside a 1 px `--badge-edge` ring.
 6. **A page title for each view,** a meta description and link preview
-   tags (`web/index.html` has only "Curbside").
+   tags (`web/index.html` has only "Curbside"). The page is one static
+   file, so a preview reads the same for every link.
 7. **Scheduled times in Near you,** for the opened route only: a timetable
    file is up to 172 KB gzipped, and City Hall has 30 routes.
+   `loadTimetables` and `loadedTimetables` (`web/app/timetables.js`) load
+   and give them, `timetableTimes` (`web/lib/timetable.js`) picks a
+   stop's, as `web/lib/stop.js` does, and `nearbyItems`
+   (`web/lib/nearby.js`) makes the rows.
 
-**Alongside, in any step:** 15 of the 22 modules in `web/app/` are in one
-import cycle around a state object of 61 fields (`tools/audit/graph.mjs`).
+Questions for the user first:
+
+- **How the stops look,** and from what zoom: each a small square, with or
+  without its name, and which gives way where vehicles crowd them.
+- **Search without a location:** nearest City Hall first, or the places
+  with the most routes first.
+- **The credits:** shorter words, or a smaller block; and which of the two
+  ages goes.
+- **The words of a view's title,** and whether the link preview has a
+  picture, which would be a new file.
+
+**Alongside, in any step:** 15 of the 23 modules in `web/app/` are in one
+import cycle around a state object of 62 fields (`tools/audit/graph.mjs`).
 Untangle each as it is touched, not as a task of its own.
 
 ## The timetable
@@ -223,7 +272,9 @@ added again.
   direction. One snapshot lists 176, which looks like a whole day's, and
   trips marked cancelled have been seen running. Check across a day's
   snapshots whether a cancelled trip later shows a vehicle, and whether
-  the count falls as times pass; then decide.
+  the count falls as times pass; then decide. The feed's recording
+  (`tools/feed-record/data/trips.jsonl`, its format at the top of
+  `record.mjs`) has a day of ten routes' trips to check both in.
 - **Detour evidence:** vehicles off their route's shape near a detour,
   and the feed's `SKIPPED` stops, could show a detour is running or has
   ended.
