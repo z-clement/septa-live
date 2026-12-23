@@ -4,7 +4,7 @@
 import { noticeSection } from "./detour.js";
 import { paintCanvas } from "./draw.js";
 import { directionLabel, element, focusWithin, refocus, setText, svg } from "./dom.js";
-import { paintBadge } from "./routes.js";
+import { paintBadge, paintRoute } from "./routes.js";
 import { panelHead, stopKey } from "./panel.js";
 import { liftFromPeek } from "./sheet.js";
 import { nameView } from "./title.js";
@@ -174,7 +174,7 @@ function tripDiagram({ earlier, earlierOpen, rows, next, later }, capsule) {
     list.append(turnRow(next.turn, rows.some((r) => r.rider || r.after)));
     next.rows.forEach((row, i) => {
       const item = tripStop(row, i === 0 ? ["next-trip", "trip-start"] : ["next-trip"]);
-      item.style.setProperty("--route", next.color ?? "var(--no-trip)");
+      paintRoute(item, next.color);
       list.append(item);
     });
   }
@@ -223,8 +223,7 @@ export function showVehiclePanel(view) {
       panel.dataset.unfolded = "false";
       return;
     }
-    if (view.sign !== null && view.sign.badge?.color) panel.style.setProperty("--route", view.sign.badge.color);
-    else panel.style.removeProperty("--route");
+    paintRoute(panel, view.sign?.badge?.color ?? null);
     panel.append(vehicleHead(view));
     if (view.note !== null) panel.append(element("p", "direction-empty", view.note));
     if (view.notices.length > 0) panel.append(noticeSection(view.notices, view.open));

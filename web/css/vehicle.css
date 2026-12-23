@@ -55,7 +55,7 @@
   position: absolute;
   top: 50%;
   bottom: 0;
-  left: 9px;
+  left: calc(var(--line-at) - 2px);
   width: 4px;
   background: var(--line);
 }
@@ -74,7 +74,7 @@
   width: 100%;
   min-height: 36px;
   margin-top: 4px;
-  padding-left: 34px;
+  padding-left: var(--names-at);
   color: var(--secondary);
   font-size: 14px;
   font-weight: 600;
@@ -83,7 +83,7 @@
 .trip-earlier-chevron {
   position: absolute;
   top: 50%;
-  left: 7px;
+  left: calc(var(--line-at) - 4px);
   width: 7px;
   height: 7px;
   border-top: 2px solid currentColor;
@@ -120,15 +120,16 @@
   position: absolute;
   z-index: 1;
   top: 50%;
-  left: 11px;
+  left: var(--line-at);
   translate: -50% -50%;
 }
 
 /* The rider's stop on its tinted plate with its key; the stops after it fade. */
 .trip-stops .stop.rider {
   scroll-margin-bottom: 12px;
+  padding-right: 10px;
+  border-radius: 6px;
   background: var(--tint);
-  box-shadow: -10px 0 0 var(--tint), 10px 0 0 var(--tint);
   font-weight: 700;
 }
 
@@ -140,8 +141,8 @@
   position: absolute;
   z-index: 1;
   top: 50%;
-  left: -1px;
-  translate: 0 -50%;
+  left: var(--line-at);
+  translate: -50% -50%;
 }
 
 .trip-stops .stop.after .stop-name,
@@ -207,7 +208,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  padding: 10px 0 10px 34px;
+  padding: 10px 0 10px var(--names-at);
 }
 
 .trip-turn::before {
@@ -215,7 +216,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 9px;
+  left: calc(var(--line-at) - 2px);
   width: 4px;
   background: var(--dotted-line);
 }
@@ -225,7 +226,7 @@
   position: absolute;
   z-index: 1;
   top: 50%;
-  left: 1px;
+  left: calc(var(--line-at) - 10px);
   width: 20px;
   height: 20px;
   box-sizing: border-box;
@@ -276,7 +277,7 @@
 }
 
 .trip-later {
-  margin: 4px 0 0 34px;
+  margin: 4px 0 0 var(--names-at);
   color: var(--secondary);
   font-size: 13.5px;
 }

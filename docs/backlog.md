@@ -58,9 +58,8 @@ Faults seen while building:
   where a short one keeps them on one.
 - **The map's credits** are in Helvetica or Arial, not in Barlow, and on a
   phone take two lines across the map's foot.
-- **A near-black route in dark mode** is hard to see as a diagram's line;
-  on the map it is two thin light lines, unlike any other route.
-  `--dark-dot` (`paintRoute`, `web/ui/routes.js`) solves it for the dots.
+- **A near-black route in dark mode** is two thin light lines on the map,
+  unlike any other route.
 
 Seen on the sheets, and not yet put to the user:
 

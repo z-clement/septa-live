@@ -6,6 +6,7 @@ import { paintCanvas } from "./draw.js";
 import { detourNotice } from "./detour.js";
 import { directionLabel, element, focusWithin, refocus, setText } from "./dom.js";
 import { panelHead } from "./panel.js";
+import { paintRoute } from "./routes.js";
 import { starButton } from "./star.js";
 import { nameView } from "./title.js";
 
@@ -274,8 +275,7 @@ export function showDirections(view) {
   section.hidden = view === null;
   if (view === null) return;
   const { directions, onView, color } = view;
-  if (color === null) section.style.removeProperty("--route");
-  else section.style.setProperty("--route", color);
+  paintRoute(section, color);
   if (onView === null) {
     section.append(...pickList(directions));
   } else {

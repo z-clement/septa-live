@@ -58,8 +58,9 @@ data belong to Curbside alone. Each app keeps its own name and logo.
     the cream reads as the map's own and the page has no golden cast.
 - **Two edges:** in every list, marks and badges stand in one 44 px
   column at the sheet's edge, and what they name starts at one line 12 px
-  past it. A hairline between two rows starts at that line; one between
-  two groups runs the whole width.
+  past it. A diagram's line runs down the middle of the column. A hairline
+  between two rows starts at the names' line; one between two groups runs
+  the whole width.
 - **Shape:** rounded corners, and a thin keyline inside every sign-like
   mark, like an enamel sign: a view's sign, route badges, vehicles, the
   search field and the map's stop keys.
@@ -500,7 +501,8 @@ starts at that place and every stop closed there, by route.
   so in place of the diagram.
 - **The sheet is a line diagram:** the direction's stops in order down a
   line in the route's colour, each a small square (places are square)
-  with its name and its next time in this direction. Tapping a stop
+  with its name and its next time in this direction. In dark mode a colour
+  that would sink into the sheet gives a line in the ink. Tapping a stop
   opens its own panel. The stop the rider came from is on a tinted plate
   with its key. The diagram opens at that stop, else at the stop nearest
   the rider, else at the first stop.

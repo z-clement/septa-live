@@ -267,7 +267,7 @@
 /* An edge around a near-black dot would read as hollow, which means old data. */
 @media (prefers-color-scheme: dark) {
   .time-dot {
-    background: var(--dark-dot, var(--no-trip));
+    background: var(--dark-route, var(--no-trip));
   }
 }
 

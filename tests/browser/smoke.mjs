@@ -131,7 +131,7 @@ const CASES = {
     assert.ok(most > 1, `${most} vehicles at the first stop`);
     for (const { name, vehicles, height, bareHeight } of rows) {
       // One vehicle leaves the name where every other row has it.
-      if (vehicles.length < 2) assert.equal(name, 34);
+      if (vehicles.length < 2) assert.equal(name, 56);
       else assert.ok(name >= Math.max(...vehicles) + 4, `the name starts at ${name}, under vehicles up to ${Math.max(...vehicles)}`);
       assert.equal(height, bareHeight);
     }

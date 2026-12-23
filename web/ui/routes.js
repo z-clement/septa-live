@@ -10,15 +10,16 @@ import { WIDE } from "./sheet.js";
 let unfolded = null;
 
 /**
- * Give `node` its route's colour, for the live dots in it. In dark mode a
- * colour that would sink into the sheet gives a dot in the ink instead.
+ * Give `node` its route's colour, for the live dots and the diagram's line
+ * in it. In dark mode a colour that would sink into the sheet gives way to
+ * the ink.
  *
- * @param color a routeBadge()'s; null leaves the stylesheet's grey.
+ * @param color a routeBadge()'s; null gives the neutral grey.
  */
 export function paintRoute(node, color) {
-  if (color === null) return;
-  node.style.setProperty("--route", color);
-  node.style.setProperty("--dark-dot", sinksInDark(color) ? "var(--ink)" : color);
+  const shown = color ?? "var(--no-trip)";
+  node.style.setProperty("--route", shown);
+  node.style.setProperty("--dark-route", color !== null && sinksInDark(color) ? "var(--ink)" : shown);
 }
 
 /** A badge's look: the route's colours, or the stylesheet's neutral grey when they can't be read. */
