@@ -61,9 +61,9 @@ data belong to Curbside alone. Each app keeps its own name and logo.
   past it. A diagram's line runs down the middle of the column. A hairline
   between two rows starts at the names' line; one between two groups runs
   the whole width.
-- **Shape:** rounded corners, and a thin keyline inside every sign-like
-  mark, like an enamel sign: a view's sign, route badges, vehicles, the
-  search field and the map's stop keys.
+- **Shape:** rounded corners, and a thin keyline inside every sign, like
+  an enamel one's: a view's sign, route badges, vehicles and stop keys.
+  What isn't a sign (a field, a button, the feed's age) has one edge.
   - **One solid plate on a screen:** the open view's sign (see A view's
     head). Signs in lists and the rider's stop in a list of stops are
     plates tinted with the accent, with no keyline, so a screen of several

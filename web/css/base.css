@@ -51,8 +51,8 @@
   --field-stroke: #D7D3CA;
   /* A row under the mouse: the ink, faint. */
   --hover: rgb(32 30 28 / 0.045);
-  /* The edge of a field and its buttons, with an enamel keyline inside it. */
-  --field-edge: inset 0 0 0 1px var(--field-stroke), inset 0 0 0 3.5px var(--field), inset 0 0 0 4.5px var(--field-stroke);
+  /* The edge of a field and of the map's buttons. */
+  --field-edge: inset 0 0 0 1px var(--field-stroke);
   /* Dark mode edges the badges, so a near-black one doesn't sink into the sheet. */
   --badge-edge: transparent;
   /* The sheet's heights on a phone (a peek, resting, which fitSheet() in ui/sheet.js fits to a panel, and nearly full), and the panel's width on a wide screen. */

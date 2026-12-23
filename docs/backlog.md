@@ -128,9 +128,8 @@ state. Worth a look when working nearby.
 - **Detour notices:** in the wide layout; several on one route or stop;
   one with no streets ("Southbound is on detour" over its hours); a
   place's panel naming a detour under its row.
-- **Search:** the open search field's spruce edge
-  with its keyline inside; the faint keyline on the fields and map
-  buttons in dark mode.
+- **Search:** the open search field's spruce edge; the faint edge of the
+  fields and map buttons in dark mode.
 - **A view's head, by finger:** the back chevron and the × beside the
   sheet's handle, which drags the sheet from its middle.
 - **The vehicle panel:** a vehicle that leaves the feed while open (it
