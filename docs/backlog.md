@@ -16,8 +16,8 @@ to check a change, each explained at its top: `checks.mjs` (every test,
 in about 15 seconds), `case.mjs` (only the browser cases named),
 `mutate.mjs` (break the code, see a test fail), `shoot.mjs` (screenshots
 of the panels), `real.sh` (screenshots of the real map, outside the
-sandbox only), `repeat.mjs` and `slow.mjs` (find a browser case that
-fails now and then).
+sandbox only), `sheets.sh` (those side by side), `repeat.mjs` and
+`slow.mjs` (find a browser case that fails now and then).
 
 ### Left of step 1: show the right information
 
@@ -35,11 +35,19 @@ and a wide screen, side by side. Name what is wrong before drawing
 anything, agree which faults to fix, sketch only the bigger ones, then
 build.
 
-`tools/checks/shoot.mjs` draws the panels and `real.sh` the real map.
-What is agreed goes in [design.md](design.md). A picture for the link
-preview waits for this step, so it shows the page as it ends up.
+**Start from the pictures** in `tools/checks/real/`: `sheet-light.png` and
+`sheet-dark.png` (every view on a phone) and `sheet-wide.png`. Show them
+to the user, ask which faults matter to them, then settle the list.
+`real.sh` draws the views again and `sheets.sh` the sheets;
+`real.sh <name part>` draws only the views so named, after a change. Its
+views are in `make-real.mjs`. "Couldn't load this route's stops" on them
+is a route with no fixture, not a fault.
 
-Faults already seen, to bring to it:
+What is agreed goes in [design.md](design.md), replacing the rule it
+changes. A picture for the link preview waits for this step, so it shows
+the page as it ends up.
+
+Faults seen while building:
 
 - **Near you's map is crowded at Erie & Broad on a phone.** A vehicle
   covers a plate's badge, since vehicles pass over plates and never move
@@ -48,7 +56,26 @@ Faults already seen, to bring to it:
 - **A long destination breaks the later times over two lines** in Near
   you's opened route (the 53 to Richmond-Westmoreland, at Erie & Broad),
   where a short one keeps them on one.
-- The map's credits are in Helvetica or Arial, not in Barlow.
+- **The map's credits** are in Helvetica or Arial, not in Barlow, and on a
+  phone take two lines across the map's foot.
+- **A near-black route in dark mode** is hard to see as a diagram's line;
+  on the map it is two thin light lines, unlike any other route.
+  `--dark-dot` (`paintRoute`, `web/ui/routes.js`) solves it for the dots.
+
+Seen on the sheets, and not yet put to the user:
+
+- **Each view's heading is its own kind:** a solid spruce sign (a stop, a
+  detour, Detours now), a plate tinted in the route's colour (a vehicle),
+  plain text (a place), a plate over the map (a route). The signs stop
+  short of the sheet's edge, with the × outside them.
+- **The opening sheet is a stack of double-edged plates,** three to five
+  of them, each as strong as the next.
+- **A stop named twice:** a place of one stop has its name as the heading
+  and again on the sign under it; an open vehicle has the rider's stop
+  pinned above a diagram that shows the same row.
+- **The 47's vehicles in both directions pile up** in one column at the
+  zoom its view opens to.
+- **The wide layout's side column is mostly empty** under a stop.
 
 **Alongside, in any step:** 15 of the 23 modules in `web/app/` are in one
 import cycle around a state object of 62 fields (`tools/audit/graph.mjs`).
@@ -146,6 +173,17 @@ added again.
 
 ## Known issues
 
+- **The D1 and D2 are said to have no live data, and on weekdays they
+  have** ([data.md](data.md)). `NO_LIVE_DATA` (`web/lib/stop.js`) holds
+  both, so a route's view says SEPTA's feeds don't include the line and
+  never asks for its trips, though nothing in the code keeps its vehicles
+  off the map; and a stop takes every trip in the timetable to run, even
+  one the feed has cancelled. Taking the two out of the set is the likely
+  fix. First settle what they say when the feed has none of their trips,
+  as on a Saturday: "No live time" is true then too. The B2
+  had one trip not yet started in one snapshot, so the metro needs a look
+  as well. `design.md` (three places), `architecture.md` ("Scope") and
+  the comment on the set say the same and change with it.
 - **The browser case "a route's line, from a file that loads on a later
   try" can fail,** though rarely: once in a full run (route G1 opened in
   Near you: "0 lines without its file, 0 with it"), never in over 100
@@ -201,7 +239,6 @@ added again.
   readers.
 - Check the 2-minute threshold for an old position against more
   snapshots.
-- A near-black route's diagram line is hard to see in dark mode.
 
 ## Still to design
 

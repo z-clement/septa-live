@@ -80,10 +80,15 @@ snapshots (`node ingest/snapshot.js`) when something looks wrong.
   (median 3 s; a trolley in the tunnel was 6 minutes old). About 500 name
   a stop, as `STOPPED_AT` it (median 20 m away, one 5 km off) or
   `IN_TRANSIT_TO` it (median 132 m).
-- **Lines in neither feed:** the metro (L1, B1-B3) and the Media and
-  Sharon Hill trolleys (D1, D2). Their route views say "No times"
-  rather than suggest nothing is running (`NO_LIVE_DATA` in
-  `web/lib/stop.js`); their stop panels show the timetable's times.
+- **Lines the page takes to be in neither feed** (`NO_LIVE_DATA` in
+  `web/lib/stop.js`): the metro (L1, B1-B3) and the Media and Sharon Hill
+  trolleys (D1, D2). Their route views say "No times" rather than suggest
+  nothing is running; their stop panels show the timetable's times. The
+  metro has no vehicles in any snapshot, and one trip (a B2 not yet
+  started). The D1 and D2 are in neither feed on Saturday 12 December
+  2026, but are in both on weekdays: 12 vehicles and 19 trips with live
+  times on the 16th at 5:15 pm, and 11 vehicles on the 22nd at 8:20 am
+  ([backlog.md](backlog.md), "Known issues").
 - **Trip updates:** about 1,350 trips, giving only upcoming stops, with
   absolute times, so arrivals need no static timetable. Times reach a
   median 24 minutes ahead, 90% within 45. Some times are older than the
