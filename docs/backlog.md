@@ -2,34 +2,32 @@
 
 Open work: known gaps, things not yet checked, and ideas. Finished work
 is in `git log`; the design rules are in [design.md](design.md). Within a
-section, items are in no particular order.
+section, items are in no particular order, and nothing is planned next.
+Daily riders come first, and detours are what sets Curbside apart.
 
-## Next: six steps
+## Local scripts
 
-Daily riders come first, and detours are what sets Curbside apart. The
-steps are approved in this order, **one session each: take the first one
-listed here, delete each item as it is committed, and stop at the end of
-the step.** `tools/audit/` and `tools/feed-record/` (gitignored, on the
-user's machine) hold the scripts, live snapshot and screenshots named
-below; run them from the repo's root. `tools/checks/` holds quicker ways
+`tools/` is gitignored, on the maintainer's machine only; run its scripts
+from the repo's root. `tools/audit/` and `tools/feed-record/` hold the
+scripts and live snapshots named below. `tools/checks/` holds quicker ways
 to check a change, each explained at its top: `checks.mjs` (every test,
-in about 15 seconds), `case.mjs` (only the browser cases named),
-`mutate.mjs` (break the code, see a test fail), `shoot.mjs` (screenshots
-of the panels), `real.sh` (screenshots of the real map, outside the
-sandbox only), `sheets.sh` (those side by side), `repeat.mjs` and
-`slow.mjs` (find a browser case that fails now and then).
+in under 20 seconds), `case.mjs` (only the browser cases named),
+`mutate.mjs` (break the code, see a test fail; it takes a case's whole
+name), `shoot.mjs` (screenshots of the panels), `real.sh` (screenshots of
+the real map, outside the sandbox only), `sheets.sh` (those side by side),
+`repeat.mjs` and `slow.mjs` (find a browser case that fails now and then).
 
-### Left of step 1: show the right information
+`real.sh` draws every view over the real map, `real.sh <name part>` only
+the views so named, and `sheets.sh` lays them side by side in
+`tools/checks/real/`: `sheet-light.png`, `sheet-dark.png` and
+`sheet-wide.png`. "Couldn't load this route's stops" on them is a route
+with no fixture, not a fault. `web/icons/preview.png`, a shared link's
+picture, is the `city` card of `cards.mjs` in 256 colours; `make-real.mjs`,
+then `make-cards.mjs`, write that script.
 
-Its code is done. What is left is **by eye, the user's to do** on the
-live page: a route 53 stop with one or two live times (`16398`), a metro
-station (69th St, `20845`), any stop late at night, and the detours on
-the map at Erie & Broad (`21260`), from the overview and from a route:
-only those of routes that stop there.
+## Design, left as it is
 
-### Left of step 6: a design crit
-
-Its code is done. Seen, and left as they are unless riders trip on them:
+Seen, and left as they are unless riders trip on them:
 
 - **Near you's map is crowded at Erie & Broad on a phone.** A vehicle
   covers a plate's badge, since vehicles pass over plates and never move
@@ -41,17 +39,11 @@ Its code is done. Seen, and left as they are unless riders trip on them:
   zoom its view opens to.
 - **The wide layout's side column is mostly empty** under a stop.
 
-`real.sh` draws every view over the real map, `real.sh <name part>` only
-the views so named, and `sheets.sh` lays them side by side in
-`tools/checks/real/`: `sheet-light.png`, `sheet-dark.png` and
-`sheet-wide.png`. "Couldn't load this route's stops" on them is a route
-with no fixture, not a fault. `web/icons/preview.png`, a shared link's
-picture, is the `city` card of `cards.mjs` in 256 colours; `make-real.mjs`,
-then `make-cards.mjs`, write that script.
+## The code
 
-**Alongside, in any step:** 15 of the 23 modules in `web/app/` are in one
-import cycle around a state object of 62 fields (`tools/audit/graph.mjs`).
-Untangle each as it is touched, not as a task of its own.
+15 of the 24 modules in `web/app/` are in one import cycle around one
+large state object (`tools/audit/graph.mjs`). Untangle each as it is
+touched, not as a task of its own.
 
 ## The timetable
 
@@ -89,6 +81,13 @@ Still to build with the timetable:
 Each of these is built, but hasn't been seen in a real browser in every
 state. Worth a look when working nearby.
 
+- **First, on the live page:** a route 53 stop with one or two live times
+  (`16398`), a metro station (69th St, `20845`), any stop late at night,
+  and the detours on the map at Erie & Broad (`21260`), from the overview
+  and from a route: only those of routes that stop there.
+- **A route's diagram opening at the stop nearest the rider,** on a phone
+  with a real location: whether a list that starts partway down is clear
+  with nothing marking that stop.
 - **A shared link's preview:** paste the page's address in a chat app once
   the picture is live.
 - **The credits' line on a phone,** folding to ⓘ at the first drag by
@@ -275,8 +274,6 @@ added again.
   a month) as well as this site's.
 
 ## Next features
-
-After the six steps:
 
 - **Gaps on a route's view:** the minutes between each vehicle and the
   next in a direction, from the live feed alone, so bunching shows.
