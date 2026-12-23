@@ -31,10 +31,8 @@ only those of routes that stop there.
 
 What is left of it:
 
-- **Clutter on a phone:**
-   - Vehicles at a diagram's first stop hide the start of its name (route
-     47 southbound at 5th-Godfrey Loop in the fixtures).
-   - Near you's plates and vehicles overlap at Erie & Broad.
+- **Clutter on a phone:** Near you's plates and vehicles overlap at Erie &
+  Broad.
 - **Scheduled times in Near you,** for the opened route only: a timetable
    file is up to 172 KB gzipped, and City Hall has 30 routes.
    `loadTimetables` and `loadedTimetables` (`web/app/timetables.js`) load

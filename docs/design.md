@@ -493,6 +493,8 @@ starts at that place and every stop closed there, by route.
   A row where the branch leaves names the streets it takes.
 - **A vehicle at a stop sits on that stop's row,** beside its "Now", by
   the same rule (a stop a loop lists twice leaves it to the stretches).
+  One stands between the line and the stop's name; more, as at a
+  terminal, push the name along and never cover it.
 - **A vehicle on the diagram is where the map shows it:** on the stretch
   between two stops nearest its reported position, or on a detour's
   branch when it is on the detour's path. The trip feed lags the

@@ -110,6 +110,33 @@ const CASES = {
     assert.equal(stops[0], "Torresdale Av & Cottman Av Loop");
   },
 
+  async "several vehicles at one stop of a route's diagram"(page) {
+    await page.open("/?route=bus-47&dir=0");
+    await page.waitForText("#direction .stop-time .time-value", TIME);
+    await page.settled();
+    const rows = await page.evaluate(() =>
+      [...document.querySelectorAll("#direction .stop")].map((row) => {
+        const box = (node) => node.getBoundingClientRect();
+        const seen = {
+          name: box(row.querySelector(".stop-name")).left - box(row).left,
+          vehicles: [...row.querySelectorAll(".at-middle .diagram-vehicle")].map((v) => box(v).right - box(row).left),
+          height: box(row).height,
+        };
+        for (const group of row.querySelectorAll(".diagram-vehicles")) group.remove();
+        return { ...seen, bareHeight: box(row).height };
+      }),
+    );
+    const most = Math.max(...rows.map((row) => row.vehicles.length));
+    assert.equal(rows[0].vehicles.length, most);
+    assert.ok(most > 1, `${most} vehicles at the first stop`);
+    for (const { name, vehicles, height, bareHeight } of rows) {
+      // One vehicle leaves the name where every other row has it.
+      if (vehicles.length < 2) assert.equal(name, 34);
+      else assert.ok(name >= Math.max(...vehicles) + 4, `the name starts at ${name}, under vehicles up to ${Math.max(...vehicles)}`);
+      assert.equal(height, bareHeight);
+    }
+  },
+
   async "a route's link with a map view"(page) {
     const view = () => page.evaluate(() => [window.standInMap.getZoom(), window.standInMap.getCenter()]);
     const linked = [15.2, { lng: -75.0838, lat: 40.0085 }];

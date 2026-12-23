@@ -257,6 +257,26 @@
   left: -3px;
 }
 
+/*
+ * At a stop they are part of its row, ahead of its name: one stands in the
+ * room between the line and the name, and more push the name along rather
+ * than cover it. The margins start them at the line, give back the row's
+ * gap, and keep a capsule from making its row taller.
+ */
+.diagram-vehicles.at-middle:not(.on-branch) {
+  position: relative;
+  top: auto;
+  left: auto;
+  order: -1;
+  flex: none;
+  align-self: center;
+  box-sizing: border-box;
+  min-width: 23px;
+  margin: -4px -12px -4px -23px;
+  padding-right: 5px;
+  translate: none;
+}
+
 /* A vehicle on the diagram follows it; its touch area reaches past the capsule, for a finger. */
 .diagram-vehicle {
   position: relative;
