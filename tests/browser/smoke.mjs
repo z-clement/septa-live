@@ -284,6 +284,36 @@ const CASES = {
     }
   },
 
+  async "the map's age, left out beside a view's own"(page) {
+    const ages = async () => {
+      await page.settled();
+      return [await page.texts("#feed-age"), await page.texts(":is(#stop-panel, #place-panel, #vehicle-panel) .panel-age, .stops-age")];
+    };
+    const UPDATED = /^Updated \d+ s ago$/;
+    await page.open("/");
+    await page.waitForText("#feed-age", UPDATED);
+    for (const [path, own] of [
+      ["/?stop=21260", UPDATED],
+      ["/?place=21260", /Updated \d+ s ago$/],
+      ["/?vehicle=7350", /Position \d+ s old$/],
+      ["/?route=bus-56&dir=0", UPDATED],
+    ]) {
+      await page.open(path);
+      const [map, [view]] = await ages();
+      assert.deepEqual(map, [], path);
+      assert.match(view, own);
+    }
+    // While the rider picks a direction, and in a detour's panel over a stop, no other age shows.
+    await page.open("/?route=bus-56");
+    assert.match((await ages())[0][0], UPDATED);
+    await page.open("/?stop=21260&detour=0b0b7f39a56ec92a");
+    assert.match((await ages())[0][0], UPDATED);
+    // Old positions are said beside any view.
+    await page.open("/?stop=21260");
+    await page.advance(2 * MINUTE);
+    assert.deepEqual((await ages())[0], ["Updated 2 min ago"]);
+  },
+
   async "the page's title"(page) {
     const title = async () => {
       await page.settled();

@@ -25,6 +25,14 @@
   display: none;
 }
 
+/*
+ * A view that gives an age of its own leaves the map's out, until the
+ * positions are old: the view's age is its times', from another feed.
+ */
+body:has(:is(#stop-panel, #place-panel, #vehicle-panel) .panel-age:not(:empty), .stops-age:not(:empty)):not(.has-detour) #feed-age:not(.stale) {
+  display: none;
+}
+
 .has-route #feed-age {
   top: calc(max(12px, env(safe-area-inset-top)) + 52px);
 }

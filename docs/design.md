@@ -247,9 +247,11 @@ The routes near the rider, each once, its directions folded in.
 - **The feed's age is on the map:** a small plate at its top-left, where
   the notices go, with a spruce dot and the panels' words ("Updated 8 s
   ago"), ticking each second. Once the feed is 2 minutes old, when every
-  vehicle in it is hollow, the dot turns hollow and the words ink. Below
-  the route field while a route is open; beside the panel in the wide
-  layout. A notice takes its place: with no vehicles to be had, an age
+  vehicle in it is hollow, the dot turns hollow and the words ink. A view
+  that gives an age of its own (a stop's, a place's, a vehicle's or a
+  route's direction) leaves the plate out until then, since two ages from
+  two feeds rarely agree. Below the route field while a route is open;
+  beside the panel in the wide layout. A notice takes its place: with no vehicles to be had, an age
   would say there are.
 - **Following a vehicle,** the map glides to keep it in view, so its
   movement has a frame of reference; the map's glide runs with the
