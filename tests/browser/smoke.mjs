@@ -16,8 +16,8 @@ import { startFirefox } from "./firefox.mjs";
 import { createPage } from "./page.mjs";
 import { startServer } from "./server.mjs";
 
-/** How long the whole run may take, in ms. */
-const LIMIT_MS = 120_000;
+/** How long Firefox's start, and then each case, may take, in ms: longer than firefox.mjs's limits, whose errors say more. */
+const LIMIT_MS = 90_000;
 /** A time as the page writes one, without its unit. */
 const TIME = /^(Due|Now|\d+|\d+:\d\d)$/;
 /** 11th St & Girard Av, as `[lon, lat]`: every route near it has a fixture. */
@@ -1330,8 +1330,8 @@ async function problemsIn(run, page, server) {
 // Exiting closes Firefox and removes its profile (startFirefox()), however the run ends.
 for (const [signal, code] of [["SIGHUP", 129], ["SIGINT", 130], ["SIGTERM", 143]]) process.once(signal, () => process.exit(code));
 let running = "Firefox's start";
-setTimeout(() => {
-  console.error(`FAIL ${running}: the run took over ${LIMIT_MS / 1000} s`);
+const limit = setTimeout(() => {
+  console.error(`FAIL ${running}: it took over ${LIMIT_MS / 1000} s`);
   process.exit(1);
 }, LIMIT_MS).unref();
 
@@ -1340,6 +1340,7 @@ try {
   const page = await createPage(await startFirefox(server.port), server);
   for (const [name, run] of Object.entries(CASES)) {
     running = name;
+    limit.refresh();
     const start = performance.now();
     const problems = await problemsIn(run, page, server);
     if (problems.length === 0) {
