@@ -33,12 +33,18 @@ The agreed faults are fixed: one head for every view, two edges in every
 list, tinted plates only on real signs, the credits on one line. What is
 left:
 
-- **A picture for the link preview,** 1200 by 630, at an absolute address
-  on `live.phldetours.fyi` (`og:image`, with `twitter:card`
-  `summary_large_image`). Three candidates are in `tools/checks/cards/`:
-  the city, a detour, a stop; the user picks one. `make-real.mjs`, then
-  `make-cards.mjs`, write the script that draws them, `cards.mjs` (outside
-  the sandbox only).
+- **A heading above the saved stops** on the overview's sheet, first.
+  The user finds the sheet a little off without one: the saved routes and
+  Near you each have a small spaced label ("Saved routes"), and the saved
+  stops have none, so the sheet starts at a bare tinted sign.
+  `showSavedItems()` in `web/ui/saved.js` puts the stops straight into
+  `#saved`; `routesGroup()` there is the pattern to follow, and
+  `web/css/saved.css` holds the spacing. To settle with the user: "Saved
+  stops" over the stops and "Saved routes" over the routes, or one "Saved"
+  over both. Then look at the sheet with one stop, with several (the fold
+  row says "3 more saved stops"), and with only routes saved, since a
+  heading makes the sheet's resting height grow; and put the rule in
+  [design.md](design.md), "Saved stops and routes".
 - **The stop the rider came from isn't marked** on a route's diagram,
   which opens at it; [design.md](design.md) gives it a tinted plate with
   its key.
@@ -59,7 +65,9 @@ Seen, and left as they are unless riders trip on them:
 the views so named, and `sheets.sh` lays them side by side in
 `tools/checks/real/`: `sheet-light.png`, `sheet-dark.png` and
 `sheet-wide.png`. "Couldn't load this route's stops" on them is a route
-with no fixture, not a fault.
+with no fixture, not a fault. `web/icons/preview.png`, a shared link's
+picture, is the `city` card of `cards.mjs` in 256 colours; `make-real.mjs`,
+then `make-cards.mjs`, write that script.
 
 **Alongside, in any step:** 15 of the 23 modules in `web/app/` are in one
 import cycle around a state object of 62 fields (`tools/audit/graph.mjs`).
@@ -101,6 +109,10 @@ Still to build with the timetable:
 Each of these is built, but hasn't been seen in a real browser in every
 state. Worth a look when working nearby.
 
+- **A shared link's preview:** paste the page's address in a chat app once
+  the picture is live.
+- **The credits' line on a phone,** folding to ⓘ at the first drag by
+  finger, and opening again at a tap.
 - **Saved stops and routes** on a phone and on the real map: the stars
   under a finger, the plates at the sheet's resting height, and Near
   you's map with a saved route far from the rider, whose stops have
