@@ -44,7 +44,7 @@ web/
   css/                  the stylesheets, one per area, linked in order
   vendor/               MapLibre GL JS and the Barlow fonts, unchanged
   glyphs/               the map labels' glyphs
-  icons/, manifest.webmanifest   the home-screen app
+  icons/, manifest.webmanifest   the home-screen app, and a shared link's picture
 ```
 
 There is no build step: the browser loads `main.js` as an ES module, and
@@ -221,7 +221,8 @@ One page, three layouts, by width (`css/layouts.css`, and `WIDE` in
   bundle.
 - `tests/web/`: every `lib/` module, against real snapshots; that every
   module's imports resolve, every module is reached from `main.js` and
-  every linked file exists; the manifest and icons.
+  every linked file exists; the manifest and icons; a shared
+  link's picture.
 - `tests/ingest/`: the snapshot tool.
 - `tests/browser/`: the page itself in headless Firefox, over the same
   snapshots; run apart from the others, with `npm run test:browser`.

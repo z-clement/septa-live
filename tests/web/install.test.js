@@ -74,3 +74,12 @@ test("the page links a vector icon and a 180 px home-screen icon for iOS", () =>
   assert.match(readFileSync(new URL(links[0].href, WEB), "utf8"), /^<svg /);
   assert.deepEqual(pngSize(readFileSync(new URL(links[1].href, WEB))), [180, 180]);
 });
+
+test("a shared link's preview has a large picture, at its whole address and the size it says", () => {
+  const meta = Object.fromEntries(tags("meta").map((m) => [m.property ?? m.name, m.content]));
+  assert.equal(meta["twitter:card"], "summary_large_image");
+  const { href, pathname } = new URL(meta["og:image"]);
+  assert.equal(href, `${JSON.parse(readFileSync(new URL("../package.json", WEB), "utf8")).homepage}${pathname.slice(1)}`);
+  assert.deepEqual(pngSize(readFileSync(new URL(pathname.slice(1), WEB))), [1200, 630]);
+  assert.deepEqual([meta["og:image:width"], meta["og:image:height"]], ["1200", "630"]);
+});

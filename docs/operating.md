@@ -86,8 +86,8 @@ To run Curbside against your own Worker, or host the page elsewhere:
 3. Publish `web/` on any static host. It needs no server-side code; it
    must be served over HTTPS for the browser to offer the rider's
    location.
-4. Point `homepage` in `package.json`, and the Pages workflow's comment,
-   at the new address.
+4. Point `homepage` in `package.json`, `og:image` in `web/index.html`,
+   and the Pages workflow's comment at the new address.
 
 phldetours.fyi's data is public and sent with
 `access-control-allow-origin: *`, so a copy can read it as this one
