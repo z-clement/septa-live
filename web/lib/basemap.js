@@ -1,6 +1,9 @@
 // septa-live's base map style over OpenFreeMap's OpenMapTiles vector tiles.
 
 export const TILES = "https://tiles.openfreemap.org/planet";
+/** The tiles' credit, as HTML, with the links their makers ask for. The page shows it with its own: baseStyle()'s source has none. */
+export const TILES_CREDIT =
+  '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank">\u00a9 OpenMapTiles</a>\u00a0\u00b7 <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>';
 
 /**
  * Road widths in pixels at zoom 11 (Sketch 4's overview of the city) and
@@ -77,7 +80,8 @@ export function baseStyle(t, glyphs) {
   return {
     version: 8,
     glyphs,
-    sources: { openfreemap: { type: "vector", url: TILES } },
+    // An empty credit, so MapLibre doesn't add the one in the tiles' own description to TILES_CREDIT.
+    sources: { openfreemap: { type: "vector", url: TILES, attribution: "" } },
     layers: [
       { id: "land", type: "background", paint: { "background-color": t.land } },
       fill("landcover", "landcover", areaColor(t)),

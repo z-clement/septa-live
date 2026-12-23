@@ -91,5 +91,6 @@ To run Curbside against your own Worker, or host the page elsewhere:
 
 phldetours.fyi's data is public and sent with
 `access-control-allow-origin: *`, so a copy can read it as this one
-does. Keep the map's attribution (OpenFreeMap, OpenMapTiles and
-OpenStreetMap, which MapLibre shows from the tiles' TileJSON).
+does. Keep the map's credits (OpenFreeMap, OpenMapTiles and
+OpenStreetMap: `TILES_CREDIT` in `web/lib/basemap.js`), and change them
+with the tiles.

@@ -300,19 +300,20 @@ The routes near the rider, each once, its directions folded in.
   movement has a frame of reference; the map's glide runs with the
   vehicle's, the same length and easing. With reduced motion both jump.
 - **The map's buttons** stack at its bottom-right, above the
-  attribution, as plates of the search button's family: locate, always
+  credits, as plates of the search button's family: locate, always
   shown, and follow above it while a vehicle is open. Locate is an ink
   crosshair (a circle with four ticks); a tap centres the map on the
   rider (zooming in to street scale only from farther out), asking for
   the location first if the page has none, then on a fresh fix; the
   crosshair turns spruce while the map stays centred there. Follow is a
   ring with a dot, its plate ink while following.
-- **The attribution** is MapLibre's compact one: the credit shows at
-  load and folds into its ⓘ at the first drag, as OpenStreetMap's
-  attribution guidelines allow. Ahead of the map's own credits it names
-  the data's sources and says the page isn't SEPTA's, in few words
-  ("SEPTA data, unofficial | phldetours.fyi", linked), since on a phone
-  they lie over the map.
+- **The credits** are one line of small type at the map's foot, on the map
+  itself, haloed as its names are: "SEPTA data, unofficial · OpenFreeMap
+  © OpenMapTiles · OpenStreetMap", each but the first a link. They say the
+  page isn't SEPTA's. At the first drag they fold into an ⓘ, as
+  OpenStreetMap's attribution guidelines allow. A phone has no room for
+  phldetours.fyi in the line, so its credit is under the ⓘ; a wider screen
+  shows it from the start.
 
 ## The network overview
 

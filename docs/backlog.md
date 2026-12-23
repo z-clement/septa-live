@@ -56,8 +56,6 @@ Faults seen while building:
 - **A long destination breaks the later times over two lines** in Near
   you's opened route (the 53 to Richmond-Westmoreland, at Erie & Broad),
   where a short one keeps them on one.
-- **The map's credits** are in Helvetica or Arial, not in Barlow, and on a
-  phone take two lines across the map's foot.
 - **A near-black route in dark mode** is two thin light lines on the map,
   unlike any other route.
 

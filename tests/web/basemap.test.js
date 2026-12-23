@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 
-import { LABEL_FONT, TILES, baseStyle, insertBelowLabels } from "../../web/lib/basemap.js";
+import { LABEL_FONT, TILES, TILES_CREDIT, baseStyle, insertBelowLabels } from "../../web/lib/basemap.js";
 import { THEMES } from "../../web/lib/theme.js";
 
 const GLYPHS = "./glyphs/{fontstack}/{range}.pbf";
@@ -32,8 +32,16 @@ test("the layers run from land up to street names", () => {
   );
   assert.equal(style.version, 8);
   assert.equal(style.glyphs, GLYPHS);
-  assert.deepEqual(style.sources, { openfreemap: { type: "vector", url: TILES } });
+  assert.deepEqual(style.sources, { openfreemap: { type: "vector", url: TILES, attribution: "" } });
   assert.equal(TILES, "https://tiles.openfreemap.org/planet");
+});
+
+test("the tiles' credit names and links their makers", () => {
+  assert.equal(TILES_CREDIT.replace(/<[^>]+>/g, ""), "OpenFreeMap \u00a9 OpenMapTiles\u00a0\u00b7 OpenStreetMap");
+  assert.deepEqual(
+    [...TILES_CREDIT.matchAll(/href="([^"]+)"/g)].map((m) => m[1]),
+    ["https://openfreemap.org", "https://www.openmaptiles.org/", "https://www.openstreetmap.org/copyright"],
+  );
 });
 
 test("each layer takes its colour from the theme", () => {
@@ -149,7 +157,7 @@ test("overlays go above the roads and below the names, leaving the base style al
     ["rail", "web", "lines", "place-names", "street-names"],
   );
   assert.equal(style.layers.length, base.layers.length + 2);
-  assert.deepEqual(style.sources, { openfreemap: { type: "vector", url: TILES }, network: source });
+  assert.deepEqual(style.sources, { openfreemap: { type: "vector", url: TILES, attribution: "" }, network: source });
   assert.equal(style.glyphs, GLYPHS);
   assert.equal(JSON.stringify(base), before);
 });

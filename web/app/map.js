@@ -2,6 +2,7 @@
 // and moved to frames.
 
 import { Map as MapLibreMap } from "../vendor/maplibre-gl-6.22.0/maplibre-gl.mjs";
+import { TILES_CREDIT } from "../lib/basemap.js";
 import { parseImageId } from "../lib/capsule.js";
 import { parseMarkId } from "../lib/detours.js";
 import { parsePlateId } from "../lib/nearby.js";
@@ -23,8 +24,8 @@ export const VEHICLE_ZOOM = 13.5;
 const FIT_PADDING = 40;
 /** How much less close a frame comes on a wide screen, whose map has room for the neighbourhood. */
 export const WIDE_ZOOM_OUT = 1;
-/** The data's credits, ahead of the map tiles' own in the attribution: one entry, as MapLibre sorts its entries. Few words, since on a phone they cover the map until its first drag. */
-const CREDITS = 'SEPTA data, unofficial | <a href="https://phldetours.fyi/" target="_blank">phldetours.fyi</a>';
+/** The map's credits, the data's ahead of the tiles'. On a phone they lie over the map in one line until its first drag, so what isn't needed there (`credit-more`, css/mapbuttons.css) waits under the button they fold into. */
+const CREDITS = `SEPTA data, unofficial\u00a0\u00b7 <span class="credit-more"><a href="https://phldetours.fyi/" target="_blank">phldetours.fyi</a>\u00a0\u00b7 </span>${TILES_CREDIT}`;
 
 const darkScheme = matchMedia("(prefers-color-scheme: dark)");
 export const theme = () => (darkScheme.matches ? THEMES.dark : THEMES.light);
@@ -49,6 +50,9 @@ export function createMap() {
   map.keyboard.disableRotation();
 
   darkScheme.addEventListener("change", redraw);
+
+  // MapLibre folds the credits at the first drag too.
+  map.on("drag", () => map.getContainer().classList.add("credits-folded"));
 
   map.setMissingStyleImageResolver((id) => {
     const spec = parseImageId(id) ?? parseMarkId(id) ?? parseStopKeyId(id) ?? parseLetterKeyId(id) ?? parsePlateId(id) ?? parseWayStopId(id) ?? parseStopMarkId(id);

@@ -108,15 +108,48 @@ body:has(:is(#stop-panel, #place-panel, #vehicle-panel, #route-panel) .panel-age
   outline-offset: 2px;
 }
 
-#map .maplibregl-ctrl-attrib,
+/* The credits: words on the map itself, haloed as its names are. One line on a phone until the first drag folds them into their button. */
 #map .maplibregl-ctrl-attrib.maplibregl-compact {
-  background: var(--sheet);
+  min-height: 0;
+  margin: 0 12px 6px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
   color: var(--secondary);
-  font-family: inherit;
+  font: 500 11px/16px "Barlow", system-ui, sans-serif;
+  text-align: right;
+  text-shadow: 0 0 1px var(--land), 0 0 2px var(--land), 0 0 2px var(--land), 0 0 3px var(--land), 0 0 3px var(--land);
+}
+
+#map.credits-folded .maplibregl-ctrl-attrib.maplibregl-compact {
+  min-height: 24px;
+  padding-right: 30px;
 }
 
 #map .maplibregl-ctrl-attrib a {
-  color: var(--secondary);
+  color: inherit;
+}
+
+#map:not(.credits-folded) .maplibregl-ctrl-attrib-button {
+  display: none;
+}
+
+/* As quiet as the words it stands for. */
+#map .maplibregl-ctrl-attrib-button {
+  background-color: transparent;
+  box-shadow: none;
+  opacity: 0.65;
+}
+
+#map .maplibregl-ctrl-attrib-button:focus-visible {
+  outline: 2px solid var(--ink);
+  opacity: 1;
+}
+
+@media (max-width: 599px) {
+  #map:not(.credits-folded) .credit-more {
+    display: none;
+  }
 }
 
 @media (prefers-color-scheme: dark) {
