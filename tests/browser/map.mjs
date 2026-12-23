@@ -6,7 +6,10 @@
 const MARK_REACH = 6;
 
 class StandInMap {
-  constructor({ container, style, center, zoom }) {
+  constructor({ container, style, center, zoom, hash }) {
+    // A view in the address, `#zoom/lat/lon`, comes before the page's own.
+    const linked = hash === true ? location.hash.slice(1).split("/").map(Number) : [];
+    if (linked.length === 3 && linked.every(Number.isFinite)) [zoom, center] = [linked[0], [linked[2], linked[1]]];
     this.box = document.getElementById(container);
     this.canvas = document.createElement("canvas");
     this.canvas.style.cssText = "position: absolute; width: 100%; height: 100%";

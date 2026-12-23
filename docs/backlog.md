@@ -45,12 +45,6 @@ with the questions below and a rough sketch** (the last board is
    - The file is 2.7 MB before compression and the overview doesn't load
      it: `needStops` (`web/app/stops.js`) asks for it, so call that at the
      first zoom to street scale, and hear of it with `onStops`.
-- **A link keeps its map position with a route open:** `showFocus`
-   (`web/app/route.js`) fits the route when `routes.json` comes, so a
-   link's `#zoom/lat/lon` is lost. The call is in `loadFirstRoutes`
-   (`web/main.js`), which already passes `fit` false once the rider has
-   moved the map. The map writes its own hash as it moves (`hash: true`),
-   so read whether the link had one before `createMap`.
 - **Clutter on a phone:**
    - The credits (`CREDITS`, `web/app/map.js`) cover three lines of the
      map until the first drag; design.md says why they show at load.

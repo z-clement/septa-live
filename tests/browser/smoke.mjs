@@ -109,6 +109,27 @@ const CASES = {
     assert.equal(stops[0], "Torresdale Av & Cottman Av Loop");
   },
 
+  async "a route's link with a map view"(page) {
+    const view = () => page.evaluate(() => [window.standInMap.getZoom(), window.standInMap.getCenter()]);
+    const linked = [15.2, { lng: -75.0838, lat: 40.0085 }];
+    await page.open("/?route=bus-56#15.2/40.0085/-75.0838");
+    await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
+    await page.settled();
+    assert.deepEqual(await view(), linked);
+    // Another route picked on that page is fitted.
+    await page.click("#route-clear");
+    await pickRoute(page, "bus-23");
+    await page.settled();
+    assert.notDeepEqual(await view(), linked);
+    // Without a view, the link's route is.
+    await page.open("/");
+    const home = await view();
+    await page.open("/?route=bus-56");
+    await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
+    await page.settled();
+    assert.notDeepEqual(await view(), home);
+  },
+
   async "a route's detours, under a panel"(page) {
     const NOTICE = /^Westbound detour via Harbison and Church/;
     for (const [open, panel, name] of [

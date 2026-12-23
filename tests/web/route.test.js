@@ -6,6 +6,7 @@ import {
   ROUTE_SOURCE,
   checkRouteDetail,
   directionParam,
+  hasMapView,
   routeBounds,
   routeLayers,
   routeLines,
@@ -64,6 +65,15 @@ test("the direction on view is read from the address's query, as a whole number"
   assert.equal(directionParam("?dir=-1"), null);
   assert.equal(directionParam("?dir=1.5"), null);
   assert.equal(directionParam("?dir=north"), null);
+});
+
+test("a map view in the address is one MapLibre would open at", () => {
+  assert.equal(hasMapView("#15.2/40.0085/-75.0838"), true);
+  assert.equal(hasMapView("#11/40/-75"), true);
+  assert.equal(hasMapView("#0/0/0"), true);
+  for (const hash of ["", "#", "#15.2", "#15.2/40.0085", "#15.2//-75.0838", "#15.2/north/-75.0838", "#15.2/40.0085/-75.0838/", "#23/40.0085/-75.0838", "#-1/40.0085/-75.0838", "#15.2/90.5/-75.0838"]) {
+    assert.equal(hasMapView(hash), false, hash);
+  }
 });
 
 test("setting the direction keeps the route, and changing or clearing the route drops the direction", () => {

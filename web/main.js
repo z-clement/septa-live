@@ -2,7 +2,7 @@
 // the actions in app/, phldetours.fyi's data loaded, and the vehicles polled.
 
 import { CAPSULE_FONT } from "./lib/capsule.js";
-import { withRoute } from "./lib/route.js";
+import { hasMapView, withRoute } from "./lib/route.js";
 import { routeGroups } from "./lib/routes.js";
 import { setUpDetourList } from "./ui/detourlist.js";
 import { setUpDetourPanel } from "./ui/detourplace.js";
@@ -47,6 +47,9 @@ import { loadStopRoutes, openStop, openStopRow, refreshArrivals, showStop, showS
 import { retryStops } from "./app/stops.js";
 import { redraw, refreshDetours, refreshVehicles } from "./app/style.js";
 import { openVehicle, pickStop, refreshVehicleTrips, showVehicle, showVehicleLive, toggleEarlier, toggleVehicleNotice, vehicleBack } from "./app/vehicle.js";
+
+/** The route a link opened with a map view of its own, which fitting the route would lose; else null. Read before the map writes its view to the address. */
+const routeWithView = hasMapView(location.hash) ? state.focus : null;
 
 try {
   createMap();
@@ -97,7 +100,7 @@ function loadFirstRoutes() {
         history.replaceState(null, "", address(withRoute(location.search, null)));
       }
       // On a later try the rider may have moved the map meanwhile, and it stays where they put it.
-      showFocus(!state.movedByHand);
+      showFocus(!state.movedByHand && state.focus !== routeWithView);
       showSearch();
       loadStopRoutes();
       loadPlaceRoutes();

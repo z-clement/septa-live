@@ -48,6 +48,17 @@ export function withDirection(search, id) {
   return query(params);
 }
 
+/** The map's closest zoom, MapLibre's by default: it ignores an address that asks for a closer one. */
+const MAX_ZOOM = 22;
+
+/** Whether a `location.hash` holds a map view as MapLibre writes it for a map that is neither turned nor tilted, `#zoom/lat/lon`. */
+export function hasMapView(hash) {
+  const parts = hash.replace(/^#/, "").split("/");
+  if (parts.length !== 3 || !parts.every((part) => /^-?\d+(\.\d+)?$/.test(part))) return false;
+  const [zoom, lat] = parts.map(Number);
+  return zoom >= 0 && zoom <= MAX_ZOOM && Math.abs(lat) <= 90;
+}
+
 /**
  * A routes.json entry's `bounds`, as MapLibre's `fitBounds` takes them.
  *
