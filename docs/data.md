@@ -106,6 +106,20 @@ snapshots (`node ingest/snapshot.js`) when something looks wrong.
   stops only so far ahead, so a trip can have times at its first stops
   and none further on, where the trip after it already has one (route
   53's `974643` at Erie & Broad in one snapshot).
+- **The feed looks about 45 minutes ahead of a trip's start.** Over 24
+  hours of ten routes, in every part of the day it gave times for, or
+  cancelled, 83 to 94% of the trips starting within 45 minutes, and 5 to
+  43% of those starting in 45 to 50. The stop panel's `FEED_LEAD`
+  (`web/lib/timetable.js`) rests on this.
+- **Most trips without times by their start never appear.** In the same
+  recording that was 121 of 1,894 trips. A real vehicle ran 29 of them,
+  first listed 2 to 75 minutes after the start; the other 92 never had
+  one in the feed, which can't show whether a bus ran untracked. Neither
+  the route nor the hour told the 29 apart. Trips listed by their
+  skipped stops alone ran more often (14 of 39) than those not listed at
+  all (15 of 82), but still mostly didn't. So the stop panel leaves off
+  a trip with no times this close to its start, rather than show it as
+  scheduled.
 - **phldetours.fyi's timetable files** (`timetable/<key>/<date>.json`)
   hold each route's trips for yesterday, today and tomorrow, with
   arrival and departure as POSIX seconds. In one rush-hour snapshot all

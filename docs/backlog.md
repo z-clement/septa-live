@@ -4,7 +4,7 @@ Open work: known gaps, things not yet checked, and ideas. Finished work
 is in `git log`; the design rules are in [design.md](design.md). Within a
 section, items are in no particular order.
 
-## Next: five steps
+## Next: six steps
 
 Daily riders come first, and detours are what sets Curbside apart. The
 steps are approved in this order, **one session each: take the first one
@@ -21,35 +21,11 @@ fails now and then).
 
 ### Left of step 1: show the right information
 
-Its code is done. **Item 1 comes first, then step 5, in the same
-session;** item 2 waits on the user.
-
-1. **Act on the feed's recording.** It is complete: ten routes read every
-   5 minutes from 8:29 am on 2026-12-22 to 8:25 am the next day, with no
-   gap over 15 minutes. `node tools/feed-record/read.mjs` prints the
-   whole report in a few seconds. The stop panel leaves off a trip that
-   starts within `FEED_LEAD` (45 minutes, `web/lib/timetable.js`) and has
-   no live times, and the report bears on both halves of that rule:
-   - **How far ahead the feed looks:** in every part of the day it lists
-     83 to 94% of the timetable's trips that start within 45 minutes
-     (with times, or as cancelled), and 5 to 43% of those that start in
-     45 to 50. That supports `FEED_LEAD` as it is.
-   - **Whether a trip it doesn't list ever runs:** of 1,894 trips watched
-     through their start, 121 weren't listed by then. A real vehicle ran
-     29 of those 121; the other 92 were never listed. So the rule leaves
-     off some trips that do run.
-
-   Still to do: find what the 29 have in common (`read.mjs` keeps each
-   trip's route and start in `watched`, and counts a trip listed by its
-   skipped stops alone as not listed); ask the user whether the rule
-   stays or such a trip shows as scheduled; put both findings in
-   [data.md](data.md), under "A trip's times stop short of its end",
-   whose "only so far ahead" gives no figure.
-2. **By eye, the user's to do** on the live page: a route 53 stop with one
-   or two live times (`16398`), a metro station (69th St, `20845`), any
-   stop late at night, and the detours on the map at Erie & Broad
-   (`21260`), from the overview and from a route: only those of routes
-   that stop there.
+Its code is done. What is left is **by eye, the user's to do** on the
+live page: a route 53 stop with one or two live times (`16398`), a metro
+station (69th St, `20845`), any stop late at night, and the detours on
+the map at Erie & Broad (`21260`), from the overview and from a route:
+only those of routes that stop there.
 
 ### Step 5: the map and the finish
 
@@ -104,12 +80,23 @@ Questions for the user first:
 
 - **How the stops look,** and from what zoom: each a small square, with or
   without its name, and which gives way where vehicles crowd them.
-- **Search without a location:** nearest City Hall first, or the places
-  with the most routes first.
-- **The credits:** shorter words, or a smaller block; and which of the two
-  ages goes.
-- **The words of a view's title,** and whether the link preview has a
-  picture, which would be a new file.
+- **The two ages:** which of them goes.
+
+Settled with the user: search without a location puts the places nearest
+City Hall first; the credits get shorter words; the link preview is text
+only.
+
+### Step 6: a design crit
+
+The page has grown a piece at a time, and its look has suffered. Once
+step 5 has settled what the map shows, go over the whole of it with the
+user: every view in light and dark, on a phone and a wide screen,
+side by side. Name what is wrong before drawing anything, agree which
+faults to fix, sketch only the bigger ones, then build.
+
+`tools/checks/shoot.mjs` draws the panels and `real.sh` the real map.
+What is agreed goes in [design.md](design.md). A picture for the link
+preview waits for this step, so it shows the page as it ends up.
 
 **Alongside, in any step:** 15 of the 23 modules in `web/app/` are in one
 import cycle around a state object of 62 fields (`tools/audit/graph.mjs`).
@@ -322,7 +309,7 @@ added again.
 
 ## Next features
 
-After the five steps:
+After the six steps:
 
 - **Gaps on a route's view:** the minutes between each vehicle and the
   next in a direction, from the live feed alone, so bunching shows.
