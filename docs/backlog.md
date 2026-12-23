@@ -29,15 +29,7 @@ only those of routes that stop there.
 
 ### Left of step 6: a design crit
 
-The agreed faults are fixed: one head for every view, two edges in every
-list, tinted plates only on real signs, the credits on one line. What is
-left:
-
-- **A route opened from anywhere but a stop's row lists its stops from the
-  first,** though [design.md](design.md) opens the diagram at the stop
-  nearest the rider once there is a location.
-
-Seen, and left as they are unless riders trip on them:
+Its code is done. Seen, and left as they are unless riders trip on them:
 
 - **Near you's map is crowded at Erie & Broad on a phone.** A vehicle
   covers a plate's badge, since vehicles pass over plates and never move

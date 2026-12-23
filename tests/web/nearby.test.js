@@ -12,6 +12,7 @@ import {
   nearbyFrame,
   nearbyPlateLayers,
   nearbyRoutes,
+  nearestStop,
   parsePlateId,
   PLATE_LEADER,
   PLATE_LEADER_LONG,
@@ -193,6 +194,16 @@ test("directionsNear gives each of a route's directions its nearest stop", () =>
       stop: { stop_id: "21260", name: "Erie Av & Broad St", position: [-75.151439, 40.009208], metres: 49.5 },
     },
   ]);
+});
+
+test("nearestStop finds route 23's stop each way from 11th & Girard, and none where no stop has a position", () => {
+  const directions = routeDirections(JSON.parse(readFileSync(fixture("detours-route-bus-23/20261214T143904Z.json"), "utf8")));
+  const rider = [-75.1541, 39.9707];
+  assert.deepEqual(
+    directions.map(({ direction_id, stops }) => [direction_id, nearestStop(stops, rider).stop_id]),
+    [[0, "1180"], [1, "1185"]],
+  );
+  assert.deepEqual([null, [], [{ stop_id: "5", name: null, position: null }]].map((stops) => nearestStop(stops, rider)), [null, null, null]);
 });
 
 test("directionsNear has no stop for a direction it can't place, breaks ties by stop_id, and nothing for a route file it lacks", () => {

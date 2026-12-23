@@ -526,6 +526,57 @@ const CASES = {
     assert.deepEqual(onTop, ["18198", false, true]);
   },
 
+  async "where a route's diagram opens"(page) {
+    // Halfway down what the route's head leaves of the sheet.
+    const atCentre = () =>
+      page.evaluate(() => {
+        const body = document.getElementById("sheet-body");
+        const { top, bottom } = body.getBoundingClientRect();
+        const middle = (top + parseFloat(getComputedStyle(body).scrollPaddingTop) + bottom) / 2;
+        return [...document.querySelectorAll("#direction .stop")].find((row) => row.getBoundingClientRect().bottom > middle).dataset.stop;
+      });
+    const direction = async (id) => {
+      await page.click(`#direction [data-direction="${id}"]`);
+      await page.waitForText("#direction .stop-time .time-value", TIME);
+      await page.settled();
+    };
+    // Without a location, at its first stop.
+    await page.open("/", { location: GIRARD_11TH });
+    await page.click("#routes .opener");
+    await page.click('#routes [data-route="bus-23"]');
+    await direction(1);
+    assert.equal(await page.evaluate(() => document.getElementById("sheet-body").scrollTop), 0);
+    // With one, at each direction's stop nearest the rider, which has no mark.
+    await page.click("#route-head .panel-close");
+    await page.click("#nearby .nearby-offer");
+    await page.waitForText("#nearby .nearby-line .time-value", TIME);
+    await page.click('#routes [data-route="bus-23"]');
+    await direction(1);
+    assert.equal(await atCentre(), "1185");
+    await direction(0);
+    assert.equal(await atCentre(), "1180");
+    assert.deepEqual(await page.texts("#direction .stop.rider"), []);
+    // The stop the rider came from comes before it, wherever its direction is listed.
+    await direction(1);
+    await page.click('#direction .stop[data-stop="16883"] .stop-name');
+    await page.waitForText("#stop-panel .panel-row .time-value", TIME);
+    await page.click("#stop-panel .panel-row");
+    await page.settled();
+    assert.equal(await atCentre(), "16883");
+    await direction(0);
+    assert.equal(await atCentre(), "1180");
+    await direction(1);
+    assert.equal(await atCentre(), "16883");
+    // A detour asked for comes before both, once.
+    await page.click("#route-detours [data-notice]");
+    await page.click("#route-detours [data-notice-action]");
+    await page.settled();
+    assert.equal(await atCentre(), "16102");
+    await direction(1);
+    await direction(0);
+    assert.equal(await atCentre(), "1180");
+  },
+
   async "a detour, with what is under it the last to load"(page, server) {
     const centre = () => page.evaluate(() => window.standInMap.getCenter());
     for (const [path, last] of [

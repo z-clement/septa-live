@@ -4,6 +4,7 @@
 import { capsuleSpec } from "../lib/capsule.js";
 import { detourNotices, diagramSpans, noticeWords } from "../lib/detours.js";
 import { directionOnView } from "../lib/directions.js";
+import { nearestStop } from "../lib/nearby.js";
 import { placeVehicle, stopPlace, stopsWithVehicle } from "../lib/placement.js";
 import { routeBounds, withDirection, withRoute } from "../lib/route.js";
 import { listedOnce, routeBadge } from "../lib/routes.js";
@@ -163,10 +164,15 @@ export function showDirection() {
   showDirections({ directions: state.directions, onView, color: route.badge.color, from: state.cameFrom?.stopId ?? null });
   showDiagramDetours();
   showTimes();
-  if (state.scrollTarget !== null && onView !== null) {
-    scrollToStop(state.scrollTarget);
-    state.scrollTarget = null;
-  }
+  if (onView !== null) openDiagramAtStop(onView);
+}
+
+/** Scroll the diagram just listed to the first of these it lists: the stop asked for, the one the rider came from, the one nearest the rider. */
+function openDiagramAtStop(onView) {
+  const rider = state.nearby?.position ?? null;
+  const nearest = rider === null ? null : nearestStop(onView.stops, rider);
+  [state.scrollTarget, state.cameFrom?.stopId, nearest?.stop_id].some((id) => scrollToStop(id));
+  state.scrollTarget = null;
 }
 
 /** The detours in effect now on the direction on view's diagram. */

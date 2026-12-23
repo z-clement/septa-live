@@ -67,6 +67,26 @@ export function savedFirst(listed, saved, routes) {
 }
 
 /**
+ * A direction's stop nearest the rider, however far.
+ *
+ * @param stops a direction's `stops` (routeDirections), or null.
+ * @param position the rider's `[lon, lat]`.
+ * @returns `{stop_id, name, position, metres}`, or null when no stop has a
+ *   position. Equal distances go to the lower `stop_id`.
+ */
+export function nearestStop(stops, position) {
+  let nearest = null;
+  for (const s of stops ?? []) {
+    if (s.position === null) continue;
+    const metres = metresBetween(position, s.position);
+    if (nearest === null || metres < nearest.metres || (metres === nearest.metres && s.stop_id < nearest.stop_id)) {
+      nearest = { stop_id: s.stop_id, name: s.name, position: s.position, metres };
+    }
+  }
+  return nearest;
+}
+
+/**
  * Each of a route's directions with its stop nearest the rider, even past
  * NEAR_METRES, as a one-way pair or a loop's end can put it; but not one
  * more than FAR_DIRECTION_METRES farther than the route's nearest, such as
@@ -76,23 +96,11 @@ export function savedFirst(listed, saved, routes) {
  *   route's file is missing.
  * @param position the rider's `[lon, lat]`.
  * @returns null without directions; else the directions in order, each
- *   with `stop` `{stop_id, name, position, metres}`, or null when none of
- *   its stops has a position (such a direction is kept). Equal distances
- *   go to the lower `stop_id`.
+ *   with `stop` nearestStop()'s; a direction with none is kept.
  */
 export function directionsNear(directions, position) {
   if (directions === null || directions === undefined) return null;
-  const all = directions.map(({ stops, ...direction }) => {
-    let stop = null;
-    for (const s of stops ?? []) {
-      if (s.position === null) continue;
-      const metres = metresBetween(position, s.position);
-      if (stop === null || metres < stop.metres || (metres === stop.metres && s.stop_id < stop.stop_id)) {
-        stop = { stop_id: s.stop_id, name: s.name, position: s.position, metres };
-      }
-    }
-    return { ...direction, stop };
-  });
+  const all = directions.map(({ stops, ...direction }) => ({ ...direction, stop: nearestStop(stops, position) }));
   const nearest = Math.min(...all.filter((d) => d.stop !== null).map((d) => d.stop.metres));
   return all.filter((d) => d.stop === null || d.stop.metres <= nearest + FAR_DIRECTION_METRES);
 }
