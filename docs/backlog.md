@@ -27,27 +27,23 @@ station (69th St, `20845`), any stop late at night, and the detours on
 the map at Erie & Broad (`21260`), from the overview and from a route:
 only those of routes that stop there.
 
-### Step 6: a design crit
+### Left of step 6: a design crit
 
-The page has grown a piece at a time, and its look has suffered. Go over
-the whole of it with the user: every view in light and dark, on a phone
-and a wide screen, side by side. Name what is wrong before drawing
-anything, agree which faults to fix, sketch only the bigger ones, then
-build.
+The agreed faults are fixed: one head for every view, two edges in every
+list, tinted plates only on real signs, the credits on one line. What is
+left:
 
-**Start from the pictures** in `tools/checks/real/`: `sheet-light.png` and
-`sheet-dark.png` (every view on a phone) and `sheet-wide.png`. Show them
-to the user, ask which faults matter to them, then settle the list.
-`real.sh` draws the views again and `sheets.sh` the sheets;
-`real.sh <name part>` draws only the views so named, after a change. Its
-views are in `make-real.mjs`. "Couldn't load this route's stops" on them
-is a route with no fixture, not a fault.
+- **A picture for the link preview,** 1200 by 630, at an absolute address
+  on `live.phldetours.fyi` (`og:image`, with `twitter:card`
+  `summary_large_image`). Three candidates are in `tools/checks/cards/`:
+  the city, a detour, a stop; the user picks one. `make-real.mjs`, then
+  `make-cards.mjs`, write the script that draws them, `cards.mjs` (outside
+  the sandbox only).
+- **The stop the rider came from isn't marked** on a route's diagram,
+  which opens at it; [design.md](design.md) gives it a tinted plate with
+  its key.
 
-What is agreed goes in [design.md](design.md), replacing the rule it
-changes. A picture for the link preview waits for this step, so it shows
-the page as it ends up.
-
-Faults seen while building:
+Seen, and left as they are unless riders trip on them:
 
 - **Near you's map is crowded at Erie & Broad on a phone.** A vehicle
   covers a plate's badge, since vehicles pass over plates and never move
@@ -55,12 +51,15 @@ Faults seen while building:
   badges on both.
 - **A near-black route in dark mode** is two thin light lines on the map,
   unlike any other route.
-
-Seen on the sheets, and not yet put to the user:
-
 - **The 47's vehicles in both directions pile up** in one column at the
   zoom its view opens to.
 - **The wide layout's side column is mostly empty** under a stop.
+
+`real.sh` draws every view over the real map, `real.sh <name part>` only
+the views so named, and `sheets.sh` lays them side by side in
+`tools/checks/real/`: `sheet-light.png`, `sheet-dark.png` and
+`sheet-wide.png`. "Couldn't load this route's stops" on them is a route
+with no fixture, not a fault.
 
 **Alongside, in any step:** 15 of the 23 modules in `web/app/` are in one
 import cycle around a state object of 62 fields (`tools/audit/graph.mjs`).
