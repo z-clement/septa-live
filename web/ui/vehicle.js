@@ -7,6 +7,16 @@ import { directionLabel, element, focusWithin, refocus, setText, svg } from "./d
 import { paintBadge } from "./routes.js";
 import { backButton, closeButton, stopKey } from "./panel.js";
 import { liftFromPeek } from "./sheet.js";
+import { nameView } from "./title.js";
+
+/** What the page's title calls the vehicle: its route and where it is going, as far as they are known, or its mode and number. */
+function vehicleName({ sign, fleet }) {
+  const badge = sign?.badge ?? null;
+  if (badge === null) return fleet;
+  const { destination = null, name = null } = sign.direction ?? {};
+  const way = destination === null ? name : `to ${destination}`;
+  return way === null ? `Route ${badge.label}` : `Route ${badge.label} ${way}`;
+}
 
 /** The vehicle panel's head: the back chevron and the vehicle's sign, on a neutral plate keyed in the route's colour. */
 function vehicleHead({ badge, direction, ringed, plain }) {
@@ -210,6 +220,7 @@ function tripDiagram({ earlier, earlierOpen, rows, next, later }, capsule) {
  */
 export function showVehiclePanel(view) {
   const panel = document.getElementById("vehicle-panel");
+  nameView("vehicle", view === null ? null : vehicleName(view));
   document.body.classList.toggle("has-vehicle", view !== null);
   panel.hidden = view === null;
   const key = JSON.stringify(view === null ? null : { ...view, age: undefined, ratio: window.devicePixelRatio || 1 });

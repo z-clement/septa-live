@@ -6,6 +6,7 @@ import { element, focusWithin, refocus } from "./dom.js";
 import { backButton, closeButton } from "./panel.js";
 import { routeLead } from "./detourlist.js";
 import { liftFromPeek } from "./sheet.js";
+import { nameView } from "./title.js";
 
 /** What the sign says until the place's name is known, by the mark's kind. */
 const UNNAMED = { detour: "Detour", stop_closure: "Closed stop" };
@@ -37,6 +38,7 @@ function placeRow({ key, badge, entries, failed }) {
  */
 export function showDetourPanel(view) {
   const panel = document.getElementById("detour-panel");
+  nameView("detour", view === null ? null : view.title ?? UNNAMED[view.kind]);
   document.body.classList.toggle("has-detour", view !== null);
   panel.hidden = view === null;
   const key = JSON.stringify(view);

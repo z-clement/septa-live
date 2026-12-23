@@ -7,6 +7,7 @@ import { backButton, closeButton } from "./panel.js";
 import { plateButton } from "./plate.js";
 import { columnBadge } from "./routes.js";
 import { liftFromPeek } from "./sheet.js";
+import { nameView } from "./title.js";
 
 /** A mark's element, by its class; the words beside it say what it stands for. */
 function mark(className) {
@@ -124,6 +125,7 @@ let scrolledTo = 0;
  */
 export function showDetourList(view) {
   const panel = document.getElementById("detour-list");
+  nameView("detours", view === null ? null : "Detours now");
   document.body.classList.toggle("has-detour-list", view !== null);
   panel.hidden = view === null;
   const hasFacts = view !== null && view.facts !== null;

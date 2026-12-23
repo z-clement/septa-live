@@ -284,6 +284,37 @@ const CASES = {
     }
   },
 
+  async "the page's title"(page) {
+    const title = async () => {
+      await page.settled();
+      return page.evaluate(() => document.title);
+    };
+    // Everything open at once is named by what is on top, and as each closes, by what was under it.
+    await page.open("/?detours=now&route=bus-56&place=21260&stop=16102&vehicle=7350&detour=0b0b7f39a56ec92a");
+    const titles = [];
+    for (const panel of ["#detour-panel", "#vehicle-panel", "#stop-panel", "#place-panel"]) {
+      titles.push(await title());
+      await page.click(`${panel} .panel-back`);
+    }
+    titles.push(await title());
+    await page.click("#route-clear");
+    titles.push(await title());
+    await page.click("#detour-list .panel-back");
+    titles.push(await title());
+    assert.deepEqual(titles, [
+      "Torresdale & Church · Curbside",
+      "Route 56 to Torresdale-Cottman · Curbside",
+      "10th St & Cumberland St · Curbside",
+      "Erie Av & Broad St · Curbside",
+      "Route 56 · Curbside",
+      "Detours now · Curbside",
+      "Curbside",
+    ]);
+    // A vehicle with no trip goes by its number.
+    await page.open("/?vehicle=3640");
+    assert.equal(await title(), "Vehicle 3640 · Curbside");
+  },
+
   async "a detour, with what is under it the last to load"(page, server) {
     const centre = () => page.evaluate(() => window.standInMap.getCenter());
     for (const [path, last] of [

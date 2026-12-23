@@ -6,6 +6,7 @@ import { element, focusWithin, refocus } from "./dom.js";
 import { plateButton } from "./plate.js";
 import { WIDE } from "./sheet.js";
 import { setStar, starButton } from "./star.js";
+import { nameView } from "./title.js";
 
 /** Whether the rider has unfolded the routes list (true) or folded it (false); null until then, while the screen decides. */
 let unfolded = null;
@@ -118,6 +119,7 @@ export function showRoutes(groups) {
  *   or null.
  */
 export function showRoute(route) {
+  nameView("route", route === null ? null : `Route ${route.label}`);
   document.body.classList.toggle("has-route", route !== null);
   document.getElementById("route-field").hidden = route === null;
   const note = document.getElementById("route-note");

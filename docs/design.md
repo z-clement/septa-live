@@ -809,5 +809,11 @@ view and the vehicle panel.
 ## Words
 
 - **Voice:** neutral and factual.
+- **The page's title names the view on top,** so tabs, history and
+  bookmarks can be told apart: "Erie Av & Broad St · Curbside", "Route
+  56 · Curbside", "Route 56 to Torresdale-Cottman · Curbside" for a
+  vehicle, "Detours now · Curbside". The overview is "Curbside".
+- **A shared link's preview** is a title and a line of text, the same
+  for every link, since the page is one static file.
 - **Language:** English, ready for Spanish: no words inside images, and
   room in every layout for longer text.

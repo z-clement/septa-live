@@ -6,6 +6,7 @@ import { SVG, element, focusWithin, refocus, setText, svg } from "./dom.js";
 import { backButton, closeButton, panelRow, stopKey } from "./panel.js";
 import { liftFromPeek } from "./sheet.js";
 import { starButton } from "./star.js";
+import { nameView } from "./title.js";
 
 /** The access symbol with a slash through it, drawn in the text's colour. */
 function noAccessSymbol() {
@@ -60,6 +61,7 @@ function panelFacts(aged, wheelchair) {
  */
 export function showStopPanel(view) {
   const panel = document.getElementById("stop-panel");
+  nameView("stop", view?.name ?? null);
   document.body.classList.toggle("has-stop", view !== null);
   panel.hidden = view === null;
   const aged = view !== null && view.age !== null;

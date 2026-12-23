@@ -52,9 +52,6 @@ with the questions below and a rough sketch** (the last board is
    - Vehicles at a diagram's first stop hide the start of its name (route
      47 southbound at 5th-Godfrey Loop in the fixtures).
    - Near you's plates and vehicles overlap at Erie & Broad.
-- **A page title for each view,** a meta description and link preview
-   tags (`web/index.html` has only "Curbside"). The page is one static
-   file, so a preview reads the same for every link.
 - **Scheduled times in Near you,** for the opened route only: a timetable
    file is up to 172 KB gzipped, and City Hall has 30 routes.
    `loadTimetables` and `loadedTimetables` (`web/app/timetables.js`) load
@@ -68,8 +65,7 @@ Questions for the user first:
   without its name, and which gives way where vehicles crowd them.
 - **The two ages:** which of them goes.
 
-Settled with the user: the credits get shorter words; the link preview is
-text only.
+Settled with the user: the credits get shorter words.
 
 ### Step 6: a design crit
 

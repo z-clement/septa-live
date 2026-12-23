@@ -4,6 +4,7 @@
 import { element, focusWithin, refocus, setText } from "./dom.js";
 import { backButton, closeButton, panelRow, stopKey } from "./panel.js";
 import { liftFromPeek } from "./sheet.js";
+import { nameView } from "./title.js";
 
 /** One of a place's stops: its sign (key, name, distance), which opens its panel, then its rows. */
 function placeStop({ stop_id, letter, name, distance, rows, note }) {
@@ -36,6 +37,7 @@ function placeStop({ stop_id, letter, name, distance, rows, note }) {
  */
 export function showPlacePanel(view) {
   const panel = document.getElementById("place-panel");
+  nameView("place", view?.title ?? null);
   document.body.classList.toggle("has-place", view !== null);
   panel.hidden = view === null;
   const hasFacts = view !== null && view.facts !== null;
