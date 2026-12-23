@@ -35,6 +35,9 @@ const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const ROUTE_DATA_UNAVAILABLE = "Route data is unavailable right now.";
 
+/** Wait for the page to draw a whole frame: a list's place is kept, and given back, only as one is drawn. */
+const frameDrawn = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+
 /** The cases by what they cover. Each is given the page (createPage()) and the server (startServer()), both as new. */
 const CASES = {
   async "the opening page"(page) {
@@ -200,10 +203,11 @@ const CASES = {
     await page.click(`${row} .detour-row-route`);
     await page.waitForText("#route-head .panel-name", "23rd-Venango to Torresdale-Cottman");
     assert.deepEqual(await page.texts("#detour-list"), []);
-    // The list's place is kept as the route is drawn, which a busy machine can put off past the next click.
-    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    // A busy machine can put the frame off past the next click.
+    await frameDrawn(page);
     await page.click("#route-head .panel-back");
     await page.waitForText(`${row} .detour-entry-message`, /^SEPTA/);
+    await frameDrawn(page);
     assert.equal(await scrolled(), before);
     await page.click("#detour-list .panel-back");
     await page.waitForText("#detours-now .opener-title", "Detours now");
@@ -605,7 +609,7 @@ const CASES = {
         const box = (selector) => document.querySelector(`#vehicle-panel ${selector}`).getBoundingClientRect();
         return { below: box(".stop.rider").top - box(".vehicle-head").bottom, above: innerHeight - box(".stop.rider").bottom };
       }, scroll);
-      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+      await frameDrawn(page);
       const apart = await page.evaluate(() => document.querySelector("#vehicle-panel .stop.rider").classList.contains("apart"));
       return { stop: await page.texts("#vehicle-panel .stop.rider .stop-name"), below: Math.round(below) + 0, above: Math.round(above) + 0, apart };
     };
