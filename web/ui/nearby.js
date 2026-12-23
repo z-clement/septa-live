@@ -3,7 +3,7 @@
 
 import { element, focusWithin, refocus, svg } from "./dom.js";
 import { rowTimes } from "./panel.js";
-import { plateButton } from "./plate.js";
+import { openerRow } from "./opener.js";
 import { columnBadge, paintRoute } from "./routes.js";
 
 /** What the Near you section says in place of its routes, by state. */
@@ -113,15 +113,15 @@ function nearbyRoute({ key, badge, long_name, state, lines }, open) {
 }
 
 /**
- * The offer to show the routes near the rider: a plate with the locate button's crosshair.
+ * The offer to show the routes near the rider: an opener with the locate button's crosshair.
  *
  * @param first true for the first offer, false to try again after a failed fix.
  */
 function nearbyOffer(first) {
   const mark = element("span", "locate-mark");
   mark.append(svg("0 0 24 24", ["M17.5 12a5.5 5.5 0 1 1-11 0a5.5 5.5 0 1 1 11 0", "M12 2.5v4M21.5 12h-4M12 21.5v-4M2.5 12h4"]));
-  const offer = plateButton({ mark, title: first ? "Routes near you" : "Try again", under: first ? "Asks for your location" : null });
-  offer.classList.add("plate", "nearby-offer");
+  const offer = openerRow({ mark, title: first ? "Routes near you" : "Try again", under: first ? "Asks for your location" : null });
+  offer.classList.add("nearby-offer");
   return offer;
 }
 

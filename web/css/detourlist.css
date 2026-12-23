@@ -1,6 +1,6 @@
-/* Detours now: the plate's mark and key, and the list by route; and the panel of one place's. */
+/* Detours now: its opener's mark and key, and the list by route; and the panel of one place's. */
 
-/* The plate's mark: the map's diamond, large. */
+/* The opener's mark: the map's diamond, large. */
 .detours-mark {
   display: grid;
   place-content: center;

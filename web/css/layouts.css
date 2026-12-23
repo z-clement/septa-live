@@ -4,6 +4,8 @@
 @media (hover: hover) and (pointer: fine) {
   #stop-panel .panel-row:hover,
   #place-panel [data-stop]:hover,
+  #overview .opener:hover,
+  #saved .saved-stop:hover,
   .nearby-route:not(.open):hover,
   .nearby-stop-row:hover,
   .detour-row-head:has(.detour-row-toggle:hover),
@@ -14,11 +16,6 @@
   .search-place:hover {
     background: var(--hover);
     box-shadow: -16px 0 0 var(--hover), 16px 0 0 var(--hover);
-  }
-
-  /* A plate is tinted within its edge. */
-  #overview .plate-button:hover {
-    background-image: linear-gradient(var(--hover), var(--hover));
   }
 }
 

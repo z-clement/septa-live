@@ -1,10 +1,10 @@
 // The list of the detours and closed stops in effect, by route, and the
-// opening sheet's plate that opens it (docs/design.md, "Detours now").
+// opening sheet's opener for it (docs/design.md, "Detours now").
 
 import { detourEntry } from "./detour.js";
 import { element, focusWithin, refocus, setText } from "./dom.js";
+import { openerRow } from "./opener.js";
 import { backButton, closeButton } from "./panel.js";
-import { plateButton } from "./plate.js";
 import { columnBadge } from "./routes.js";
 import { liftFromPeek } from "./sheet.js";
 import { nameView } from "./title.js";
@@ -27,16 +27,14 @@ function marksKey() {
   return key;
 }
 
-/** Show the plate with how many routes have detours or closed stops, or hide it for null, while that isn't known. */
-export function showDetoursPlate(count) {
+/** Show the opener with how many routes have detours or closed stops, or hide it for null, while that isn't known. */
+export function showDetoursOpener(count) {
   const section = document.getElementById("detours-now");
   section.hidden = count === null;
   if (count === null || section.dataset.shown === String(count)) return;
   section.dataset.shown = String(count);
   const kept = focusWithin(section);
-  const plate = plateButton({ mark: element("span", "detours-mark"), title: "Detours now", under: marksKey(), count: count === 0 ? "none" : `${count} ${count === 1 ? "route" : "routes"}` });
-  plate.classList.add("plate");
-  section.replaceChildren(plate);
+  section.replaceChildren(openerRow({ mark: element("span", "detours-mark"), title: "Detours now", under: marksKey(), count: count === 0 ? "none" : `${count} ${count === 1 ? "route" : "routes"}` }));
   refocus(section, kept);
 }
 
@@ -168,10 +166,10 @@ export function showDetourList(view) {
 }
 
 /**
- * Make the plate open the list, its × and back chevron close it, its rows
+ * Make the opener open the list, its × and back chevron close it, its rows
  * and entries fold, and a badge open its route.
  *
- * @param onOpen called when the plate is picked.
+ * @param onOpen called when the opener is picked.
  * @param onClose called when the × is picked.
  * @param onBack called when the back chevron is picked.
  * @param onRoute called with a route's key when its badge is picked.
@@ -181,7 +179,7 @@ export function showDetourList(view) {
  */
 export function setUpDetourList({ onOpen, onClose, onBack, onRoute, onRow, onEntry, onShow }) {
   document.getElementById("detours-now").addEventListener("click", (e) => {
-    if (e.target.closest(".plate-button") !== null) onOpen();
+    if (e.target.closest(".opener") !== null) onOpen();
   });
   const panel = document.getElementById("detour-list");
   panel.addEventListener("click", (e) => {

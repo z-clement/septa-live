@@ -56,6 +56,10 @@ data belong to Curbside alone. Each app keeps its own name and logo.
   - **The page's neutrals** (ink, greys, the panels, hairlines, fields)
     carry half the warmth of the map's: an off-white, not a cream, so
     the cream reads as the map's own and the page has no golden cast.
+- **Two edges:** in every list, marks and badges stand in one 44 px
+  column at the sheet's edge, and what they name starts at one line 12 px
+  past it. A hairline between two rows starts at that line; one between
+  two groups runs the whole width.
 - **Shape:** rounded corners, and a thin keyline inside every sign-like
   mark, like an enamel sign: plates, route badges, vehicles, the search
   field and the map's stop keys.
@@ -309,11 +313,12 @@ What the page shows without the rider's location.
   routes they affect (see A detour's place).
 - **Detour marks sit under the vehicles,** above the lines.
 - **The sheet:** what is saved first (see Saved stops and routes), then a
-  plate for each thing to open.
-  - **The plates are one kind,** so the sheet reads as one list: enamel,
-    edged as the search button is, with a mark, a name, a line under it
-    and a chevron, 8 px apart. With nothing saved, all of them show at
-    the sheet's resting height on a phone.
+  row for each thing to open.
+  - **The rows are one kind,** so the sheet reads as one list: a mark in
+    the badges' column, a name at the names' edge, a chevron, and a
+    hairline between them, with no boxes. With nothing saved, each has a
+    line under its name that says what it opens; once something is saved
+    the rider knows, and the room goes to their times.
   - **"Routes near you",** marked with the locate button's crosshair on
     the accent, "Asks for your location" under it ("Try again", with
     nothing under it, when the location was unavailable). Once there is a
@@ -341,31 +346,31 @@ What the page shows without the rider's location.
   store anything, no star shows.
 - **Saved ones come first** on the overview's sheet, in Near you and in
   search before anything is typed, stops before routes, each in the
-  order saved. The order never follows the location, so a plate stays
-  where the rider knows it.
-- **A saved stop is a plate** on the overview's sheet, marked with a
-  star on the accent. It holds the stop's name, the way its routes run
-  when they all run one way (which tells the two sides of a street
-  apart), and the next time of its two soonest routes, then "+2" for the
-  rest. It opens the stop's panel.
+  order saved. The order never follows the location, so each stays where
+  the rider knows it.
+- **A saved stop is opened out** on the overview's sheet, as Near you
+  shows a route: its tinted sign, with the stop's key, its name and the
+  way its routes run when they all run one way (which tells the two sides
+  of a street apart); then a row for each of its two soonest routes, with
+  the badge, where it goes and the next time, then "2 more routes". All of
+  it opens the stop's panel.
   - **A route a detour takes past the stop comes before the soonest,**
     with the magenta diamond and "Not served", since the rider may be on
     the way to it.
   - **Routes with no time between them share one reason:** up to four
     badges, then "No live time".
 - **Two saved stops show;** the rest fold behind a row, "3 more saved
-  stops", so "Detours now" stays in view. On a wide screen they start
-  unfolded.
-- **The saved routes share one plate** of badges, each opening its
-  route's view, with neither a direction nor a time: a route has no one
-  stop to give a time at until there is a location. Near you then lists
-  them with their times, and the plate goes.
+  stops". On a wide screen they start unfolded.
+- **The saved routes share one row** of badges under "Saved routes", each
+  opening its route's view, with neither a direction nor a time: a route
+  has no one stop to give a time at until there is a location. Near you
+  then lists them with their times, and the row goes.
 - **The sheet rests as high as the overview needs** when anything is
   saved, up to half the screen, and never lower than usual.
 - **One SEPTA's data no longer has stays,** by the name it was saved
   under, in grey: "No longer in SEPTA's data", with "Remove". It is never
   matched to another stop or route, which would be a guess.
-- **Before SEPTA's data is in,** the plates show the saved names, and
+- **Before SEPTA's data is in,** the signs show the saved names, and
   the routes' badges have no colour.
 
 ## Detours now

@@ -1,11 +1,11 @@
 // The rider's saved stops and routes: read from the device and stored on it,
-// and nowhere else; and their plates on the opening sheet, with the stops'
+// and nowhere else; and their place on the opening sheet, with the stops'
 // arrivals.
 
 import { positionOf } from "../lib/directions.js";
 import { FOLDED_STOPS, SAVED_KEY, savedFrom, savedRoutes, savedStopTimes, savedText, withToggled } from "../lib/saved.js";
 import { stopRouteKeys, stopRows } from "../lib/stop.js";
-import { showSavedPlates } from "../ui/saved.js";
+import { showSavedItems } from "../ui/saved.js";
 import { WIDE } from "../ui/sheet.js";
 import { loadArrivals, staysShown } from "./data.js";
 import { fitPanels } from "./map.js";
@@ -50,15 +50,15 @@ function loadSavedStops() {
   refreshSavedArrivals();
 }
 
-/** A saved stop as showSavedPlates() takes it. */
+/** A saved stop as showSavedItems() takes it. */
 function stopNow({ id, name }, positioned, now) {
-  const base = { id, name: name ?? "Unnamed stop", gone: false, way: null, chips: [], more: 0, note: null };
+  const base = { id, name: name ?? "Unnamed stop", gone: false, way: null, routes: [], more: 0, note: null };
   if (state.stops === null) return state.stopsFailed ? { ...base, note: "Unavailable right now" } : base;
   const entry = state.stops.get(id);
   if (entry === undefined) return { ...base, gone: true };
   const listed = { ...base, name: entry.name ?? base.name };
   const keys = keysAt(id);
-  // The times wait for every route's file, so a plate doesn't change as they come.
+  // The times wait for every route's file, so the rows don't change as they come.
   if (keys === null || !keys.every((key) => fileDirections.has(key))) return listed;
   const arrivals = arrivalsAt(id);
   const rows = stopRows({
@@ -75,18 +75,18 @@ function stopNow({ id, name }, positioned, now) {
   return { ...listed, ...savedStopTimes(rows, now.getTime() / 1000, arrivals !== null) };
 }
 
-/** Draw the saved stops' and routes' plates from what is loaded, counted against the clock now, in a sheet fitted to them. */
+/** Draw the saved stops and routes from what is loaded, counted against the clock now, in a sheet fitted to them. */
 export function showSavedLive() {
   const stops = savedStops();
   const { badges, gone } = savedRoutes(state.saved?.routes ?? [], state.routes);
   // Near you lists them itself, with their times.
   const listed = nearbyShownState() && state.routes !== null;
   if (stops.length === 0 && gone.length === 0 && (listed || badges.length === 0)) {
-    showSavedPlates(null);
+    showSavedItems(null);
   } else {
     const positioned = new Set(state.vehicles.filter((v) => positionOf(v) !== null).map((v) => v.vehicle_id));
     const now = new Date();
-    showSavedPlates({
+    showSavedItems({
       stops: shownStops().map((stop) => stopNow(stop, positioned, now)),
       fold: stops.length > FOLDED_STOPS ? { open: isUnfolded(), count: stops.length - FOLDED_STOPS } : null,
       routes: listed ? [] : badges,
@@ -96,7 +96,7 @@ export function showSavedLive() {
   fitPanels();
 }
 
-/** Fetch the arrivals at the saved stops on show from the Worker, then load any route they add and draw the plates. */
+/** Fetch the arrivals at the saved stops on show from the Worker, then load any route they add and draw them. */
 export async function refreshSavedArrivals() {
   const ids = shownIds();
   if (ids.length === 0) {
@@ -173,7 +173,7 @@ export function toggleSavedFold() {
   loadSavedStops();
 }
 
-/** Read what is saved, and again whenever another tab changes it; and draw the plates as what they need comes in. */
+/** Read what is saved, and again whenever another tab changes it; and draw it as what it needs comes in. */
 export function setUpSaved() {
   readSaved();
   addEventListener("storage", (e) => {

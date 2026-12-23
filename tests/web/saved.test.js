@@ -42,12 +42,13 @@ function rowsAt(stopId, arrivals = buildBody({ kind: "arrivals", feed: "trips", 
 }
 
 /** savedStopTimes(), each badge as its label. */
-function plate(rows, timesKnown = true) {
-  const { way, chips, more } = savedStopTimes(rows, NOW, timesKnown);
-  return { way, chips: chips.map(({ badges, ...chip }) => ({ badges: badges.map((b) => b.label), ...chip })), more };
+function times(rows, timesKnown = true) {
+  const { way, routes, more } = savedStopTimes(rows, NOW, timesKnown);
+  return { way, routes: routes.map(({ badges, ...route }) => ({ badges: badges.map((b) => b.label), ...route })), more };
 }
 
-const live = (label, value, dot) => ({ badges: [label], time: { value, unit: "min", dot, scheduled: false }, reason: null, detour: false });
+const live = (label, destination, value, dot) => ({ badges: [label], destination, time: { value, unit: "min", dot, scheduled: false }, reason: null, detour: false });
+const [LIVE_56, LIVE_53] = [live("56", "Torresdale-Cottman", "4", true), live("53", "Richmond-Westmoreland", "21", false)];
 
 const [ERIE, MARKET, STATION] = [
   { id: "21260", name: "Erie Av & Broad St" },
@@ -93,46 +94,52 @@ test("a star adds after the others of its kind, or takes out, and leaves the res
   assert.deepEqual(SAVED, { stops: [ERIE, MARKET, STATION], routes: [R47, G1] });
 });
 
-test("a stop's plate gives each route's next time, soonest first, and the way they all run", () => {
-  assert.deepEqual(plate(rowsAt("21260")), { way: "Eastbound", chips: [live("56", "4", true), live("53", "21", false)], more: 0 });
+test("a saved stop gives each route's next time and where it goes, soonest first, and the way they all run", () => {
+  assert.deepEqual(times(rowsAt("21260")), { way: "Eastbound", routes: [LIVE_56, LIVE_53], more: 0 });
 });
 
-test("a scheduled time is marked on the plate", () => {
+test("a direction with no destination goes by its name, and one with neither by nothing", () => {
+  const [row] = rowsAt("21260");
+  const destination = (more) => times([{ ...row, ...more }]).routes[0].destination;
+  assert.deepEqual([destination({ destination: null }), destination({ destination: null, name: null })], ["Eastbound", null]);
+});
+
+test("a scheduled time is marked", () => {
   const [row] = rowsAt("21260");
   const scheduled = { ...row, times: [{ at: NOW + 600, trip_id: "1", vehicle_id: null, dot: false, scheduled: true }] };
-  assert.deepEqual(plate([scheduled]).chips, [{ badges: ["56"], time: { value: "4:39", unit: "sched.", dot: false, scheduled: true }, reason: null, detour: false }]);
+  assert.deepEqual(times([scheduled]).routes, [{ ...LIVE_56, time: { value: "4:39", unit: "sched.", dot: false, scheduled: true } }]);
 });
 
 test("a route a detour takes past the stop comes before the soonest, and the rest are counted", () => {
-  const skipped = { badges: ["47"], time: null, reason: "Not served", detour: true };
-  assert.deepEqual(plate(rowsAt("16260")), { way: "Southbound", chips: [skipped], more: 0 });
+  const skipped = { badges: ["47"], destination: "Whitman Plaza", time: null, reason: "Not served", detour: true };
+  assert.deepEqual(times(rowsAt("16260")), { way: "Southbound", routes: [skipped], more: 0 });
   // Its rows run another way than the other stop's, so no one way is given.
-  assert.deepEqual(plate([...rowsAt("21260"), ...rowsAt("16260")]), { way: null, chips: [skipped, live("56", "4", true)], more: 1 });
+  assert.deepEqual(times([...rowsAt("21260"), ...rowsAt("16260")]), { way: null, routes: [skipped, LIVE_56], more: 1 });
 });
 
-test("routes with one reason between them give it once", () => {
-  const chip = { badges: ["B1", "B2", "B3"], time: null, reason: "No live time", detour: false };
-  assert.deepEqual(plate(rowsAt("140")), { way: "Southbound", chips: [chip], more: 0 });
+test("routes with one reason between them give it once, with no destination", () => {
+  const together = { badges: ["B1", "B2", "B3"], destination: null, time: null, reason: "No live time", detour: false };
+  assert.deepEqual(times(rowsAt("140")), { way: "Southbound", routes: [together], more: 0 });
   const more = [...rowsAt("140"), ...rowsAt("21260", [])];
-  assert.deepEqual(plate(more), { way: null, chips: [{ ...chip, badges: ["B1", "B2", "B3", "53"] }], more: 1 });
+  assert.deepEqual(times(more), { way: null, routes: [{ ...together, badges: ["B1", "B2", "B3", "53"] }], more: 1 });
   // One a detour affects here says so, on its own.
   const [b1, b2] = rowsAt("140");
   const detoured = { ...b2, detours: rowsAt("16260").find((row) => row.state === "not-served").detours };
-  const alone = (label, detour) => ({ ...chip, badges: [label], detour });
-  assert.deepEqual(plate([b1, detoured]), { way: "Southbound", chips: [alone("B1", false), alone("B2", true)], more: 0 });
+  const alone = ({ badge, destination }, detour) => ({ ...together, badges: [badge.label], destination, detour });
+  assert.deepEqual(times([b1, detoured]), { way: "Southbound", routes: [alone(b1, false), alone(b2, true)], more: 0 });
 });
 
-test("until the times are known, a plate claims nothing about them", () => {
-  assert.deepEqual(plate(rowsAt("21260", []), false), { way: "Eastbound", chips: [{ badges: ["53", "56"], time: null, reason: null, detour: false }], more: 0 });
+test("until the times are known, a saved stop claims nothing about them", () => {
+  assert.deepEqual(times(rowsAt("21260", []), false), { way: "Eastbound", routes: [{ badges: ["53", "56"], destination: null, time: null, reason: null, detour: false }], more: 0 });
 });
 
 test("a route that stops there both ways has one time, its soonest, and no one way", () => {
   const [row] = rowsAt("21260");
-  const back = { ...row, direction_id: 0, name: "Westbound", times: row.times.slice(1) };
-  assert.deepEqual(plate([row, back]), { way: null, chips: [live("56", "4", true)], more: 0 });
+  const back = { ...row, direction_id: 0, name: "Westbound", destination: "23rd-Venango", times: row.times.slice(1) };
+  assert.deepEqual(times([row, back]), { way: null, routes: [LIVE_56], more: 0 });
   // A direction whose name isn't known may run another way.
-  assert.equal(plate([row, { ...row, key: "bus-61", name: null }]).way, null);
-  assert.deepEqual(plate([]), { way: null, chips: [], more: 0 });
+  assert.equal(times([row, { ...row, key: "bus-61", name: null }]).way, null);
+  assert.deepEqual(times([]), { way: null, routes: [], more: 0 });
 });
 
 test("saved routes are badges in the order saved, and one routes.json doesn't list is gone", () => {

@@ -68,8 +68,6 @@ Seen on the sheets, and not yet put to the user:
   detour, Detours now), a plate tinted in the route's colour (a vehicle),
   plain text (a place), a plate over the map (a route). The signs stop
   short of the sheet's edge, with the × outside them.
-- **The opening sheet is a stack of double-edged plates,** three to five
-  of them, each as strong as the next.
 - **A stop named twice:** a place of one stop has its name as the heading
   and again on the sign under it; an open vehicle has the rider's stop
   pinned above a diagram that shows the same row.
@@ -108,9 +106,9 @@ Still to build with the timetable:
 - **The metro's schedule on its route view:** the stop panel shows a
   line in neither live feed (`NO_LIVE_DATA`) its scheduled times, but
   its route view still says "No times" at every stop.
-- **The metro's schedule on a saved stop's plate:** a saved metro station
-  says "No live time" there, though its panel has scheduled times: the
-  plate doesn't read the timetable.
+- **The metro's schedule at a saved stop:** a saved metro station says "No
+  live time" on the opening sheet, though its panel has scheduled times:
+  the opening sheet doesn't read the timetable.
 
 ## Not yet checked by eye
 
@@ -216,7 +214,7 @@ added again.
   `fitPadding`'s bottom is the attribution's height at that moment.
 - **Two saved stops of one name** (the two sides of a street) read alike
   in search until the location is known, which gives each its distance.
-  The overview's plates give their directions.
+  The overview's sheet gives their directions.
 - **While a new location fix is taken,** Near you keeps the last list
   with no sign of the wait.
 - **The stop panel's map** draws vehicles on the street's centre, so

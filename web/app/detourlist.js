@@ -1,9 +1,9 @@
 // The list of the detours and closed stops in effect, and the opening
-// sheet's plate that opens it.
+// sheet's opener for it.
 
 import { detourEntries, detourRows, unmatchedRows, withDetourList } from "../lib/detourlist.js";
 import { newDataAge } from "../lib/status.js";
-import { showDetourList, showDetoursPlate } from "../ui/detourlist.js";
+import { showDetourList, showDetoursOpener } from "../ui/detourlist.js";
 import { fitPanels } from "./map.js";
 import { address } from "./navigation.js";
 import { fileDetours, fileDirections, hurryRouteFiles, loadRouteFiles } from "./routefiles.js";
@@ -28,12 +28,12 @@ function routeRow(row, now) {
   return { ...row, open, entries, failed: settled && detours === undefined };
 }
 
-/** Draw the plate, and the list when it is open, from what is loaded and the clock now. */
+/** Draw the opener, and the list when it is open, from what is loaded and the clock now. */
 export function showDetourListLive() {
   const now = new Date();
   const ready = state.routes !== null && state.detours !== null;
   const rows = ready ? detourRows(state.routes, state.detours.starts, now) : null;
-  showDetoursPlate(rows?.length ?? null);
+  showDetoursOpener(rows?.length ?? null);
   if (!state.detourListOpen) {
     showDetourList(null);
     return;
@@ -71,7 +71,7 @@ export function showDetourListView() {
   loadDetourListRoutes();
 }
 
-/** The plate: put the list in the address and open it, every row folded. */
+/** The opener: put the list in the address and open it, every row folded. */
 export function openDetourList() {
   rowsOpen.clear();
   entriesOpen.clear();

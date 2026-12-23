@@ -11,7 +11,7 @@ import { showNoMap } from "./ui/nomap.js";
 import { setUpPlacePanel } from "./ui/place.js";
 import { setUpDirections, setUpRouteDetours } from "./ui/route.js";
 import { setUpRoutes, showRoutes } from "./ui/routes.js";
-import { setUpSavedPlates } from "./ui/saved.js";
+import { setUpSavedItems } from "./ui/saved.js";
 import { setSearchOpen, setUpSearch } from "./ui/search.js";
 import { setUpSheet } from "./ui/sheet.js";
 import { setUpStopPanel } from "./ui/stop.js";
@@ -74,7 +74,7 @@ setUpStopPanel({ onClose: closeToOverview, onStopBack: () => closeKeepingFocus(s
 setUpPlacePanel({ onClose: closeToOverview, onPlaceBack: () => closeKeepingFocus(placeBack), onNearbyFollow: openNearbyFollow, onStop: openStop });
 setUpVehiclePanel({ onClose: closeToOverview, onVehicleBack: () => closeKeepingFocus(vehicleBack), onStopPick: pickStop, onEarlier: toggleEarlier, onNotice: toggleVehicleNotice });
 setUpNearby({ onNearby: locate, onNearbyFollow: openNearbyFollow, onStop: openStop, onNearbyOpen: toggleNearby });
-setUpSavedPlates({ onStop: openStop, onRoute: openRoute, onFold: toggleSavedFold, onRemove: removeSaved });
+setUpSavedItems({ onStop: openStop, onRoute: openRoute, onFold: toggleSavedFold, onRemove: removeSaved });
 
 setUpSearch({
   onOpen: openSearch,

@@ -1,6 +1,6 @@
 /* Near you: the routes near the rider. */
 
-/* Clear of the plates under it, unless its last row is one. */
+/* Clear of the openers under it, unless its last row is one. */
 #nearby:not(:has(.nearby-offer)) {
   margin-bottom: 14px;
 }
@@ -19,9 +19,9 @@
   list-style: none;
 }
 
-/* Under the saved stops' plates, a label starts a new group. */
+/* Under the saved stops, a label starts a new group. */
 #saved:not([hidden]) + #nearby > .section-label:first-child {
-  margin-top: 14px;
+  margin-top: 6px;
 }
 
 /* The saved routes' list, then the rest. */
@@ -107,16 +107,16 @@
   min-width: 78px;
 }
 
-.nearby-line .row-next .time-value {
+:is(.nearby-line, .saved-route) .row-next .time-value {
   font-size: 22px;
   line-height: 24px;
 }
 
-.nearby-line .row-next .time-unit {
+:is(.nearby-line, .saved-route) .row-next .time-unit {
   font-size: 12px;
 }
 
-.nearby-line .row-next.scheduled .time-value {
+:is(.nearby-line, .saved-route) .row-next.scheduled .time-value {
   font-size: 18px;
 }
 
