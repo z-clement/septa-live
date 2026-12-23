@@ -104,7 +104,7 @@ The rest of `app/` serves every feature:
 | `published.js` | Reading phldetours.fyi's data again once it has published, and the notice of its age when it hasn't for over an hour. |
 | `routefiles.js` | Route files the views read, loaded once each until phldetours.fyi publishes again. |
 | `stops.js` | The bus stops, loaded the first time a view needs them, and the views that wait for them. |
-| `timetables.js` | Timetable files the stop and vehicle panels read, loaded once each by route, date and release. |
+| `timetables.js` | Timetable files Near you's opened route and the stop and vehicle panels read, loaded once each by route, date and release. |
 | `navigation.js` | Back, Esc and `/`, and closing to the overview. |
 | `live.js` | The vehicle poll, and the redraw every second. |
 | `timers.js` | The page's repeating timers, which stop while the page is hidden and run at once when it's shown again. |
@@ -251,8 +251,8 @@ The map, and how the panels look, are checked by eye
   first, including its trips not yet started ("sched."). phldetours.fyi's
   timetable files, one per route and service date, add scheduled times
   only for visits the feed gives no time (`timetableTimes` in
-  `lib/timetable.js`), only on the stop panel, and only
-  for a route whose timetable agrees with the feed's visits (`stop_id` at
+  `lib/timetable.js`), only on the stop panel and Near you's opened
+  route, and only for a route whose timetable agrees with the feed's visits (`stop_id` at
   each `stop_sequence`) and whose trips in the feed are known. The release
   per date is phldetours.fyi's choice, named in `status.json`; a file
   from another release is refused. The contract stays at

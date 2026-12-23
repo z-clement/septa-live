@@ -12,6 +12,7 @@ import { decodeTripUpdates, decodeVehiclePositions } from "../../worker/gtfsrt.j
 const { framedStops, nearbyItemStops, nearbyItems, nearbyPlates, nearbyRoutes, parsePlateId } = await import("../../web/lib/nearby.js");
 const { THEMES } = await import("../../web/lib/theme.js");
 const { stopEntries } = await import("../../web/lib/stop.js");
+const { lastTimedStops, readTimetable } = await import("../../web/lib/timetable.js");
 
 const fixture = (path) => new URL(`../fixtures/${path}`, import.meta.url);
 const json = (path) => JSON.parse(readFileSync(fixture(path), "utf8"));
@@ -122,6 +123,31 @@ test("nearbyItems shows no time or reason before the arrivals come, but a route 
   const items = itemsAtErie({ timesKnown: false });
   assert.deepEqual(lines(items, "bus-56"), [[null, null], [null, null]]);
   assert.deepEqual(lines(items, "bus-B1"), [[null, "No times"], [null, "No times"]]);
+});
+
+test("nearbyItems adds a route's timetable times where it is given its timetable, and to no other route", () => {
+  const run = "20261216T221628Z";
+  const saved = decodeTripUpdates(new Uint8Array(readFileSync(fixture(`trip-updates/${run}.pb`))));
+  const { arrivals, trips } = buildBody({ kind: "arrivals", feed: "trips", stopIds: ["21260", "21261"], routeIds: ["53"] }, saved).body;
+  const now = saved.header.timestamp;
+  const times = (extra) =>
+    nearbyItems({
+      listed: [{ key: "bus-53" }, { key: "bus-56" }],
+      position: ERIE_AND_BROAD,
+      routes: ROUTES,
+      directions: new Map([...FILES].map(([key, file]) => [key, routeDirections(file)])),
+      detours: DETOURS,
+      arrivals,
+      timesKnown: true,
+      positioned: POSITIONED,
+      now: new Date(now * 1000),
+      ...extra,
+    }).map((item) => [item.key, item.lines.map(({ display: { next, later } }) => [next, ...later].map((t) => `${t.value} ${t.unit}`))]);
+  const R56 = ["bus-56", [["3 min", "17 min", "39 min"], ["3 min", "10 min", "16 min", "26 min", "37 min"]]];
+  assert.deepEqual(times({}), [["bus-53", [["4 min", "37 min"], ["9 min", "29 min", "6:26 sched."]]], R56]);
+  const timetables = new Map([["bus-53", [readTimetable(json(`detours-timetable-bus-53/${run}.json`), "2026-12-16", "v202611220")]]]);
+  // Westbound without the 5:32, which the feed has as cancelled; eastbound with a bus before the feed's 6:26.
+  assert.deepEqual(times({ timetables, feed: { time: now, last: lastTimedStops(trips) } }), [["bus-53", [["4 min", "37 min", "6:12 sched."], ["9 min", "29 min", "6:05 sched."]]], R56]);
 });
 
 test("nearbyItemStops lists each loaded direction's nearest stop once", () => {

@@ -6,9 +6,8 @@ import { isSaved } from "../lib/saved.js";
 import { NO_LIVE_DATA, rowDisplay, stopNotices, stopRouteKeys, stopRows, withStop } from "../lib/stop.js";
 import { stopFrame, stopVehicleIds } from "../lib/stopmap.js";
 import { ageLabel } from "../lib/times.js";
-import { lastTimedStops } from "../lib/timetable.js";
 import { showStopPanel } from "../ui/stop.js";
-import { loadStopArrivals, staysShown } from "./data.js";
+import { loadArrivals, staysShown } from "./data.js";
 import { dropDetour } from "./detourplace.js";
 import { fitPanels, map, moveToFrame } from "./map.js";
 import { address } from "./navigation.js";
@@ -19,7 +18,7 @@ import { fileDetours, fileDirections, loadRouteFiles } from "./routefiles.js";
 import { state } from "./state.js";
 import { needStops } from "./stops.js";
 import { redraw, refreshVehicles } from "./style.js";
-import { loadedTimetables, loadTimetables } from "./timetables.js";
+import { feedRouteIds, feedTrips, loadedTimetables, loadTimetables } from "./timetables.js";
 
 /** The open stop's `[lon, lat]`, once stops.geojson gives it; else null. */
 export const stopPosition = () => (state.stopId === null ? null : state.stops?.get(state.stopId)?.position ?? null);
@@ -151,17 +150,14 @@ function showStopMap(rows, settled) {
 export async function refreshArrivals() {
   if (state.stopId === null) return;
   const id = state.stopId;
-  const keys = (stopKeys() ?? []).filter((key) => !NO_LIVE_DATA.has(key));
-  const routeIds = keys.map((key) => state.routes.find((r) => r.key === key)?.route_id).filter((routeId) => typeof routeId === "string");
+  const keys = stopKeys() ?? [];
   try {
-    const body = await loadStopArrivals(id, routeIds);
+    const body = await loadArrivals([id], feedRouteIds(keys));
     // The rider may have closed the panel or opened another stop meanwhile.
     if (state.stopId !== id) return;
     state.stopArrivals = { stopId: id, received: Date.now() / 1000, feed_timestamp: body.feed_timestamp, arrivals: body.arrivals };
-    if (body.trips !== null) {
-      const time = Number.isFinite(body.feed_timestamp) ? body.feed_timestamp : Date.now() / 1000;
-      state.stopTrips = { stopId: id, keys: new Set(keys), feed: { time, last: lastTimedStops(body.trips) } };
-    }
+    const feed = feedTrips(body);
+    if (feed !== null) state.stopTrips = { stopId: id, keys: new Set(keys), feed };
     setTimesFailed("stop", false);
   } catch (error) {
     console.error(error);

@@ -31,10 +31,13 @@ import { state } from "./state.js";
 import { openStop } from "./stop.js";
 import { needStops } from "./stops.js";
 import { redraw } from "./style.js";
+import { feedRouteIds, feedTrips, loadedTimetables, loadTimetables } from "./timetables.js";
 import { openVehicle } from "./vehicle.js";
 
 /** The plates the map was last given, as JSON; null before any. */
 let platesGiven = null;
+/** The live feed's trips on the opened route, as `{key, feed}` (feedTrips()'s); null until they come. */
+let openTrips = null;
 /** A fix taken before the stops were in (`{position, accuracy}`), or null. */
 let fixWaiting = null;
 /** The closest a framing of the rider and their stops comes. */
@@ -53,10 +56,13 @@ export const nearbyListed = () => (state.nearby?.listed == null ? [] : savedFirs
 /** Open a route in Near you, or fold it when it is the one open. */
 export function toggleNearby(key) {
   state.nearbyOpen = state.nearbyOpen === key ? null : key;
+  openTrips = null;
   showNearbyLive();
   // The opened route's line is part of the map's style.
   redraw();
-  if (state.nearbyOpen !== null) frameOpenedItem();
+  if (state.nearbyOpen === null) return;
+  frameOpenedItem();
+  refreshNearbyArrivals();
 }
 
 /**
@@ -154,16 +160,21 @@ export const loadNearbyRoutes = () => loadRouteFiles(nearbyListed().map((r) => r
  * Fetch the arrivals at the stops Near you's routes read times at, in one
  * request, once every listed route's file has settled, so the list's
  * times come at once rather than a request per file; then draw the list.
+ * The opened route's trips and timetable are fetched too.
  */
 export async function refreshNearbyArrivals() {
   if (!nearbyFilesSettled()) return;
   const ids = nearbyIds();
   if (ids === "") return;
+  const open = state.nearbyOpen;
+  if (open !== null) loadTimetables([open], showNearbyLive);
   try {
-    const body = await loadArrivals(nearbyStopsLoaded().map((s) => s.stop_id));
+    const body = await loadArrivals(nearbyStopsLoaded().map((s) => s.stop_id), open === null ? [] : feedRouteIds([open]));
     // A new fix may have listed other stops meanwhile.
     if (nearbyIds() !== ids) return;
     state.nearbyArrivals = { ids, received: Date.now() / 1000, feed_timestamp: body.feed_timestamp, arrivals: body.arrivals };
+    // Another route may have been opened meanwhile, with its own request.
+    if (state.nearbyOpen === open) openTrips = { key: open, feed: feedTrips(body) };
     setTimesFailed("nearby", false);
   } catch (error) {
     console.error(error);
@@ -177,10 +188,18 @@ export async function refreshNearbyArrivals() {
   showNearbyLive();
 }
 
+/** nearbyItems()'s `timetables` and `feed`. The opened route's alone: a timetable is a large file, and the list can hold dozens of routes. */
+function openedTimetable(now) {
+  const open = state.nearbyOpen;
+  if (open === null) return {};
+  return { timetables: loadedTimetables([open], now), feed: openTrips?.key === open ? openTrips.feed : null };
+}
+
 /** Near you's route items from what is loaded, counted against the clock now; empty until there is a fix and routes.json. */
 function nearbyItemsNow() {
   if (state.nearby?.position == null || state.nearby.listed == null || state.routes === null) return [];
   const known = state.nearbyArrivals !== null && state.nearbyArrivals.ids === nearbyIds();
+  const now = Date.now() / 1000;
   return nearbyItems({
     listed: nearbyListed(),
     position: state.nearby.position,
@@ -189,8 +208,10 @@ function nearbyItemsNow() {
     detours: fileDetours,
     arrivals: known ? state.nearbyArrivals.arrivals : [],
     timesKnown: known,
+    // Without the arrivals, no timetable time can be told from a trip the feed has at the stop.
+    ...(known ? openedTimetable(now) : {}),
     positioned: new Set(state.vehicles.filter((v) => positionOf(v) !== null).map((v) => v.vehicle_id)),
-    now: new Date(),
+    now: new Date(now * 1000),
   });
 }
 

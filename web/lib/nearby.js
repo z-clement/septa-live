@@ -124,6 +124,8 @@ export const framedStops = (stops) => (stops.some((s) => s.metres <= NEAR_METRES
  * @param detours a Map from route key to its file's `detours`.
  * @param arrivals `/bus/arrivals`'s `arrivals` at nearbyItemStops().
  * @param timesKnown whether those arrivals have come, as rowDisplay() takes it.
+ * @param timetables and `feed` as stopRows() takes them, for the opened
+ *   route alone: the rest have the feed's times only.
  * @param positioned the `vehicle_id`s with a position on the map.
  * @param {Date} now
  * @returns `[{key, badge, long_name, state, lines}]` in `listed`'s order:
@@ -136,7 +138,7 @@ export const framedStops = (stops) => (stops.some((s) => s.metres <= NEAR_METRES
  *   doesn't list once is left out; a direction with no placed stop is
  *   left off.
  */
-export function nearbyItems({ listed, position, routes, directions, detours, arrivals, timesKnown, positioned, now }) {
+export function nearbyItems({ listed, position, routes, directions, detours, arrivals, timesKnown, timetables, feed, positioned, now }) {
   const entries = new Map(listedOnce(routes).map((r) => [r.key, r]));
   return listed.flatMap(({ key }) => {
     const entry = entries.get(key);
@@ -147,7 +149,7 @@ export function nearbyItems({ listed, position, routes, directions, detours, arr
     const near = directionsNear(directions.get(key), position);
     if (near === null) return [{ key, badge, long_name: longName, state: "failed", lines: [] }];
     const lines = near.filter((d) => d.stop !== null).map((d) => {
-      const rows = stopRows({ stopId: d.stop.stop_id, position: d.stop.position, keys: [key], routes, directions, detours, arrivals, positioned, now });
+      const rows = stopRows({ stopId: d.stop.stop_id, position: d.stop.position, keys: [key], routes, directions, detours, arrivals, timetables, feed, positioned, now });
       const row = rows.find((r) => r.direction_id === d.direction_id) ?? null;
       return {
         direction_id: d.direction_id,

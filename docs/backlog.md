@@ -27,30 +27,28 @@ station (69th St, `20845`), any stop late at night, and the detours on
 the map at Erie & Broad (`21260`), from the overview and from a route:
 only those of routes that stop there.
 
-### Step 5: the map and the finish
-
-What is left of it:
-
-- **Clutter on a phone:** Near you's plates and vehicles overlap at Erie &
-  Broad.
-- **Scheduled times in Near you,** for the opened route only: a timetable
-   file is up to 172 KB gzipped, and City Hall has 30 routes.
-   `loadTimetables` and `loadedTimetables` (`web/app/timetables.js`) load
-   and give them, `timetableTimes` (`web/lib/timetable.js`) picks a
-   stop's, as `web/lib/stop.js` does, and `nearbyItems`
-   (`web/lib/nearby.js`) makes the rows.
-
 ### Step 6: a design crit
 
-The page has grown a piece at a time, and its look has suffered. Once
-step 5 has settled what the map shows, go over the whole of it with the
-user: every view in light and dark, on a phone and a wide screen,
-side by side. Name what is wrong before drawing anything, agree which
-faults to fix, sketch only the bigger ones, then build.
+The page has grown a piece at a time, and its look has suffered. Go over
+the whole of it with the user: every view in light and dark, on a phone
+and a wide screen, side by side. Name what is wrong before drawing
+anything, agree which faults to fix, sketch only the bigger ones, then
+build.
 
 `tools/checks/shoot.mjs` draws the panels and `real.sh` the real map.
 What is agreed goes in [design.md](design.md). A picture for the link
 preview waits for this step, so it shows the page as it ends up.
+
+Faults already seen, to bring to it:
+
+- **Near you's map is crowded at Erie & Broad on a phone.** A vehicle
+  covers a plate's badge, since vehicles pass over plates and never move
+  them; and a station's two directions each have a plate, with the same
+  badges on both.
+- **A long destination breaks the later times over two lines** in Near
+  you's opened route (the 53 to Richmond-Westmoreland, at Erie & Broad),
+  where a short one keeps them on one.
+- The map's credits are in Helvetica or Arial, not in Barlow.
 
 **Alongside, in any step:** 15 of the 23 modules in `web/app/` are in one
 import cycle around a state object of 62 fields (`tools/audit/graph.mjs`).

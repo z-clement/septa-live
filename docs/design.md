@@ -166,7 +166,10 @@ The routes near the rider, each once, its directions folded in.
 - **An opened item** shows the route's long name as SEPTA gives it, in
   grey, never rewritten; then for each direction the destination, the
   direction's name and its next three times, and a tinted row naming
-  its nearest stop with its distance, which opens the stop panel. One
+  its nearest stop with its distance, which opens the stop panel. Its
+  times take scheduled ones from the timetable by the stop panel's rules;
+  a closed item has the live feed's only, as a timetable is a large file
+  and a corner can have 30 routes. One
   item is open at a time; the others keep their place and shape. The
   map draws the opened route's line and fades the other routes' marks,
   and, when the rider or the route's stops are out of view, frames them

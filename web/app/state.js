@@ -61,7 +61,7 @@ export const state = {
   stopArrivals: null,
   /**
    * The live feed's trips on the open stop's routes, as `{stopId, keys,
-   * feed}`: the route keys whose trips were fetched, and stopRows()'s
+   * feed}`: the stop's route keys when they were fetched, and stopRows()'s
    * `feed`. Null while stopArrivals is, or until they come: until then no
    * route in the feed gets timetable times.
    */

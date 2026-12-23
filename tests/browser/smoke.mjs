@@ -618,6 +618,37 @@ const CASES = {
     assert.equal((await page.features(NEARBY_PLATES_SOURCE)).some((plate) => plate.properties.faded), true);
   },
 
+  async "scheduled times in Near you, for the route opened"(page, server) {
+    const NO_FILE = ["71", "81", "B1", "B1_OWL", "B2", "B3"];
+    page.allowErrors(/HTTP 404/);
+    for (const id of NO_FILE) server.fail(`/data/routes/bus-${id}.json`, 404);
+    const timetables = () => ["53", "56"].map((id) => server.asked(`/data/timetable/bus-${id}/2026-12-16.json`));
+    const open = (id) => page.click(`#nearby [data-route="bus-${id}"] .nearby-toggle`);
+    const later = '#nearby [data-route="bus-53"] .row-later';
+    const scheduled = async () => (await page.texts(later)).map((text) => text.replace(/^\d+ min /, ""));
+    await page.open("/", { location: BROAD_ERIE_CLOSURE });
+    await page.click("#nearby .nearby-offer");
+    await page.waitForText('#nearby [data-route="bus-53"] .time-value', TIME);
+    await page.settled();
+    assert.deepEqual(timetables(), [0, 0]);
+    // Eastbound the feed has a time for the 6:26, but none for the bus before it.
+    await open("53");
+    await page.waitForText(later, /6:05/);
+    assert.deepEqual(await scheduled(), ["6:12 sched.", "6:05 sched."]);
+    assert.deepEqual(timetables(), [1, 0]);
+    // They stay as the feed is polled, and are there at once when the route is opened again.
+    await page.advance(30 * SECOND);
+    await page.settled();
+    assert.deepEqual(await scheduled(), ["6:12 sched.", "6:05 sched."]);
+    await open("56");
+    await page.settled();
+    assert.deepEqual(await page.texts(later), []);
+    assert.deepEqual(timetables(), [1, 1]);
+    await open("53");
+    await page.waitForText(later, /6:05/);
+    assert.deepEqual(timetables(), [1, 1]);
+  },
+
   async "saved routes, in Near you"(page, server) {
     page.allowErrors(/HTTP 404|no location given/);
     const [R47, R23, G1, R16] = [["bus-47", "47"], ["bus-23", "23"], ["bus-G1", "G1"], ["bus-16", "16"]].map(([id, name]) => ({ id, name }));
