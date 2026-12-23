@@ -46,8 +46,6 @@ with the questions below and a rough sketch** (the last board is
      it: `needStops` (`web/app/stops.js`) asks for it, so call that at the
      first zoom to street scale, and hear of it with `onStops`.
 - **Clutter on a phone:**
-   - The credits (`CREDITS`, `web/app/map.js`) cover three lines of the
-     map until the first drag; design.md says why they show at load.
    - The age shows on both the map's chip and the stop and route views.
    - Vehicles at a diagram's first stop hide the start of its name (route
      47 southbound at 5th-Godfrey Loop in the fixtures).
@@ -64,8 +62,6 @@ Questions for the user first:
 - **How the stops look,** and from what zoom: each a small square, with or
   without its name, and which gives way where vehicles crowd them.
 - **The two ages:** which of them goes.
-
-Settled with the user: the credits get shorter words.
 
 ### Step 6: a design crit
 

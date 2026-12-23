@@ -265,8 +265,9 @@ The routes near the rider, each once, its directions folded in.
 - **The attribution** is MapLibre's compact one: the credit shows at
   load and folds into its ⓘ at the first drag, as OpenStreetMap's
   attribution guidelines allow. Ahead of the map's own credits it names
-  the data's sources (SEPTA's live data, phldetours.fyi's routes and
-  detours, linked) and says the page isn't affiliated with SEPTA.
+  the data's sources and says the page isn't SEPTA's, in few words
+  ("SEPTA data, unofficial | phldetours.fyi", linked), since on a phone
+  they lie over the map.
 
 ## The network overview
 
