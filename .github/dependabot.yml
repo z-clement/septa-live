@@ -1,0 +1,11 @@
+# One pull request a month for the workflows' actions, when any has a newer
+# version. The vendored files are upgraded by hand (docs/development.md).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

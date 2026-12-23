@@ -45,6 +45,11 @@ Seen, and left as they are unless riders trip on them:
 large state object (`tools/audit/graph.mjs`). Untangle each as it is
 touched, not as a task of its own.
 
+**MapLibre 6.23.1 is out,** and 6.22.0 is vendored. Its notes list no
+security fix; two fixes bear on this map (symbols that fade in again as
+their tile reloads, and tiles missing while zooming out). The browser
+test's map is a stand-in, so an upgrade needs the real map checked by eye.
+
 ## The timetable
 
 Open choices, each a constant in `web/lib/timetable.js`: `LOOKAHEAD` (8

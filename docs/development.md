@@ -168,6 +168,10 @@ renderer to `web/ui/`, and the wiring in `web/app/`.
   version's folder whole to upgrade.
 - **The map's glyphs** in `web/glyphs/` are built from Barlow with
   fontnik; its README says how to rebuild them.
+- **The workflows' actions** are named by major version. Dependabot
+  (`.github/dependabot.yml`) opens one pull request a month when any has
+  a newer one. A pull request runs only the tests, so the Pages actions
+  are first tried by the deploy after it is merged.
 
 ## The Worker
 
