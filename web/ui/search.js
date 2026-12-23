@@ -2,7 +2,7 @@
 
 import { distanceLabel } from "../lib/nearby.js";
 import { element } from "./dom.js";
-import { badgeButton, modeGroups, paintBadge } from "./routes.js";
+import { badgeButton, columnBadge, modeGroups, paintBadge } from "./routes.js";
 
 /**
  * Make the button, or the field where it shows, open search with the keyboard up, the chevron close it,
@@ -93,8 +93,8 @@ function routeRow(route) {
   const button = element("button", "search-route");
   button.type = "button";
   button.dataset.route = route.key;
-  const badge = element("span");
-  paintBadge(badge, route);
+  const badge = columnBadge(route);
+  badge.classList.toggle("faded", route.faded);
   button.append(badge);
   if (route.name !== null) button.append(element("span", "search-route-name", route.name));
   item.append(button);
@@ -102,9 +102,9 @@ function routeRow(route) {
 }
 
 /**
- * A place or a saved stop: a stop's square, its name, its distance (from
- * City Hall when `fromCityHall`; none when `metres` is null), and the
- * badges of its routes; the whole row opens it.
+ * A place or a saved stop: a stop's square and its name; under it the
+ * badges of its routes and its distance (from City Hall when
+ * `fromCityHall`; none when `metres` is null). The whole row opens it.
  *
  * @param data what the row's button names, as `{place}` or `{stop}`.
  */
@@ -116,10 +116,8 @@ function placeRow({ name, metres, fromCityHall = false, badges }, data) {
   row.append(item);
   const square = element("span", "place-square");
   square.setAttribute("aria-hidden", "true");
-  const head = element("span", "search-place-head");
-  head.append(square, element("span", "search-place-name", name));
-  if (metres !== null) head.append(element("span", "search-place-distance", fromCityHall ? `${distanceLabel(metres)} from City Hall` : distanceLabel(metres)));
-  item.append(head);
+  const under = element("span", "search-place-under");
+  item.append(square, element("span", "search-place-name", name), under);
   if (badges.length > 0) {
     const list = element("span", "search-place-badges");
     list.setAttribute("aria-label", `Routes ${badges.map((b) => b.label).join(", ")}`);
@@ -129,8 +127,9 @@ function placeRow({ name, metres, fromCityHall = false, badges }, data) {
       badge.setAttribute("aria-hidden", "true");
       list.append(badge);
     }
-    item.append(list);
+    under.append(list);
   }
+  if (metres !== null) under.append(element("span", "search-place-distance", fromCityHall ? `${distanceLabel(metres)} from City Hall` : distanceLabel(metres)));
   return row;
 }
 

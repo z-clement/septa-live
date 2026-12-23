@@ -10,16 +10,29 @@
   background: var(--sheet);
 }
 
+/* In the middle of the badges' column. */
+.search-place .place-square {
+  margin: 4px 0 0 16.5px;
+}
+
 .search-place-name {
-  flex: 1;
-  min-width: 0;
   color: var(--ink);
   font-size: 16px;
   font-weight: 600;
 }
 
+/* The routes' badges, then the distance at the row's end, on a line of its own where they leave it no room. */
+.search-place-under {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px 12px;
+}
+
 .search-place-distance {
   flex: none;
+  margin-left: auto;
   color: var(--secondary);
   font-size: 13px;
 }
@@ -28,7 +41,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-  margin: 7px 0 0 23px;
+  margin-top: 7px;
 }
 
 .search-place-badges .badge {

@@ -570,8 +570,9 @@ starts at that place and every stop closed there, by route.
   of each other. Most shared names are the two sides of a street, which
   serve the same routes, so one row per stop would list near-identical
   pairs. What follows the streets ("- 2", "(midblock)") doesn't part a
-  place: its sign keeps the full name. A place shows a square, its name with the streets in the order
-  the rider typed them, its distance and the routes that stop there.
+  place: its sign keeps the full name. A place shows a square and its name, with the streets in the order
+  the rider typed them; under them, the routes that stop there and its
+  distance.
   Same-named places further apart stay separate rows. With the rider's
   location unknown, the distance is from City Hall ("21.0 mi from City
   Hall"), so same-named places in different towns can be told apart. A

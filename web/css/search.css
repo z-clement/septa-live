@@ -51,7 +51,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: max(12px, env(safe-area-inset-top)) 12px 8px 4px;
+  padding: max(12px, env(safe-area-inset-top)) 16px 8px 2px;
 }
 
 #search-back {
@@ -147,12 +147,11 @@
 .search-route {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
   min-height: 52px;
   padding: 8px 0;
   border: 0;
-  border-bottom: 1px solid var(--hairline);
   background: none;
   color: var(--ink);
   font: 600 16px/1.25 "Barlow", system-ui, sans-serif;
@@ -160,15 +159,13 @@
   cursor: pointer;
 }
 
-.search-routes li:last-child .search-route {
-  border-bottom: 0;
+/* The rule between two rows starts at the names, past the badges and squares. */
+:is(.search-routes, .search-places) li + li {
+  background: linear-gradient(var(--hairline), var(--hairline)) 56px 0 / 100% 1px no-repeat;
 }
 
 .search-route .badge {
   flex: none;
-  box-sizing: border-box;
-  min-width: 44px;
-  text-align: center;
 }
 
 .search-route-name {
@@ -194,20 +191,17 @@
 }
 
 .search-place {
-  display: block;
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  column-gap: 12px;
   width: 100%;
   padding: 12px 0;
   border: 0;
-  border-bottom: 1px solid var(--hairline);
   background: none;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-}
-
-.search-places li:last-child .search-place {
-  border-bottom: 0;
 }
 
 /* The saved routes, under the saved stops or their label. */
@@ -217,11 +211,5 @@
 
 .search-places + .search-saved-routes {
   margin-top: -8px;
-}
-
-.search-place-head {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
 }
 
