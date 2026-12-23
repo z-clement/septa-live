@@ -597,8 +597,33 @@ const CASES = {
     await page.click("#stop-panel .row-next[data-vehicle]");
     await page.waitForText("#vehicle-panel .panel-name", "To Torresdale-Cottman");
     await page.waitForText("#vehicle-panel .panel-age", /^Bus 7350 · Position \d+ (s|min) old$/);
-    await page.waitForText("#vehicle-panel .trip-pin .stop-name", "Erie Av & Broad St");
     await page.waitForText("#vehicle-panel .trip-stops .time-value", TIME);
+    /** The rider's stop, and how far its row is below the head and above the sheet's foot. */
+    const rider = async (scroll) => {
+      const { below, above } = await page.evaluate((scroll) => {
+        document.getElementById("sheet-body").scrollTop = scroll;
+        const box = (selector) => document.querySelector(`#vehicle-panel ${selector}`).getBoundingClientRect();
+        return { below: box(".stop.rider").top - box(".vehicle-head").bottom, above: innerHeight - box(".stop.rider").bottom };
+      }, scroll);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+      const apart = await page.evaluate(() => document.querySelector("#vehicle-panel .stop.rider").classList.contains("apart"));
+      return { stop: await page.texts("#vehicle-panel .stop.rider .stop-name"), below: Math.round(below) + 0, above: Math.round(above) + 0, apart };
+    };
+    // A sheet still rising would bring the row to its place by itself.
+    await page.evaluate(() => Promise.all(document.getElementById("sheet").getAnimations().map((slide) => slide.finished)).then(() => null));
+    // Named once, in its row on the diagram, which stays in view: at the sheet's foot before its place is reached.
+    const { stop, above, apart } = await rider(0);
+    assert.deepEqual([stop, above, apart, await page.texts("#vehicle-panel .trip-pin")], [["Erie Av & Broad St"], 0, true, []]);
+    // A tap on it scrolls there, where the line joins it. (The test's own click would scroll the row into view first.)
+    await page.evaluate(() => document.querySelector("#vehicle-panel .stop.rider .stop-name").click());
+    await page.waitForText("#vehicle-panel .stop.rider:not(.apart) .stop-name", "Erie Av & Broad St");
+    // Past it, the row is under the head.
+    const past = await rider(10_000);
+    assert.deepEqual([past.below, past.apart], [0, true]);
+    // Picked by keyboard, a stop keeps the focus as it becomes the rider's.
+    await page.evaluate(() => document.querySelector('#vehicle-panel .stop-name[data-stop="16489"]').focus());
+    await page.evaluate(() => document.activeElement.click());
+    assert.deepEqual([(await rider(0)).stop, await page.evaluate(() => document.activeElement.textContent)], [["Erie Av & Old York Rd"], "Erie Av & Old York Rd"]);
   },
 
   async "search"(page, server) {

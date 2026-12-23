@@ -169,7 +169,8 @@ export function showVehicleLive() {
   const { pin, seenOn } = riderPin({ diagram, tripId: vehicle.trip_id, riderStop: state.stopId, name: state.stops?.get(state.stopId)?.name ?? null, seenOn: seen });
   riderSeen = seenOn === null ? null : { vehicleId: state.vehicleId, stopId: state.stopId, tripId: seenOn };
   state.riderPassed = pin?.passed === true ? { vehicleId: state.vehicleId, stopId: state.stopId } : null;
-  view.pinned = pin === null ? null : { name: pin.name, label: tripStopLabel(pin, now), passed: pin.passed, listed: pin.rider === true };
+  // In the diagram, its own row stays in view.
+  view.pinned = pin === null || pin.rider === true ? null : { name: pin.name, label: tripStopLabel(pin, now), passed: pin.passed };
   if (diagram === null) {
     showVehicleView({ ...view, note: "No live times for this trip right now." });
     return;

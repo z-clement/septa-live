@@ -368,7 +368,7 @@ export function vehicleNotices({ notices, directionId, directions, rows }) {
  * @param stops stopEntries()'s, or null while not loaded: a stop it
  *   doesn't list can't be opened.
  * @returns a boolean for each row: false for a stop the trip skips, the
- *   rider's stop, a stop listed on an earlier row (the pin goes to the
+ *   rider's stop, a stop listed on an earlier row (the rider's is its
  *   first visit), and one `stops` doesn't list.
  */
 export function choosableRows(rows, stops) {
@@ -376,7 +376,7 @@ export function choosableRows(rows, stops) {
 }
 
 /**
- * The rider's stop, pinned under the vehicle's sign.
+ * The rider's stop as the open vehicle's panel shows it.
  *
  * The trip feed lists only the stops still ahead, so a stop it doesn't
  * list may be passed or may never have been listed; it is taken as passed

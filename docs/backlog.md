@@ -61,8 +61,6 @@ Faults seen while building:
 
 Seen on the sheets, and not yet put to the user:
 
-- **A stop named twice:** an open vehicle has the rider's stop
-  pinned above a diagram that shows the same row.
 - **The 47's vehicles in both directions pile up** in one column at the
   zoom its view opens to.
 - **The wide layout's side column is mostly empty** under a stop.
@@ -138,9 +136,9 @@ state. Worth a look when working nearby.
   turn row with no destination; a next trip whose route file can't be
   read; a vehicle whose trips fail to load (the map falls back to the
   stop's or route's lines); a picked stop the vehicle then passes
-  ("Passed", and the map following the vehicle alone); a pick on a touch
-  screen, where the focus should stay put rather than ring the pinned
-  row.
+  ("Passed", and the map following the vehicle alone); by finger, the
+  rider's stop sticking to the sheet's foot and head as the list scrolls,
+  and a pick on a touch screen, which shouldn't ring the row.
 - **A hidden tab shown again** (`everyWhileShown`): no requests in the
   network panel while hidden; on return, fresh times and positions at
   once; a vehicle's "Passed" across the gap, for a picked stop it passed

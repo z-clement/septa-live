@@ -724,28 +724,30 @@ starts at that place and every stop closed there, by route.
   stop is on its tinted plate with its key, and the stops after it are
   faded. Nothing is collapsed, however far down the stop is: the map's
   key shows where it is.
-- **The rider's stop stays in view:** opened from a stop, the same
-  tinted row (its key, its name, this vehicle's time) is pinned under
-  the line of facts, above the diagram, for as long as the panel is
-  open, even while its row in the diagram is on screen. The sign, the
-  facts and the pinned row stay at the sheet's top while the diagram
-  scrolls under them. A tap on the pinned row scrolls the diagram to the
-  stop's row, at the sheet's foot, so the stops before it show. Once the vehicle has passed the stop, the pinned row is
-  faded and says "Passed" where the time was; the feed doesn't say
-  when, so no time is given. "Passed" needs the page to have seen the
-  stop ahead on the vehicle's current trip and then seen it drop out;
-  a stop the feed doesn't list for the vehicle otherwise says "No live
-  time". A stop the trip skips says "Not served". Opened any other way
-  (the map, a route's diagram, a shared link to the vehicle alone),
-  nothing is pinned until the rider picks a stop.
+- **The rider's stop stays in view, and is named once:** opened from a
+  stop, its tinted row (its key, its name, this vehicle's time) sticks to
+  the sheet's foot until the diagram is scrolled to its place, and to the
+  foot of the panel's head once scrolled past. Away from its place a gap
+  in the line sets it apart, so it doesn't read as next to a stop it isn't
+  next to. A tap on it scrolls to its place, at the sheet's foot, so the
+  stops before it show.
+  - **A stop the diagram doesn't list** has its row in the head instead.
+    Once the vehicle has passed the stop, the row is faded and says
+    "Passed" where the time was; the feed doesn't say when, so no time is
+    given. "Passed" needs the page to have seen the stop ahead on the
+    vehicle's current trip and then seen it drop out; otherwise the row
+    says "No live time".
+  - **A stop the trip skips** says "Not served".
+  - **Opened any other way** (the map, a route's diagram, a shared link to
+    the vehicle alone), there is no rider's stop until one is picked.
 - **A tap on a stop ahead makes it the rider's stop,** and the panel
   acts as if opened from it: the stop's panel goes under the vehicle's,
   so the back chevron and Back land on it rather than undo the pick, and
   the map frames the vehicle and the stop and follows again. Only the
   current trip's stops can be picked: not the next trip's, after the
-  turn row, nor a stop the trip skips. A tap on another stop moves the
-  pin, the stop it leaves staying under it (the chevron goes back to the
-  new stop, then the old); closing the vehicle clears it. As on a
+  turn row, nor a stop the trip skips. A tap on another stop makes that
+  one the rider's, the stop it leaves staying under it (the chevron goes
+  back to the new stop, then the old); closing the vehicle clears it. As on a
   route's diagram, the stop's name is the button and its row is tinted
   under the mouse, with no other mark.
 - **The map** is framed on the vehicle and the rider's stop when

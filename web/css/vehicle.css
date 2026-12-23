@@ -124,13 +124,29 @@
   translate: -50% -50%;
 }
 
-/* The rider's stop on its tinted plate with its key; the stops after it fade. */
+/*
+ * The rider's stop on its tinted plate with its key; the stops after it fade.
+ * It stays in view: at the sheet's foot (over the 20 px that end the list)
+ * until its place is reached, and under the head once it is passed.
+ */
 .trip-stops .stop.rider {
-  scroll-margin-bottom: 12px;
+  position: sticky;
+  z-index: 1;
+  top: calc(var(--head) - var(--body-top));
+  bottom: -20px;
   padding-right: 10px;
   border-radius: 6px;
   background: var(--tint);
   font-weight: 700;
+}
+
+/* Away from its place: a gap in the line, since other stops lie between. */
+.trip-stops .stop.rider.apart {
+  box-shadow: 0 -6px 0 var(--sheet), 0 6px 0 var(--sheet);
+}
+
+.trip-stops .stop.rider.apart::before {
+  display: none;
 }
 
 .trip-stops .stop.rider::after {
@@ -151,17 +167,21 @@
   opacity: 0.5;
 }
 
-/* The sign's facts and the rider's stop stay put with it. */
+/* A stop brought into view stops clear of the head and of the rider's stop. */
+.trip-stops > li,
+.trip-stops .stop-name {
+  scroll-margin: 62px 0 56px;
+}
+
+/* The sign's facts stay put with it. */
 .vehicle-head {
   padding-bottom: 6px;
   border-bottom: 1px solid var(--hairline);
 }
 
-/* The rider's stop pinned under the sign: its row from the diagram, lifted out. Over the panel's reset of its buttons. */
-#vehicle-panel .trip-pin {
+/* The rider's stop when the diagram doesn't list it, as its row there would be. */
+.trip-pin {
   display: flex;
-  box-sizing: border-box;
-  width: 100%;
   align-items: center;
   margin: 4px 0 0;
   padding: 9px 10px 9px 0;
@@ -224,7 +244,6 @@
 /* The turn: a ring on the line with a turning arrow in it. */
 .turn-mark {
   position: absolute;
-  z-index: 1;
   top: 50%;
   left: calc(var(--line-at) - 10px);
   width: 20px;
