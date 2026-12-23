@@ -37,6 +37,10 @@
   display: none;
 }
 
+#saved .section-label {
+  margin-top: 4px;
+}
+
 /* A saved stop: its sign, then a row for each route, one button in all. */
 #saved .saved-stop {
   display: block;
@@ -139,14 +143,10 @@
   padding-bottom: 12px;
 }
 
-/* Ruled off from the stops above. */
-* + .saved-routes {
-  padding-top: 14px;
+/* Ruled off from the stops above, but not from the heading. */
+:not(.section-label) + .saved-routes {
+  padding-top: 12px;
   border-top: 1px solid var(--hairline);
-}
-
-.saved-routes .badges {
-  margin-top: 10px;
 }
 
 .saved-routes .badge {

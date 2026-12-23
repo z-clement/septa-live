@@ -72,16 +72,12 @@ function foldRow({ open, count }) {
   return row;
 }
 
-/** The saved routes' badges under their own label, each opening its route. */
+/** The saved routes' badges, each opening its route. */
 function routesGroup(badges) {
-  const group = element("div", "saved-routes");
-  const label = element("h2", "section-label", "Saved routes");
-  label.id = "saved-routes-label";
-  const list = element("div", "badges");
-  list.setAttribute("role", "group");
-  list.setAttribute("aria-labelledby", label.id);
-  list.append(...badges.map(badgeButton));
-  group.append(label, list);
+  const group = element("div", "badges saved-routes");
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", "Saved routes");
+  group.append(...badges.map(badgeButton));
   return group;
 }
 
@@ -103,6 +99,7 @@ export function showSavedItems(view) {
   const kept = focusWithin(section);
   section.replaceChildren();
   if (view === null) return;
+  section.append(element("h2", "section-label", "Saved"));
   section.append(...view.stops.map((stop) => (stop.gone ? goneSaved({ kind: "stops", id: stop.id, name: stop.name }) : savedStop(stop))));
   if (view.fold !== null) section.append(foldRow(view.fold));
   if (view.routes.length > 0) section.append(routesGroup(view.routes));

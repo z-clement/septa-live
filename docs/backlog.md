@@ -33,18 +33,6 @@ The agreed faults are fixed: one head for every view, two edges in every
 list, tinted plates only on real signs, the credits on one line. What is
 left:
 
-- **A heading above the saved stops** on the overview's sheet, first.
-  The user finds the sheet a little off without one: the saved routes and
-  Near you each have a small spaced label ("Saved routes"), and the saved
-  stops have none, so the sheet starts at a bare tinted sign.
-  `showSavedItems()` in `web/ui/saved.js` puts the stops straight into
-  `#saved`; `routesGroup()` there is the pattern to follow, and
-  `web/css/saved.css` holds the spacing. To settle with the user: "Saved
-  stops" over the stops and "Saved routes" over the routes, or one "Saved"
-  over both. Then look at the sheet with one stop, with several (the fold
-  row says "3 more saved stops"), and with only routes saved, since a
-  heading makes the sheet's resting height grow; and put the rule in
-  [design.md](design.md), "Saved stops and routes".
 - **The stop the rider came from isn't marked** on a route's diagram,
   which opens at it; [design.md](design.md) gives it a tinted plate with
   its key.

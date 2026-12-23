@@ -745,10 +745,10 @@ const CASES = {
   async "saved routes, in Near you"(page, server) {
     page.allowErrors(/HTTP 404|no location given/);
     const [R47, R23, G1, R16] = [["bus-47", "47"], ["bus-23", "23"], ["bus-G1", "G1"], ["bus-16", "16"]].map(([id, name]) => ({ id, name }));
-    const shown = async () => ({ labels: await page.texts("#nearby .section-label"), routes: await page.texts("#nearby .nearby-route .badge"), plate: await page.texts("#saved .saved-routes .badge") });
+    const shown = async () => ({ labels: await page.texts("#saved .section-label, #nearby .section-label"), routes: await page.texts("#nearby .nearby-route .badge"), plate: await page.texts("#saved .saved-routes .badge") });
     await page.open("/", { location: GIRARD_11TH });
     await save(page, [], [R56, R47]);
-    assert.deepEqual(await shown(), { labels: [], routes: [], plate: ["56", "47"] });
+    assert.deepEqual(await shown(), { labels: ["SAVED"], routes: [], plate: ["56", "47"] });
     await page.click("#nearby .nearby-offer");
     await page.waitForText('#nearby [data-route="bus-56"] .time-value', TIME);
     await page.settled();
@@ -769,7 +769,7 @@ const CASES = {
       navigator.geolocation.getCurrentPosition = (_, onError) => onError(Object.assign(new Error("no location given"), { code: 2, PERMISSION_DENIED: 1 }));
       document.querySelector('[aria-label="Show my location"]').click();
     });
-    assert.deepEqual(await shown(), { labels: ["NEAR YOU"], routes: [], plate: ["56"] });
+    assert.deepEqual(await shown(), { labels: ["SAVED", "NEAR YOU"], routes: [], plate: ["56"] });
 
     // With no stop within a walk, the map frames the nearest routes' stops, and a saved route doesn't pull it out.
     server.fail("/data/routes/bus-73.json", 404);
@@ -849,7 +849,7 @@ const CASES = {
     release();
     await page.waitForText("#saved .saved-route", "56 Torresdale-Cottman 2 min");
     await page.settled();
-    assert.deepEqual(await page.texts("#overview .opener-under"), []);
+    assert.deepEqual([await page.texts("#overview .opener-under"), await page.texts("#overview .section-label")], [[], ["SAVED"]]);
     // A detour takes the 47 past its stop.
     assert.deepEqual([await rows(), await page.texts("#saved .list-sign-side")], [["56 Torresdale-Cottman 2 min", "53 Richmond-Westmoreland 8 min", "47 Whitman Plaza Not served"], ["Eastbound", "Southbound"]]);
     assert.equal(await page.evaluate(() => document.querySelectorAll('#saved [data-stop="16260"] .detour-diamond').length), 1);
@@ -879,17 +879,19 @@ const CASES = {
     await page.click("#route-head .star-button");
     await page.click("#route-head .panel-back");
     await page.waitForText("#saved .list-sign-name", "Erie Av & Broad St");
+    assert.deepEqual(await page.texts("#saved .saved-routes"), []);
     // With less to show it rests lower, at the height of what it holds.
+    await save(page, [ERIE]);
     const leftToScroll = await page.evaluate(async () => {
       await Promise.all(document.getElementById("sheet").getAnimations().map((slide) => slide.finished));
       const body = document.getElementById("sheet-body");
       return body.scrollHeight - body.clientHeight;
     });
-    assert.deepEqual([await page.texts("#saved .saved-routes"), await mapHeight(), leftToScroll], [[], 439, 0]);
+    assert.deepEqual([await mapHeight(), leftToScroll], [501, 0]);
     // It never rests lower than it does with nothing saved.
-    await save(page, [ERIE], [{ id: "bus-888", name: "888" }]);
+    await save(page, [], [R56, { id: "bus-888", name: "888" }]);
     await page.click('.saved-remove[data-id="bus-888"]');
-    assert.deepEqual([await titles(), await mapHeight()], [["Erie Av & Broad St"], 506]);
+    assert.deepEqual([await titles(), await page.texts("#saved .badge"), await mapHeight()], [[], ["56"], 506]);
   },
 
   async "a browser that refuses storage"(page) {

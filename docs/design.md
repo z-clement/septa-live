@@ -216,7 +216,7 @@ The routes near the rider, each once, its directions folded in.
   sides are chosen again as the map zooms. Vehicles pass over plates and
   never move them, so a plate doesn't hop as a bus goes by.
 - **Stop names are in mixed case**, which reads faster than capitals.
-  Section labels (Saved routes, Near you) are small spaced capitals in
+  Section labels (Saved, Near you) are small spaced capitals in
   the accent.
 - **A route's badge is a rounded square** in the route's colour: it
   names a route, so it never takes a vehicle's shape.
@@ -386,10 +386,12 @@ What the page shows without the rider's location.
     badges, then "No live time".
 - **Two saved stops show;** the rest fold behind a row, "3 more saved
   stops". On a wide screen they start unfolded.
-- **The saved routes share one row** of badges under "Saved routes", each
+- **One small label, "Saved", heads them** on the overview's sheet, over
+  the stops and the routes both, with a hairline between the two.
+- **The saved routes share one row** of badges under the stops, each
   opening its route's view, with neither a direction nor a time: a route
   has no one stop to give a time at until there is a location. Near you
-  then lists them with their times, and the row goes.
+  then lists them with their times under "Saved routes", and the row goes.
 - **The sheet rests as high as the overview needs** when anything is
   saved, up to half the screen, and never lower than usual.
 - **One SEPTA's data no longer has stays,** by the name it was saved
