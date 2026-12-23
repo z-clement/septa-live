@@ -110,12 +110,6 @@
 
 .row-open .badge {
   flex: none;
-  box-sizing: border-box;
-  min-width: 44px;
-  height: 34px;
-  font-size: 18px;
-  line-height: 34px;
-  text-align: center;
 }
 
 .row-open .direction-text {
