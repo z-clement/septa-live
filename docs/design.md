@@ -534,7 +534,7 @@ starts at that place and every stop closed there, by route.
   Boulevard match SEPTA's Av, St, Rd, Pk and Blvd; "and" and "at" are
   ignored. A typo finds nothing rather than something wrong.
 - **A long list is shown whole,** under a count ("149 places"), nearest
-  first when the location is known, else by name.
+  first: to the rider when the location is known, else to City Hall.
 - **Picking a place** centres the map on it at street scale with its
   stops keyed A, B and on, over the lines of the routes that stop there,
   drawn as the stop panel draws a stop's, and the sheet shows a sign for each: a plate

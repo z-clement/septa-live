@@ -191,11 +191,10 @@ export function placeName(place, query) {
  *
  * @param all places()'s.
  * @param position the rider's `[lon, lat]`, or null when unknown.
- * @returns `[{place, name, metres, fromCityHall}]`, nearest first when
- *   `position` is known, else by name: `name` placeName()'s; `metres` to
- *   the place's position from the rider, or from CITY_HALL when
- *   `position` is null, and then `fromCityHall` is true. Empty when
- *   nothing is left to match.
+ * @returns `[{place, name, metres, fromCityHall}]`, nearest first: `name`
+ *   placeName()'s; `metres` to the place's position from the rider, or from
+ *   CITY_HALL when `position` is null, and then `fromCityHall` is true.
+ *   Empty when nothing is left to match.
  */
 export function matchPlaces(all, query, position) {
   const typed = queryWords(query);
@@ -205,7 +204,7 @@ export function matchPlaces(all, query, position) {
   const found = all
     .filter((place) => matchesWords(typed, place.words))
     .map((place) => ({ place, name: placeName(place, query), metres: metresBetween(from, place.position), fromCityHall }));
-  found.sort((a, b) => (fromCityHall ? 0 : a.metres - b.metres) || byName(a.name, b.name) || byName(a.place.stops[0], b.place.stops[0]));
+  found.sort((a, b) => a.metres - b.metres || byName(a.name, b.name) || byName(a.place.stops[0], b.place.stops[0]));
   return found;
 }
 

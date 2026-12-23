@@ -113,15 +113,18 @@ test("same-named stops farther apart are separate places, and a place lists ever
   ]);
 });
 
-test("with no location, places are listed by name, then first stop, measured from City Hall", () => {
-  const listed = matchPlaces(PLACES, "state rhawn", null);
-  assert.deepEqual(
-    listed.map((f) => [f.name, f.place.stops[0], Math.round(f.metres), f.fromCityHall]),
-    [
-      ["State Rd & Rhawn St", "1016", 14895, true],
-      ["State Rd & Rhawn St", "26502", 14679, true],
-    ],
-  );
+test("with no location, places are listed nearest City Hall first", () => {
+  const listed = (query) => matchPlaces(PLACES, query, null).map((f) => [f.name, f.place.stops[0], Math.round(f.metres), f.fromCityHall]);
+  assert.deepEqual(listed("state rhawn"), [
+    ["State Rd & Rhawn St", "26502", 14679, true],
+    ["State Rd & Rhawn St", "1016", 14895, true],
+  ]);
+  // Not by name, which would start with a corner miles out.
+  assert.deepEqual(listed("broad").slice(0, 3), [
+    ["Broad St & S Penn Square", "20414", 119, true],
+    ["Broad St & Chestnut St", "15185", 211, true],
+    ["Broad St & Arch St", "17261", 217, true],
+  ]);
   // Measured from the rider when known.
   assert.deepEqual(
     matchPlaces(PLACES, "state rhawn", [-75.03, 40.03]).map((f) => f.fromCityHall),
@@ -133,9 +136,9 @@ test("same-named places in different towns are told apart by their distance from
   assert.deepEqual(CITY_HALL, [-75.1636, 39.9525]);
   const listed = matchPlaces(PLACES, "broad main", null).map((f) => [f.name, f.place.stops[0], distanceLabel(f.metres)]);
   assert.deepEqual(listed, [
-    ["Broad St & Main St", "16757", "25.0 mi"],
     ["Broad St & Main St", "20098", "21.0 mi"],
     ["Broad St & Main St", "30957", "23.7 mi"],
+    ["Broad St & Main St", "16757", "25.0 mi"],
   ]);
 });
 

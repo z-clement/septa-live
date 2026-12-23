@@ -29,12 +29,11 @@ only those of routes that stop there.
 
 ### Step 5: the map and the finish
 
-Nothing of it is built. **Start with the questions below and a rough
-sketch for item 1** (the last board is `tools/design-sketches/board20.mjs`,
-drawn by `render-board20.sh`). Items 2, 3, 5 and 6 are small and stand
-alone; 1, 4 and 7 change what the map or a panel shows.
+The small items that stand alone come first. **The tappable stops start
+with the questions below and a rough sketch** (the last board is
+`tools/design-sketches/board20.mjs`, drawn by `render-board20.sh`).
 
-1. **Tappable stops** at street zoom, from `stops.geojson`; today only
+- **Tappable stops** at street zoom, from `stops.geojson`; today only
    vehicles, the rider's ring, Near you's plates and detours' marks can be
    tapped, and the overview draws no other stops.
    - The order of taps is in `setUpMapControls` (`web/app/controls.js`),
@@ -46,30 +45,26 @@ alone; 1, 4 and 7 change what the map or a panel shows.
    - The file is 2.7 MB before compression and the overview doesn't load
      it: `needStops` (`web/app/stops.js`) asks for it, so call that at the
      first zoom to street scale, and hear of it with `onStops`.
-2. **Search order without a location:** `matchPlaces` (`web/lib/search.js`)
-   sorts by name, so "broad" lists 12 routes, then a stop 21 miles away.
-   Each place already has its distance from City Hall (`metres`), unused
-   in the order.
-3. **A link keeps its map position with a route open:** `showFocus`
+- **A link keeps its map position with a route open:** `showFocus`
    (`web/app/route.js`) fits the route when `routes.json` comes, so a
    link's `#zoom/lat/lon` is lost. The call is in `loadFirstRoutes`
    (`web/main.js`), which already passes `fit` false once the rider has
    moved the map. The map writes its own hash as it moves (`hash: true`),
    so read whether the link had one before `createMap`.
-4. **Clutter on a phone:**
+- **Clutter on a phone:**
    - The credits (`CREDITS`, `web/app/map.js`) cover three lines of the
      map until the first drag; design.md says why they show at load.
    - The age shows on both the map's chip and the stop and route views.
    - Vehicles at a diagram's first stop hide the start of its name (route
      47 southbound at 5th-Godfrey Loop in the fixtures).
    - Near you's plates and vehicles overlap at Erie & Broad.
-5. **A black route's live dot in dark mode** (53, 16) looks hollow, which
+- **A black route's live dot in dark mode** (53, 16) looks hollow, which
    elsewhere means old data. It is `.time-dot` (`web/css/stop.css`): the
    route's colour inside a 1 px `--badge-edge` ring.
-6. **A page title for each view,** a meta description and link preview
+- **A page title for each view,** a meta description and link preview
    tags (`web/index.html` has only "Curbside"). The page is one static
    file, so a preview reads the same for every link.
-7. **Scheduled times in Near you,** for the opened route only: a timetable
+- **Scheduled times in Near you,** for the opened route only: a timetable
    file is up to 172 KB gzipped, and City Hall has 30 routes.
    `loadTimetables` and `loadedTimetables` (`web/app/timetables.js`) load
    and give them, `timetableTimes` (`web/lib/timetable.js`) picks a
@@ -82,9 +77,8 @@ Questions for the user first:
   without its name, and which gives way where vehicles crowd them.
 - **The two ages:** which of them goes.
 
-Settled with the user: search without a location puts the places nearest
-City Hall first; the credits get shorter words; the link preview is text
-only.
+Settled with the user: the credits get shorter words; the link preview is
+text only.
 
 ### Step 6: a design crit
 
