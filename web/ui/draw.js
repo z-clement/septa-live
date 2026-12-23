@@ -369,20 +369,19 @@ function plate({ fill, stroke, leader, plate: plateFill, side, reach, more, badg
   return ctx;
 }
 
-/** A stop before the rider's, centred in the image: a square keyed like a stop's, smaller. */
-function wayStop({ fill, edge }, ratio) {
-  const side = WAY_STOP_SIDE + 2 * STOP_EDGE;
-  const ctx = canvas(side, side, ratio);
+/** The painter of a stop's square `side` px wide, centred in the image. */
+const stopSquare = (side) => ({ fill, edge }, ratio) => {
+  const ctx = canvas(side + 2 * STOP_EDGE, side + 2 * STOP_EDGE, ratio);
   ctx.fillStyle = fill;
-  ctx.fillRect(STOP_EDGE, STOP_EDGE, WAY_STOP_SIDE, WAY_STOP_SIDE);
+  ctx.fillRect(STOP_EDGE, STOP_EDGE, side, side);
   ctx.lineWidth = STOP_EDGE;
   ctx.strokeStyle = edge;
-  ctx.strokeRect(STOP_EDGE, STOP_EDGE, WAY_STOP_SIDE, WAY_STOP_SIDE);
+  ctx.strokeRect(STOP_EDGE, STOP_EDGE, side, side);
   return ctx;
-}
+};
 
 function painted(spec, ratio) {
-  const painters = { capsule, hollow, ringed, dot, nose, diamond, closure, stopkey: stopKey, letterkey: stopKey, plate, waystop: wayStop };
+  const painters = { capsule, hollow, ringed, dot, nose, diamond, closure, stopkey: stopKey, letterkey: stopKey, plate, waystop: stopSquare(WAY_STOP_SIDE), stopmark: stopSquare(STOP_SIDE) };
   return painters[spec.kind](spec, ratio);
 }
 

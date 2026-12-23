@@ -217,6 +217,17 @@ The routes near the rider, each once, its directions folded in.
   known. The capsule is the same for every mode.
 - **Places are square:** a stop is a small square, and each of the
   rider's stops has a square key on a leader line.
+- **Every stop is marked from zoom 15,** as a hollow square: white with
+  a dark edge, dark with a cream one in dark mode. A tap opens its panel.
+  It has no name on the map, since SEPTA names most stops after their
+  corner, which the street names already say. The squares lie over the
+  street names and under everything else. A route's view marks only its
+  own stops, in the direction on view; an open vehicle's map marks only
+  its trip's.
+- **A tap picks what is under the finger,** the topmost first: a
+  vehicle, the rider's ring, a stop's plate, a detour's mark, then a
+  stop. With nothing under it, a tap picks the nearest within reach: a
+  vehicle, then a detour's mark, then a stop.
 - **The rider is a circle,** the one shape no other mark uses: an ink
   ring around a sheet-coloured centre, over a faint disc as wide as the
   fix's accuracy.

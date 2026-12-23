@@ -12,7 +12,8 @@ import { networkLayers, networkSource } from "../lib/network.js";
 import { PLACE_SOURCE, placeCollection, placeLayers } from "../lib/place.js";
 import { ROUTE_SOURCE, routeLayers } from "../lib/route.js";
 import { STOP_LINES_SOURCE, STOP_SOURCE, stopCollection, stopLayers, stopLineLayers, stopLines } from "../lib/stopmap.js";
-import { VEHICLE_LINES_SOURCE, WAY_STOPS_SOURCE, vehicleLineLayers, wayStopLayers } from "../lib/vehiclemap.js";
+import { STOP_MARKS_SOURCE, routeStopIds, stopMarkLayers, stopMarks } from "../lib/stopmarks.js";
+import { VEHICLE_LINES_SOURCE, WAY_STOPS_SOURCE,vehicleLineLayers, wayStopLayers } from "../lib/vehiclemap.js";
 import { joinVehicles } from "../lib/vehicles.js";
 import { measure } from "../ui/draw.js";
 import { DETOURS_DATA } from "./config.js";
@@ -91,6 +92,21 @@ function pathData() {
   return pathCollection(shownDetours(state.detours.paths, open), new Date(), open);
 }
 
+/** Every stop's mark, and the stops they were made from: worked out once for each load of them. */
+let everyStop = { stops: null, marks: null };
+
+/**
+ * The stops the map marks: with a route on view its own, in the direction
+ * on view once one is picked; else every stop. Null until the stops are in,
+ * and beside an open vehicle, whose trip marks its own.
+ */
+function stopMarkData() {
+  if (state.stops === null || state.vehicleId !== null) return null;
+  if (state.focus !== null && state.stopId === null && !placeOnTop()) return stopMarks(state.stops, routeStopIds(state.directions, directionShown()));
+  if (everyStop.stops !== state.stops) everyStop = { stops: state.stops, marks: stopMarks(state.stops) };
+  return everyStop.marks;
+}
+
 /** Draw the detours in effect now, without restyling the map. */
 export function refreshDetours() {
   map.getSource(MARKS_SOURCE)?.setData(markData());
@@ -142,8 +158,10 @@ export function styleFor(t) {
   const style = insertBelowLabels(baseStyle(t, GLYPHS), sources, lineLayers);
   // The marks go over the names, so a name that would cover one is left out.
   const marks = state.detours === null ? {} : { [MARKS_SOURCE]: { type: "geojson", data: markData() } };
+  const stopMarkers = stopMarkData();
+  const stops = stopMarkers === null ? {} : { [STOP_MARKS_SOURCE]: { type: "geojson", data: stopMarkers } };
   const position = stopPosition();
-  const stop = position === null ? {} : { [STOP_SOURCE]: { type: "geojson", data: stopCollection(position) } };
+  const stop =position === null ? {} : { [STOP_SOURCE]: { type: "geojson", data: stopCollection(position) } };
   const signs = placeOnTop() ? placeSignsNow() : [];
   const place = signs.length === 0 ? {} : { [PLACE_SOURCE]: { type: "geojson", data: placeCollection(t, signs) } };
   const rider = state.nearby?.position == null ? {} : { [RIDER_SOURCE]: { type: "geojson", data: riderCollection(state.nearby.position, state.nearby.accuracy) } };
@@ -155,10 +173,11 @@ export function styleFor(t) {
   vehiclesShown = vehicleData(t);
   return {
     ...style,
-    sources: { ...style.sources, ...marks, ...wayStops, ...stop, ...place, ...plates, ...rider, [VEHICLES_SOURCE]: { type: "geojson", data: vehiclesShown } },
+    sources: { ...style.sources, ...stops, ...marks,...wayStops, ...stop, ...place, ...plates, ...rider, [VEHICLES_SOURCE]: { type: "geojson", data: vehiclesShown } },
     // Under the vehicles, so a vehicle at the stop isn't hidden by its key.
     layers: [
       ...style.layers,
+      ...(stopMarkers === null ? [] : stopMarkLayers(t)),
       ...(state.detours === null ? [] : markLayers(t)),
       ...(vehicleBadge === null ? [] : wayStopLayers(t, vehicleBadge)),
       ...riderDisc,

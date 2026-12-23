@@ -7,6 +7,7 @@ import { parseMarkId } from "../lib/detours.js";
 import { parsePlateId } from "../lib/nearby.js";
 import { NETWORK_SOURCE } from "../lib/network.js";
 import { KEY_OFFSET, KEY_SIDE, parseLetterKeyId, parseStopKeyId } from "../lib/stopmap.js";
+import { parseStopMarkId } from "../lib/stopmarks.js";
 import { THEMES } from "../lib/theme.js";
 import { parseWayStopId } from "../lib/vehiclemap.js";
 import { paint } from "../ui/draw.js";
@@ -50,7 +51,7 @@ export function createMap() {
   darkScheme.addEventListener("change", redraw);
 
   map.setMissingStyleImageResolver((id) => {
-    const spec = parseImageId(id) ?? parseMarkId(id) ?? parseStopKeyId(id) ?? parseLetterKeyId(id) ?? parsePlateId(id) ?? parseWayStopId(id);
+    const spec = parseImageId(id) ?? parseMarkId(id) ?? parseStopKeyId(id) ?? parseLetterKeyId(id) ?? parsePlateId(id) ?? parseWayStopId(id) ?? parseStopMarkId(id);
     if (spec === null || map.hasImage(id)) return;
     const ratio = window.devicePixelRatio || 1;
     map.addImage(id, paint(spec, ratio), { pixelRatio: ratio });

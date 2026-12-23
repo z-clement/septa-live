@@ -36,6 +36,13 @@ class StandInMap {
     this.center = { lng, lat };
   }
 
+  /** Zoom to `zoom` as a rider's fingers do. */
+  zoomByHand(zoom) {
+    this.moveByHand([this.center.lng, this.center.lat]);
+    this.zoom = zoom;
+    for (const { type, run } of this.listeners) if (type === "zoomend") run({ originalEvent: {} });
+  }
+
   /** Tap the map at `[lon, lat]`, `[right, down]` pixels off it. */
   tap(position, [right, down] = [0, 0]) {
     const { x, y } = this.project(position);

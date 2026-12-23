@@ -63,6 +63,7 @@ Each feature has a module of the same name in each layer:
 | Near you | `nearby.js` | `nearby.js` | `nearby.js` |
 | Detours now | `detourlist.js` | `detourlist.js` | `detourlist.js` |
 | a detour's place | `detourplace.js` | `detourplace.js` | `detourplace.js` |
+| the stops on the map | `stopmarks.js` | `stopmarks.js` | |
 | search | `search.js` | `search.js` | `search.js` |
 | what is saved | `saved.js` | `saved.js` | `saved.js`, `star.js` |
 

@@ -29,22 +29,8 @@ only those of routes that stop there.
 
 ### Step 5: the map and the finish
 
-The small items that stand alone come first. **The tappable stops start
-with the questions below and a rough sketch** (the last board is
-`tools/design-sketches/board20.mjs`, drawn by `render-board20.sh`).
+What is left of it:
 
-- **Tappable stops** at street zoom, from `stops.geojson`; today only
-   vehicles, the rider's ring, Near you's plates and detours' marks can be
-   tapped, and the overview draws no other stops.
-   - The order of taps is in `setUpMapControls` (`web/app/controls.js`),
-     and `tapped` (`web/lib/tap.js`) picks among what is near. The
-     `mousemove` handler there lists the same layers for the pointer.
-   - The layer goes in `styleFor` (`web/app/style.js`) with the rest.
-     [design.md](design.md) has a stop as a small square, and a closed one
-     as a magenta-striped square, already drawn by `MARKS_LAYER`.
-   - The file is 2.7 MB before compression and the overview doesn't load
-     it: `needStops` (`web/app/stops.js`) asks for it, so call that at the
-     first zoom to street scale, and hear of it with `onStops`.
 - **Clutter on a phone:**
    - Vehicles at a diagram's first stop hide the start of its name (route
      47 southbound at 5th-Godfrey Loop in the fixtures).
@@ -55,12 +41,6 @@ with the questions below and a rough sketch** (the last board is
    and give them, `timetableTimes` (`web/lib/timetable.js`) picks a
    stop's, as `web/lib/stop.js` does, and `nearbyItems`
    (`web/lib/nearby.js`) makes the rows.
-
-Questions for the user first:
-
-- **How the stops look,** and from what zoom: each a small square, with or
-  without its name, and which gives way where vehicles crowd them.
-- **The two ages:** which of them goes.
 
 ### Step 6: a design crit
 
@@ -118,6 +98,9 @@ state. Worth a look when working nearby.
   under a finger, the plates at the sheet's resting height, and Near
   you's map with a saved route far from the rider, whose stops have
   plates outside the frame.
+- **Taps on the map's stops, by finger:** at zoom 15, where a corner's
+  stops are closest together, and beside vehicles; and the first zoom to
+  street scale on a slow connection, before the stops are in.
 - **Taps on detours' marks, by finger:** a diamond and a striped square,
   zoomed out and at street scale, and where vehicles crowd them (Broad &
   Erie). Seen with a mouse only.

@@ -10,6 +10,7 @@ import { NEARBY_PLATES_SOURCE } from "../../web/lib/nearby.js";
 import { ROUTE_SOURCE } from "../../web/lib/route.js";
 import { VEHICLES_SOURCE } from "../../web/lib/capsule.js";
 import { STOP_LINES_SOURCE } from "../../web/lib/stopmap.js";
+import { STOP_MARKS_SOURCE } from "../../web/lib/stopmarks.js";
 import { VEHICLE_LINES_SOURCE } from "../../web/lib/vehiclemap.js";
 import { startFirefox } from "./firefox.mjs";
 import { createPage } from "./page.mjs";
@@ -282,6 +283,41 @@ const CASES = {
       await page.waitForText(back, TIME);
       assert.equal(await search(), path);
     }
+  },
+
+  async "a stop, tapped on the map"(page, server) {
+    const STOPS = "/data/stops.geojson";
+    const zoomTo = (zoom) => page.evaluate((zoom) => window.standInMap.zoomByHand(zoom), zoom);
+    const search = () => page.evaluate(() => location.search);
+    const { features } = await server.fixture(STOPS);
+    const at = (id) => features.find((f) => f.properties.stop_id === id).geometry.coordinates;
+    // The stops are asked for only once the map is close enough in to show them.
+    await page.open("/");
+    await zoomTo(14.9);
+    await page.settled();
+    assert.deepEqual([server.asked(STOPS), (await page.features(STOP_MARKS_SOURCE)).length], [0, 0]);
+    await zoomTo(16);
+    await page.waitForFeatures(STOP_MARKS_SOURCE);
+    // Beside the stop, as a finger is.
+    await page.tapMap(at("16102"), [12, -9]);
+    await page.waitForText("#stop-panel .panel-name", "10th St & Cumberland St");
+    await page.click("#stop-panel .panel-back");
+    await page.waitForText("#detours-now .plate-title", "Detours now");
+    // A bus is about 20 px from this stop: the one under the finger is picked, and between them the bus.
+    const vehicle = (await page.waitForFeatures(VEHICLES_SOURCE)).find((v) => v.properties.vehicle_id === "8489").geometry.coordinates;
+    const stop = at("21107");
+    await zoomTo(16);
+    await page.tapMap(stop);
+    await page.waitForText("#stop-panel .panel-name", "Richmond St & Huntingdon St");
+    await page.click("#stop-panel .panel-back");
+    await page.waitForText("#detours-now .plate-title", "Detours now");
+    await zoomTo(16);
+    await page.tapMap([(stop[0] + vehicle[0]) / 2, (stop[1] + vehicle[1]) / 2]);
+    await page.waitForText("#vehicle-panel .panel-age", /^Trolley 8489 /);
+    assert.deepEqual([await search(), (await page.features(STOP_MARKS_SOURCE)).length], ["?vehicle=8489", 0]);
+    // A link to a close view asks for them at once; a route's view marks its direction's stops alone.
+    await page.open("/?route=bus-56&dir=0#16/40.0093/-75.1515");
+    assert.equal((await page.waitForFeatures(STOP_MARKS_SOURCE)).length, 80);
   },
 
   async "the map's age, left out beside a view's own"(page) {

@@ -44,6 +44,7 @@ import { loadSavedRoutes, refreshSavedArrivals, removeSaved, setUpSaved, showSav
 import { loadPlaces, openSearch, pickPlace, pickResult, searchBack, showSearch } from "./app/search.js";
 import { state } from "./app/state.js";
 import { loadStopRoutes, openStop, openStopRow, refreshArrivals, showStop, showStopLive, stopBack, stopKeys, toggleStopNotice } from "./app/stop.js";
+import { setUpStopMarks } from "./app/stopmarks.js";
 import { retryStops } from "./app/stops.js";
 import { redraw, refreshDetours, refreshVehicles } from "./app/style.js";
 import { openVehicle, pickStop, refreshVehicleTrips, showVehicle, showVehicleLive, toggleEarlier, toggleVehicleNotice, vehicleBack } from "./app/vehicle.js";
@@ -61,6 +62,7 @@ try {
 }
 setUpMapControls();
 setUpNearbyMap();
+setUpStopMarks();
 
 setUpSheet({ onMapArea: resizeKeepingTop });
 setUpRoutes({ onPick: openRoute, onSave: toggleFocusRoute,onClear: () => openRoute(null) });
