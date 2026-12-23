@@ -158,16 +158,6 @@
   border-top: 1px solid var(--hairline);
 }
 
-.nearby-direction-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.nearby-direction-head .direction-text {
-  flex: 1;
-}
-
 /* The direction's nearest stop: a tinted row that opens the stop's panel. */
 #nearby .nearby-stop-row {
   display: flex;

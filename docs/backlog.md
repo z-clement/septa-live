@@ -53,9 +53,6 @@ Faults seen while building:
   covers a plate's badge, since vehicles pass over plates and never move
   them; and a station's two directions each have a plate, with the same
   badges on both.
-- **A long destination breaks the later times over two lines** in Near
-  you's opened route (the 53 to Richmond-Westmoreland, at Erie & Broad),
-  where a short one keeps them on one.
 - **A near-black route in dark mode** is two thin light lines on the map,
   unlike any other route.
 

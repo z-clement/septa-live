@@ -643,6 +643,9 @@ starts at that place and every stop closed there, by route.
   row shows the night's last trips or the morning's first, and the
   metro's rows have times. A row the feed skips the stop on, or a detour
   bypasses it on, takes none.
+- **The next time stands beside the destination, large;** the later ones
+  are on a line of their own under both, so a destination wraps only
+  where it meets the next time. An opened Near you item does the same.
 - **A row's length:** every live time, then the soonest scheduled ones up
   to three in all. No time these rules allow is left out between two
   shown, and a trip the feed lists hours early doesn't make a row long.

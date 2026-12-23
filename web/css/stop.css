@@ -81,11 +81,20 @@
 /* One route and direction: badge, destination and direction, and its times on the right. */
 .panel-row {
   position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
   padding: 12px 0 13px;
   cursor: pointer;
+}
+
+/* The later times have a line of their own, so a destination gives way only to the next time. */
+:is(.panel-row, .nearby-direction-head) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(45%);
+  align-items: start;
+  column-gap: 10px;
+}
+
+:is(.panel-row, .nearby-direction-head) .row-times {
+  display: contents;
 }
 
 /* The rule between rows starts at the text, past the badges. */
@@ -101,8 +110,6 @@
 
 #stop-panel .row-open,
 #place-panel .row-open {
-  flex: 1;
-  min-width: 0;
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -229,12 +236,12 @@
 }
 
 .row-later {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: baseline;
   gap: 0 7px;
-  margin-top: 3px;
   color: var(--secondary);
   font-size: 13px;
 }
