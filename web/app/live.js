@@ -8,7 +8,7 @@ import { loadVehicles, staysShown } from "./data.js";
 import { showNearbyLive } from "./nearby.js";
 import { VEHICLES_UNAVAILABLE, setNotice } from "./notices.js";
 import { showPlaceLive } from "./place.js";
-import { showTimes, showVehiclesOnDiagram } from "./route.js";
+import { showFocusHead, showTimes, showVehiclesOnDiagram } from "./route.js";
 import { state } from "./state.js";
 import { showStopLive } from "./stop.js";
 import { refreshVehicles } from "./style.js";
@@ -19,6 +19,7 @@ let received = null;
 
 /** The direction on view's times and vehicles, and the panels', after their data changes or a second passes. */
 export function showLive() {
+  showFocusHead();
   showTimes();
   showVehiclesOnDiagram();
   showStopLive();

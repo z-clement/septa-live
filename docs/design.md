@@ -118,11 +118,8 @@ data belong to Curbside alone. Each app keeps its own name and logo.
   - **The panel grows with the window,** from 360 px to 440 px (30% of
     the width), so fewer names are cut short and the map stays the
     larger part.
-  - **The panel's head holds search,** as a field always shown, so the
-    map has no search button. A route on view takes the head's place as
-    the panel's own header, in its flow: nothing scrolls under it. The
-    search button then stands at the header's right, as on a phone, and
-    opens search over the route, which is still there when it closes.
+  - **The panel's top holds search,** as a field always shown, so the
+    map has no search button.
   - **Search stays open beside the map** while the rider pans it. A
     click on a vehicle or a stop's plate opens it and closes search, as
     a result picked in search does; Back then skips the search.
@@ -138,9 +135,9 @@ data belong to Curbside alone. Each app keeps its own name and logo.
 
 ## A view's head
 
-What opens in the sheet (a stop, a place, a vehicle, Detours now, a
-detour's place) has the same head, which stays at the sheet's top while the
-rows scroll under it.
+What opens in the sheet (a route, a stop, a place, a vehicle, Detours now,
+a detour's place) has the same head, which stays at the sheet's top while
+the rows scroll under it.
 
 - **A bar beside the sheet's handle:** a back chevron at the left, and at
   the right a × that returns to the overview, however many views deep,
@@ -153,13 +150,15 @@ rows scroll under it.
 - **The sign under it is as wide as the rows,** with a white keyline: the
   view's mark in the badges' column and its name, in mixed case, at the
   names' edge. Its colour says what is open: the accent for a stop or a
-  place, the route's own for a vehicle, near-black for detours, in both
-  modes, so their magenta stands out. A route whose colours can't be read
-  has the neutral grey.
+  place, the route's own for a route or a vehicle, near-black for detours,
+  in both modes, so their magenta stands out. A route whose colours can't
+  be read has the neutral grey.
 - **Its mark is the map's,** inverted so it shows on the colour: a stop's
   key, a key with another behind it for a place, a vehicle's capsule with
   its number in the route's colour. A detour's diamond or a closed stop's
-  square is as on the map.
+  square is as on the map. A route's number stands large with no box: the
+  sign is its badge.
+- **What is saved has its star at the sign's end,** on a stop and a route.
 - **One quiet line under it** holds the facts, at the names' edge.
 
 ## Near you
@@ -294,9 +293,8 @@ The routes near the rider, each once, its directions folded in.
   vehicle in it is hollow, the dot turns hollow and the words ink. A view
   that gives an age of its own (a stop's, a place's, a vehicle's or a
   route's direction) leaves the plate out until then, since two ages from
-  two feeds rarely agree. Below the route field while a route is open;
-  beside the panel in the wide layout. A notice takes its place: with no vehicles to be had, an age
-  would say there are.
+  two feeds rarely agree. Beside the panel in the wide layout. A notice
+  takes its place: with no vehicles to be had, an age would say there are.
 - **Following a vehicle,** the map glides to keep it in view, so its
   movement has a frame of reference; the map's glide runs with the
   vehicle's, the same length and easing. With reduced motion both jump.
@@ -365,11 +363,10 @@ What the page shows without the rider's location.
 
 ## Saved stops and routes
 
-- **A star saves a stop or a route,** on the device only: an outline
-  that fills once it is saved, and takes it out on another tap. A stop's
-  is white, at the end of its sign; a route's, on the plate that names
-  it, is grey, then the accent once saved. Where the browser refuses to
-  store anything, no star shows.
+- **A star saves a stop or a route,** on the device only: an outline at
+  the end of its sign, in the sign's ink, that fills once it is saved, and
+  takes it out on another tap. Where the browser refuses to store
+  anything, no star shows.
 - **Saved ones come first** on the overview's sheet, in Near you and in
   search before anything is typed, stops before routes, each in the
   order saved. The order never follows the location, so each stays where
@@ -458,14 +455,13 @@ starts at that place and every stop closed there, by route.
 
 ## A route's view
 
-- **The way in** is search (see Search) or a badge in the overview's
-  routes list. A plate at the map's top then holds the route on view
-  (its badge and name, cut with an ellipsis), with a star that saves the
-  route or takes it out, and a button that clears it; it ends short of
-  the search button, which keeps its corner. The route is in the address,
-  so a link opens it and Back closes it.
-- **Opening a route fits the map to it;** clearing it leaves the map
-  where it is.
+- **The way in** is search (see Search), a badge on the overview or on a
+  detour, or a row of a stop's panel. The route is in the address, so a
+  link opens it and Back closes it. Its back chevron returns to what it
+  was opened from in one step, past any directions picked since.
+- **Opening a route fits the map to it;** closing it with its chevron
+  leaves the map where it is. The sheet rests at half the screen, which its
+  stops nearly always fill, so the map is fitted once, before they load.
 - **The map draws the whole route:** both directions' lines, since they
   mostly share streets, and the route's vehicles at every zoom: a route
   has a handful, where the whole network's would bury the map. Other
@@ -484,8 +480,8 @@ starts at that place and every stop closed there, by route.
   one-off branch) is drawn under the usual line, uncased, so it doesn't
   read as regular service. It isn't dashed: faded and dashed means a
   detour's skipped stretch.
-- **A route with no shapes** says in words, at the head of the sheet,
-  that SEPTA publishes no line or stops for it, and the map doesn't move.
+- **A route with no shapes** says in words, under its sign, that SEPTA
+  publishes no line or stops for it, and the map doesn't move.
 - **A line in neither live feed** (the metro, the D1 and D2) says so in
   the same place: "SEPTA's live feeds don't include this line, so no
   times are shown." Its stops list with no times and no data age.
@@ -516,10 +512,10 @@ starts at that place and every stop closed there, by route.
   trip; and "No live time" when the feed gives none. The next time is
   the soonest, live or scheduled (see Live times), so a stop that only
   a trip not yet started reaches shows that trip's scheduled time.
-  The age of the data ("Updated 8 s ago") sits across from the "Stops"
-  label. When new times can't be fetched the last ones stay until they
+  The age of the data ("Updated 8 s ago") is the line under the route's
+  sign. When new times can't be fetched the last ones stay until they
   are 2 minutes old, then are cleared.
-- **Detours in effect head the sheet,** above the direction switch and
+- **Detours in effect come under the head,** above the direction switch and
   the diagram, one notice each in both directions, so one in the other
   direction or below the fold is still seen (see Detour notices).
 - **A detour on the diagram** is a magenta branch beside the stretch it
@@ -548,9 +544,8 @@ starts at that place and every stop closed there, by route.
 
 - **Search waits behind a button,** not a field always on view, to save
   the phone's space for the map and the sheet. The button is
-  a magnifier on a plate at the map's top-right, the route plate's size
-  and colours, on every screen, panels included. A tap opens the field
-  with the keyboard up.
+  a magnifier on a plate at the map's top-right, on every screen, panels
+  included. A tap opens the field with the keyboard up.
 - **Search finds routes and stops.** SEPTA names most stops after an
   intersection, so a street finds its stops. There is no address
   lookup: it would need a third-party service that sees every search.

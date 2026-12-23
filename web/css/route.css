@@ -1,5 +1,23 @@
 /* A route's view: the direction picker, the stop diagram, detour branches and vehicles. */
 
+/* Clear of the notices, or of the direction switch. */
+#route-head .panel-facts {
+  padding-bottom: 8px;
+}
+
+/* Why something the rider would look for is missing, at the names' edge. */
+#route-note {
+  margin: 2px 0 14px;
+  padding-left: 56px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 19px;
+}
+
+#route-note[hidden] {
+  display: none;
+}
+
 /* The direction on view: lifted onto the sheet, with a keyline. */
 #direction .direction-plate[aria-pressed="true"] {
   background: var(--sheet);
@@ -28,18 +46,6 @@
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
-}
-
-.stops-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.stops-age {
-  color: var(--secondary);
-  font-size: 12.5px;
 }
 
 .stop {

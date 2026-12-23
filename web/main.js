@@ -9,7 +9,7 @@ import { setUpDetourPanel } from "./ui/detourplace.js";
 import { setUpNearby } from "./ui/nearby.js";
 import { showNoMap } from "./ui/nomap.js";
 import { setUpPlacePanel } from "./ui/place.js";
-import { setUpDirections, setUpRouteDetours } from "./ui/route.js";
+import { setUpDirections, setUpRouteDetours, setUpRouteHead } from "./ui/route.js";
 import { setUpRoutes, showRoutes } from "./ui/routes.js";
 import { setUpSavedItems } from "./ui/saved.js";
 import { setSearchOpen, setUpSearch } from "./ui/search.js";
@@ -38,7 +38,7 @@ import {
 import { setRouteDataFailed } from "./app/notices.js";
 import { loadPlaceRoutes, placeBack, refreshPlaceArrivals, showPlaceLive, showPlaceView } from "./app/place.js";
 import { checkPublished, showDetoursAge } from "./app/published.js";
-import { focusRoute, openDirection, openRoute, refreshTimes, showDiagramDetours, showFocus, showNoticeOnDiagram, showRouteNotices, showVehiclesOnDiagram, toggleRouteNotice } from "./app/route.js";
+import { focusRoute, openDirection, openRoute, refreshTimes, routeBack, showDiagramDetours, showFocus, showNoticeOnDiagram, showRouteNotices, showVehiclesOnDiagram, toggleRouteNotice } from "./app/route.js";
 import { retryRouteFiles } from "./app/routefiles.js";
 import { loadSavedRoutes, refreshSavedArrivals, removeSaved, setUpSaved, showSaved, showSavedLive, toggleFocusRoute, toggleOpenStop, toggleSavedFold } from "./app/saved.js";
 import { loadPlaces, openSearch, pickPlace, pickResult, searchBack, showSearch } from "./app/search.js";
@@ -65,7 +65,8 @@ setUpNearbyMap();
 setUpStopMarks();
 
 setUpSheet({ onMapArea: resizeKeepingTop });
-setUpRoutes({ onPick: openRoute, onSave: toggleFocusRoute,onClear: () => openRoute(null) });
+setUpRoutes({ onPick: openRoute });
+setUpRouteHead({ onBack: () => closeKeepingFocus(routeBack), onClose: closeToOverview, onSave: toggleFocusRoute });
 setUpDetourList({ onOpen: openDetourList, onClose: closeToOverview, onBack: () => closeKeepingFocus(detourListBack), onRoute: openRoute, onRow: toggleDetourRow, onEntry: toggleDetourEntry, onShow: openDetour });
 setUpDetourPanel({ onClose: closeToOverview, onBack: () => closeKeepingFocus(detourBack), onRoute: openDetourRoute, onEntry: toggleDetourPlaceEntry });
 setUpDirections({ onFollow: openVehicle, onDirection: openDirection, onStop: openStop });

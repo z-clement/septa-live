@@ -75,6 +75,7 @@ export function pickResult({ route = null, stop = null, place = null }) {
   state.searchPushed = false;
   if (stop !== null) openFromTop("stop");
   if (place !== null) openFromTop("place");
+  if (route !== null) openFromTop("route");
   const placeKey = place?.join(",") ?? null;
   const [hadVehicle, stopChanged, routeChanged, placeChanged] = [state.vehicleId !== null, stop !== state.stopId, route !== state.focus, placeKey !== (state.placeIds?.join(",") ?? null)];
   state.vehicleId = null;
@@ -86,6 +87,7 @@ export function pickResult({ route = null, stop = null, place = null }) {
   state.stopPushed = stop !== null && fromSearch;
   state.focus = route;
   state.direction = null;
+  state.routeSteps = route !== null && fromSearch ? 1 : 0;
   state.placeIds = place;
   state.placePushed = place !== null && fromSearch;
   state.detourListOpen = false;

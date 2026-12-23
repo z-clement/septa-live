@@ -16,32 +16,15 @@
   fill: currentColor;
 }
 
-#stop-panel .star-button[hidden],
-#route-star[hidden] {
+#sheet-body .star-button[hidden] {
   display: none;
 }
 
 /* At the end of a sign, over its height for a finger. */
-#stop-panel .star-button {
+#sheet-body .star-button {
   flex: none;
   width: 44px;
   height: 46px;
-}
-
-#route-star {
-  flex: none;
-  width: 34px;
-  height: 42px;
-  margin: 0 -8px 0 auto;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--secondary);
-  cursor: pointer;
-}
-
-#route-star[aria-pressed="true"] {
-  color: var(--accent-text);
 }
 
 #saved {

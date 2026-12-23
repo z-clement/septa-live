@@ -254,7 +254,9 @@ export function setUpSheet({ onMapArea }) {
 /**
  * Fit the sheet's resting height to an open panel on a phone, never
  * taller than half the screen, or return it to its usual height. The map
- * keeps the rest. The overview never rests lower than usual.
+ * keeps the rest. The overview never rests lower than usual, and a route's
+ * view always takes the half: its stops nearly always fill it, and the map is
+ * fitted to the route before they load.
  *
  * @param panelId the id of the panel to fit, once it holds its rows (or
  *   a note in their place); else null for the usual height, so the sheet
@@ -272,7 +274,8 @@ export function fitSheet(panelId) {
     const top = document.getElementById("sheet").getBoundingClientRect().top;
     const foot = document.getElementById(panelId).getBoundingClientRect().bottom + body.scrollTop;
     const content = foot - top + parseFloat(getComputedStyle(body).paddingBottom);
-    const fitted = `${Math.min(Math.ceil(content), Math.floor(innerHeight / 2))}px`;
+    const half = Math.floor(innerHeight / 2);
+    const fitted = `${panelId === "route-panel" ? half : Math.min(Math.ceil(content), half)}px`;
     root.style.setProperty("--sheet-rest", panelId === "overview" ? `max(var(--sheet-usual), ${fitted})` : fitted);
   }
   return root.style.getPropertyValue("--sheet-rest") !== before;

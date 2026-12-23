@@ -1,9 +1,69 @@
-// A route's directions: the picker and the switch, the stop diagram with its
-// detours, vehicles and times (docs/design.md, "A route's view").
+// A route's view: its head, the direction picker and switch, and the stop
+// diagram with its detours, vehicles and times (docs/design.md, "A route's
+// view").
 
 import { paintCanvas } from "./draw.js";
 import { detourNotice } from "./detour.js";
 import { directionLabel, element, focusWithin, refocus, setText } from "./dom.js";
+import { panelHead } from "./panel.js";
+import { starButton } from "./star.js";
+import { nameView } from "./title.js";
+
+/** The route's number as its sign's mark: the largest that fits the badges' column, a long one's words stacked as columnBadge()'s are. */
+function routeMark(label) {
+  const [first, ...rest] = label.split(" ");
+  const mark = element("span", label.length > 3 ? "route-mark long" : "route-mark", first);
+  if (rest.length > 0) mark.append(element("span", "badge-under", rest.join(" ")));
+  return mark;
+}
+
+/**
+ * Show the head of the route on view, or hide the route's view for the
+ * overview. The same head as the one shown changes nothing.
+ *
+ * @param route a `routeBadge` with `back` (backName()'s), `saved` (null for
+ *   no star), `name` (its long name, or null) and `note` (why something the
+ *   rider would look for is missing, or null), or null.
+ */
+export function showRoute(route) {
+  nameView("route", route !== null, route === null ? null : `Route ${route.label}`);
+  document.body.classList.toggle("has-route", route !== null);
+  document.getElementById("route-panel").hidden = route === null;
+  const head = document.getElementById("route-head");
+  const key = JSON.stringify(route);
+  if (head.dataset.shown === key) return;
+  head.dataset.shown = key;
+  const note = document.getElementById("route-note");
+  note.hidden = route?.note == null;
+  note.textContent = route?.note ?? "";
+  const kept = focusWithin(head);
+  // The age is showStopTimes()'s, which writes it each second.
+  const age = head.querySelector(".panel-age")?.textContent ?? "";
+  head.replaceChildren();
+  if (route === null) return;
+  const facts = element("div", "panel-facts");
+  facts.append(element("p", "panel-age", age));
+  head.append(
+    panelHead(route.back, { kind: "route", badge: route, mark: routeMark(route.label), name: route.name ?? `Route ${route.label}`, star: starButton("Save this route", route.saved) }),
+    facts,
+  );
+  refocus(head, kept);
+}
+
+/**
+ * Make the buttons of the route's head work.
+ *
+ * @param onBack called when the back chevron is picked.
+ * @param onClose called when the × is picked.
+ * @param onSave called when the star is picked.
+ */
+export function setUpRouteHead({ onBack, onClose, onSave }) {
+  document.getElementById("route-head").addEventListener("click", (e) => {
+    if (e.target.closest(".panel-close") !== null) onClose();
+    else if (e.target.closest(".panel-back") !== null) onBack();
+    else if (e.target.closest(".star-button") !== null) onSave();
+  });
+}
 
 /** A button naming a direction, with its compass arrow when its name gives one. */
 function directionButton(direction, className) {
@@ -49,7 +109,7 @@ function stopDiagram(stops) {
   if (stops === null) return element("p", "direction-empty", "This direction's stops are unavailable right now.");
   if (stops.length === 0) return element("p", "direction-empty", "No stops listed for this direction.");
   const list = element("ol", "stops");
-  list.setAttribute("aria-labelledby", "stops-label");
+  list.setAttribute("aria-label", "Stops");
   for (const stop of stops) {
     const row = element("li", stop.name === null ? "stop unnamed" : "stop");
     row.dataset.stop = stop.stop_id;
@@ -168,23 +228,15 @@ export function showDiagramVehicles(placed, spans) {
   }
 }
 
-function stopsHead() {
-  const head = element("div", "stops-head");
-  const label = element("h2", "section-label", "Stops");
-  label.id = "stops-label";
-  head.append(label, element("span", "stops-age"));
-  return head;
-}
-
 /**
- * Show each listed stop's time and the data's age, or clear them.
+ * Show each listed stop's time, and the data's age under the route's sign, or clear them.
  *
  * @param labelFor called with a `stop_id`, returning stopLabel()'s
  *   `{value, unit, quiet, scheduled}`; or null to clear the times.
  * @param age ageLabel()'s text, or null to leave it out.
  */
 export function showStopTimes(labelFor, age) {
-  const ageNode = document.querySelector("#direction .stops-age");
+  const ageNode = document.querySelector("#route-head .panel-age");
   if (ageNode !== null) setText(ageNode, age ?? "");
   for (const row of document.querySelectorAll("#direction .stop")) {
     const cell = row.querySelector(".stop-time");
@@ -209,7 +261,7 @@ export function scrollToStop(id) {
 }
 
 /**
- * Show the route's directions under its field: the switch and the stops of
+ * Show the route's directions under its head: the switch and the stops of
  * the one on view, else the directions to pick from; or hide them.
  *
  * @param view `{directions, onView, color}`: routeDirections()'s, the one
@@ -227,7 +279,7 @@ export function showDirections(view) {
   if (onView === null) {
     section.append(...pickList(directions));
   } else {
-    section.append(directionSwitch(directions, onView), stopsHead(), stopDiagram(onView.stops));
+    section.append(directionSwitch(directions, onView), stopDiagram(onView.stops));
   }
   // A new list opens at its head, not where the last one was scrolled to; under an open panel, the scroll is the panel's.
   if (section.checkVisibility()) document.getElementById("sheet-body").scrollTop = 0;

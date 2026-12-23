@@ -14,7 +14,7 @@ import { detourBack, dropDetour, showDetourPlaceView } from "./detourplace.js";
 import { map } from "./map.js";
 import { nearbyShownState, showNearbyLive } from "./nearby.js";
 import { placeBack, showPlaceView } from "./place.js";
-import { openRoute, showDirection, showFocus } from "./route.js";
+import { routeBack, showDirection, showFocus, showFocusHead } from "./route.js";
 import { loadPlaces, searchBack, showSearch } from "./search.js";
 import { state } from "./state.js";
 import { showStop, stopBack } from "./stop.js";
@@ -37,6 +37,7 @@ export function closeToOverview() {
   state.stopPushed = false;
   state.focus = null;
   state.direction = null;
+  state.routeSteps = 0;
   state.placeIds = null;
   state.placePushed = false;
   // The views to return to are those panels', not the overview's.
@@ -61,24 +62,23 @@ export function closeToOverview() {
 }
 
 /**
- * Give the focus to the back chevron of the panel left on top, else the route field's ×, else the search button.
+ * Give the focus to the back chevron of the view left on top, else the search button.
  * The wide overview shows none of them, and focusing its search field would open search, so there the focus stays put.
  */
 function focusLeftOnTop() {
-  const candidates = [document.querySelector("#sheet-body > section:not([hidden]) .panel-back"), document.getElementById("route-clear"), document.getElementById("search-open")];
+  const candidates = [document.querySelector("#sheet-body > section:not([hidden]) .panel-back"), document.getElementById("search-open")];
   candidates.find((c) => c?.checkVisibility())?.focus({ preventScroll: true });
 }
 
-/** Close search, else the top panel, as its back chevron does, else the route on view, else the list of detours; returns whether the close waits for popstate. */
+/** Close search, else the view on top, as its back chevron does; returns whether the close waits for popstate. */
 function closeTop() {
   if (!document.getElementById("search").hidden) return searchBack();
   if (state.detourId !== null) return detourBack();
   if (state.vehicleId !== null) return vehicleBack();
   if (state.stopId !== null) return stopBack();
   if (state.placeIds !== null) return placeBack();
-  if (state.focus !== null) openRoute(null);
-  else if (state.detourListOpen) return detourListBack();
-  return false;
+  if (state.focus !== null) return routeBack();
+  return state.detourListOpen && detourListBack();
 }
 
 /**
@@ -126,6 +126,8 @@ export function setUpNavigation() {
     }
     const key = routeParam(location.search);
     const id = directionParam(location.search);
+    // How many entries lead to the route in this one isn't known, so its chevron closes it in place.
+    state.routeSteps = 0;
     const stop = stopParam(location.search);
     const vehicle = vehicleParam(location.search);
     if (vehicle !== state.vehicleId) {
@@ -167,5 +169,7 @@ export function setUpNavigation() {
       state.detourPushed = false;
       showDetourPlaceView();
     }
+    // Its chevron names what is under it now that the rest is as the address says.
+    showFocusHead();
   });
 }

@@ -53,7 +53,7 @@
     inset: 0 0 0 var(--panel);
   }
 
-  /* Its top is the head, which holds search or the route on view; the body scrolls below it. */
+  /* Its top holds search's field; the body scrolls below it. */
   #sheet,
   #sheet.expanded,
   .sheet-peek #sheet {
@@ -76,25 +76,9 @@
   }
 
   #notice,
-  .has-route #notice,
-  #feed-age,
-  .has-route #feed-age {
+  #feed-age {
     top: max(12px, env(safe-area-inset-top));
     left: calc(var(--panel) + 12px);
-  }
-
-  /* The route on view hides the head's field, so the search button stands beside it as the way into search. */
-  .has-route #search-open {
-    display: block;
-    top: 12px;
-    right: auto;
-    left: calc(var(--panel) - 54px);
-  }
-
-  #route-field {
-    top: 12px;
-    right: auto;
-    width: calc(var(--panel) - 74px);
   }
 
   /* Open, in the panel's place; the map stays in view. */
@@ -112,8 +96,7 @@
   }
 
   #search[hidden] #search-back,
-  #search[hidden] #search-results,
-  .has-route #search[hidden] {
+  #search[hidden] #search-results {
     display: none;
   }
 
@@ -125,7 +108,7 @@
     padding-left: 12px;
   }
 
-  /* Plain, like the route field, until search opens. */
+  /* Plain until search opens. */
   #search[hidden] #search-field {
     box-shadow: var(--field-edge);
   }

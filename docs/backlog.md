@@ -64,8 +64,6 @@ Faults seen while building:
 
 Seen on the sheets, and not yet put to the user:
 
-- **A route's heading is a plate over the map,** where every other view's
-  is a sign at the head of the sheet (design.md, "A view's head").
 - **A stop named twice:** an open vehicle has the rider's stop
   pinned above a diagram that shows the same row.
 - **The 47's vehicles in both directions pile up** in one column at the

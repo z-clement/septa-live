@@ -11,7 +11,7 @@ import { loadArrivals, staysShown } from "./data.js";
 import { fitPanels } from "./map.js";
 import { loadNearbyRoutes, nearbyShownState, onNearbyList, refreshNearbyArrivals, showNearbyLive } from "./nearby.js";
 import { setTimesFailed } from "./notices.js";
-import { focusRoute, showFocusStar } from "./route.js";
+import { focusRoute, showFocusHead } from "./route.js";
 import { fileDetours, fileDirections, loadRouteFiles, onRouteFile } from "./routefiles.js";
 import { showPlaces } from "./search.js";
 import { state } from "./state.js";
@@ -135,7 +135,7 @@ function readSaved() {
 /** Draw every view that shows what is saved, and load what those on the opening sheet need. */
 export function showSaved() {
   showStopLive();
-  showFocusStar();
+  showFocusHead();
   showNearbyLive();
   showPlaces();
   showSavedLive();

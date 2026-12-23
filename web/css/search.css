@@ -1,6 +1,6 @@
 /* The search button and the search screen. */
 
-/* The search button: a plate of the route field's family, in the map's top-right corner. */
+/* The search button: a plate in the map's top-right corner. */
 #search-open {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));

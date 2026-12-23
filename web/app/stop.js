@@ -14,7 +14,7 @@ import { fitPanels, map, moveToFrame } from "./map.js";
 import { address } from "./navigation.js";
 import { setTimesFailed, timesFailedFor } from "./notices.js";
 import { dropPlace } from "./place.js";
-import { showDirection, showFocus } from "./route.js";
+import { showDirection, showFocus, showFocusHead } from "./route.js";
 import { fileDetours, fileDirections, loadRouteFiles } from "./routefiles.js";
 import { state } from "./state.js";
 import { needStops } from "./stops.js";
@@ -257,6 +257,8 @@ export function toggleStopNotice(key) {
 /** A panel row: the route's view in the row's direction, at the stop. */
 export function openStopRow(key, id) {
   const from = state.stopId;
+  openFromTop("route");
+  state.routeSteps = 1;
   state.stopId = null;
   state.stopPushed = false;
   const routeChanged = key !== state.focus;
@@ -265,6 +267,10 @@ export function openStopRow(key, id) {
   state.scrollTarget = from;
   history.pushState(null, "", address(withStop(withDirection(withRoute(dropPlace(location.search), key), id), null)));
   showStop();
-  if (routeChanged) showFocus();
-  else showDirection();
+  if (routeChanged) {
+    showFocus();
+  } else {
+    showFocusHead();
+    showDirection();
+  }
 }

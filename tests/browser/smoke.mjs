@@ -100,7 +100,7 @@ const CASES = {
   async "a route"(page) {
     await page.open("/");
     await pickRoute(page, "bus-56");
-    await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
+    await page.waitForText("#route-head .panel-name", "23rd-Venango to Torresdale-Cottman");
     await page.waitForText("#route-detours .detour-notice", /^Westbound detour via Harbison and Church/);
     await page.waitForFeatures(ROUTE_SOURCE);
     await page.click('#direction [data-direction="0"]');
@@ -141,11 +141,11 @@ const CASES = {
     const view = () => page.evaluate(() => [window.standInMap.getZoom(), window.standInMap.getCenter()]);
     const linked = [15.2, { lng: -75.0838, lat: 40.0085 }];
     await page.open("/?route=bus-56#15.2/40.0085/-75.0838");
-    await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
+    await page.waitForText("#route-head .panel-name", "23rd-Venango to Torresdale-Cottman");
     await page.settled();
     assert.deepEqual(await view(), linked);
     // Another route picked on that page is fitted.
-    await page.click("#route-clear");
+    await page.click("#route-head .panel-back");
     await pickRoute(page, "bus-23");
     await page.settled();
     assert.notDeepEqual(await view(), linked);
@@ -153,7 +153,7 @@ const CASES = {
     await page.open("/");
     const home = await view();
     await page.open("/?route=bus-56");
-    await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
+    await page.waitForText("#route-head .panel-name", "23rd-Venango to Torresdale-Cottman");
     await page.settled();
     assert.notDeepEqual(await view(), home);
   },
@@ -198,11 +198,11 @@ const CASES = {
     const before = await scrolled();
     assert.ok(before > 0);
     await page.click(`${row} .detour-row-route`);
-    await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
+    await page.waitForText("#route-head .panel-name", "23rd-Venango to Torresdale-Cottman");
     assert.deepEqual(await page.texts("#detour-list"), []);
     // The list's place is kept as the route is drawn, which a busy machine can put off past the next click.
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
-    await page.click("#route-clear");
+    await page.click("#route-head .panel-back");
     await page.waitForText(`${row} .detour-entry-message`, /^SEPTA/);
     assert.equal(await scrolled(), before);
     await page.click("#detour-list .panel-back");
@@ -232,13 +232,14 @@ const CASES = {
     await page.waitForText('[data-row="bus-56"] .detour-entry-title', "Eastbound detour");
     assert.deepEqual(await page.texts('[data-row="bus-56"] .detour-row-note'), []);
 
-    // A search pick replaces the list, so closing it shows the overview; Back returns to the list.
+    // A search pick replaces the list, so closing it shows the overview; its chevron and Back return to the list.
     await page.click("#search-open");
     await page.type("56");
     await page.click('#search-results [data-route="bus-56"]');
-    await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
+    await page.waitForText("#route-head .panel-name", "23rd-Venango to Torresdale-Cottman");
     assert.equal(await page.evaluate(() => location.search), "?route=bus-56");
-    await page.click("#route-clear");
+    assert.deepEqual(await page.texts("#route-head .panel-back"), ["Detours now"]);
+    await page.click("#route-head .panel-close");
     await page.waitForText("#detours-now .opener-title", "Detours now");
     await page.evaluate(() => history.go(-2));
     await page.waitForText("#detour-list .panel-name", "Detours now");
@@ -262,7 +263,7 @@ const CASES = {
     assert.notDeepEqual(await view(), before);
     // The badge opens the route in its place, and Back returns to it, then to the map as it was.
     await page.click("#detour-panel .detour-row-route");
-    await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
+    await page.waitForText("#route-head .panel-name", "23rd-Venango to Torresdale-Cottman");
     assert.deepEqual([await page.texts("#detour-panel"), await openMarks(), await page.evaluate(() => location.search)], [[], 0, "?route=bus-56"]);
     await page.evaluate(() => history.back());
     await page.waitForText("#detour-panel .panel-name", "Torresdale & Church");
@@ -350,7 +351,7 @@ const CASES = {
   async "the map's age, left out beside a view's own"(page) {
     const ages = async () => {
       await page.settled();
-      return [await page.texts("#feed-age"), await page.texts(":is(#stop-panel, #place-panel, #vehicle-panel) .panel-age, .stops-age")];
+      return [await page.texts("#feed-age"), await page.texts(":is(#stop-panel, #place-panel, #vehicle-panel, #route-panel) .panel-age")];
     };
     const UPDATED = /^Updated \d+ s ago$/;
     await page.open("/");
@@ -392,8 +393,10 @@ const CASES = {
       await page.click(`${panel} .panel-back`);
     }
     titles.push(await title());
-    await page.click("#route-clear");
+    backs.push(...(await page.texts("#route-head .panel-back")));
+    await page.click("#route-head .panel-back");
     titles.push(await title());
+    backs.push(...(await page.texts("#detour-list .panel-back")));
     await page.click("#detour-list .panel-back");
     titles.push(await title());
     assert.deepEqual(titles, [
@@ -406,7 +409,7 @@ const CASES = {
       "Curbside",
     ]);
     // Each one's back chevron names the view under it.
-    assert.deepEqual(backs, ["Route 56 to Torresdale-Cottman", "10th St & Cumberland St", "Erie Av & Broad St", "Route 56"]);
+    assert.deepEqual(backs, ["Route 56 to Torresdale-Cottman", "10th St & Cumberland St", "Erie Av & Broad St", "Route 56", "Detours now", "Overview"]);
     // A vehicle with no trip goes by its number.
     await page.open("/?vehicle=3640");
     assert.equal(await title(), "Vehicle 3640 · Curbside");
@@ -452,6 +455,21 @@ const CASES = {
     assert.deepEqual(await top(), [picked, "Erie Av & Broad St", "Back to Erie Av & Broad St"]);
     await back();
     assert.deepEqual(await top(), ["Erie Av & Broad St", "Overview", "Back to Overview"]);
+    // A route opened from a stop's row returns to the stop, past the directions picked since.
+    await page.click("#stop-panel .panel-row");
+    await page.waitForText("#direction .stop-time .time-value", TIME);
+    const route = ["23rd-Venango to Torresdale-Cottman", "Erie Av & Broad St", "Back to Erie Av & Broad St"];
+    assert.deepEqual(await top(), route);
+    await page.click('#direction [data-direction="0"]');
+    await page.click('#direction [data-direction="1"]');
+    assert.deepEqual(await top(), route);
+    await back();
+    assert.deepEqual(await top(), ["Erie Av & Broad St", "Overview", "Back to Overview"]);
+    // Opened again from elsewhere, it goes back there.
+    await page.click("#stop-panel .panel-close");
+    await page.click("#routes .opener");
+    await page.click('#routes [data-route="bus-56"]');
+    assert.deepEqual(await top(), [route[0], "Overview", "Back to Overview"]);
   },
 
   async "a detour, with what is under it the last to load"(page, server) {
@@ -626,13 +644,13 @@ const CASES = {
     release();
     await page.waitForText("#search-results .search-place", "Erie Av & Broad St 53 56");
     await page.click('#search-results .search-saved-routes [data-route="bus-56"]');
-    await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
+    await page.waitForText("#route-head .panel-name", "23rd-Venango to Torresdale-Cottman");
     assert.equal(await search(), "?route=bus-56");
   },
 
   async "a press held while a panel's age counts on"(page) {
     for (const [path, panel, pressed, opened] of [
-      ["/?stop=21260", "#stop-panel", ".row-title", "#route-name"],
+      ["/?stop=21260", "#stop-panel", ".row-title", "#route-head .panel-name"],
       ["/?place=21260", "#place-panel", ".list-sign", "#stop-panel .panel-name"],
     ]) {
       await page.open(path);
@@ -747,7 +765,7 @@ const CASES = {
   async "a stop and a route, saved on the device"(page, server) {
     const pressed = (star) => page.evaluate((star) => document.querySelector(star).getAttribute("aria-pressed"), star);
     const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem("saved")));
-    const [stopStar, routeStar] = ["#stop-panel .star-button", "#route-star"];
+    const [stopStar, routeStar] = ["#stop-panel .star-button", "#route-head .star-button"];
     // Until the stops are in, the address may name one that doesn't exist.
     const release = server.hold("/data/stops.geojson");
     await page.open("/?stop=21260");
@@ -760,13 +778,13 @@ const CASES = {
     assert.deepEqual([await pressed(stopStar), await stored()], ["true", { stops: [ERIE], routes: [] }]);
 
     await page.open("/?route=bus-56");
-    await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
+    await page.waitForText("#route-head .panel-name", "23rd-Venango to Torresdale-Cottman");
     assert.equal(await pressed(routeStar), "false");
     await page.click(routeStar);
     assert.deepEqual([await pressed(routeStar), await stored()], ["true", { stops: [ERIE], routes: [R56] }]);
-    await page.click("#route-clear");
+    await page.click("#route-head .panel-back");
     await pickRoute(page, "bus-53");
-    await page.waitForText("#route-name", "Emlen-Carpenter to Rich-Westmorland");
+    await page.waitForText("#route-head .panel-name", "Emlen-Carpenter to Rich-Westmorland");
     assert.equal(await pressed(routeStar), "false");
 
     // On another visit it is still saved, until its star is tapped again, here or in another tab.
@@ -826,11 +844,11 @@ const CASES = {
     assert.deepEqual(await titles(), []);
     await page.click("#stop-panel .panel-back");
     await page.click('#saved [data-route="bus-56"]');
-    await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
-    assert.deepEqual([await titles(), await mapHeight()], [[], 506]);
+    await page.waitForText("#route-head .panel-name", "23rd-Venango to Torresdale-Cottman");
+    assert.deepEqual([await titles(), await mapHeight()], [[], 422]);
     // Its star takes it off the sheet.
-    await page.click("#route-star");
-    await page.click("#route-clear");
+    await page.click("#route-head .star-button");
+    await page.click("#route-head .panel-back");
     await page.waitForText("#saved .list-sign-name", "Erie Av & Broad St");
     // With less to show it rests lower, at the height of what it holds.
     const leftToScroll = await page.evaluate(async () => {
@@ -847,9 +865,11 @@ const CASES = {
 
   async "a browser that refuses storage"(page) {
     await page.open("/?route=bus-56&stop=21260", { storage: false });
+    // No star offers what the page can't keep, on the stop or on the route under it.
     await page.waitForText("#stop-panel .row-next .time-value", TIME);
-    await page.waitForText("#route-name", "23rd-Venango to Torresdale-Cottman");
-    // No star offers what the page can't keep.
+    assert.deepEqual(await page.texts(".star-button"), []);
+    await page.click("#stop-panel .panel-back");
+    await page.waitForText("#route-head .panel-name", "23rd-Venango to Torresdale-Cottman");
     assert.deepEqual(await page.texts(".star-button"), []);
   },
 
@@ -964,8 +984,10 @@ const CASES = {
     await page.open("/");
     await pickRoute(page, "bus-56");
     await page.waitForText("#notice", "This route's line is unavailable right now.");
+    // The sheet takes half the screen before it has the stops, so the map isn't fitted to the route twice.
+    assert.equal(await page.evaluate(() => document.getElementById("map").clientHeight), 422);
     server.restore("/data/routes/bus-56.json");
-    await page.click("#route-clear");
+    await page.click("#route-head .panel-back");
     // The rider has asked, so it isn't kept waiting.
     await page.click('#routes [data-route="bus-56"]');
     await page.waitForText("#route-detours .detour-notice", /^Westbound detour/);
@@ -1011,7 +1033,7 @@ const CASES = {
     for (const [path, start, file, loaded] of [
       ["/?stop=21260", null, "/data/stops.geojson", ["#stop-panel .panel-name", "Erie Av & Broad St"]],
       ["/?place=21260", null, "/data/stops.geojson", ["#place-panel .panel-name", "Erie Av & Broad St"]],
-      ["/?route=bus-56", null, "/data/routes.json", ["#route-name", "23rd-Venango to Torresdale-Cottman"]],
+      ["/?route=bus-56", null, "/data/routes.json", ["#route-head .panel-name", "23rd-Venango to Torresdale-Cottman"]],
       ["/", nearYou, "/data/stops.geojson", ["#nearby .nearby-line .time-value", TIME]],
     ]) {
       server.fail(file);

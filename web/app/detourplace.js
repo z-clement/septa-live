@@ -144,6 +144,8 @@ export function detourBack() {
 /** A route's badge in the panel: its view, in place of the panel and what was under it. */
 export function openDetourRoute(key) {
   const [hadVehicle, hadStop] = [state.vehicleId !== null, state.stopId !== null];
+  openFromTop("route");
+  state.routeSteps = 1;
   const search = dropPlace(dropDetour(location.search));
   state.vehicleId = null;
   state.vehiclePushed = false;

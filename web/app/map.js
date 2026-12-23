@@ -68,15 +68,12 @@ export function createMap() {
 
 export const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-/** Room for fitting a route, clear of the route's field where it lies over the map (on a phone) and of the attribution. */
+/** Room for fitting a route, clear of the attribution. */
 export function fitPadding() {
-  const field = document.getElementById("route-field").getBoundingClientRect();
-  const box = map.getContainer().getBoundingClientRect();
-  const overMap = field.height > 0 && field.right > box.left && field.bottom > box.top;
   // The attribution alone: the buttons stacked above it cover only the map's right edge.
   const credit = map.getContainer().querySelector(".maplibregl-ctrl-attrib")?.getBoundingClientRect().height ?? 0;
   return {
-    top: overMap ? field.bottom - box.top + FIT_PADDING / 2 : FIT_PADDING,
+    top: FIT_PADDING,
     right: FIT_PADDING,
     bottom: credit + FIT_PADDING / 2,
     left: FIT_PADDING,
@@ -136,14 +133,15 @@ export function moveToFrame(frame, margin = 0, motion = {}) {
   map.fitBounds(frame.bounds, { padding, maxZoom: frame.maxZoom - out, ...motion });
 }
 
-/** Fit the sheet to the panel on top, once it holds its rows or a note, or to the overview when it shows what is saved, and give the map the rest. */
+/** Fit the sheet to the view on top (a panel once it holds its rows or a note), or to the overview when it shows what is saved, and give the map the rest. */
 export function fitPanels() {
   const saved = state.saved !== null && state.saved.stops.length + state.saved.routes.length > 0;
   const id = state.detourId !== null ? (state.detourFits ? "detour-panel" : null)
     : state.vehicleId !== null ? (state.vehicleFits ? "vehicle-panel" : null)
     : state.stopId !== null ? (state.stopFits ? "stop-panel" : null)
     : state.placeIds !== null ? (state.placeFits ? "place-panel" : null)
-    : state.focus === null && !state.detourListOpen && saved ? "overview" : null;
+    : state.focus !== null ? "route-panel"
+    : !state.detourListOpen && saved ? "overview" : null;
   if (!fitSheet(id)) return;
   map.resize();
   clearOfSheet();

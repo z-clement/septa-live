@@ -48,6 +48,12 @@ export const state = {
   routeNoticesOpen: new Set(),
   /** The Worker's last trips for the route on view (`{key, received, feed_timestamp, trips}`); null until they come, or once they are cleared as old (staysShown). */
   routeTrips: null,
+  /**
+   * How many history entries to go back to leave the route on view for where
+   * it was opened: one for the route and one for each direction picked since.
+   * 0 when this page doesn't know, so its chevron closes it in place.
+   */
+  routeSteps: 0,
   /** A stop to scroll the diagram to, once its direction is listed: the stop a panel row was opened from. */
   scrollTarget: null,
 

@@ -10,8 +10,8 @@ import { listedOnce, routeBadge } from "../lib/routes.js";
 import { isSaved } from "../lib/saved.js";
 import { NO_LIVE_DATA, routeNote } from "../lib/stop.js";
 import { ageLabel, nextTimes, stopLabel } from "../lib/times.js";
-import { scrollToStop, showDetours, showDiagramVehicles, showDirections, showRouteDetours, showStopTimes } from "../ui/route.js";
-import { showRoute, showRouteStar } from "../ui/routes.js";
+import { scrollToStop, showDetours, showDiagramVehicles, showDirections, showRoute, showRouteDetours, showStopTimes } from "../ui/route.js";
+import { backName, openFromTop } from "../ui/title.js";
 import { loadRouteTrips, staysShown } from "./data.js";
 import { showLive } from "./live.js";
 import { fitPadding, fitPanels, map, theme } from "./map.js";
@@ -31,7 +31,7 @@ export function focusRoute() {
 }
 
 /**
- * Show the route named in the address, or the overview: the route's field,
+ * Show the route named in the address, or the overview: the route's head,
  * its lines and directions once loaded, and the map fitted to it.
  *
  * @param fit false to leave the map where it is.
@@ -42,8 +42,7 @@ export function showFocus(fit = true) {
   setTimesFailed("route", false);
   takeFocusFile();
   const route = focusRoute();
-  showRoute(route === null ? null : { ...route.badge, name: route.entry.long_name ?? null, note: routeNote(route.entry.key, route.badge.faded) });
-  showFocusStar();
+  showFocusHead();
   showDirection();
   // Before the map is fitted to the route: the overview may have had the sheet higher.
   fitPanels();
@@ -58,9 +57,20 @@ export function showFocus(fit = true) {
   loadFocusFile();
 }
 
-/** Show whether the route on view is saved, on its star. */
-export function showFocusStar() {
-  showRouteStar(isSaved(state.saved, "routes", state.focus));
+/** The route on view's head: its sign, whether it is saved, and where its chevron goes. */
+export function showFocusHead() {
+  const route = focusRoute();
+  showRoute(
+    route === null
+      ? null
+      : {
+          ...route.badge,
+          back: backName("route", state.routeSteps > 0),
+          saved: isSaved(state.saved, "routes", state.focus),
+          name: route.entry.long_name ?? null,
+          note: routeNote(route.entry.key, route.badge.faded),
+        },
+  );
 }
 
 /** The key of the route on view when it has a line, and so a file; else null. */
@@ -226,21 +236,37 @@ export function showVehiclesOnDiagram() {
   showDiagramVehicles(placed, spans);
 }
 
-/** Put the route `key` (or null, for the overview) in the address, and show it. */
+/** Put the route `key` in the address, and show it. */
 export function openRoute(key) {
   if (key === state.focus) return;
+  openFromTop("route");
   state.focus = key;
   state.direction = null;
-  // The entry before the list of detours is now the closed route's, so the list's chevron closes it in place.
-  if (key === null) state.detourListPushed = false;
-  history.pushState(null, "", address(withRoute(key === null ? location.search : dropPlace(location.search), key)));
+  state.routeSteps = 1;
+  history.pushState(null, "", address(withRoute(dropPlace(location.search), key)));
   showFocus();
+}
+
+/** The route's back chevron: back to where it was opened, past the directions picked since, or, when it was opened from a link, close it in place. Returns whether it went back in history. */
+export function routeBack() {
+  if (state.routeSteps > 0) {
+    history.go(-state.routeSteps);
+    return true;
+  }
+  state.focus = null;
+  state.direction = null;
+  // The entry before the list of detours is now the closed route's, so the list's chevron closes it in place.
+  state.detourListPushed = false;
+  history.replaceState(null, "", address(withRoute(location.search, null)));
+  showFocus();
+  return false;
 }
 
 /** Put the direction `id` in the address, list its stops, and draw the other direction paler. */
 export function openDirection(id) {
   if (id === state.direction) return;
   state.direction = id;
+  if (state.routeSteps > 0) state.routeSteps += 1;
   history.pushState(null, "", address(withDirection(location.search, id)));
   showDirection();
   redraw();

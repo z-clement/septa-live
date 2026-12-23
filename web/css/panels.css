@@ -1,36 +1,24 @@
 /* The panels that take the sheet (stop, place, vehicle, detour), and the head every view has. */
 
-/* The stop panel takes the sheet; the route's view waits under it. */
-#stop-panel[hidden],
-.has-stop :is(#direction, #route-note, #route-detours) {
+/* Each view takes the sheet from those it can be opened over, which wait under it: a detour's mark any, a vehicle all but that, and so on down to a route. */
+:is(#route-panel, #place-panel, #stop-panel, #vehicle-panel, #detour-panel)[hidden],
+.has-place #route-panel,
+.has-stop :is(#route-panel, #place-panel),
+.has-vehicle :is(#route-panel, #place-panel, #stop-panel),
+.has-detour :is(#route-panel, #place-panel, #stop-panel, #vehicle-panel) {
   display: none;
 }
 
-/* A place takes the sheet as a stop does, and waits under a stop or vehicle opened from it. */
-#place-panel[hidden],
-.has-place :is(#direction, #route-note, #route-detours),
-.has-stop #place-panel,
-.has-vehicle #place-panel {
-  display: none;
+/* The route's head is stuck to the top of the whole view, not of its own box. */
+#route-head {
+  display: contents;
 }
 
 .place-stop {
   margin-top: 14px;
 }
 
-/* The vehicle panel takes the sheet in turn, over a stop panel it was opened from. */
-#vehicle-panel[hidden],
-.has-vehicle :is(#stop-panel, #direction, #route-note, #route-detours) {
-  display: none;
-}
-
-/* A detour's mark opens its panel over whatever is open. */
-#detour-panel[hidden],
-.has-detour :is(#stop-panel, #place-panel, #vehicle-panel, #direction, #route-note, #route-detours) {
-  display: none;
-}
-
-:is(#stop-panel, #place-panel, #vehicle-panel, #detour-list, #detour-panel) button {
+:is(#route-head, #stop-panel, #place-panel, #vehicle-panel, #detour-list, #detour-panel) button {
   padding: 0;
   border: 0;
   background: none;
@@ -51,7 +39,7 @@
 }
 
 /* A row brought into view stops clear of the head. */
-#sheet-body:has(> :not([hidden]) > .panel-head) {
+#sheet-body:has(> :not([hidden]) .panel-head) {
   scroll-padding-top: 96px;
 }
 
@@ -178,6 +166,26 @@
   font-size: 19px;
   font-weight: 700;
   line-height: 1.2;
+}
+
+/* A route's number, with no box of its own: the sign is its badge. */
+.route-mark {
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.route-mark.long {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 2px 0 10px;
+  font-size: 16px;
+}
+
+/* SEPTA's names for its routes are long, and end in what tells them apart. */
+.route-sign:has(.route-mark) .panel-name {
+  font-size: 17px;
 }
 
 /* Words in place of a name. */

@@ -1,12 +1,10 @@
-// The routes list in the sheet, and the field holding the route on view
-// (docs/design.md, "The network overview", "A route's view").
+// The routes list in the sheet, and a route's badge (docs/design.md, "The
+// network overview").
 
 import { sinksInDark } from "../lib/routes.js";
 import { element, focusWithin, refocus } from "./dom.js";
 import { openerRow } from "./opener.js";
 import { WIDE } from "./sheet.js";
-import { setStar, starButton } from "./star.js";
-import { nameView } from "./title.js";
 
 /** Whether the rider has unfolded the routes list (true) or folded it (false); null until then, while the screen decides. */
 let unfolded = null;
@@ -112,38 +110,11 @@ export function showRoutes(groups) {
 }
 
 /**
- * Show the route on view in the field, or hide the field for the overview.
- *
- * @param route a `routeBadge` with `name` (its long name, or null) and
- *   `note` (why something the rider would look for is missing, or null),
- *   or null.
- */
-export function showRoute(route) {
-  nameView("route", route !== null, route === null ? null : `Route ${route.label}`);
-  document.body.classList.toggle("has-route", route !== null);
-  document.getElementById("route-field").hidden = route === null;
-  const note = document.getElementById("route-note");
-  note.hidden = route?.note == null;
-  note.textContent = route?.note ?? "";
-  if (route === null) return;
-  // The field's badge names the route; fading it would say the name is uncertain.
-  paintBadge(document.getElementById("route-badge"), { ...route, faded: false });
-  const name = document.getElementById("route-name");
-  name.textContent = route.name ?? "";
-  name.hidden = route.name === null;
-}
-
-/** Show whether the route on view is saved, on the field's star (setStar()'s `saved`). */
-export const showRouteStar = (saved) => setStar(document.getElementById("route-star"), saved);
-
-/**
- * Make the routes list fold, a badge open its route, and the field's buttons save it and clear it.
+ * Make the routes list fold, and a badge open its route.
  *
  * @param onPick called with a route's key when its badge is picked.
- * @param onSave called when the star of the route on view is picked.
- * @param onClear called when the route on view is cleared.
  */
-export function setUpRoutes({ onPick, onSave, onClear }) {
+export function setUpRoutes({ onPick }) {
   const section = document.getElementById("routes");
   section.addEventListener("click", (e) => {
     const badge = e.target.closest(".badge");
@@ -155,10 +126,4 @@ export function setUpRoutes({ onPick, onSave, onClear }) {
     if (unfolded) section.scrollIntoView({ block: "nearest", behavior: "smooth" });
   });
   matchMedia(WIDE).addEventListener("change", foldRoutes);
-  const star = starButton("Save this route", null);
-  star.id = "route-star";
-  star.addEventListener("click", onSave);
-  const clear = document.getElementById("route-clear");
-  clear.before(star);
-  clear.addEventListener("click", onClear);
 }
