@@ -87,6 +87,7 @@ export function pickResult({ route = null, stop = null, place = null }) {
   state.stopPushed = stop !== null && fromSearch;
   state.focus = route;
   state.direction = null;
+  state.cameFrom = null;
   state.routeSteps = route !== null && fromSearch ? 1 : 0;
   state.placeIds = place;
   state.placePushed = place !== null && fromSearch;

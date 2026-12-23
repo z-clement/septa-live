@@ -507,8 +507,9 @@ starts at that place and every stop closed there, by route.
   with its name and its next time in this direction. In dark mode a colour
   that would sink into the sheet gives a line in the ink. Tapping a stop
   opens its own panel. The stop the rider came from is on a tinted plate
-  with its key. The diagram opens at that stop, else at the stop nearest
-  the rider, else at the first stop.
+  with its key, whose place a vehicle standing there takes. The diagram
+  opens at that stop, else at the stop nearest the rider, else at the
+  first stop.
 - **A stop's time** is "Now" when a vehicle is at the stop, rather than
   the next vehicle's time: the feed says it is stopped at that stop and
   its position, under 2 minutes old, is within 50 m of it (the feed

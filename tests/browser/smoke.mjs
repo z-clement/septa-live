@@ -476,6 +476,56 @@ const CASES = {
     assert.deepEqual(await top(), [route[0], "Overview", "Back to Overview"]);
   },
 
+  async "the stop a route was opened from, on its diagram"(page) {
+    const marked = () => page.evaluate(() => [...document.querySelectorAll("#direction .stop.rider:has(.panel-key)")].map((row) => row.dataset.stop));
+    const fromStop = async () => {
+      const row = '#stop-panel [data-route="bus-56"][data-direction="1"]';
+      await page.waitForText(`${row} .time-value`, TIME);
+      await page.click(row);
+      await page.waitForText("#direction .stop-time .time-value", TIME);
+    };
+    await page.open("/?stop=21260");
+    await fromStop();
+    assert.deepEqual(await marked(), ["21260"]);
+    const inView = await page.evaluate(() => {
+      const [row, sheet] = ["#direction .stop.rider", "#sheet-body"].map((selector) => document.querySelector(selector).getBoundingClientRect());
+      return row.top >= sheet.top && row.bottom <= sheet.bottom;
+    });
+    assert.equal(inView, true);
+    // The other direction doesn't stop there; back in the first, it is marked again.
+    await page.click('#direction [data-direction="0"]');
+    assert.deepEqual(await marked(), []);
+    await page.click('#direction [data-direction="1"]');
+    assert.deepEqual(await marked(), ["21260"]);
+    // From another of its stops, that one.
+    await page.click('#direction .stop[data-stop="16489"] .stop-name');
+    await fromStop();
+    assert.deepEqual(await marked(), ["16489"]);
+    // Picked in search or the routes list, it has none.
+    await page.click("#search-open");
+    await page.type("56");
+    await page.click('#search-results [data-route="bus-56"]');
+    await page.click('#direction [data-direction="1"]');
+    assert.deepEqual([(await page.texts("#direction .stop-name")).length > 0, await marked()], [true, []]);
+    await page.open("/?stop=21260");
+    await fromStop();
+    await page.click("#route-head .panel-close");
+    await page.click("#routes .opener");
+    await page.click('#routes [data-route="bus-56"]');
+    await page.click('#direction [data-direction="1"]');
+    assert.deepEqual([(await page.texts("#direction .stop-name")).length > 0, await marked()], [true, []]);
+    // A vehicle standing there isn't hidden by the key.
+    await page.open("/?stop=18198");
+    await fromStop();
+    await page.settled();
+    const onTop = await page.evaluate(() => {
+      const vehicle = document.querySelector("#direction .stop.rider .diagram-vehicle");
+      const { x, y, width, height } = vehicle.getBoundingClientRect();
+      return [vehicle.closest(".stop").dataset.stop, document.querySelector("#direction .stop.rider .panel-key").checkVisibility(), vehicle.contains(document.elementFromPoint(x + width / 2, y + height / 2))];
+    });
+    assert.deepEqual(onTop, ["18198", false, true]);
+  },
+
   async "a detour, with what is under it the last to load"(page, server) {
     const centre = () => page.evaluate(() => window.standInMap.getCenter());
     for (const [path, last] of [

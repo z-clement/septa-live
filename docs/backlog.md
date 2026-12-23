@@ -33,9 +33,9 @@ The agreed faults are fixed: one head for every view, two edges in every
 list, tinted plates only on real signs, the credits on one line. What is
 left:
 
-- **The stop the rider came from isn't marked** on a route's diagram,
-  which opens at it; [design.md](design.md) gives it a tinted plate with
-  its key.
+- **A route opened from anywhere but a stop's row lists its stops from the
+  first,** though [design.md](design.md) opens the diagram at the stop
+  nearest the rider once there is a location.
 
 Seen, and left as they are unless riders trip on them:
 

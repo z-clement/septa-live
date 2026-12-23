@@ -5,7 +5,7 @@
 import { paintCanvas } from "./draw.js";
 import { detourNotice } from "./detour.js";
 import { directionLabel, element, focusWithin, refocus, setText } from "./dom.js";
-import { panelHead } from "./panel.js";
+import { panelHead, stopKey } from "./panel.js";
 import { paintRoute } from "./routes.js";
 import { starButton } from "./star.js";
 import { nameView } from "./title.js";
@@ -105,15 +105,20 @@ function directionSwitch(directions, onView) {
   return plates;
 }
 
-/** The direction's stops down a line, or why there are none to show. */
-function stopDiagram(stops) {
+/** The direction's stops down a line, the first listing of the stop `from` with its key, or why there are none to show. */
+function stopDiagram(stops, from) {
   if (stops === null) return element("p", "direction-empty", "This direction's stops are unavailable right now.");
   if (stops.length === 0) return element("p", "direction-empty", "No stops listed for this direction.");
   const list = element("ol", "stops");
   list.setAttribute("aria-label", "Stops");
-  for (const stop of stops) {
+  const riderAt = stops.findIndex((stop) => stop.stop_id === from);
+  for (const [i, stop] of stops.entries()) {
     const row = element("li", stop.name === null ? "stop unnamed" : "stop");
     row.dataset.stop = stop.stop_id;
+    if (i === riderAt) {
+      row.classList.add("rider");
+      row.append(stopKey());
+    }
     const name = element("button", "stop-name", stop.name ?? "Unnamed stop");
     name.type = "button";
     row.append(name, element("span", "stop-time"));
@@ -265,21 +270,22 @@ export function scrollToStop(id) {
  * Show the route's directions under its head: the switch and the stops of
  * the one on view, else the directions to pick from; or hide them.
  *
- * @param view `{directions, onView, color}`: routeDirections()'s, the one
- *   directionOnView() gives (null to pick), and the route's colour (null
- *   when it can't be read); or null to hide them.
+ * @param view `{directions, onView, color, from}`: routeDirections()'s, the one
+ *   directionOnView() gives (null to pick), the route's colour (null when it
+ *   can't be read), and the `stop_id` the rider came from (null for none);
+ *   or null to hide them.
  */
 export function showDirections(view) {
   const section = document.getElementById("direction");
   section.replaceChildren();
   section.hidden = view === null;
   if (view === null) return;
-  const { directions, onView, color } = view;
+  const { directions, onView, color, from } = view;
   paintRoute(section, color);
   if (onView === null) {
     section.append(...pickList(directions));
   } else {
-    section.append(directionSwitch(directions, onView), stopDiagram(onView.stops));
+    section.append(directionSwitch(directions, onView), stopDiagram(onView.stops, from));
   }
   // A new list opens at its head, not where the last one was scrolled to; under an open panel, the scroll is the panel's.
   if (section.checkVisibility()) document.getElementById("sheet-body").scrollTop = 0;

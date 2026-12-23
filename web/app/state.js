@@ -54,7 +54,9 @@ export const state = {
    * 0 when this page doesn't know, so its chevron closes it in place.
    */
   routeSteps: 0,
-  /** A stop to scroll the diagram to, once its direction is listed: the stop a panel row was opened from. */
+  /** The stop the rider came from, and the route its row opened (`{key, stopId}`), so that route's diagram marks it; null when the route on view was opened otherwise. */
+  cameFrom: null,
+  /** A stop to scroll the diagram to, once its direction is listed: the stop the rider came from, or one a detour bypasses. */
   scrollTarget: null,
 
   // The stop panel.

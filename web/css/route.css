@@ -143,6 +143,31 @@
   color: var(--secondary);
 }
 
+/* The rider's stop: on a tinted plate, with its key in the square's place. */
+.stop.rider {
+  padding-right: 10px;
+  border-radius: 6px;
+  background: var(--tint);
+  font-weight: 700;
+}
+
+.stop.rider::after {
+  display: none;
+}
+
+.stop.rider .panel-key {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: var(--line-at);
+  translate: -50% -50%;
+}
+
+/* A vehicle standing there takes the key's place, as it would the square's. */
+.stop.rider:has(> .at-middle:not(.on-branch)) .panel-key {
+  display: none;
+}
+
 /*
  * A detour on the diagram: the stretch it skips faded and dashed with its
  * stops hollow, as on the map, and a magenta branch beside it.

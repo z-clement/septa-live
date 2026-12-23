@@ -39,6 +39,7 @@ export function focusRoute() {
 export function showFocus(fit = true) {
   state.routeTrips = null;
   state.routeNoticesOpen = new Set();
+  if (state.cameFrom?.key !== state.focus) state.cameFrom = null;
   setTimesFailed("route", false);
   takeFocusFile();
   const route = focusRoute();
@@ -159,7 +160,7 @@ export function showDirection() {
     history.replaceState(null, "", address(withDirection(location.search, null)));
   }
   const onView = directionOnView(state.directions, state.direction);
-  showDirections({ directions: state.directions, onView, color: route.badge.color });
+  showDirections({ directions: state.directions, onView, color: route.badge.color, from: state.cameFrom?.stopId ?? null });
   showDiagramDetours();
   showTimes();
   if (state.scrollTarget !== null && onView !== null) {

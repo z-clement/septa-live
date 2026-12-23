@@ -264,6 +264,7 @@ export function openStopRow(key, id) {
   const routeChanged = key !== state.focus;
   state.focus = key;
   state.direction = id;
+  state.cameFrom = { key, stopId: from };
   state.scrollTarget = from;
   history.pushState(null, "", address(withStop(withDirection(withRoute(dropPlace(location.search), key), id), null)));
   showStop();

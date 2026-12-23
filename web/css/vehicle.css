@@ -125,19 +125,15 @@
 }
 
 /*
- * The rider's stop on its tinted plate with its key; the stops after it fade.
- * It stays in view: at the sheet's foot (over the 20 px that end the list)
- * until its place is reached, and under the head once it is passed.
+ * The rider's stop stays in view: at the sheet's foot (over the 20 px that
+ * end the list) until its place is reached, and under the head once it is
+ * passed. The stops after it fade.
  */
 .trip-stops .stop.rider {
   position: sticky;
   z-index: 1;
   top: calc(var(--head) - var(--body-top));
   bottom: -20px;
-  padding-right: 10px;
-  border-radius: 6px;
-  background: var(--tint);
-  font-weight: 700;
 }
 
 /* Away from its place: a gap in the line, since other stops lie between. */
@@ -147,18 +143,6 @@
 
 .trip-stops .stop.rider.apart::before {
   display: none;
-}
-
-.trip-stops .stop.rider::after {
-  display: none;
-}
-
-.trip-stops .stop.rider .panel-key {
-  position: absolute;
-  z-index: 1;
-  top: 50%;
-  left: var(--line-at);
-  translate: -50% -50%;
 }
 
 .trip-stops .stop.after .stop-name,
