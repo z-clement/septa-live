@@ -49,9 +49,9 @@ The page is `web/` as it is: static files, no build step. A push to
 `main` runs the tests and the browser test
 (`.github/workflows/tests.yml`) and, when both pass, publishes `web/` to
 GitHub Pages (`.github/workflows/pages.yml`). A pull request runs the
-same two and publishes nothing. If the browser test fails for a reason
-that isn't the page's, **Re-run failed jobs** on the run's page tries it
-again.
+same two and publishes nothing. If the browser test or the deploy fails
+for a reason that isn't the page's, **Re-run failed jobs** on the run's
+page tries it again.
 
 ### Setting up Pages (once)
 
