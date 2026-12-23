@@ -4,7 +4,7 @@
 import { element, focusWithin, refocus, svg } from "./dom.js";
 import { rowTimes } from "./panel.js";
 import { plateButton } from "./plate.js";
-import { columnBadge } from "./routes.js";
+import { columnBadge, paintRoute } from "./routes.js";
 
 /** What the Near you section says in place of its routes, by state. */
 const NEARBY_NOTES = {
@@ -78,7 +78,7 @@ function nearbyDirection({ name, destination, compass, stop_id, stop_name, dista
 function nearbyRoute({ key, badge, long_name, state, lines }, open) {
   const item = element("li", open ? "nearby-route open" : "nearby-route");
   item.dataset.route = key;
-  if (badge.color !== null) item.style.setProperty("--route", badge.color);
+  paintRoute(item, badge.color);
   // The whole item opens it to a tap; the badge is the control a keyboard or screen reader finds.
   const toggle = element("button", "nearby-toggle");
   toggle.type = "button";

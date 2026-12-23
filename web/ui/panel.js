@@ -2,7 +2,7 @@
 // head, a stop's key, a row's times, and a route's row at a stop
 // (docs/design.md, "The stop panel").
 
-import { paintBadge } from "./routes.js";
+import { paintBadge, paintRoute } from "./routes.js";
 import { element, svg } from "./dom.js";
 
 /** The × at the right of a panel's head: back to the overview, however deep the panels go. */
@@ -102,7 +102,7 @@ export function panelRow({ row, display }, detourLines) {
   const item = element("li", "panel-row");
   item.dataset.route = row.key;
   item.dataset.direction = row.direction_id === null ? "" : String(row.direction_id);
-  if (row.badge.color !== null) item.style.setProperty("--route", row.badge.color);
+  paintRoute(item, row.badge.color);
   const badge = element("span");
   paintBadge(badge, { ...row.badge, faded: false });
   const open = element("button", "row-open");

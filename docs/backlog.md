@@ -52,9 +52,6 @@ with the questions below and a rough sketch** (the last board is
    - Vehicles at a diagram's first stop hide the start of its name (route
      47 southbound at 5th-Godfrey Loop in the fixtures).
    - Near you's plates and vehicles overlap at Erie & Broad.
-- **A black route's live dot in dark mode** (53, 16) looks hollow, which
-   elsewhere means old data. It is `.time-dot` (`web/css/stop.css`): the
-   route's colour inside a 1 px `--badge-edge` ring.
 - **A page title for each view,** a meta description and link preview
    tags (`web/index.html` has only "Curbside"). The page is one static
    file, so a preview reads the same for every link.

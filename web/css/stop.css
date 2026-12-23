@@ -316,7 +316,13 @@
   margin-right: 4px;
   border-radius: 50%;
   background: var(--route, var(--no-trip));
-  box-shadow: 0 0 0 1px var(--badge-edge);
+}
+
+/* An edge around a near-black dot would read as hollow, which means old data. */
+@media (prefers-color-scheme: dark) {
+  .time-dot {
+    background: var(--dark-dot, var(--no-trip));
+  }
 }
 
 .later-time {

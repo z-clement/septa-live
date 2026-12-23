@@ -604,7 +604,10 @@ starts at that place and every stop closed there, by route.
   to three in all. No time these rules allow is left out between two
   shown, and a trip the feed lists hours early doesn't make a row long.
 - **A time whose vehicle is on the map has a dot** in the route's
-  colour: tapping it follows that vehicle. A time whose vehicle has no
+  colour: tapping it follows that vehicle. In dark mode a colour that
+  would sink into the sheet (SEPTA's near-black, most routes') gives a
+  dot in the ink, with no edge: an edged one reads as hollow, which
+  means old data. A time whose vehicle has no
   position, or that is scheduled, has no dot, and tapping it does
   nothing. Tapping a row opens
   the route's view at this stop, in the row's direction.

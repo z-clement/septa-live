@@ -3,7 +3,7 @@
 
 import { element, focusWithin, refocus } from "./dom.js";
 import { plateButton } from "./plate.js";
-import { badgeButton, paintBadge } from "./routes.js";
+import { badgeButton, paintBadge, paintRoute } from "./routes.js";
 import { starIcon } from "./star.js";
 
 const GONE = "No longer in SEPTA's data";
@@ -31,7 +31,7 @@ function savedChip({ badges, time, reason, detour }) {
     chip.append(diamond);
   }
   if (time !== null) {
-    if (badges[0].color !== null) chip.style.setProperty("--route", badges[0].color);
+    paintRoute(chip, badges[0].color);
     if (time.dot) {
       const dot = element("span", "time-dot");
       dot.setAttribute("aria-hidden", "true");

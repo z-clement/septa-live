@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { listedOnce, routeBadge, routeGroups } from "../../web/lib/routes.js";
+import { listedOnce, routeBadge, routeGroups, sinksInDark } from "../../web/lib/routes.js";
 
 const ROUTES = JSON.parse(
   readFileSync(new URL("../fixtures/detours-routes/20261214T034112Z.json", import.meta.url), "utf8"),
@@ -52,6 +52,12 @@ test("the real routes group by mode, in number order, with Regional Rail left of
     groups.flatMap((g) => g.routes).filter((r) => r.faded).map((r) => r.label),
     ["D1 Bus", "D2 Bus", "MANN", "NOR Bus", "T Bus", "WTR Bus"],
   );
+});
+
+test("of SEPTA's route colours, only its near-black and the Boulevard's navy sink into dark mode's sheet", () => {
+  const colors = [...new Set(ROUTES.map((r) => r.color))].sort();
+  assert.deepEqual(colors, ["#003E53", "#0097D6", "#00A239", "#1A1818", "#4F758B", "#5A960A", "#5F249F", "#DC2E6B", "#ECAF3B", "#EF3340", "#F26100", "#FFD700"]);
+  assert.deepEqual(colors.filter(sinksInDark), ["#003E53", "#1A1818"]);
 });
 
 test("only a route that says it has no shapes is faded", () => {

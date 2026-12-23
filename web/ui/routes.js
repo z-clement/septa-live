@@ -1,6 +1,7 @@
 // The routes list in the sheet, and the field holding the route on view
 // (docs/design.md, "The network overview", "A route's view").
 
+import { sinksInDark } from "../lib/routes.js";
 import { element, focusWithin, refocus } from "./dom.js";
 import { plateButton } from "./plate.js";
 import { WIDE } from "./sheet.js";
@@ -8,6 +9,18 @@ import { setStar, starButton } from "./star.js";
 
 /** Whether the rider has unfolded the routes list (true) or folded it (false); null until then, while the screen decides. */
 let unfolded = null;
+
+/**
+ * Give `node` its route's colour, for the live dots in it. In dark mode a
+ * colour that would sink into the sheet gives a dot in the ink instead.
+ *
+ * @param color a routeBadge()'s; null leaves the stylesheet's grey.
+ */
+export function paintRoute(node, color) {
+  if (color === null) return;
+  node.style.setProperty("--route", color);
+  node.style.setProperty("--dark-dot", sinksInDark(color) ? "var(--ink)" : color);
+}
 
 /** A badge's look: the route's colours, or the stylesheet's neutral grey when they can't be read. */
 export function paintBadge(element, { label, color, text_color, faded }) {
