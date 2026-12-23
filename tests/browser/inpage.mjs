@@ -39,8 +39,19 @@ export function installClock(start) {
       loading++;
       return method.apply(this, args).finally(() => loading--);
     };
-  window.fetch = counted(window.fetch).bind(window);
+  const answered = counted(window.fetch).bind(window);
+  /** The paths whose requests get no answer; one isn't counted as loading, since only the page can end it. */
+  const hung = new Set();
+  window.fetch = (url, options) =>
+    hung.has(new URL(url, location).pathname)
+      ? new Promise((_, reject) => options?.signal?.addEventListener("abort", () => reject(options.signal.reason)))
+      : answered(url, options);
   Response.prototype.json = counted(Response.prototype.json);
+  AbortSignal.timeout = (ms) => {
+    const controller = new AbortController();
+    add(() => controller.abort(new DOMException("The operation timed out.", "TimeoutError")), ms, null, []);
+    return controller.signal;
+  };
 
   /** Resolves once every fetch, and what the page does with its answer, is done. */
   async function settled() {
@@ -71,7 +82,7 @@ export function installClock(start) {
     now = until;
   }
 
-  window.testClock = { advance, settled };
+  window.testClock = { advance, settled, hung };
 }
 
 /** Answer the page's requests for the rider's location with `position` (`[lon, lat]`), or, when it is null, with a failure. */

@@ -1,5 +1,6 @@
 // Fetching phldetours.fyi's files and the Worker's bodies, each checked for
-// the shape the page reads. A failed or malformed fetch rejects.
+// the shape the page reads. A failed or malformed fetch rejects, as does one
+// that takes too long.
 
 import { chunked, joinArrivals } from "../lib/arrivals.js";
 import { isOld } from "../lib/capsule.js";
@@ -9,7 +10,7 @@ import { checkRouteDetail, routeLines } from "../lib/route.js";
 import { checkStatus } from "../lib/status.js";
 import { stopEntries } from "../lib/stop.js";
 import { readTimetable } from "../lib/timetable.js";
-import { DETOURS_DATA, WORKER } from "./config.js";
+import { DETOURS_DATA, FILE_LIMIT_MS, LIVE_LIMIT_MS, WORKER } from "./config.js";
 
 async function getJson(url, options) {
   const response = await fetch(url, options);
@@ -17,8 +18,14 @@ async function getJson(url, options) {
   return response.json();
 }
 
-/** One of phldetours.fyi's files, never the browser's copy unchecked: that can be from before the status just read. */
-const getPublished = (name) => getJson(`${DETOURS_DATA}/${name}`, { cache: "no-cache" });
+/** The Worker's body at `path`. */
+const getLive = (path) => getJson(`${WORKER}${path}`, { signal: AbortSignal.timeout(LIVE_LIMIT_MS) });
+
+/** fetch()'s options for phldetours.fyi's files: never the browser's copy unchecked, which can be from before the status just read. */
+const publishedOptions = () => ({ cache: "no-cache", signal: AbortSignal.timeout(FILE_LIMIT_MS) });
+
+/** One of phldetours.fyi's files. */
+const getPublished = (name) => getJson(`${DETOURS_DATA}/${name}`, publishedOptions());
 
 async function fetchStatus() {
   const status = await getPublished("status.json");
@@ -52,8 +59,7 @@ export const holdStatus = (status) => files.set("status.json", status);
 export async function loadTimetable(key, date, version) {
   await loadStatus();
   const url = `${DETOURS_DATA}/timetable/${encodeURIComponent(key)}/${date}.json`;
-  // Not the browser's copy unchecked, as getPublished: another release's is refused.
-  const response = await fetch(url, { cache: "no-cache" });
+  const response = await fetch(url, publishedOptions());
   if (response.status === 404) return new Map();
   if (!response.ok) throw new Error(`HTTP ${response.status} from ${url}`);
   return readTimetable(await response.json(), date, version);
@@ -110,7 +116,7 @@ const idList = (ids) => ids.map(encodeURIComponent).join(",");
 
 async function arrivalsBody(query) {
   const path = `/bus/arrivals?${query}`;
-  const body = await getJson(`${WORKER}${path}`);
+  const body = await getLive(path);
   if (!Array.isArray(body?.arrivals)) throw new Error(`${path} has no arrival list`);
   return body;
 }
@@ -131,7 +137,7 @@ export async function loadArrivals(ids, routeIds = []) {
 
 /** Every vehicle in the Worker's feed, and the feed's time: `{vehicles, feedTime}`, `feedTime` POSIX seconds or null. */
 export async function loadVehicles() {
-  const body = await getJson(`${WORKER}/bus/vehicles`);
+  const body = await getLive("/bus/vehicles");
   if (!Array.isArray(body?.vehicles)) throw new Error("/bus/vehicles has no vehicle list");
   return { vehicles: body.vehicles, feedTime: Number.isFinite(body.feed_timestamp) ? body.feed_timestamp : null };
 }
@@ -139,7 +145,7 @@ export async function loadVehicles() {
 /** The Worker's body of trips naming the vehicle `id`: `{feed_timestamp, trips}`. */
 export async function loadVehicleTrips(id) {
   const path = `/bus/vehicles/${encodeURIComponent(id)}/trips`;
-  const body = await getJson(`${WORKER}${path}`);
+  const body = await getLive(path);
   if (!Array.isArray(body?.trips)) throw new Error(`${path} has no trip list`);
   return body;
 }
@@ -147,7 +153,7 @@ export async function loadVehicleTrips(id) {
 /** The Worker's body of the route `routeId`'s trips: `{feed_timestamp, trips}`. */
 export async function loadRouteTrips(routeId) {
   const path = `/bus/routes/${encodeURIComponent(routeId)}`;
-  const body = await getJson(`${WORKER}${path}`);
+  const body = await getLive(path);
   if (!Array.isArray(body?.trips)) throw new Error(`${path} has no trip list`);
   return body;
 }

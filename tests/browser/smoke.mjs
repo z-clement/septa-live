@@ -1058,6 +1058,55 @@ const CASES = {
     assert.deepEqual(await page.features(VEHICLES_SOURCE), []);
   },
 
+  async "live data whose requests hang, then comes again"(page) {
+    page.allowErrors(/timed out/);
+    const shown = async () => {
+      const [values, vehicles, notices] = [await page.texts("#stop-panel .row-next .time-value"), await page.features(VEHICLES_SOURCE), await page.texts("#notice")];
+      return { times: values.some((text) => TIME.test(text)), vehicles: vehicles.length > 0, notice: notices.join() };
+    };
+    await page.open("/?stop=21260");
+    await page.waitForText("#stop-panel .row-next .time-value", TIME);
+    await page.waitForFeatures(VEHICLES_SOURCE);
+    await page.settled();
+
+    // A request has 20 seconds, so the first to fail once the data is 2 minutes old is the one made at 1:45.
+    await page.hang("/bus/arrivals", "/bus/vehicles");
+    await page.advance(124 * SECOND);
+    assert.deepEqual(await shown(), { times: true, vehicles: true, notice: "" });
+    await page.advance(1 * SECOND);
+    const { notice, ...gone } = await shown();
+    assert.deepEqual(gone, { times: false, vehicles: false });
+    assert.match(notice, /Live vehicles are unavailable right now\./);
+    assert.match(notice, /Live times are unavailable right now\./);
+
+    await page.hang();
+    await page.advance(10 * SECOND);
+    assert.deepEqual(await shown(), { times: true, vehicles: true, notice: "" });
+  },
+
+  async "a check for new detours that hangs, then the next one"(page, server) {
+    page.allowErrors(/timed out/);
+    const marks = async () => (await page.features(MARKS_SOURCE)).length;
+    const again = async () => {
+      await page.setHidden(true);
+      await page.setHidden(false);
+    };
+    await page.open("/?route=bus-56");
+    await page.waitForText("#route-detours .detour-notice", /^Westbound detour/);
+    await page.settled();
+    await publishWithout(server, "bus-56");
+    await page.setHidden(true);
+    await page.advance(60 * MINUTE);
+    await page.hang("/data/status.json");
+    await page.setHidden(false);
+    await page.advance(60 * SECOND);
+    assert.deepEqual([await marks(), await page.texts("#notice")], [1, ["Detours were last updated 1 hour ago."]]);
+
+    await page.hang();
+    await again();
+    assert.deepEqual([await marks(), await page.texts("#notice")], [0, []]);
+  },
+
   async "routes and detours that load on a later try"(page, server) {
     page.allowErrors(/HTTP 503/);
     server.fail("/data/status.json");

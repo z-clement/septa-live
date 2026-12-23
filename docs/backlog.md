@@ -174,10 +174,6 @@ added again.
 - **`network.geojson` isn't tried again when it fails:** MapLibre fetches
   it, not `web/app/data.js`, so the routes' faint lines, and the notice
   that they are missing, stay as they are until the page is reloaded.
-- **A request that hangs never clears old data:** whether the last answer
-  is too old is checked only when a request fails (`staysShown`), and
-  `getJson` (`web/app/data.js`) has no timeout. `AbortSignal.timeout`
-  would make a hung request fail.
 - **A route on view that `routes.json` drops** when phldetours.fyi
   publishes throws every second (`showTimes`, `web/app/route.js`), which
   stops the page's redraw. Closing it, as `loadFirstRoutes`

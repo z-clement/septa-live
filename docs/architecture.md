@@ -188,7 +188,9 @@ answer stays until it is 2 minutes old (`staysShown` in `app/data.js`),
 so one failed poll blanks nothing; then it is cleared and the notice
 shows ([data.md](data.md), "Rules the page follows"). A file
 from phldetours.fyi under a schema other than 12 is refused outright
-(`lib/status.js`).
+(`lib/status.js`). A request that gets no answer fails too, after 20
+seconds for the Worker and 60 for a file (`LIVE_LIMIT_MS` and
+`FILE_LIMIT_MS` in `app/config.js`).
 
 A file from phldetours.fyi that fails to load is tried again on the first
 15-second poll 30 seconds or more later, then after a wait that doubles

@@ -85,7 +85,8 @@ calls `page.advance(ms)`, which runs the page's timers as they come due;
 `server.fail(path)` and `server.answer(path, body)` change what a path
 gives, and `page.allowErrors(pattern)` accepts the errors that follow;
 `server.hold(path)` keeps its answer back, for files that arrive in
-another order.
+another order. The page's clock waits for every answer, so a request that
+never gets one is `page.hang(...paths)`'s, called once the page is open.
 
 ### Saving new fixtures
 

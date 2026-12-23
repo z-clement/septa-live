@@ -99,6 +99,13 @@ export async function createPage(firefox, server) {
     /** Wait for the page's requests, and what it does with their answers, to finish. */
     settled: () => evaluate(() => window.testClock?.settled()),
 
+    /** Leave the open page's next requests for the paths `paths` without an answer, and those for any other answered again. */
+    hang: (...paths) =>
+      evaluate((paths) => {
+        window.testClock.hung.clear();
+        for (const path of paths) window.testClock.hung.add(path);
+      }, paths),
+
     /** The text of each element `selector` matches that shows. */
     texts: (selector) => evaluate(shownText, selector),
 
