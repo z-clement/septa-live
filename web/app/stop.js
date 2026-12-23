@@ -7,6 +7,7 @@ import { NO_LIVE_DATA, rowDisplay, stopNotices, stopRouteKeys, stopRows, withSto
 import { stopFrame, stopVehicleIds } from "../lib/stopmap.js";
 import { ageLabel } from "../lib/times.js";
 import { showStopPanel } from "../ui/stop.js";
+import { backName, openFromTop } from "../ui/title.js";
 import { loadArrivals, staysShown } from "./data.js";
 import { dropDetour } from "./detourplace.js";
 import { fitPanels, map, moveToFrame } from "./map.js";
@@ -76,7 +77,7 @@ export function showStopLive() {
   const wheelchair = entry === null ? true : entry.wheelchair;
   // A stop is offered for saving once it is known to exist.
   const saved = entry === null ? null : isSaved(state.saved, "stops", state.stopId);
-  const base = { name: entry?.name ?? null, letter: null, saved, wheelchair, age: null, notices: [], open: [], rows: null, note: null };
+  const base = { back: backName("stop", state.stopPushed), name: entry?.name ?? null, letter: null, saved, wheelchair, age: null, notices: [], open: [], rows: null, note: null };
   if (state.stopsFailed) {
     showPanel({ ...base, note: "This stop's details are unavailable right now." });
     return;
@@ -231,6 +232,7 @@ function closeStopInPlace() {
  */
 export function openStop(id, replace = false) {
   if (id === state.stopId && state.detourId === null) return;
+  openFromTop("stop");
   const search = dropDetour(location.search);
   state.stopId = id;
   state.stopPushed = true;

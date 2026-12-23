@@ -1,7 +1,7 @@
 // The vehicle panel: a vehicle's trip, its stops and times, and the map
 // following it.
 
-import { CAPSULES_LAYER, NOSES_LAYER, capsuleSpec, ringedSpec, takeoverSize } from "../lib/capsule.js";
+import { CAPSULES_LAYER, NOSES_LAYER, capsuleSpec, takeoverSize } from "../lib/capsule.js";
 import { detourNotices } from "../lib/detours.js";
 import { positionOf } from "../lib/directions.js";
 import { GLIDE_MS, glideEase } from "../lib/glide.js";
@@ -10,6 +10,7 @@ import { withStop } from "../lib/stop.js";
 import { choosableRows, keptVehicle, positionLabel, riderPin, tripKey, tripStopLabel, vehicleDiagram, vehicleNotices, vehicleSign, withVehicle } from "../lib/vehicle.js";
 import { FOLLOW_EDGE, VEHICLE_LINES_SOURCE, WAY_STOPS_SOURCE, nearEdge, vehicleFrame, vehicleLines } from "../lib/vehiclemap.js";
 import { joinVehicles } from "../lib/vehicles.js";
+import { backName, openFromTop, putStopUnderVehicle } from "../ui/title.js";
 import { showVehiclePanel } from "../ui/vehicle.js";
 import { showFollow } from "./controls.js";
 import { loadVehicleTrips, staysShown } from "./data.js";
@@ -84,7 +85,7 @@ function frameVehicle() {
 function showVehicleView(view) {
   showVehiclePanel(view);
   showFollow(view?.fleet ?? null);
-  state.vehicleFits = view !== null && (view.diagram !== null || view.note !== null || Boolean(view.sign?.plain) || view.gone === true);
+  state.vehicleFits = view !== null && (view.diagram !== null || view.note !== null || view.sign?.tripless === true || view.gone === true);
   fitPanels();
   // Once the sheet fits the panel, so the map doesn't change size under the frame.
   if (state.vehicleFits) frameVehicle();
@@ -99,7 +100,8 @@ export function showVehicleLive() {
     showVehicleView(null);
     return;
   }
-  const waiting = { sign: null, fleet: `Vehicle ${state.vehicleId}`, age: null, capsule: null, pinned: null, notices: [], open: [], diagram: null, note: null };
+  const back = backName("vehicle", state.vehiclePushed);
+  const waiting = { back, sign: null, fleet: `Vehicle ${state.vehicleId}`, age: null, capsule: null, pinned: null, notices: [], open: [], diagram: null, note: null };
   if (!state.vehiclesPolled || state.routes === null) {
     showVehicleView(waiting);
     return;
@@ -124,8 +126,8 @@ export function showVehicleLive() {
   const [joined] = joinVehicles([vehicle], state.routes);
   const capsule = state.fontReady ? capsuleSpec(joined, t, { page: t.sheet, edge: t.sheet }, now) : null;
   const view = {
-    // The sign's plate shows through the ring's disc.
-    sign: { badge, direction, ringed: capsule === null ? null : ringedSpec(capsule, t.ink, "transparent") },
+    back,
+    sign: { badge, direction, tripless: vehicle.trip_id === null },
     fleet,
     age: positionLabel(vehicle.timestamp, now).text,
     capsule,
@@ -135,7 +137,6 @@ export function showVehicleLive() {
     diagram: null,
     note: null,
   };
-  if (vehicle.trip_id === null) view.sign.plain = { title: fleet, under: "No trip listed" };
   if (vehicle.gone) {
     // Its times go, since nothing updates them.
     showVehicleView({ ...view, age: "No longer in the live feed", gone: true });
@@ -342,6 +343,7 @@ export function showVehicle() {
  */
 export function openVehicle(id, replace = false) {
   if (id === state.vehicleId && state.detourId === null) return;
+  openFromTop("vehicle");
   const search = dropDetour(location.search);
   state.vehicleId = id;
   state.vehiclePushed = true;
@@ -363,6 +365,7 @@ export function pickStop(id) {
   // The stop's entry stands where the vehicle's did, so its chevron can go back in history when the vehicle's could.
   state.stopPushed = state.vehiclePushed;
   state.vehiclePushed = true;
+  putStopUnderVehicle();
   state.stopId = id;
   // Closing the stop returns to the view from before the vehicle, as when the stop was opened first.
   state.viewBeforeStop ??= state.viewBeforeVehicle;

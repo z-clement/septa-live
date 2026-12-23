@@ -22,6 +22,7 @@ import { STREET_ZOOM } from "../lib/stopmap.js";
 import { measure } from "../ui/draw.js";
 import { showNearby } from "../ui/nearby.js";
 import { WIDE } from "../ui/sheet.js";
+import { nameOverview } from "../ui/title.js";
 import { showCentred } from "./controls.js";
 import { loadArrivals, staysShown } from "./data.js";
 import { WIDE_ZOOM_OUT, centreOn, fitPadding, map, moveToFrame, theme } from "./map.js";
@@ -257,6 +258,7 @@ export function showNearbyLive() {
   showNearbyNow();
   if (listShown === nearbyShownState()) return;
   listShown = !listShown;
+  nameOverview(listShown ? "Near you" : "Overview");
   for (const run of listeners) run();
 }
 

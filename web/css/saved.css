@@ -21,12 +21,11 @@
   display: none;
 }
 
-/* At the end of the stop's sign, out to the sign's edge for a finger. */
+/* At the end of a sign, over its height for a finger. */
 #stop-panel .star-button {
   flex: none;
   width: 44px;
-  height: 44px;
-  margin: -6px -12px -6px auto;
+  height: 46px;
 }
 
 #route-star {
@@ -66,43 +65,6 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-}
-
-/* The sign: a plate tinted with the accent. */
-.saved-sign {
-  display: flex;
-  align-items: center;
-  min-height: 36px;
-  padding-right: 10px;
-  border-radius: 6px;
-  background: var(--tint);
-}
-
-/* Centred in the badges' column. */
-.saved-sign .panel-key {
-  margin: 0 22px 0 10px;
-}
-
-.saved-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 17px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* A route's sign has no key: its name starts at the edge the others' do. */
-.saved-name:first-child {
-  margin-left: 56px;
-}
-
-.saved-way {
-  flex: none;
-  margin-left: 12px;
-  color: var(--secondary);
-  font-size: 13px;
 }
 
 .saved-times {
@@ -217,7 +179,7 @@
   --tint: color-mix(in srgb, var(--hairline) 50%, var(--sheet));
 }
 
-.saved-gone .saved-name {
+.saved-gone .list-sign-name {
   color: var(--secondary);
 }
 

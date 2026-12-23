@@ -61,12 +61,12 @@ data belong to Curbside alone. Each app keeps its own name and logo.
   past it. A hairline between two rows starts at that line; one between
   two groups runs the whole width.
 - **Shape:** rounded corners, and a thin keyline inside every sign-like
-  mark, like an enamel sign: plates, route badges, vehicles, the search
-  field and the map's stop keys.
-  - **The open stop's sign is a solid plate:** the accent, with white
-    letters in mixed case and a white keyline. It is the only solid
-    plate on a screen; signs in lists and the rider's stop in a list of
-    stops stay tinted, so a screen of several stops stays calm.
+  mark, like an enamel sign: a view's sign, route badges, vehicles, the
+  search field and the map's stop keys.
+  - **One solid plate on a screen:** the open view's sign (see A view's
+    head). Signs in lists and the rider's stop in a list of stops are
+    plates tinted with the accent, with no keyline, so a screen of several
+    stops stays calm.
 - **Themes:** light and dark, following the device's setting. Dark mode
   is a warm neutral near-black, not tinted blue; marks on the map get a
   cream outline that sets them off from it.
@@ -103,8 +103,8 @@ data belong to Curbside alone. Each app keeps its own name and logo.
 
 - **Phone:** the map above, and the list below in a sheet that drags up
   over the map. It follows the finger and settles at the nearest of
-  three heights: a 104 px peek (the handle and the top of
-  the list, the map nearly full), resting, and nearly full, just under
+  three heights: a 118 px peek (the open view's head and the line under
+  it, or the top of the list, the map nearly full), resting, and nearly full, just under
   the search button. A flick goes one height on its way. A tap on the
   handle switches between resting and nearly full (from the peek, to
   resting). In the list a drag up raises the sheet until it is nearly
@@ -135,6 +135,32 @@ data belong to Curbside alone. Each app keeps its own name and logo.
   - **Hover:** a pointer cursor over the map's capsules and stops, and a
     faint tint on the panel's rows under the mouse. The map has no
     tooltips: a click opens the panel.
+
+## A view's head
+
+What opens in the sheet (a stop, a place, a vehicle, Detours now, a
+detour's place) has the same head, which stays at the sheet's top while the
+rows scroll under it.
+
+- **A bar beside the sheet's handle:** a back chevron at the left, and at
+  the right a × that returns to the overview, however many views deep,
+  since a chain of backs can lead through views the rider has already
+  left.
+- **The chevron says where it goes:** the name of what the view was opened
+  from ("Erie Av & Broad St"), "Near you" or "Overview". That isn't always
+  the view under it: a stop picked in search returns to what was open
+  before the search. It says "Back" where the name isn't known.
+- **The sign under it is as wide as the rows,** with a white keyline: the
+  view's mark in the badges' column and its name, in mixed case, at the
+  names' edge. Its colour says what is open: the accent for a stop or a
+  place, the route's own for a vehicle, near-black for detours, in both
+  modes, so their magenta stands out. A route whose colours can't be read
+  has the neutral grey.
+- **Its mark is the map's,** inverted so it shows on the colour: a stop's
+  key, a key with another behind it for a place, a vehicle's capsule with
+  its number in the route's colour. A detour's diamond or a closed stop's
+  square is as on the map.
+- **One quiet line under it** holds the facts, at the names' edge.
 
 ## Near you
 
@@ -377,7 +403,7 @@ What the page shows without the rider's location.
 
 The detours and closed stops in effect across the network, by route.
 
-- **A panel of its own,** with an address, a back chevron and a ×. The
+- **A panel of its own,** with an address. The
   line under its sign says how many routes are listed and, for data under
   an hour old, its age ("43 routes · Updated 4 min ago"); older data has
   its notice under the map.
@@ -412,7 +438,7 @@ starts at that place and every stop closed there, by route.
   as it was; the × closes it all. A vehicle or a stop's plate tapped on
   the map takes the panel's place, and closing that returns to it.
 - **Its sign** holds the tapped mark and SEPTA's name for the place ("5th
-  St & Market"), or "Detour" or "Closed stop", paler, when there is none.
+  St & Market"), or "Detour" or "Closed stop", smaller, when there is none.
   The line under it counts the routes: "2 routes detour from here · Stop
   closed on 1 route".
 - **One list in number order:** each route's badge, which opens the route,
@@ -562,7 +588,7 @@ starts at that place and every stop closed there, by route.
 - **Picking a place** centres the map on it at street scale with its
   stops keyed A, B and on, over the lines of the routes that stop there,
   drawn as the stop panel draws a stop's, and the sheet shows a sign for each: a plate
-  tinted with the accent, with a faint keyline, holding the stop's key
+  tinted with the accent, holding the stop's key
   (the same letter as its label on the map, on a solid accent square),
   its name and its distance. Under it, one row per route and direction:
   the route's badge, the destination, the direction, and the next time
@@ -577,17 +603,11 @@ starts at that place and every stop closed there, by route.
 
 - **The way in** is a stop's row in an opened Near you item, a sign
   after picking a place in search, a stop's mark on the map, or a stop
-  on a route's diagram. The
-  panel is the same from each; a back chevron beside its sign returns
-  to where it was opened, and a × at the head's right returns to the
-  overview, however many panels deep, since a chain of backs can lead
-  through panels the rider has already left.
+  on a route's diagram. The panel is the same from each.
 - **A sheet over the map** that fits its rows, never taller than half
   the screen. The map keeps the rest.
-- **Its head is the stop's sign:** the key it had in search, else a
-  stop's square on the accent (Near you and a route's diagram have no
-  letters), the name, and the star that saves the stop, on the solid
-  plate ("Shape"). The key is inverted on it: the accent on white.
+- **Its sign** (see A view's head) holds the stop's key, its name, and the
+  star that saves it.
 - **Under the sign:** the distance and the age of the live data
   ("Updated 8 s ago"). The age is left out when no route at the stop
   has live data, since it would say nothing about them. Wheelchair
@@ -659,20 +679,17 @@ starts at that place and every stop closed there, by route.
 
 - **The way in** is a time with a dot in the stop panel or on a stop's
   sign (which opens the stop under the vehicle), a vehicle on the map,
-  or a vehicle on a route's diagram. A back chevron returns to where it
-  was opened; a × at the head's right returns to the overview.
+  or a vehicle on a route's diagram.
 - **Following one vehicle looks unlike a route's view,** on the map and
   in the sheet: the vehicle followed is the only mark in an ink ring,
-  and it leads the panel's sign as it leads the map. Opening it, the
+  and its capsule leads the panel's sign. Opening it, the
   tapped capsule grows into its ring while the route's other vehicles
   shrink to dots, in about 250 ms; closing reverses it.
-- **Its head is the vehicle's sign:** the vehicle's capsule in its ink
-  ring (where a route's view leads with the badge), "To" its
-  destination and the direction under it, on a neutral plate keyed in
-  the route's colour (the tinted plate belongs to the rider's stop).
-  Under the sign: the vehicle's mode and fleet number, which match it
-  to the vehicle in the street, and the position's age ("Bus 3237 ·
-  Position 2 s old").
+- **Its sign** (see A view's head) holds the vehicle's capsule and "To" its
+  destination, in the route's colour. Under it: the direction, the
+  vehicle's mode and fleet number, which match it to the vehicle in the
+  street, and the position's age ("Eastbound · Bus 3237 · Position 2 s
+  old").
 - **The trip's stops still ahead are a line diagram,** as on a route's
   view: the vehicle at its top, the way behind it faded, and each stop
   with this vehicle's time (see Live times). The trip feed keeps a stop
@@ -765,8 +782,8 @@ starts at that place and every stop closed there, by route.
   its last position, hollow; the line under the sign reads "No longer
   in the live feed", and its times are dropped, since nothing updates
   them.
-- **A vehicle with no trip** opens a short panel: its grey capsule,
-  "Vehicle 3813", "No trip listed" and the position's age. It says
+- **A vehicle with no trip** opens a short panel: "Vehicle 3813" on a grey
+  sign, "No trip listed" and the position's age. It says
   "Vehicle", since its mode isn't known, and nothing more, since
   "Not in service" would be a guess. A trip update naming the vehicle
   doesn't change this: its position decides.

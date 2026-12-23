@@ -8,6 +8,7 @@ import { places, savedResults, searchView } from "../lib/search.js";
 import { withStop } from "../lib/stop.js";
 import { withVehicle } from "../lib/vehicle.js";
 import { searchText, setSearchOpen, showSearchResults } from "../ui/search.js";
+import { openFromTop } from "../ui/title.js";
 import { showDetourListView } from "./detourlist.js";
 import { dropDetour } from "./detourplace.js";
 import { address } from "./navigation.js";
@@ -72,6 +73,8 @@ export function pickResult({ route = null, stop = null, place = null }) {
   const fromSearch = history.state?.search === true;
   setSearchOpen(false);
   state.searchPushed = false;
+  if (stop !== null) openFromTop("stop");
+  if (place !== null) openFromTop("place");
   const placeKey = place?.join(",") ?? null;
   const [hadVehicle, stopChanged, routeChanged, placeChanged] = [state.vehicleId !== null, stop !== state.stopId, route !== state.focus, placeKey !== (state.placeIds?.join(",") ?? null)];
   state.vehicleId = null;

@@ -119,7 +119,7 @@ export function showRoutes(groups) {
  *   or null.
  */
 export function showRoute(route) {
-  nameView("route", route === null ? null : `Route ${route.label}`);
+  nameView("route", route !== null, route === null ? null : `Route ${route.label}`);
   document.body.classList.toggle("has-route", route !== null);
   document.getElementById("route-field").hidden = route === null;
   const note = document.getElementById("route-note");

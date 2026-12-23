@@ -4,7 +4,7 @@
 import { detourEntry } from "./detour.js";
 import { element, focusWithin, refocus, setText } from "./dom.js";
 import { openerRow } from "./opener.js";
-import { backButton, closeButton } from "./panel.js";
+import { panelHead } from "./panel.js";
 import { columnBadge } from "./routes.js";
 import { liftFromPeek } from "./sheet.js";
 import { nameView } from "./title.js";
@@ -114,8 +114,8 @@ let scrolledTo = 0;
  * Show the list in the sheet, or hide it. The facts, which hold the data's
  * age, are written in place; the rest is rebuilt only when it changes.
  *
- * @param view `{facts, routes, unmatched}`: a line under the title, or
- *   null; `routes` as `[{key, badge, detours, closures, unplaced, open,
+ * @param view `{back, facts, routes, unmatched}`: `back` backName()'s; a
+ *   line under the title, or null; `routes` as `[{key, badge, detours, closures, unplaced, open,
  *   entries, failed}]` (detourRows()'s, `open` when unfolded, `entries`
  *   detourEntry()'s views, each with its own `open`, or null until its
  *   file is in, `failed` when it can't be read), or null while they load;
@@ -123,7 +123,7 @@ let scrolledTo = 0;
  */
 export function showDetourList(view) {
   const panel = document.getElementById("detour-list");
-  nameView("detours", view === null ? null : "Detours now");
+  nameView("detours", view !== null, "Detours now");
   document.body.classList.toggle("has-detour-list", view !== null);
   panel.hidden = view === null;
   const hasFacts = view !== null && view.facts !== null;
@@ -134,11 +134,7 @@ export function showDetourList(view) {
     const kept = focusWithin(panel);
     panel.replaceChildren();
     if (view === null) return;
-    const head = element("div", "panel-head");
-    const sign = element("div", "panel-sign solid");
-    sign.append(mark("panel-key detours"), element("h2", "panel-name", "Detours now"));
-    head.append(backButton(), sign, closeButton());
-    panel.append(head);
+    panel.append(panelHead(view.back, { kind: "detours", mark: mark("detours-mark"), name: "Detours now" }));
     if (hasFacts) {
       const facts = element("div", "panel-facts");
       facts.append(element("p", "panel-age"));

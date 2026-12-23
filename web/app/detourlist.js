@@ -4,6 +4,7 @@
 import { detourEntries, detourRows, unmatchedRows, withDetourList } from "../lib/detourlist.js";
 import { newDataAge } from "../lib/status.js";
 import { showDetourList, showDetoursOpener } from "../ui/detourlist.js";
+import { backName, openFromTop } from "../ui/title.js";
 import { fitPanels } from "./map.js";
 import { address } from "./navigation.js";
 import { fileDetours, fileDirections, hurryRouteFiles, loadRouteFiles } from "./routefiles.js";
@@ -38,13 +39,15 @@ export function showDetourListLive() {
     showDetourList(null);
     return;
   }
+  const back = backName("detours", state.detourListPushed);
   if (rows === null) {
-    showDetourList({ facts: null, routes: null, unmatched: [] });
+    showDetourList({ back, facts: null, routes: null, unmatched: [] });
     return;
   }
   const age = newDataAge(state.detours.generated_at, now.getTime());
   const count = `${rows.length} ${rows.length === 1 ? "route" : "routes"}`;
   showDetourList({
+    back,
     facts: age === null ? count : `${count} · ${age}`,
     routes: rows.map((row) => routeRow(row, now)),
     unmatched: unmatchedRows(state.detours.unmatched, now).map(({ name, entries }) => {
@@ -75,6 +78,7 @@ export function showDetourListView() {
 export function openDetourList() {
   rowsOpen.clear();
   entriesOpen.clear();
+  openFromTop("detours");
   state.detourListOpen = true;
   state.detourListPushed = true;
   history.pushState(null, "", address(withDetourList(location.search, true)));

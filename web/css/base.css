@@ -56,7 +56,7 @@
   /* Dark mode edges the badges, so a near-black one doesn't sink into the sheet. */
   --badge-edge: transparent;
   /* The sheet's heights on a phone (a peek, resting, which fitSheet() in ui/sheet.js fits to a panel, and nearly full), and the panel's width on a wide screen. */
-  --sheet-peek: 104px;
+  --sheet-peek: 118px;
   --sheet-usual: 40dvh;
   --sheet-rest: var(--sheet-usual);
   --sheet-full: 88dvh;
@@ -151,12 +151,20 @@ body {
   }
 }
 
+/*
+ * Across the sheet's top, and further down in its middle, around its grip:
+ * the back chevron and the × of a view's head stand at either side of it.
+ */
 #sheet-handle {
+  position: relative;
+  z-index: 3;
   flex: none;
   height: 22px;
+  margin-bottom: -10px;
   padding: 0;
   border: 0;
   background: none;
+  clip-path: polygon(0 0, 100% 0, 100% 12px, calc(50% + 70px) 12px, calc(50% + 70px) 100%, calc(50% - 70px) 100%, calc(50% - 70px) 12px, 0 12px);
   cursor: pointer;
   /* The handle's drags are the sheet's, never the page's scroll. */
   touch-action: none;
@@ -164,17 +172,28 @@ body {
 
 #sheet-handle::before {
   content: "";
-  display: block;
+  position: absolute;
+  top: 6px;
+  left: calc(50% - 18px);
   width: 36px;
   height: 4px;
-  margin: 0 auto;
   border-radius: 2px;
   background: var(--secondary);
   opacity: 0.35;
 }
 
+/* Around the grip, since an outline of the handle is cut to its shape. */
+#sheet #sheet-handle:focus-visible {
+  outline: none;
+}
+
+#sheet-handle:focus-visible::before {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 #sheet-body {
-  --body-top: 6px;
+  --body-top: 16px;
   flex: 1;
   overflow-y: auto;
   padding: var(--body-top) 16px max(20px, env(safe-area-inset-bottom));

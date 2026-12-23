@@ -268,12 +268,10 @@ export function fitSheet(panelId) {
     root.style.removeProperty("--sheet-rest");
   } else {
     const body = document.getElementById("sheet-body");
-    const { paddingTop, paddingBottom } = getComputedStyle(body);
-    const content =
-      document.getElementById("sheet-handle").offsetHeight +
-      parseFloat(paddingTop) +
-      document.getElementById(panelId).offsetHeight +
-      parseFloat(paddingBottom);
+    // From the sheet's top to the panel's foot, as it stands unscrolled.
+    const top = document.getElementById("sheet").getBoundingClientRect().top;
+    const foot = document.getElementById(panelId).getBoundingClientRect().bottom + body.scrollTop;
+    const content = foot - top + parseFloat(getComputedStyle(body).paddingBottom);
     const fitted = `${Math.min(Math.ceil(content), Math.floor(innerHeight / 2))}px`;
     root.style.setProperty("--sheet-rest", panelId === "overview" ? `max(var(--sheet-usual), ${fitted})` : fitted);
   }

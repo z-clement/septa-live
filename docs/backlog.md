@@ -64,12 +64,9 @@ Faults seen while building:
 
 Seen on the sheets, and not yet put to the user:
 
-- **Each view's heading is its own kind:** a solid spruce sign (a stop, a
-  detour, Detours now), a plate tinted in the route's colour (a vehicle),
-  plain text (a place), a plate over the map (a route). The signs stop
-  short of the sheet's edge, with the × outside them.
-- **A stop named twice:** a place of one stop has its name as the heading
-  and again on the sign under it; an open vehicle has the rider's stop
+- **A route's heading is a plate over the map,** where every other view's
+  is a sign at the head of the sheet (design.md, "A view's head").
+- **A stop named twice:** an open vehicle has the rider's stop
   pinned above a diagram that shows the same row.
 - **The 47's vehicles in both directions pile up** in one column at the
   zoom its view opens to.
@@ -136,11 +133,11 @@ state. Worth a look when working nearby.
 - **Detour notices:** in the wide layout; several on one route or stop;
   one with no streets ("Southbound is on detour" over its hours); a
   place's panel naming a detour under its row.
-- **Search and the stop panel:** the open search field's spruce edge
-  with its keyline inside; a lettered key (A, B...) on the stop panel's
-  solid plate, opened from a place picked in search, with the place's
-  tinted signs beside it; the faint keyline on the fields and map
+- **Search:** the open search field's spruce edge
+  with its keyline inside; the faint keyline on the fields and map
   buttons in dark mode.
+- **A view's head, by finger:** the back chevron and the × beside the
+  sheet's handle, which drags the sheet from its middle.
 - **The vehicle panel:** a vehicle that leaves the feed while open (it
   stays at its last position, and the follow button hides); the
   follow take-over's motion; two capsules close together on the map; a

@@ -1,50 +1,47 @@
 /* The vehicle panel. */
 
-/* The vehicle's sign: a neutral plate keyed in the route's colour; the tinted plate is the rider's stop. */
-.vehicle-sign {
-  background: color-mix(in srgb, var(--route, var(--no-trip)) 6%, var(--sheet));
-}
-
-.vehicle-sign::after {
-  border-color: color-mix(in srgb, var(--route, var(--no-trip)) 45%, transparent);
-}
-
-.vehicle-sign .badge {
-  flex: none;
+/* On the vehicle's sign, its capsule as on the map, inverted as a stop's key is: its number in the route's colour. */
+.vehicle-mark {
+  position: relative;
+  min-width: 32px;
+  height: 23px;
   box-sizing: border-box;
-  min-width: 40px;
-  height: 30px;
-  font-size: 17px;
-  line-height: 30px;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: var(--sign-ink);
+  color: var(--sign-face);
+  font: 700 16px/23px "Barlow Condensed", system-ui, sans-serif;
   text-align: center;
+  white-space: nowrap;
 }
 
-.vehicle-title {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 20px;
+.vehicle-mark::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  opacity: 0.8;
 }
 
-.vehicle-title.quiet {
-  color: var(--secondary);
-  font-size: 15px;
-  font-weight: 500;
+/* The way it runs, its number and its position's age, on one line where they fit. */
+.vehicle-facts {
+  display: flex;
+  flex-wrap: wrap;
 }
 
-/* The followed vehicle's ringed capsule, as on the map; its width follows the number. */
-.vehicle-ringed {
-  flex: none;
-  margin: -4px 0;
+.vehicle-way {
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }
 
-/* A vehicle with no route: its grey capsule, as on the map. */
-.vehicle-no-route {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--no-trip);
+.vehicle-way .compass {
+  color: var(--ink);
+}
+
+.vehicle-way + .panel-age:not(:empty)::before {
+  content: "\00a0· ";
 }
 
 /* The vehicle at the top of its trip's line, which runs down from it. */
@@ -153,27 +150,20 @@
   opacity: 0.5;
 }
 
-/* The sign, its facts and the rider's stop stay put while the diagram scrolls; over the sheet's gutters and top padding too, so no row shows around them. */
-.vehicle-top {
-  position: sticky;
-  z-index: 2;
-  top: calc(-1 * var(--body-top));
-  margin: calc(-1 * var(--body-top)) -16px 0;
-  padding: var(--body-top) 16px 6px;
+/* The sign's facts and the rider's stop stay put with it. */
+.vehicle-head {
+  padding-bottom: 6px;
   border-bottom: 1px solid var(--hairline);
-  background: var(--sheet);
 }
 
 /* The rider's stop pinned under the sign: its row from the diagram, lifted out. Over the panel's reset of its buttons. */
 #vehicle-panel .trip-pin {
-  position: relative;
   display: flex;
   box-sizing: border-box;
-  width: calc(100% + 20px);
+  width: 100%;
   align-items: center;
-  gap: 12px;
-  margin: 6px -10px 0;
-  padding: 9px 10px;
+  margin: 4px 0 0;
+  padding: 9px 10px 9px 0;
   border-radius: 6px;
   background: var(--tint);
   font-size: 16px;
@@ -181,17 +171,13 @@
   line-height: 18px;
 }
 
-.trip-pin::after {
-  content: "";
-  position: absolute;
-  inset: 2.5px;
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-  border-radius: 4.5px;
-  pointer-events: none;
+/* Centred in the badges' column. */
+.trip-pin .panel-key {
+  margin: 0 22px 0 10px;
 }
 
-.trip-pin .panel-key {
-  margin-left: -1px;
+.trip-pin .stop-time {
+  margin-left: 12px;
 }
 
 .trip-pin.unnamed .stop-name {

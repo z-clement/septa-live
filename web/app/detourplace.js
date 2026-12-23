@@ -7,6 +7,7 @@ import { withDirection, withRoute } from "../lib/route.js";
 import { withStop } from "../lib/stop.js";
 import { withVehicle } from "../lib/vehicle.js";
 import { showDetourPanel } from "../ui/detourplace.js";
+import { backName, openFromTop } from "../ui/title.js";
 import { showLive } from "./live.js";
 import { fitPanels, map, moveToFrame } from "./map.js";
 import { address } from "./navigation.js";
@@ -47,7 +48,8 @@ export function showDetourPlaceLive() {
     showPanel(null);
     return;
   }
-  const waiting = { id: state.detourId, kind: "detour", title: null, facts: null, rows: null, note: null };
+  const back = backName("detour", state.detourPushed);
+  const waiting = { back, id: state.detourId, kind: "detour", title: null, facts: null, rows: null, note: null };
   if (state.routes === null || state.detours === null) {
     showPanel(waiting);
     return;
@@ -61,6 +63,7 @@ export function showDetourPlaceLive() {
   loadRouteFiles(listed.map((row) => row.key));
   const now = new Date();
   showPanel({
+    back,
     id: state.detourId,
     kind: place.mark.kind,
     title: detourPlaceName(fileDetours.get(place.mark.key), place.mark.source_key),
@@ -102,6 +105,7 @@ export function showDetourPlaceView() {
 export function openDetour(id, replace = false) {
   if (openDetourPlace()?.marks.some((m) => m.id === id)) return;
   entriesOpen.clear();
+  openFromTop("detour");
   // The view kept from a mark Back could have returned to isn't this one's.
   if (state.detourId === null) state.viewBeforeDetour = null;
   state.detourId = id;

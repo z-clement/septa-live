@@ -1,12 +1,12 @@
-// What the stop, place, Near you and vehicle panels share: the buttons in a
-// head, a stop's key, a row's times, and a route's row at a stop
-// (docs/design.md, "The stop panel").
+// What the views in the sheet share: their head, a stop's key and its sign in
+// a list, a row's times, and a route's row at a stop (docs/design.md, "A
+// view's head", "The stop panel").
 
 import { paintBadge, paintRoute } from "./routes.js";
 import { element, svg } from "./dom.js";
 
-/** The × at the right of a panel's head: back to the overview, however deep the panels go. */
-export function closeButton() {
+/** The × at the right of a view's head: back to the overview, however deep the views go. */
+function closeButton() {
   const close = element("button", "panel-close");
   close.type = "button";
   close.setAttribute("aria-label", "Close");
@@ -14,23 +14,67 @@ export function closeButton() {
   return close;
 }
 
-export function backButton() {
+/** The chevron at the left of a view's head, with the name of what it returns to; null when that isn't known. */
+function backButton(to) {
   const back = element("button", "panel-back");
   back.type = "button";
-  back.setAttribute("aria-label", "Back");
-  back.append(svg("0 0 12 20", ["M9 2L2 10l7 8"]));
+  if (to !== null) back.setAttribute("aria-label", `Back to ${to}`);
+  back.append(svg("0 0 12 20", ["M9 2L2 10l7 8"]), element("span", null, to ?? "Back"));
   return back;
 }
 
 /**
- * A stop's key on the accent: `letter` for a stop near the rider, as on
- * the map; else a stop's square, for one opened from a route's diagram,
- * which has no letters.
+ * A view's head: the back chevron and the ×, over the view's sign.
+ *
+ * @param back the name of what the chevron returns to (backName()'s).
+ * @param sign `{kind, badge, mark, name, quiet, star}`: `kind` "stop",
+ *   "detours" or "route", which gives the sign its colours, a route's from
+ *   `badge` (routeBadge()'s; null, or without colours, for the neutral
+ *   grey); `mark` the node leading it; `name` its words, `quiet` when they
+ *   stand in for a name that isn't known; `star` starButton()'s, or absent.
+ */
+export function panelHead(back, { kind, badge = null, mark, name, quiet = false, star = null }) {
+  const head = element("div", "panel-head");
+  const bar = element("div", "panel-bar");
+  bar.append(backButton(back), closeButton());
+  const sign = element("div", `panel-sign ${kind}-sign`);
+  if (badge !== null && badge.color !== null) {
+    sign.style.setProperty("--sign-face", badge.color);
+    sign.style.setProperty("--sign-ink", badge.text_color);
+  }
+  const column = element("span", "panel-mark");
+  column.append(mark);
+  sign.append(column, element("h2", quiet ? "panel-name quiet" : "panel-name", name));
+  if (star !== null) sign.append(star);
+  head.append(bar, sign);
+  return head;
+}
+
+/**
+ * A stop's key: `letter` for a stop near the rider, as on the map; else a
+ * stop's square, for one opened from a route's diagram, which has no letters.
  */
 export function stopKey(letter = null) {
   const key = element("span", letter === null ? "panel-key" : "panel-key lettered", letter ?? undefined);
   key.setAttribute("aria-hidden", "true");
   return key;
+}
+
+/**
+ * A stop's or route's sign in a list, over its rows: a key, its name, and a word at its right.
+ *
+ * @param tag "button" for one that opens the stop itself; else "span".
+ * @param key stopKey()'s, or null for a route.
+ * @param name null for a stop with no name.
+ * @param side the word at its right, or null.
+ */
+export function listSign(tag, { key, name, side }) {
+  const sign = element(tag, "list-sign");
+  if (tag === "button") sign.type = "button";
+  if (key !== null) sign.append(key);
+  sign.append(element("span", name === null ? "list-sign-name unnamed" : "list-sign-name", name ?? "Unnamed stop"));
+  if (side !== null) sign.append(element("span", "list-sign-side", side));
+  return sign;
 }
 
 /**

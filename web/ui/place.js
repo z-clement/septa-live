@@ -2,7 +2,7 @@
 // times (docs/design.md, "Search").
 
 import { element, focusWithin, refocus, setText } from "./dom.js";
-import { backButton, closeButton, panelRow, stopKey } from "./panel.js";
+import { listSign, panelHead, panelRow, stopKey } from "./panel.js";
 import { liftFromPeek } from "./sheet.js";
 import { nameView } from "./title.js";
 
@@ -10,11 +10,7 @@ import { nameView } from "./title.js";
 function placeStop({ stop_id, letter, name, distance, rows, note }) {
   const stop = element("div", "place-stop");
   stop.dataset.stop = stop_id;
-  const sign = element("button", "panel-sign place-sign");
-  sign.type = "button";
-  sign.append(stopKey(letter), element("span", name === null ? "panel-name unnamed" : "panel-name", name ?? "Unnamed stop"));
-  if (distance !== null) sign.append(element("span", "place-distance", distance));
-  stop.append(sign);
+  stop.append(listSign("button", { key: stopKey(letter), name, side: distance }));
   if (note !== null) stop.append(element("p", "direction-empty", note));
   if (rows !== null) {
     const list = element("ul", "panel-rows");
@@ -29,7 +25,8 @@ function placeStop({ stop_id, letter, name, distance, rows, note }) {
  * the data's age, are written in place each second; the rest is rebuilt
  * only when it changes, as showStopPanel()'s is.
  *
- * @param view `{title, facts, stops, note}`: the place's name (null when
+ * @param view `{back, title, facts, stops, note}`: `back` backName()'s; the
+ *   place's name (null when
  *   unknown), a line under it or null, and `stops` as `[{stop_id, letter,
  *   name, distance, rows, note}]` (`rows` as showStopPanel()'s, or null
  *   while they load; `note` text or null), or null while they load; `note`
@@ -37,7 +34,7 @@ function placeStop({ stop_id, letter, name, distance, rows, note }) {
  */
 export function showPlacePanel(view) {
   const panel = document.getElementById("place-panel");
-  nameView("place", view?.title ?? null);
+  nameView("place", view !== null, view?.title ?? null);
   document.body.classList.toggle("has-place", view !== null);
   panel.hidden = view === null;
   const hasFacts = view !== null && view.facts !== null;
@@ -48,9 +45,9 @@ export function showPlacePanel(view) {
     const kept = focusWithin(panel);
     panel.replaceChildren();
     if (view === null) return;
-    const head = element("div", "panel-head");
-    head.append(backButton(), element("h2", view.title === null ? "place-title unnamed" : "place-title", view.title ?? "Stops here"), closeButton());
-    panel.append(head);
+    const several = stopKey();
+    several.classList.add("several");
+    panel.append(panelHead(view.back, { kind: "stop", mark: several,name: view.title ?? "Stops here", quiet: view.title === null }));
     if (hasFacts) {
       const facts = element("div", "panel-facts");
       facts.append(element("p", "panel-age"));

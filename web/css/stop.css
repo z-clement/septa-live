@@ -1,47 +1,4 @@
-/* The stop's sign and key, a panel's rows, closures, and times with a dot. */
-
-/* The stop's sign: a plate tinted with the accent, with a faint keyline. */
-.panel-sign {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  box-sizing: border-box;
-  padding: 6px 12px 6px 11px;
-  border-radius: 6px;
-  background: var(--tint);
-}
-
-.panel-sign::after {
-  content: "";
-  position: absolute;
-  inset: 2.5px;
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-  border-radius: 4.5px;
-  pointer-events: none;
-}
-
-/* The open stop's sign: a solid enamel plate, the only one on a screen; its key is inverted. */
-.panel-sign.solid {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.panel-sign.solid::after {
-  border: 1.3px solid color-mix(in srgb, var(--on-accent) 90%, transparent);
-}
-
-.panel-sign.solid .panel-key {
-  --key-face: var(--on-accent);
-  --key-mark: var(--accent);
-}
-
-.panel-sign.solid .panel-name.unnamed {
-  color: color-mix(in srgb, var(--on-accent) 75%, transparent);
-}
+/* A stop's key, a panel's rows, closures, and times with a dot. */
 
 /* The key of a stop opened from a route's diagram, which has no letter: a stop's square on the accent, with a keyline. */
 .panel-key {
@@ -74,34 +31,23 @@
   display: none;
 }
 
-.panel-name {
-  margin: 0;
-  font-size: 18.5px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.panel-name.unnamed {
-  color: var(--secondary);
-}
-
+/* At the names' edge. */
 .panel-facts {
-  padding: 0 0 4px 22px;
+  padding: 0 0 4px 56px;
+  color: var(--secondary);
+  font-size: 13px;
 }
 
 .panel-facts p {
-  margin: 8px 0 0;
-}
-
-.panel-age {
-  color: var(--secondary);
-  font-size: 13px;
+  margin: 1px 0 0;
 }
 
 .panel-access {
   display: flex;
   align-items: center;
   gap: 6px;
+  padding-top: 5px;
+  color: var(--ink);
   font-size: 14px;
   font-weight: 600;
 }

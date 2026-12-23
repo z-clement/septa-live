@@ -39,16 +39,17 @@
   background: var(--detour);
 }
 
-/* The key on a sign: the map's mark on a stop's key. */
-.panel-key.detours::after {
-  inset: 8px;
-  rotate: 45deg;
-  background: var(--detour);
+/* On a sign the marks are larger, and the closed stop's is edged in cream, as on the map in dark mode. */
+.panel-sign .detours-mark::before {
+  width: 17px;
+  height: 17px;
 }
 
-.panel-key.closure::after {
-  inset: 7px;
-  background: repeating-linear-gradient(-45deg, var(--detour) 0 1.8px, var(--closure-ink) 1.8px 3.6px);
+.closures-mark {
+  width: 18px;
+  height: 18px;
+  background: repeating-linear-gradient(-45deg, var(--detour) 0 2.6px, var(--sign-face) 2.6px 5.2px);
+  box-shadow: 0 0 0 1.5px var(--sign-ink);
 }
 
 .detour-rows,

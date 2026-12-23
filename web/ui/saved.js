@@ -2,19 +2,10 @@
 // (docs/design.md, "Saved stops and routes").
 
 import { element, focusWithin, refocus } from "./dom.js";
-import { stopKey } from "./panel.js";
+import { listSign, stopKey } from "./panel.js";
 import { badgeButton, columnBadge, paintRoute } from "./routes.js";
 
 const GONE = "No longer in SEPTA's data";
-
-/** A saved stop's or route's sign: a stop's key, its name and, when known, the way its routes run. */
-function savedSign(name, way, keyed) {
-  const sign = element("span", "saved-sign");
-  if (keyed) sign.append(stopKey());
-  sign.append(element("span", "saved-name", name));
-  if (way !== null) sign.append(element("span", "saved-way", way));
-  return sign;
-}
 
 /** A route at a saved stop, or several with one reason between them: a time has a dot when its vehicle is on the map. */
 function savedRoute({ badges, destination, time, reason, detour }) {
@@ -52,7 +43,7 @@ function savedStop({ id, name, way, routes, more, note }) {
   if (note !== null) list.append(element("span", "saved-note", note));
   list.append(...routes.map(savedRoute));
   if (more > 0) list.append(element("span", "saved-more", `${more} more ${more === 1 ? "route" : "routes"}`));
-  stop.append(savedSign(name, way, true), list);
+  stop.append(listSign("span", { key: stopKey(), name, side: way }), list);
   return stop;
 }
 
@@ -66,7 +57,7 @@ function goneSaved({ kind, id, name }) {
   remove.dataset.id = id;
   remove.setAttribute("aria-label", `Remove ${name}`);
   line.append(element("span", null, GONE), remove);
-  gone.append(savedSign(name, null, kind === "stops"), line);
+  gone.append(listSign("span", { key: kind === "stops" ? stopKey() : null, name, side: null }), line);
   return gone;
 }
 

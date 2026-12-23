@@ -3,7 +3,7 @@
 
 import { detourEntry } from "./detour.js";
 import { element, focusWithin, refocus } from "./dom.js";
-import { backButton, closeButton } from "./panel.js";
+import { panelHead } from "./panel.js";
 import { routeLead } from "./detourlist.js";
 import { liftFromPeek } from "./sheet.js";
 import { nameView } from "./title.js";
@@ -28,9 +28,10 @@ function placeRow({ key, badge, entries, failed }) {
 /**
  * Show the panel in the sheet, or hide it.
  *
- * @param view `{id, kind, title, facts, rows, note}`: the open mark's id,
+ * @param view `{back, id, kind, title, facts, rows, note}`: `back`
+ *   backName()'s; the open mark's id,
  *   whose change shows the panel from its top; its kind, for the sign's
- *   key; SEPTA's name for the place, or null; a line under it, or null;
+ *   mark; SEPTA's name for the place, or null; a line under it, or null;
  *   `rows` as `[{key, badge, entries, failed}]` (`entries` detourEntry()'s
  *   views, each with its own `open`, or null until its route's file is in;
  *   `failed` when it can't be read), or null while they load; `note` text
@@ -38,7 +39,7 @@ function placeRow({ key, badge, entries, failed }) {
  */
 export function showDetourPanel(view) {
   const panel = document.getElementById("detour-panel");
-  nameView("detour", view === null ? null : view.title ?? UNNAMED[view.kind]);
+  nameView("detour", view !== null, view === null ? null : view.title ?? UNNAMED[view.kind]);
   document.body.classList.toggle("has-detour", view !== null);
   panel.hidden = view === null;
   const key = JSON.stringify(view);
@@ -52,13 +53,9 @@ export function showDetourPanel(view) {
     return;
   }
   panel.dataset.mark = view.id;
-  const head = element("div", "panel-head");
-  const sign = element("div", "panel-sign solid");
-  const mark = element("span", view.kind === "detour" ? "panel-key detours" : "panel-key closure");
+  const mark = element("span", view.kind === "detour" ? "detours-mark" : "closures-mark");
   mark.setAttribute("aria-hidden", "true");
-  sign.append(mark, element("h2", view.title === null ? "panel-name unnamed" : "panel-name", view.title ?? UNNAMED[view.kind]));
-  head.append(backButton(), sign, closeButton());
-  panel.append(head);
+  panel.append(panelHead(view.back, { kind: "detours", mark, name: view.title ?? UNNAMED[view.kind], quiet: view.title === null }));
   if (view.facts !== null) {
     const facts = element("div", "panel-facts");
     facts.append(element("p", null, view.facts));

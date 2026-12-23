@@ -5,7 +5,7 @@ import { noticeSection } from "./detour.js";
 import { paintCanvas } from "./draw.js";
 import { directionLabel, element, focusWithin, refocus, setText, svg } from "./dom.js";
 import { paintBadge } from "./routes.js";
-import { backButton, closeButton, stopKey } from "./panel.js";
+import { panelHead, stopKey } from "./panel.js";
 import { liftFromPeek } from "./sheet.js";
 import { nameView } from "./title.js";
 
@@ -18,48 +18,40 @@ function vehicleName({ sign, fleet }) {
   return way === null ? `Route ${badge.label}` : `Route ${badge.label} ${way}`;
 }
 
-/** The vehicle panel's head: the back chevron and the vehicle's sign, on a neutral plate keyed in the route's colour. */
-function vehicleHead({ badge, direction, ringed, plain }) {
-  const head = element("div", "panel-head");
-  const sign = element("div", "panel-sign vehicle-sign");
-  if (ringed !== null) {
-    // The map's mark for the followed vehicle leads its sign, where a route's view leads with the badge.
-    const canvas = paintCanvas(ringed, window.devicePixelRatio || 1);
-    canvas.classList.add("vehicle-ringed");
-    if (badge === null) canvas.setAttribute("aria-hidden", "true");
-    else {
-      canvas.setAttribute("role", "img");
-      canvas.setAttribute("aria-label", badge.label);
-    }
-    sign.append(canvas);
-  } else if (badge === null) {
-    const mark = element("span", "vehicle-no-route");
-    mark.setAttribute("aria-hidden", "true");
-    sign.append(mark);
-  } else {
-    const plate = element("span");
-    paintBadge(plate, { ...badge, faded: false });
-    sign.append(plate);
-  }
-  const text = element("div", "direction-text");
-  if (plain) {
-    text.append(element("h2", "vehicle-title", plain.title), element("span", "row-under", plain.under));
-  } else if (direction === null) {
-    text.append(element("h2", "vehicle-title quiet", badge === null ? "No route listed" : "Direction unavailable right now"));
-  } else {
-    const { title, under } = directionLabel(direction);
-    text.append(element("h2", "vehicle-title", title));
-    if (under !== null) {
-      const line = element("span", "row-under");
+/** Whether the sign gives the vehicle's mode and number, for want of a trip to name. */
+const showsNumber = ({ sign }) => sign === null || sign.tripless;
+
+/** The words on the vehicle's sign, `quiet` when they stand in for a direction that isn't known. */
+function signWords(view) {
+  if (showsNumber(view)) return { name: view.fleet };
+  const { badge, direction } = view.sign;
+  if (direction !== null) return { name: directionLabel(direction).title };
+  return { name: badge === null ? "No route listed" : "Direction unavailable right now", quiet: true };
+}
+
+/** The vehicle panel's head: its sign in the route's colour, led by its capsule, with its facts and the rider's stop, which stay over the diagram as it scrolls. */
+function vehicleHead(view) {
+  const { back, sign, pinned } = view;
+  const mark = element("span", "vehicle-mark", sign?.badge?.label);
+  const head = panelHead(back, { kind: "route", badge: sign?.badge ?? null, mark, ...signWords(view) });
+  head.classList.add("vehicle-head");
+  const facts = element("div", "panel-facts vehicle-facts");
+  const direction = sign?.direction ?? null;
+  const under = sign?.tripless ? "No trip listed" : direction === null ? null : directionLabel(direction).under;
+  if (under !== null) {
+    const way = element("p", "vehicle-way");
+    if (direction !== null && direction.compass !== null) {
       const arrow = element("span", "compass");
       arrow.setAttribute("aria-hidden", "true");
-      if (direction.compass !== null) arrow.dataset.compass = direction.compass;
-      line.append(arrow, document.createTextNode(under));
-      text.append(line);
+      arrow.dataset.compass = direction.compass;
+      way.append(arrow);
     }
+    way.append(under);
+    facts.append(way);
   }
-  sign.append(text);
-  head.append(backButton(), sign, closeButton());
+  facts.append(element("p", "panel-age"));
+  head.append(facts);
+  if (pinned !== null) head.append(tripPin(pinned));
   return head;
 }
 
@@ -196,12 +188,10 @@ function tripDiagram({ earlier, earlierOpen, rows, next, later }, capsule) {
  * it. The position's age is written in place each second; the rest is
  * rebuilt only when it changes.
  *
- * @param view `{sign, fleet, age, capsule, pinned, notices, open,
- *   diagram, note}`: `sign`
- *   vehicleSign()'s `{badge, direction}` with `ringed`, ringedSpec()'s
- *   look to lead it (the badge leads while it is null), and optional
- *   `plain` `{title, under}` written in place of the direction, or null
- *   while unknown; the
+ * @param view `{back, sign, fleet, age, capsule, pinned, notices, open,
+ *   diagram, note}`: `back` backName()'s; `sign`
+ *   vehicleSign()'s `{badge, direction}` with `tripless`, whether the
+ *   vehicle lists no trip, or null while unknown; the
  *   vehicle's mode and number; the position's age (positionLabel()'s
  *   text), or null; capsuleSpec()'s look for the top of the diagram, or
  *   null; `pinned` the rider's stop under the sign as `{name, label,
@@ -220,7 +210,7 @@ function tripDiagram({ earlier, earlierOpen, rows, next, later }, capsule) {
  */
 export function showVehiclePanel(view) {
   const panel = document.getElementById("vehicle-panel");
-  nameView("vehicle", view === null ? null : vehicleName(view));
+  nameView("vehicle", view !== null, view === null ? null : vehicleName(view));
   document.body.classList.toggle("has-vehicle", view !== null);
   panel.hidden = view === null;
   const key = JSON.stringify(view === null ? null : { ...view, age: undefined, ratio: window.devicePixelRatio || 1 });
@@ -235,19 +225,7 @@ export function showVehiclePanel(view) {
     }
     if (view.sign !== null && view.sign.badge?.color) panel.style.setProperty("--route", view.sign.badge.color);
     else panel.style.removeProperty("--route");
-    // The sign, its facts and the rider's stop stay at the sheet's top while the diagram scrolls.
-    const top = element("div", "vehicle-top");
-    if (view.sign !== null) top.append(vehicleHead(view.sign));
-    else {
-      const head = element("div", "panel-head");
-      head.append(backButton());
-      top.append(head);
-    }
-    const facts = element("div", "panel-facts");
-    facts.append(element("p", "panel-age"));
-    top.append(facts);
-    if (view.pinned !== null) top.append(tripPin(view.pinned));
-    panel.append(top);
+    panel.append(vehicleHead(view));
     if (view.note !== null) panel.append(element("p", "direction-empty", view.note));
     if (view.notices.length > 0) panel.append(noticeSection(view.notices, view.open));
     if (view.diagram !== null) panel.append(tripDiagram(view.diagram, view.capsule));
@@ -265,8 +243,7 @@ export function showVehiclePanel(view) {
     panel.dataset.unfolded = String(unfolded);
   }
   if (view === null) return;
-  // A sign that names the vehicle (`plain`) leaves the facts to the age alone.
-  const fleet = view.sign?.plain ? null : view.fleet;
+  const fleet = showsNumber(view) ? null : view.fleet;
   setText(panel.querySelector(".panel-age"), [fleet, view.age].filter((x) => x !== null).join(" · "));
 }
 

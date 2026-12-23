@@ -6,6 +6,7 @@ import { placeFrame, placeSigns, placeTitle, withPlace } from "../lib/place.js";
 import { NO_LIVE_DATA, rowDisplay, stopRouteKeys, stopRows } from "../lib/stop.js";
 import { ageLabel } from "../lib/times.js";
 import { showPlacePanel } from "../ui/place.js";
+import { backName } from "../ui/title.js";
 import { loadArrivals, staysShown } from "./data.js";
 import { fitPanels, moveToFrame } from "./map.js";
 import { address } from "./navigation.js";
@@ -42,7 +43,7 @@ export function showPlaceLive() {
     showPlace(null);
     return;
   }
-  const base = { title: null, facts: null, stops: null, note: null };
+  const base = { back: backName("place", state.placePushed), title: null, facts: null, stops: null, note: null };
   if (state.stopsFailed) {
     showPlace({ ...base, note: "This place's stops are unavailable right now." });
     return;

@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { FLICK, coast, handOver, snapHeight } from "../../web/lib/snap.js";
 
-// A 390x844 phone: a 104 px peek, the resting 40% (338 px), nearly full at 88% (743 px).
+// Heights like an 844 px tall phone's: a low peek, resting at 40% (338 px) and nearly full at 88% (743 px).
 const HEIGHTS = [104, 338, 743];
 
 test("let go slowly, the sheet settles at the nearest height, the lower on a tie", () => {
